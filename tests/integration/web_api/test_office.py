@@ -224,7 +224,7 @@ def learned_rule(site: Site, area: int, text: str) -> int:
     return found.action_id
 
 
-@pytest.mark.spec("CFG-010.a", "MEM-013.a")
+@pytest.mark.spec("CFG-010.a", "MEM-014.a")
 def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     area = household(site)
     told = site.instance.scopes.add_fact("alex", area, "The bins go out on Tuesday")
@@ -246,7 +246,7 @@ def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     assert (rule["source"]["kind"], rule["source"]["ref"]) == ("learned", str(action))
 
 
-@pytest.mark.spec("MEM-013.d")
+@pytest.mark.spec("MEM-014.d")
 def test_all_areas_name_their_areas(site: Site, app: TestClient) -> None:
     home = household(site)
     garden = site.instance.scopes.add_scope("alex", "Garden").id
@@ -259,7 +259,7 @@ def test_all_areas_name_their_areas(site: Site, app: TestClient) -> None:
     assert [x["text"] for x in alone] == ["Bin day is Tuesday"]
 
 
-@pytest.mark.spec("MEM-013.e")
+@pytest.mark.spec("MEM-014.e")
 def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
     home = household(site)
     site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
@@ -270,6 +270,108 @@ def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
     assert [x["text"] for x in know["facts"]] == ["Bin day is Tuesday"]
     (subject,) = know["subjects"]
     assert (subject["name"], subject["facts"]) == ("Family car", ["Winter tyres in the shed"])
+
+
+@pytest.mark.spec("CFG-034.a")
+def test_changing_a_fact(site: Site, app: TestClient) -> None:
+    home = household(site)
+    business = site.instance.scopes.add_scope("alex", "Business").id
+    fact = site.instance.scopes.add_fact("alex", home, "The spare key is with the neighbours")
+    text = "The spare key is with the neighbours at number 12"
+    changed = post(app, f"/api/office/know/{fact}", {"text": text, "area": business})
+    assert changed.status_code == 200
+    assert (changed.json()["text"], changed.json()["area"]) == (text, business)
+    site.instance.choose_area("alex", None)
+    rows = {(x["text"], x["area"]) for x in app.get("/api/office/know").json()["facts"]}
+    assert rows == {(text, business)}
+    lines = audit(site)
+    assert any(x.startswith("fact.changed") and "at number 12" in x for x in lines)
+    assert any(x.startswith("item.moved") for x in lines)
+
+
+@pytest.mark.spec("CFG-034.b")
+def test_learned_examples_among_the_rules(site: Site, app: TestClient) -> None:
+    home = household(site)
+    mail = item(site, home, "Sale ends tonight")
+    data = {"mail": {"from": "news@shop.example", "subject": "Sale ends tonight"}}
+    tuning = site.instance.tuning
+    site.instance.assistant  # noqa: B018 - registers the mail workloads' tuning
+    tuning.remember("user:alex", home, "mail.extract_actions", mail, data, "None")
+    [row] = app.get(f"/api/office/know?area={home}").json()["rules"]
+    assert (row["kind"], row["source"]["kind"]) == ("example", "did")
+    assert row["example"] == {
+        "workload": "mail.extract_actions", "sender": "news@shop.example",
+        "subject": "Sale ends tonight", "value": "None",
+    }  # fmt: skip
+    assert (
+        post(app, f"/api/office/know/{row['id']}", {"text": "x", "area": home}).status_code == 404
+    )
+    assert post(app, f"/api/office/know/{row['id']}/forget").status_code == 200
+    assert app.get(f"/api/office/know?area={home}").json()["rules"] == []
+    assert post(app, f"/api/office/know/{row['id']}/undo").status_code == 200
+    assert [r["id"] for r in app.get(f"/api/office/know?area={home}").json()["rules"]] == [
+        row["id"]
+    ]
+
+
+def person(site: Site, area: int, name: str, kind: str = "person") -> int:
+    made = site.instance.subjects.create("user:alex", area, name, kind)
+    assert made
+    return made
+
+
+@pytest.mark.spec("CFG-035.a")
+def test_same_as_and_undo(site: Site, app: TestClient) -> None:
+    home = household(site)
+    noor = person(site, home, "Noor")
+    visser = person(site, home, "Noor Visser")
+    site.instance.subjects.add_fact("alex", visser, "Plays the cello")
+    done = post(app, f"/api/office/know/subjects/{visser}/same", {"into": str(noor)})
+    assert done.status_code == 200
+    page = site.instance.subjects.subject_page(noor)
+    assert [f.text for f in page.facts] == ["Plays the cello"]
+    assert site.instance.subjects.subject(visser).merged_into == noor
+    action = done.json()["action"]
+    assert post(app, f"/api/office/know/actions/{action}/undo").status_code == 200
+    assert [f.text for f in site.instance.subjects.subject_page(visser).facts] == [
+        "Plays the cello"
+    ]
+    names = {s["name"] for s in app.get(f"/api/office/know?area={home}").json()["subjects"]}
+    assert names >= {"Noor", "Noor Visser"}
+
+
+@pytest.mark.spec("CFG-035.b")
+def test_moving_a_person_or_thing(site: Site, app: TestClient) -> None:
+    home = household(site)
+    business = site.instance.scopes.add_scope("alex", "Business").id
+    car = person(site, home, "Family car", "car")
+    fact = site.instance.subjects.add_fact("alex", car, "Winter tyres in the shed")
+    moved = post(app, f"/api/office/know/subjects/{car}/move", {"area": business})
+    assert moved.status_code == 200
+    [row] = app.get(f"/api/office/know?area={business}").json()["subjects"]
+    assert (row["name"], row["area"], row["facts"]) == (
+        "Family car", business, ["Winter tyres in the shed"],
+    )  # fmt: skip
+    assert site.instance.scopes.item(fact).scope_id == business
+
+
+@pytest.mark.spec("CFG-035.c")
+def test_maybe_the_same(site: Site, app: TestClient) -> None:
+    home = household(site)
+    noor = person(site, home, "Noor")
+    site.instance.assistant.set_level("alex", home, "subject.create", "act")
+    twin = site.instance.subjects.create("assistant", home, "noor", "person", [], "Named.")
+    assert twin is not None and twin != noor
+    rows = {s["id"]: s for s in app.get(f"/api/office/know?area={home}").json()["subjects"]}
+    assert rows[str(twin)]["maybe_same"] == {"id": str(noor), "name": "Noor"}
+    assert rows[str(noor)]["maybe_same"] is None
+    apart = post(app, f"/api/office/know/subjects/{twin}/not-same")
+    assert apart.json() == {"other": str(noor)}
+    rows = {s["id"]: s for s in app.get(f"/api/office/know?area={home}").json()["subjects"]}
+    assert rows[str(twin)]["maybe_same"] is None and str(noor) in rows
+    back = post(app, f"/api/office/know/subjects/{twin}/not-same/undo", {"into": str(noor)})
+    assert back.status_code == 200
+    assert site.instance.subjects.subject(twin).possible_duplicate_of == noor
 
 
 @pytest.mark.spec("CFG-010.b")

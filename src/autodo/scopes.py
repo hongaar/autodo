@@ -108,7 +108,7 @@ class SubjectFacts:
 @dataclass(frozen=True, slots=True)
 class MemoryView:
     scopes: list[Scope]
-    """The areas the view includes, by name (MEM-013.d)."""
+    """The areas the view includes, by name (MEM-014.d)."""
     facts: list[Fact]
     """The facts anchored to the scopes themselves."""
     rules: list[Rule]
@@ -116,7 +116,7 @@ class MemoryView:
     episodes: list[Episode]
     episode_total: int
     subjects: list[SubjectFacts] = dataclasses.field(default_factory=list[SubjectFacts])
-    """Facts about subjects of the scopes, grouped by subject (MEM-013.e)."""
+    """Facts about subjects of the scopes, grouped by subject (MEM-014.e)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -433,7 +433,7 @@ class ScopeService:
             return session.add_item(scope_id, kind, title, source, actor, self._at(actor))
 
     def move_item(self, by: str, item_id: int, scope_id: int) -> None:
-        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-013)."""
+        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-014)."""
         found = self.item(item_id)
         target = self.scope(scope_id)
         if found.scope_id == scope_id:
@@ -509,7 +509,7 @@ class ScopeService:
                 session.set_item_call(item_id, call_id)
         return Placement(target, review, waiting)
 
-    # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-013) ────────────────
+    # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-014) ────────────────
     def add_fact(
         self,
         by: str,
@@ -636,9 +636,9 @@ class ScopeService:
             found = {i: session.get_proposal(i) for i in proposal_ids}
         return {i: None if p is None else p.action_id for i, p in found.items()}
 
-    # ── the memory page (MEM-003, MEM-007, MEM-013) ─────────────────────────
+    # ── the memory page (MEM-003, MEM-007, MEM-014) ─────────────────────────
     def memory(self, scope_id: int | None, page: int = 0) -> MemoryView:
-        """One area's memory, or with ``None`` that of all areas, naming them (MEM-013.d)."""
+        """One area's memory, or with ``None`` that of all areas, naming them (MEM-014.d)."""
         scopes = self.scopes()
         if scope_id is not None:
             self.scope(scope_id)
@@ -657,9 +657,14 @@ class ScopeService:
         for f in every:
             if f.anchor_kind != SCOPE_ANCHOR and f.anchor_id in subjects:
                 grouped.setdefault(f.anchor_id, []).append(f)
+        listed = [
+            s
+            for s in subjects.values()
+            if s.merged_into is None and (s.scope_id in ids or s.item_id in grouped)
+        ]
         by_subject = [
-            SubjectFacts(subjects[i], grouped[i])
-            for i in sorted(grouped, key=lambda i: subjects[i].name.casefold())
+            SubjectFacts(s, grouped.get(s.item_id, []))
+            for s in sorted(listed, key=lambda s: s.name.casefold())
         ]
         changed: dict[int, datetime] = {f.item_id: f.updated_at for f in every}
         changed.update({r.item_id: r.updated_at for r in rules})

@@ -158,7 +158,8 @@ class OfferAnswer(Model):
 
 # ── What I know (CFG-010) ────────────────────────────────────────────────────────
 class Source(Model):
-    kind: Literal["paper", "you", "learned", "came_like_this"]
+    kind: Literal["paper", "you", "learned", "came_like_this", "did"]
+    """``did``: a learned example, from what a user did with an item (TUN-006, CFG-034)."""
     ref: str | None
     """The paper's id for ``paper``; the action ids it was learned from for ``learned``."""
     title: str | None
@@ -166,12 +167,30 @@ class Source(Model):
     at: datetime
 
 
+class Example(Model):
+    """What a learned example names (TUN-006): the item's sender and subject, and its value."""
+
+    workload: str
+    sender: str
+    subject: str
+    value: str
+    """``None`` for an extraction example where nothing stood (TUN-019)."""
+
+
 class KnownItem(Model):
     id: str
+    """A fact's or rule's id, or ``example:<id>`` for a learned example."""
+    kind: Literal["fact", "rule", "example"]
     area: int | None
     text: str
     source: Source
     forgotten: bool
+    example: Example | None = None
+
+
+class SubjectRef(Model):
+    id: str
+    name: str
 
 
 class Subject(Model):
@@ -180,6 +199,33 @@ class Subject(Model):
     name: str
     kind: str
     facts: list[str]
+    maybe_same: SubjectRef | None = None
+    """The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-035)."""
+
+
+class ChangeKnown(Model):
+    """Change of a fact or rule: its text and its area, saved together (CFG-034)."""
+
+    text: str
+    area: int
+
+
+class SameAs(Model):
+    into: str
+
+
+class MoveTo(Model):
+    area: int
+
+
+class Undoable(Model):
+    action: str
+    """The action to put back with Undo."""
+
+
+class NotSame(Model):
+    other: str
+    """The subject it was flagged against, for Undo."""
 
 
 class Know(Model):
@@ -833,6 +879,22 @@ ENDPOINTS = [
     Endpoint("office.remember", "POST", "/office/know", KnownItem, body=Remember),
     Endpoint("office.forget", "POST", "/office/know/{item}/forget", Done),
     Endpoint("office.unforget", "POST", "/office/know/{item}/undo", Done),
+    Endpoint("office.change_known", "POST", "/office/know/{item}", KnownItem, body=ChangeKnown),
+    Endpoint(
+        "office.same_as", "POST", "/office/know/subjects/{subject}/same", Undoable, body=SameAs
+    ),
+    Endpoint(
+        "office.move_subject", "POST", "/office/know/subjects/{subject}/move", Undoable, body=MoveTo
+    ),
+    Endpoint("office.undo_subject_change", "POST", "/office/know/actions/{action}/undo", Done),
+    Endpoint("office.not_same", "POST", "/office/know/subjects/{subject}/not-same", NotSame),
+    Endpoint(
+        "office.same_again",
+        "POST",
+        "/office/know/subjects/{subject}/not-same/undo",
+        Done,
+        body=SameAs,
+    ),
     Endpoint("office.connections", "GET", "/office/connections", Connections, query=AreaQuery),
     Endpoint("office.presets", "GET", "/office/connections/presets", Presets),
     Endpoint("office.add_mailbox", "POST", "/office/connections/mailboxes", Added, body=NewMailbox),

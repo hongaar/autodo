@@ -113,6 +113,12 @@ export interface Change {
   facts: Record<string, string>;
 }
 
+/** Change of a fact or rule: its text and its area, saved together (CFG-034). */
+export interface ChangeKnown {
+  text: string;
+  area: number;
+}
+
 export interface Changes {
   changes: Change[];
 }
@@ -250,6 +256,15 @@ export interface Editable {
   older: Older;
 }
 
+/** What a learned example names (TUN-006): the item's sender and subject, and its value. */
+export interface Example {
+  workload: string;
+  sender: string;
+  subject: string;
+  /** ``None`` for an extraction example where nothing stood (TUN-019). */
+  value: string;
+}
+
 /** A service's papers folder name (STO-017.c). */
 export interface FolderName {
   name: string;
@@ -329,11 +344,14 @@ export interface KnowState {
 }
 
 export interface KnownItem {
+  /** A fact's or rule's id, or ``example:<id>`` for a learned example. */
   id: string;
+  kind: "fact" | "rule" | "example";
   area: number | null;
   text: string;
   source: Source;
   forgotten: boolean;
+  example: Example | null;
 }
 
 export interface LevelChoice {
@@ -401,6 +419,10 @@ export interface Money {
   currency: string;
 }
 
+export interface MoveTo {
+  area: number;
+}
+
 export interface Name {
   name: string;
 }
@@ -446,6 +468,11 @@ export interface NewService {
   /** The service to connect; OpenRouter connects by signing in instead (CON-017). */
   service: "anthropic" | "openai" | "lm_studio" | "ollama";
   api_key?: string;
+}
+
+export interface NotSame {
+  /** The subject it was flagged against, for Undo. */
+  other: string;
 }
 
 export interface OfferAnswer {
@@ -622,6 +649,10 @@ export interface Said {
   at: string | null;
 }
 
+export interface SameAs {
+  into: string;
+}
+
 export interface SearchPick {
   /** ``None`` turns searching by meaning off. */
   service?: string | null;
@@ -689,7 +720,8 @@ export interface SignInStart {
 }
 
 export interface Source {
-  kind: "paper" | "you" | "learned" | "came_like_this";
+  /** ``did``: a learned example, from what a user did with an item (TUN-006, CFG-034). */
+  kind: "paper" | "you" | "learned" | "came_like_this" | "did";
   /** The paper's id for ``paper``; the action ids it was learned from for ``learned``. */
   ref: string | null;
   /** The paper's title for ``paper``. */
@@ -719,6 +751,13 @@ export interface Subject {
   name: string;
   kind: string;
   facts: string[];
+  /** The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-035). */
+  maybe_same: SubjectRef | null;
+}
+
+export interface SubjectRef {
+  id: string;
+  name: string;
 }
 
 export interface Switch {
@@ -752,6 +791,11 @@ export interface Tidying {
 
 export interface TrustChoice {
   trust: "ask_first" | "when_sure" | "whenever_can";
+}
+
+export interface Undoable {
+  /** The action to put back with Undo. */
+  action: string;
 }
 
 export interface Version {
@@ -850,6 +894,42 @@ export interface Endpoints {
     params: { item: string | number };
     query: undefined;
     body: undefined;
+    answer: Done;
+  };
+  "office.change_known": {
+    params: { item: string | number };
+    query: undefined;
+    body: ChangeKnown;
+    answer: KnownItem;
+  };
+  "office.same_as": {
+    params: { subject: string | number };
+    query: undefined;
+    body: SameAs;
+    answer: Undoable;
+  };
+  "office.move_subject": {
+    params: { subject: string | number };
+    query: undefined;
+    body: MoveTo;
+    answer: Undoable;
+  };
+  "office.undo_subject_change": {
+    params: { action: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.not_same": {
+    params: { subject: string | number };
+    query: undefined;
+    body: undefined;
+    answer: NotSame;
+  };
+  "office.same_again": {
+    params: { subject: string | number };
+    query: undefined;
+    body: SameAs;
     answer: Done;
   };
   "office.connections": {
@@ -1259,6 +1339,12 @@ export const endpoints = {
   "office.remember": { method: "POST", path: "/office/know" },
   "office.forget": { method: "POST", path: "/office/know/{item}/forget" },
   "office.unforget": { method: "POST", path: "/office/know/{item}/undo" },
+  "office.change_known": { method: "POST", path: "/office/know/{item}" },
+  "office.same_as": { method: "POST", path: "/office/know/subjects/{subject}/same" },
+  "office.move_subject": { method: "POST", path: "/office/know/subjects/{subject}/move" },
+  "office.undo_subject_change": { method: "POST", path: "/office/know/actions/{action}/undo" },
+  "office.not_same": { method: "POST", path: "/office/know/subjects/{subject}/not-same" },
+  "office.same_again": { method: "POST", path: "/office/know/subjects/{subject}/not-same/undo" },
   "office.connections": { method: "GET", path: "/office/connections" },
   "office.presets": { method: "GET", path: "/office/connections/presets" },
   "office.add_mailbox": { method: "POST", path: "/office/connections/mailboxes" },
