@@ -21,7 +21,7 @@ from autodo.ports.archive import Document
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
-from tests.fixtures.followups import at, episodes, events, feedback, invoice_pdf
+from tests.fixtures.followups import at, episodes, events, invoice_pdf
 from tests.fixtures.ocr import FakeOcr, scan
 from tests.fixtures.site import make_site
 from tests.fixtures.synthetic.pdf import pdf
@@ -204,7 +204,6 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     assert path_of(s, found) == "Housing"
     mine = [e for e in episodes(s.t.instance, s.t.household) if e.item_id == found.item_id]
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
-    assert feedback(s.t.instance, found.call_id) == [("alex", "disagree")]
 
 
 @pytest.mark.spec("ARC-003.d")

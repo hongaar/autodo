@@ -1,4 +1,4 @@
-"""Reading what a correction left behind: episodes, model feedback and audit events.
+"""Reading what a correction left behind: episodes and audit events.
 
 Synthetic data only (constitution P2).
 """
@@ -21,14 +21,6 @@ def at(day: str) -> datetime:
 def episodes(instance: Instance, scope_id: int) -> list[Episode]:
     with instance.store.session() as session:
         return session.episodes([scope_id], 0, 100)
-
-
-def feedback(instance: Instance, call_id: str) -> list[tuple[str, str]]:
-    with instance.store.session() as session:
-        rows = session.c.exec_driver_sql(
-            "SELECT user_name, outcome FROM model_feedback WHERE call_id = ?", (call_id,)
-        ).all()
-    return [(str(r[0]), str(r[1])) for r in rows]
 
 
 def events(instance: Instance, kind: str) -> list[AuditEvent]:

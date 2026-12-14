@@ -59,17 +59,17 @@ A todo's view SHALL give its fields, its source and each item it follows up: for
 - **THEN** it SHALL give `Family car`, `Example expires` and `2027-03-01`
 
 ### Requirement: TDO-005 Corrections of the assistant's todos
-When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006), except for a dismissal as `Already handled` or `Duplicate` (TDO-009).
+When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003).
 
 #### Scenario: TDO-005.a Dismissing an assistant's todo
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
 - **WHEN** `alex` dismisses it
-- **THEN** its scope SHALL get an episode `rejected` naming the todo, and the call SHALL record `disagree` by `alex`
+- **THEN** its scope SHALL get an episode `rejected` naming the todo
 
 #### Scenario: TDO-005.b Editing an assistant's todo
 - **GIVEN** the same todo with the due date `2027-02-15`
 - **WHEN** `alex` changes its due date to `2027-02-28`
-- **THEN** its scope SHALL get an episode `corrected`, the call SHALL record `disagree`
+- **THEN** its scope SHALL get an episode `corrected` naming the todo
 
 ### Requirement: TDO-006 Lead time
 A todo SHALL have a lead time: a whole number of days from 0 to 365, 7 by default, which says how long before its due date it comes up (BRF-008, CAL-003). A lead time outside that range, or one set on a todo without a due date, SHALL be refused naming the field.
@@ -114,7 +114,7 @@ A user dismissing a todo SHALL be able to give a reason: `Not something to do`, 
 #### Scenario: TDO-009.a Already handled teaches nothing
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
 - **WHEN** `alex` dismisses it as `Already handled`
-- **THEN** it SHALL keep `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, no feedback SHALL be recorded on the call, and no example SHALL be stored (MTR-025)
+- **THEN** it SHALL keep `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, and no example SHALL be stored (MTR-025)
 
 ### Requirement: TDO-010 Putting a todo off
 A user SHALL be able to put an open todo off until tomorrow or until next week. A todo put off SHALL NOT be a card (BRF-008) until 08:00 on the next day, or on the same weekday a week later, and SHALL keep its due date. Putting off SHALL be recorded with the user as actor and SHALL be undoable. A todo that is done or dismissed SHALL NOT be put off.

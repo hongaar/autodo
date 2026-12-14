@@ -97,7 +97,6 @@ When mailbox actions are on (CON-012), a categorised `INBOX` mail SHALL lead to 
 ### Requirement: MTR-008 Correcting the category
 A user SHALL be able to change a mail's category. The change SHALL be recorded:
 - as an episode `corrected` in the mail's scope (MEM-003)
-- as feedback on the call (MSC-006)
 - as an example of `mail.triage` in the mail's scope (TUN-004)
 
 The mail's pending mailbox proposals SHALL be replaced by those of the new category. Applied actions SHALL
@@ -106,7 +105,7 @@ stay; a user puts them back from the receipt (ACT-011).
 #### Scenario: MTR-008.a A corrected category
 - **GIVEN** a mail from `news@shop.example` triaged `noise` by a local model, with pending proposals to mark it read and move it to the noise folder
 - **WHEN** `alex` sets its category to `action`
-- **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the call SHALL record `disagree` by `alex`, the scope SHALL have an example of `mail.triage` with that sender, the mail's subject and `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
+- **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the scope SHALL have an example of `mail.triage` with that sender, the mail's subject and `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
 
 ### Requirement: MTR-009 The run message
 The `mail-sweep` run message SHALL add, per connection, how many mails were triaged, how many wait for triage, and how many mailbox actions were applied, proposed and failed, leaving out counts of zero.
@@ -166,12 +165,12 @@ When tidying is on (CON-012) and every todo that follows up an `action` mail is 
 - **THEN** the mail SHALL stay unread in `INBOX` after the first, and be read in the completed folder after the second
 
 ### Requirement: MTR-013 A mail moved back is a correction
-When a sweep finds in `INBOX` a mail that an applied `mail.move` had moved out of it, an episode `corrected` SHALL be recorded in its scope naming the mail and the move (MEM-003), `disagree` SHALL be recorded on its triage call (MSC-006), and no mailbox action SHALL be requested for that mail again.
+When a sweep finds in `INBOX` a mail that an applied `mail.move` had moved out of it, an episode `corrected` SHALL be recorded in its scope naming the mail and the move (MEM-003), and no mailbox action SHALL be requested for that mail again.
 
 #### Scenario: MTR-013.a Moved back from the noise folder
 - **GIVEN** a mail triaged `noise` and moved to the noise folder by an applied `mail.move`
 - **WHEN** a user moves it back to `INBOX` in another mail app, and `mail-sweep` runs
-- **THEN** its scope SHALL get an episode `corrected` naming the mail, the triage call SHALL record `disagree`, the mail SHALL be imported once only, and no new action SHALL be requested for it
+- **THEN** its scope SHALL get an episode `corrected` naming the mail, the mail SHALL be imported once only, and no new action SHALL be requested for it
 
 ### Requirement: MTR-014 Statements from mail
 When a mail is filed (MTR-011), each attachment that a statement source reads as a statement (CAMT.053, SCM-001; MT940, SMT-001) SHALL be requested as `ledger.import_statement` (LED-014) in the mail's scope. Attachments that no statement source reads SHALL be left to MTR-011 alone. `noise` mail and mail only placed (MTR-005) SHALL not be imported from.

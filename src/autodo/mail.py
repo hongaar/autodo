@@ -107,7 +107,6 @@ PDF = "application/pdf"
 _STATEMENT_TYPES = ("text/plain", "application/octet-stream")
 _STATEMENT_SUFFIXES = (".xml", ".053", ".sta", ".940", ".mt940", ".txt")
 """Attachments offered to the ledger as possible bank statements (MTR-014, ledger-mt940 D4)."""
-MOVED_BACK = "mail app"
 """Who disagreed when a mail is moved back in another mail app (MTR-013)."""
 _MAIL = {"mail": {"type": "integer"}}
 
@@ -1533,14 +1532,12 @@ class MailService:
             Outcome.CORRECTED,
             at,
         )
-        if found.call_id is not None:
-            session.set_feedback(found.call_id, MOVED_BACK, "disagree", at.at)
         session.save_triage(dataclasses.replace(found, corrected=True))
         session.delete_waiting_for_item(item_id)
 
     # ── correcting the category (MTR-007, MTR-008) ──────────────────────────
     def set_category(self, by: str, item_id: int, category: str) -> None:
-        """A user sets a mail's category: feedback, an eval case, and new proposals (MTR-008)."""
+        """A user sets a mail's category: an episode, an example, and new proposals (MTR-008)."""
         if category not in tr.CATEGORIES:
             raise ActionRefused("choose noise, fyi, action or document")
         mail = self._record(item_id)
@@ -1573,8 +1570,6 @@ class MailService:
                 Outcome.CORRECTED,
                 at,
             )
-            if found.call_id is not None:
-                session.set_feedback(found.call_id, by, "disagree", at.at)
             session.save_triage(found)
             session.add_event(
                 at,

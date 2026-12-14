@@ -16,7 +16,7 @@ from autodo.core.llm.evals import packaged_eval_set
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.scopes import SUBJECT_ANCHOR
 from autodo.scopes import ActionRefused
-from tests.fixtures.assistant import level, scope, svc
+from tests.fixtures.assistant import actions, level, scope, svc
 from tests.fixtures.llm import Rig
 
 
@@ -219,7 +219,7 @@ def test_sensitive_text_is_refused(rig: Rig) -> None:
     assert "sensitive" in step.data["error"]
     with rig.instance.store.session() as session:
         assert session.facts([household.id], include_sensitive=True) == []
-    assert svc(rig).list_actions()[0] == []
+    assert actions(rig) == []
 
 
 @pytest.mark.spec("MEM-011.a")

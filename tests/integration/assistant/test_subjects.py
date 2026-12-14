@@ -18,7 +18,7 @@ from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.scopes import Outcome, Source
 from autodo.scopes import ActionRefused
 from autodo.subjects import SubjectService
-from tests.fixtures.assistant import item, level, scope, svc
+from tests.fixtures.assistant import actions, item, level, scope, svc
 from tests.fixtures.llm import SUMMARY, Rig, summary
 from tests.fixtures.scopes import episode, events, line
 
@@ -85,7 +85,7 @@ def test_undoing_a_link(rig: Rig) -> None:
     letter = item(rig, household.id)
     jan = subject(rig, household.id, "Jan Jansen", "person")
     subjects(rig).link(ASSISTANT, letter, jan, "about", "The letter is for Jan.")
-    [view], _ = svc(rig).list_actions(tool="link.create")
+    [view] = actions(rig, tool="link.create")
     svc(rig).undo("alex", view.action.id)
     assert links(rig, letter) == []
 
@@ -135,7 +135,7 @@ def test_a_user_creates_a_subject(rig: Rig) -> None:
     )
     with rig.instance.store.session() as session:
         assert session.kind_by_name("PERSON") is not None
-    [view], _ = svc(rig).list_actions(tool="subject.create")
+    [view] = actions(rig, tool="subject.create")
     assert (view.action.actor, view.action.state) == ("user:alex", State.APPLIED)
 
 
@@ -271,7 +271,7 @@ def test_merging(rig: Rig) -> None:
 def test_undoing_a_merge(rig: Rig) -> None:
     _household, j, jan, letter = _two_jans(rig)
     subjects(rig).merge("alex", j, jan)
-    [view], _ = svc(rig).list_actions(tool="subject.merge")
+    [view] = actions(rig, tool="subject.merge")
     svc(rig).undo("alex", view.action.id)
     assert [f.text for f in subjects(rig).subject_page(j).facts] == ["Plays tennis"]
     assert [f.text for f in subjects(rig).subject_page(jan).facts] == ["Prefers mail in Dutch"]
@@ -292,7 +292,7 @@ def test_moving_a_subject(rig: Rig) -> None:
     items = rig.instance.scopes
     assert (items.item(car).scope_id, items.item(fact).scope_id) == (bv.id, bv.id)
     assert items.item(letter).scope_id == household.id
-    [view], _ = svc(rig).list_actions(tool="subject.move_scope")
+    [view] = actions(rig, tool="subject.move_scope")
     assert view.undoable
     svc(rig).undo("alex", view.action.id)
     assert (items.item(car).scope_id, items.item(fact).scope_id) == (household.id, household.id)
@@ -433,7 +433,7 @@ def test_memory_change_waits_at_suggest(rig: Rig) -> None:
     [proposal] = view.proposals
     assert proposal.proposal.action_id is not None
     assert view.rules == []
-    [queued], _ = svc(rig).list_actions(states=[State.PROPOSED])
+    [queued] = actions(rig, states=[State.PROPOSED])
     assert queued.action.id == proposal.proposal.action_id
 
 
@@ -445,7 +445,7 @@ def test_under_act_proposals_are_applied_and_undoable(rig: Rig) -> None:
     view = rig.instance.scopes.memory(bv)
     [rule] = view.rules
     assert (rule.text, rule.source) == (RULE, Source.MEMORY_UPDATE)
-    [done], _ = svc(rig).list_actions(tool="memory.change")
+    [done] = actions(rig, tool="memory.change")
     svc(rig).undo("alex", done.action.id)
     view = rig.instance.scopes.memory(bv)
     assert view.rules == []

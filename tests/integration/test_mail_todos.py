@@ -16,7 +16,7 @@ from autodo.core.mail import triage as tr
 from autodo.core.tuning import NONE
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
-from tests.fixtures.followups import episodes, feedback
+from tests.fixtures.followups import episodes
 from tests.fixtures.triage import Triaged, triaged
 
 EXTRACT = tr.MAIL_EXTRACT_ACTIONS.name
@@ -122,5 +122,4 @@ def test_already_handled_teaches_nothing(t: Triaged) -> None:
     assert t.instance.todos.todo(todo.item_id).dismiss_reason == "handled"
     found = [e for e in episodes(t.instance, todo.scope_id) if e.item_id == todo.item_id]
     assert [(e.outcome, "Already handled" in e.why) for e in found] == [(Outcome.REJECTED, True)]
-    assert todo.call_id is not None and feedback(t.instance, todo.call_id) == []
     assert t.instance.tuning.examples(t.household, EXTRACT) == []

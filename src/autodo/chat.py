@@ -1,4 +1,4 @@
-"""Chat on an instance: conversations, the tool loop, onboarding, questions and votes.
+"""Chat on an instance: conversations, the tool loop, onboarding and questions.
 
 The composition root for ``core/assistant/chat.py`` (CHT, assistant-core design D7). Tool use
 rides on structured output: core runs the calls an answer lists, read tools freely and acting
@@ -41,7 +41,6 @@ CONVERSATION = "conversation"
 CHAT, ONBOARDING = "chat", "onboarding"
 USER, REPLY = "user", "assistant"
 DONE, PENDING, WAITING = "done", "pending", "waiting"
-UP, DOWN = "up", "down"
 
 
 @dataclass(frozen=True, slots=True)
@@ -560,19 +559,6 @@ class ChatService:
                 at,
             )
             session.add_event(at, "question", "question.dismissed", {"question": question.text})
-
-    # ── votes (CHT-007) ─────────────────────────────────────────────────────
-    def vote(self, user: str, message_id: int, vote: str) -> None:
-        if vote not in (UP, DOWN):
-            raise ActionRefused("vote up or down")
-        with self._session() as session:
-            message = session.get_message(message_id)
-            if message is None or message.role != REPLY:
-                raise ActionRefused("there is no such reply")
-            session.set_vote(message_id, vote)
-            if message.call_id:
-                outcome = "agree" if vote == UP else "disagree"
-                session.set_feedback(message.call_id, user, outcome, self.instance.clock())
 
 
 MIN_ANSWERS, MAX_ANSWERS = 2, 4

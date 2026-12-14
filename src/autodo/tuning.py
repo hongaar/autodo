@@ -400,7 +400,7 @@ class TuningService:
         return self.sorter(workload).recent(scope_id, limit)
 
     def right(self, by: str, workload: str, item_id: int) -> None:
-        """``Right``: the item's current value becomes an example, without feedback (TUN-007)."""
+        """``Right``: the item's current value becomes an example, without an episode (TUN-007)."""
         sorter = self.sorter(workload)
         found = sorter.request(item_id)
         current = sorter.sorted(item_id)
