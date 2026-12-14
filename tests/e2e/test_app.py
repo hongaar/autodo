@@ -23,6 +23,12 @@ from tools.world import seeded
 BLOCKING = {"serious", "critical"}
 PHONE = {"width": 390, "height": 844}
 WIDE = {"width": 1280, "height": 800}
+# Every animation that ends has ended; the waiting mark loops on purpose until its page is there.
+SETTLED = (
+    "() => document.getAnimations()"
+    ".filter(a => a.effect?.getTiming().iterations !== Infinity)"
+    ".every(a => a.playState !== 'running')"
+)
 
 
 @dataclasses.dataclass
@@ -111,9 +117,7 @@ def test_the_gallery_passes_the_accessibility_check(app: App, browser: Browser) 
         for state in ("Hover", "Focus", "Pressed", "Large text"):
             page.get_by_role("radio", name=state, exact=True).click()
             page.mouse.move(0, 0)
-            page.wait_for_function(
-                "() => document.getAnimations().every(a => a.playState !== 'running')"
-            )
+            page.wait_for_function(SETTLED)
             problems += [f"{scheme}, {state}: {p}" for p in serious(page)]
         context.close()
     assert problems == []
@@ -202,9 +206,7 @@ def test_opened_things(app: App, browser: Browser) -> None:
         expect(opened.get_by_role("heading", name="Studio Vos")).to_be_focused()
         if kind == "full":
             expect(opened.get_by_role("button", name="Back")).to_be_visible()
-            page.wait_for_function(
-                "() => document.getAnimations().every(a => a.playState !== 'running')"
-            )
+            page.wait_for_function(SETTLED)
             box = opened.bounding_box()
             assert box is not None
             found = [round(box[k]) for k in ("x", "y", "width", "height")]
@@ -235,9 +237,7 @@ def test_a_sheet_for_reading_grows_with_the_window(app: App, browser: Browser) -
         page = log_in(context, app.url, f"/gallery/{row}")
         opened = page.locator("[data-opened=side]")
         expect(opened).to_be_visible()
-        page.wait_for_function(
-            "() => document.getAnimations().every(a => a.playState !== 'running')"
-        )
+        page.wait_for_function(SETTLED)
         box = opened.bounding_box()
         assert box is not None and round(box["width"]) == width, (row, viewport, box)
         context.close()
