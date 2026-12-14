@@ -162,6 +162,18 @@ def test_state_at_a_glance(site: Site, app: TestClient) -> None:
     assert home["connections"]["needs_you"] == 1
 
 
+@pytest.mark.spec("CFG-007.a")
+def test_home_with_no_area_yet(site: Site, app: TestClient) -> None:
+    [first] = site.instance.scopes.areas()
+    with site.instance.store.session() as session:
+        session.remove_scope(first.id)
+    answer = app.get("/api/office")
+    assert answer.status_code == 200
+    assert answer.json()["areas"] == {"names": [], "default": None}
+    site.instance.scopes.add_scope("alex", "Studio")
+    assert app.get("/api/office").json()["areas"] == {"names": ["Studio"], "default": "Studio"}
+
+
 # ── CFG-008 What I did ───────────────────────────────────────────────────────────
 @pytest.mark.spec("CFG-008.a")
 def test_filtering_by_place_and_how(site: Site, app: TestClient) -> None:

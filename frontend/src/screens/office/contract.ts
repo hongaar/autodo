@@ -75,8 +75,8 @@ export interface Areas {
 export interface AreasState {
   /** Every area's name, in name order. */
   names: string[];
-  /** The default area's name (SCP-011). */
-  default: string;
+  /** The default area's name (SCP-011), or none while there is no area yet. */
+  default: string | null;
 }
 
 /** Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d). */
