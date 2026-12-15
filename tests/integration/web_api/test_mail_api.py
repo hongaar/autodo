@@ -1,6 +1,7 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b, MTR-033.a/b/c, BRF-019.a.
+MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
+MTR-033.a/b/c, BRF-019.a.
 Synthetic only: example.com senders.
 """
 
@@ -264,7 +265,11 @@ def test_a_todo_from_a_mail_for_reading(m: Mail) -> None:
     assert made["was"] == "fyi"
     assert any("wants a todo" in line for line in t.extract_requests[-1]["guidance"])
     (todo,) = t.instance.todos.following(int(mail))
-    assert (todo.title, todo.state, todo.source) == ("Book the car inspection", TodoState.OPEN, EXTRACT)
+    assert (todo.title, todo.state, todo.source) == (
+        "Book the car inspection",
+        TodoState.OPEN,
+        EXTRACT,
+    )
     assert t.instance.assistant.action(made["action"]).actor == "user:alex"
     triage = t.instance.mail.view(int(mail)).triage
     assert triage is not None and triage.category == "action"
@@ -287,9 +292,7 @@ def test_undo_a_todo_made_from_a_mail(m: Mail) -> None:
     t = m.t
     mail = _for_reading(m)
     made = _make(m, mail)
-    answer = m.client.post(
-        f"/api/mail/{mail}/todo/undo", json=made, headers={"Origin": ORIGIN}
-    )
+    answer = m.client.post(f"/api/mail/{mail}/todo/undo", json=made, headers={"Origin": ORIGIN})
     assert answer.status_code == 200, answer.text
     assert [x for x in t.instance.todos.following(int(mail)) if x.state is TodoState.OPEN] == []
     triage = t.instance.mail.view(int(mail)).triage

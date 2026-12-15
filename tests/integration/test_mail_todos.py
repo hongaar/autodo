@@ -1,7 +1,7 @@
 """Todos from mail: when none is made, the tuning that decides, and what a dismissal teaches.
 
-MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, TDO-009.a (mail/triage, tasks/todos). Synthetic only:
-example.org senders, a fake model.
+MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, TDO-009.a (mail/triage, tasks/todos).
+Synthetic only: example.org senders, a fake model.
 """
 
 from __future__ import annotations

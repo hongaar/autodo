@@ -1,8 +1,8 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
-import { worldCard } from "../today/mock";
 import type { Card } from "../today/contract";
+import { worldCard } from "../today/mock";
 import type { Endpoints, MailRow } from "./contract";
 
 type WorldMail = (typeof world.mail)[number];

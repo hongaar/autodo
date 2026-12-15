@@ -1443,7 +1443,12 @@ class MailService:
         done = self.instance.assistant.request(
             TODO_CREATE,
             scope_id,
-            {**inputs, "title": title, "follows_up": item_id, "source": tr.MAIL_EXTRACT_ACTIONS.name},
+            {
+                **inputs,
+                "title": title,
+                "follows_up": item_id,
+                "source": tr.MAIL_EXTRACT_ACTIONS.name,
+            },
             f"{by} asked for a todo from the mail {mail.subject}",
             actor=f"user:{by}",
             context_items=(item_id,),

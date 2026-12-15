@@ -96,6 +96,8 @@ spec(["MTR-033.a", "MTR-033.b"], "make a todo from a mail for reading, and undo 
   const line = await within(opened).findByText(/Made a todo from it, and moved it to Needs you/);
   expect(opened.querySelector("[data-make-todo]")).toBeNull();
   expect(within(opened).getByRole("region", { name: "To do" })).toBeInTheDocument();
-  await user.click(within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }));
+  await user.click(
+    within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }),
+  );
   expect(await within(opened).findByRole("button", { name: "Make a todo from this" })).toBeInTheDocument();
 });

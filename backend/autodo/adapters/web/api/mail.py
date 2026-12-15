@@ -19,11 +19,11 @@ from autodo.adapters.web.api.contracts.mail import (
     Attachment,
     Counts,
     Folder,
+    MadeTodo,
     MailDetail,
     MailKind,
     MailList,
     MailRow,
-    MadeTodo,
     MoveArea,
     MovedArea,
 )
