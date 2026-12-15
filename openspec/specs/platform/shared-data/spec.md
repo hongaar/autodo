@@ -224,3 +224,16 @@ A connected service's `Change` sheet SHALL offer `Use other data from <service>`
 - **GIVEN** the two vaults of SHR-011.a and a change on this computer that no cloud copy holds
 - **WHEN** a user replaces without the acknowledgement, and then with it
 - **THEN** the list SHALL say there are unsaved changes, the first attempt SHALL be refused with the code `unsaved` and change nothing, and the second SHALL replace the data
+
+### Requirement: SHR-015 Reading the folder's lease state quickly
+Each step of the lease loop SHALL read every instance's lease state, and the manifest of only each instance's newest complete generation and of each set-aside branch. A manifest, once read, SHALL be kept on the instance, sealed by the vault, and SHALL NOT be fetched again, also after the instance restarts. A kept manifest that is no longer in the cloud folder SHALL be dropped, and disconnecting cloud storage or replacing the data SHALL remove the kept manifests.
+
+#### Scenario: SHR-015.a A restart fetches no manifest read before
+- **GIVEN** a reader `sam-laptop` that has completed a lease step, and the holder `alex-laptop` that has since published a new generation
+- **WHEN** `sam-laptop` restarts and takes its first lease step
+- **THEN** it SHALL fetch the lease states and only the holder's new manifest, it SHALL show the same holder and newest generation as before, and the holder's previous manifest SHALL no longer be kept
+
+#### Scenario: SHR-015.b Older generations are not read
+- **GIVEN** a cloud folder that still holds an older complete generation of `alex-laptop` beside its newest, whose manifest cannot be read
+- **WHEN** `sam-laptop` takes a lease step
+- **THEN** it SHALL not fetch the older generation's manifest, and the step SHALL succeed
