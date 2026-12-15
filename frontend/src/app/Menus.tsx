@@ -17,7 +17,7 @@ export async function logOut(): Promise<void> {
 }
 
 /** A button that opens a small menu next to it; Escape or a choice closes it and returns focus. */
-function useMenu() {
+export function useMenu() {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -55,19 +55,21 @@ function useMenu() {
   return { open, setOpen, button, menu, close };
 }
 
-function Popup({
+export function Popup({
   id,
   label,
   menu,
   children,
+  className,
 }: {
   id: string;
   label: string;
   menu: RefObject<HTMLDivElement | null>;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <div id={id} role="menu" aria-label={label} className={styles.menu} ref={menu}>
+    <div id={id} role="menu" aria-label={label} className={`${styles.menu} ${className ?? ""}`} ref={menu}>
       {children}
     </div>
   );

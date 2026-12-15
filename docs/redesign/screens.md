@@ -155,9 +155,17 @@ Replaces Documents and the archive browser.
 
 Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
-- Up to four sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside,
-  what you have all together. The business ones show only when Business is in view.
-- Accounts: pressing one filters the payments. Under them: "I can only look. I can't pay or move money."
+- Up to five sentences, each with one highlighted figure and "How so?": to pay, what goes out every month on
+  things that come back, owed to you, VAT set aside, what you have all together. The business ones show only
+  when Business is in view.
+- "Comes back" (top of the right column on a wide screen, under the sentences on a phone): one row per
+  subscription found in the payments, with who, what it is, how often, the next date, the amount and at most one
+  tag: New, Went up, or Cancel by for a plan that is not monthly. Its payments in In and out say how often.
+- An opened subscription shows the amount and how often, In short, its question or todo from Today (answered
+  right there), Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
+  the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
+  subscription" with "I can't cancel anything for you", and Where I put it. Each answer leaves a line with Undo.
+- Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
 - "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card. A payment
   that could pay one paper says "Could be: <paper>" with Confirm (solid ink) and Not this on its row; with more,
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
@@ -170,7 +178,8 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
   you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
   button "Add a statement in Papers".
-- No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays.
+- No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays and what you
+  say about a subscription.
 
 ## 7. Find or ask
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)

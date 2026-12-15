@@ -22,6 +22,10 @@ class Component extends DCLogic {
         steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: [],
         mail: { from: 'De Regenboog', date: '7 Dec', subject: 'Museum trip', short: 'Group 5 goes to the museum on 17 December. The permission form must be back by Tuesday.', attach: ['Trip-form.pdf, in Papers'], body: ['Dear parents,', 'On 17 December group 5 visits the museum. Your child brought a permission form home on Monday. Please sign it, add an emergency number and hand it in by Tuesday 15 December.', 'Lost it? The form is attached to this mail.', 'Team group 5'] }, copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
+      netflix: { id: 'netflix', area: 'Household', kind: 'question', due: 3, title: 'Netflix went up from € 11,99 to € 13,99 a month. Keep it?', why: '', answers: ['Keep it', "I'll cancel it"] },
+      spotify: { id: 'spotify', area: 'Household', kind: 'task', due: 4, title: 'New subscription: Spotify. Keep it?', why: '€ 17,99 every month since October. Cancel it with Spotify if you don\u2019t want it.',
+        steps: ['Want to keep it? Press I keep it, and I stop asking.', 'Not wanted? Cancel it in your Spotify account, under Manage your plan.', "I'll see when the payments stop."], go: '', sources: ['3 payments to Spotify on the current account, since 3 Oct'], copy: [],
+        meta: 'Subscription · Household', body: 'I saw this one for the first time: three payments of € 17,99, a month apart. I can only look; I never cancel anything.', facts: 'Amount   € 17,99 a month\nSince    3 Oct 2026\nNext     3 Jan', done: 'I keep it', stamp: 'Kept', said: 'Spotify stays in Comes back.' },
       passport: { id: 'passport', area: 'Household', kind: 'task', due: 108, title: 'Renew passport: Noor', why: "It runs out on 2 April 2027. Renewing takes a few weeks.",
         steps: ['Make an appointment with your municipality.', 'Take a recent passport photo and the old passport along.', "Add a scan of the new one to Papers, or tell me its date. I'll close this card."], go: '', sources: ['Passport Noor, scan of 11 Dec, in Papers'], copy: [],
         meta: 'Passport · Household', body: "Many countries want a passport that is valid for 3 to 6 months after you travel, so I put this card here 4 months ahead.", facts: 'Runs out  2 Apr 2027\nFor       Noor', done: "I've renewed it", stamp: 'Done', said: 'Passport renewal noted.' },
@@ -31,7 +35,7 @@ class Component extends DCLogic {
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'vos', 'school', 'car', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
@@ -110,7 +114,7 @@ class Component extends DCLogic {
     const inArea = this.live(s);
     const n = inArea.length;
     const rest = inArea.filter((c) => c.id !== 'fog');
-    const names = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    const names = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
     const headline = this.head(s);
     const subs = {
       'All clear.': 'Nothing is waiting, and nothing is due this week.',

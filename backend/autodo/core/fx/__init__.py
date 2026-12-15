@@ -78,7 +78,7 @@ def convert(
     divide, multiply = per_euro(source), per_euro(target)
     with localcontext() as ctx:
         ctx.prec = PRECISION
-        exact = Decimal(minor).scaleb(exponent(target) - exponent(source)) / divide * multiply
+        exact = Decimal(minor).scaleb(exponent(target) - exponent(source)) * multiply / divide
         rounded = exact.quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
     return Conversion(int(rounded), target, tuple(used))
 

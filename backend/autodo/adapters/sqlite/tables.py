@@ -902,6 +902,33 @@ Index(
 )
 Index("ix_bank_transaction_booked", bank_transaction.c.account_id, bank_transaction.c.booked)
 
+# ── subscriptions (finance/subscriptions) ──────────────────────────────────
+subscription = Table(
+    "subscription",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("account_id", Integer, ForeignKey("bank_account.id"), nullable=False),
+    Column("group_key", Text, nullable=False),
+    Column("cadence", Text, nullable=False),
+    Column("amount_minor", Integer, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("previous_minor", Integer),
+    Column("first_paid", Text, nullable=False),
+    Column("last_paid", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("renews_on", Text),
+    Column("renews_from", Text),
+    Column("cancel_by", Text),
+    Column("cancel_from", Text),
+    Column("todo_asked", Integer, nullable=False, server_default=text("0")),
+    Column("rise_asked", Integer),
+    Column("fact_item", Integer),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_subscription_group", subscription.c.account_id, subscription.c.group_key, unique=True)
+
 # ── reconciliation (accounting/reconciliation) ─────────────────────────────
 reconciliation_dismissed = Table(
     "reconciliation_dismissed",

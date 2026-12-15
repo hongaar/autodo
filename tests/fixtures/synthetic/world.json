@@ -1050,6 +1050,188 @@
       "why": "The payslip for November. Same net amount."
     }
   ],
+  "subscriptions": [
+    {
+      "id": "beer",
+      "account": "cur",
+      "who": "De Kleine Beer",
+      "every": "month",
+      "paid": [
+        [
+          "2026-09-01",
+          41200
+        ],
+        [
+          "2026-10-01",
+          41200
+        ],
+        [
+          "2026-11-02",
+          41200
+        ],
+        [
+          "2026-12-01",
+          41200
+        ]
+      ],
+      "about": [],
+      "renews": null,
+      "cancel": null,
+      "isNew": false
+    },
+    {
+      "id": "vodafone",
+      "account": "cur",
+      "who": "Vodafone",
+      "every": "month",
+      "paid": [
+        [
+          "2026-09-14",
+          2500
+        ],
+        [
+          "2026-10-14",
+          2500
+        ],
+        [
+          "2026-11-14",
+          2500
+        ]
+      ],
+      "about": [
+        "Noor"
+      ],
+      "renews": null,
+      "cancel": null,
+      "isNew": false
+    },
+    {
+      "id": "spotify",
+      "account": "cur",
+      "who": "Spotify",
+      "every": "month",
+      "paid": [
+        [
+          "2026-09-22",
+          1799
+        ],
+        [
+          "2026-10-22",
+          1799
+        ],
+        [
+          "2026-11-22",
+          1799
+        ]
+      ],
+      "about": [],
+      "renews": null,
+      "cancel": null,
+      "isNew": true
+    },
+    {
+      "id": "netflix",
+      "account": "cur",
+      "who": "Netflix",
+      "every": "month",
+      "paid": [
+        [
+          "2026-08-28",
+          1199
+        ],
+        [
+          "2026-09-28",
+          1199
+        ],
+        [
+          "2026-10-28",
+          1199
+        ],
+        [
+          "2026-11-28",
+          1399
+        ]
+      ],
+      "about": [],
+      "renews": null,
+      "cancel": null,
+      "isNew": false
+    },
+    {
+      "id": "allianz",
+      "account": "cur",
+      "who": "Allianz",
+      "every": "year",
+      "paid": [
+        [
+          "2025-02-10",
+          58900
+        ],
+        [
+          "2026-02-10",
+          61200
+        ]
+      ],
+      "about": [
+        "The car"
+      ],
+      "renews": "2027-02-10",
+      "cancel": "2027-01-10",
+      "isNew": false
+    },
+    {
+      "id": "adobe",
+      "account": "biz",
+      "who": "Adobe",
+      "every": "month",
+      "paid": [
+        [
+          "2026-09-05",
+          7260
+        ],
+        [
+          "2026-10-05",
+          7260
+        ],
+        [
+          "2026-11-05",
+          7260
+        ],
+        [
+          "2026-12-05",
+          7260
+        ]
+      ],
+      "about": [],
+      "renews": null,
+      "cancel": null,
+      "isNew": false
+    },
+    {
+      "id": "transip",
+      "account": "biz",
+      "who": "TransIP",
+      "every": "month",
+      "paid": [
+        [
+          "2026-09-15",
+          968
+        ],
+        [
+          "2026-10-15",
+          968
+        ],
+        [
+          "2026-11-15",
+          968
+        ]
+      ],
+      "about": [],
+      "renews": null,
+      "cancel": null,
+      "isNew": false
+    }
+  ],
   "receipt": [
     {
       "id": "trip-mail",

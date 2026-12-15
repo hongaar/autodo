@@ -6,6 +6,7 @@ filing VAT returns (redesign-money). Synthetic only: IBANs are made at runtime w
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -72,6 +73,24 @@ def file_paper(
     return int(done.result["document_id"])
 
 
+def _minor(amount: str) -> int:
+    return int((Decimal(amount) * 100).to_integral_value())
+
+
+def _day_before(day: str) -> str:
+    return (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+
+
+def _import(
+    instance: Instance, login: str, scope_id: int, statement: Statement, filename: str
+) -> list[int]:
+    """Import one statement as ``login``; the new transactions' item ids, in order."""
+    done = instance.ledger.upload(login, scope_id, filename, camt053(statement))
+    result = instance.assistant.action(done.action_id).result if done.action_id else None
+    found: list[Any] = list((result or {}).get("added") or [])
+    return [int(i) for i in found]
+
+
 def seed(instance: Instance, world: dict[str, Any]) -> None:
     login = world["user"]["login"]
     areas = {a.name: a.id for a in instance.scopes.areas()}
@@ -83,37 +102,70 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     file_paper(instance, login, area_of["business"], OWED["title"], OWED)
 
     payments = made(world, "money")
+    paid_days = [day for s in world.get("subscriptions", []) for day, _ in s["paid"]]
+    first_paid = min((d for d in paid_days if d < START), default=None)
     for account in world["accounts"]:
         mine = sorted(
             (p for p in world["payments"] if p["account"] == account["id"]),
             key=lambda p: p["day"],
         )
-        entries = [
+        plans = [
             Entry(
-                _decimal(p["amount"]),
-                booked=p["day"],
-                counterparty=p["who"],
-                description=p["says"],
-                ref=f"W-{p['id']}",
+                _decimal(-amount), booked=day, counterparty=s["who"], description=f"{s['who']} plan"
             )
-            for p in mine
+            for s in world.get("subscriptions", [])
+            if s["account"] == account["id"]
+            for day, amount in s["paid"]
         ]
-        opening = account["balance"] - sum(p["amount"] for p in mine)
+        recent = [e for e in plans if e.booked >= START]
+        earlier = sorted((e for e in plans if e.booked < START), key=lambda e: e.booked)
+        entries = sorted(
+            [
+                *(
+                    Entry(
+                        _decimal(p["amount"]),
+                        booked=p["day"],
+                        counterparty=p["who"],
+                        description=p["says"],
+                        ref=f"W-{p['id']}",
+                    )
+                    for p in mine
+                ),
+                *recent,
+            ],
+            key=lambda e: e.booked,
+        )
+        iban = fake_iban(int(account["last4"]))
+        opening = account["balance"] - sum(_minor(e.amount) for e in entries)
+        if first_paid is not None:
+            # Every account gets the earlier statement, so a balance a month ago is known for all.
+            _import(
+                instance,
+                login,
+                area_of[account["area"]],
+                Statement(
+                    iban=iban,
+                    id=f"W-{account['id']}-earlier",
+                    start=first_paid,
+                    end=_day_before(START),
+                    opening=_decimal(opening - sum(_minor(e.amount) for e in earlier)),
+                    entries=earlier,
+                ),
+                f"{account['id']}-earlier.xml",
+            )
         statement = Statement(
-            iban=fake_iban(int(account["last4"])),
+            iban=iban,
             id=f"W-{account['id']}",
             start=START,
             end=world["today"],
             opening=_decimal(opening),
             entries=entries,
         )
-        done = instance.ledger.upload(
-            login, area_of[account["area"]], f"{account['id']}.xml", camt053(statement)
+        added = _import(
+            instance, login, area_of[account["area"]], statement, f"{account['id']}.xml"
         )
-        result = instance.assistant.action(done.action_id).result if done.action_id else None
-        found: list[Any] = list((result or {}).get("added") or [])
-        added = [int(i) for i in found]
-        payments.update({p["id"]: item for p, item in zip(mine, added, strict=True)})
+        by_ref = dict(zip([e.ref for e in entries], added, strict=True))
+        payments.update({p["id"]: by_ref[f"W-{p['id']}"] for p in mine})
 
     for p in world["payments"]:
         item = payments[p["id"]]

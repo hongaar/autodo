@@ -259,6 +259,29 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
 
 
 # ── Money ────────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SUB-008.a", "SUB-009.a")
+def test_what_comes_back(world: World) -> None:
+    page = world.open("/money")
+    pick_area(page, "Household")
+    sentence = page.locator("[data-sentence='comes_back']")
+    expect(sentence).to_contain_text("€519.98")
+    expect(sentence).to_contain_text("goes out every month on 5 things that come back")
+    sentence.get_by_role("button", name="How so?").click()
+    expect(sentence.get_by_role("listitem").first).to_contain_text("De Kleine Beer")
+    back = page.locator("[data-comes-back]")
+    expect(back.get_by_role("button")).to_have_count(5)
+    expect(back.get_by_role("button", name=re.compile("^Spotify"))).to_contain_text("New")
+    back.get_by_role("button", name=re.compile("^Netflix")).click()
+    opened = page.get_by_role("region", name="Netflix")
+    payments = opened.get_by_role("region", name="Payments")
+    expect(payments.get_by_role("listitem")).to_have_count(4)
+    expect(payments.get_by_role("listitem").first).to_contain_text("Up")
+    question = opened.get_by_role("region", name="A question for you")
+    expect(question).to_contain_text("Netflix went up from € 11,99 to € 13,99 a month. Keep it?")
+    question.get_by_role("button", name="Keep it", exact=True).click()
+    expect(question.get_by_role("button", name="Undo")).to_be_visible()
+
+
 @pytest.mark.spec("LED-016.a", "LED-024.a")
 def test_household_money(world: World) -> None:
     page = world.open("/money")
@@ -293,7 +316,8 @@ def test_business_money_accounts_and_a_payment(world: World) -> None:
     expect(
         moves.get_by_role("button", name=re.compile(r"^Bakker Dakwerken .* Needs you"))
     ).to_be_visible()
-    page.get_by_role("button", name=re.compile(r"^Account ending in 4821")).click()
+    page.get_by_role("button", name=re.compile(r"^Accounts: All accounts")).click()
+    page.get_by_role("menuitemradio", name=re.compile(r"Account ending in 4821")).click()
     expect(moves).not_to_contain_text("Kantoorhal")
     moves.get_by_role("button", name=re.compile("^Eneco")).click()
     opened = page.get_by_role("region", name="Eneco")

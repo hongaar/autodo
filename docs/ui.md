@@ -217,6 +217,7 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 | `Button`, `OpenLink` | Solid ink (does it), solid ink with an arrow (`go`: a step forward in a flow, such as Log in or Next), ink-edged (opens something), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
+| `AccountPicker` (Money) | A picker on a heading line: an outlined pill, never a card, opening a menu of choices with their area mark and amount |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
 | `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen with its meta and title beside the close button; `reading` widens the sheet for a mail or paper |
 | `Section`, `InShort`, `Related`, `MailText` (`ui/Side.tsx`) | The parts of a side sheet: a section with its icon and label above its box; autodo's summary on yellow; the rows of related things (› inside the app, ↗ outside; a row with `onOpen` opens its item in place, as the sources under an answer in Find do); a mail's own text in its frame, with `fold` for "Show the whole mail" (guidelines "Side sheets") |
