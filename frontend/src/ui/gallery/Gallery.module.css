@@ -126,3 +126,15 @@
   border-radius: var(--radius-sheet);
   background: var(--sheet);
 }
+
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.calendarGrid {
+  display: flex;
+  height: 420px;
+}

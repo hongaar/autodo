@@ -31,6 +31,7 @@ from autodo.core.tuning import address
 from autodo.find import sender_name
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
+from autodo.ports.events import Event, EventState
 from autodo.ports.todos import TodoState
 from autodo.tuning import HERE
 
@@ -79,7 +80,7 @@ class Coming:
     day: date
     title: str
     kind: str
-    """``todo``, ``deadline`` or ``vat``."""
+    """``todo``, ``deadline``, ``vat`` or ``event``."""
     area: int | None
     what: str | None = None
     """For a deadline: what is due ("Inspection due"); for the VAT return: the period's key
@@ -112,6 +113,8 @@ class Report:
     outlook: list[Coming]
     outlook_more: int
     put_away: PutAway
+    events: list[Event]
+    """Today's events (BRF-020)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +189,7 @@ class TodayService:
             coming[: rules.OUTLOOK_MAX],
             max(0, len(coming) - rules.OUTLOOK_MAX),
             self.put_away(view),
+            self.events_today(view),
         )
 
     def cards(
@@ -463,43 +467,94 @@ class TodayService:
     def outlook(self, view: View | None = None) -> list[Coming]:
         """What is coming in the next 14 days that is not a card yet, by date (BRF-013)."""
         view = view or Everywhere()
-        instance = self.instance
-        today = instance.clock().date()
+        today = self.instance.clock().date()
         last = today + timedelta(days=rules.OUTLOOK_DAYS)
-        found: list[Coming] = []
-        for t in instance.todos.todos():
-            up = comes_up(t)
-            if t.state is not TodoState.OPEN or t.due is None or up is None or up <= today:
-                continue
-            if t.due <= last and view.keeps(t.scope_id):
-                found.append(
-                    Coming(
-                        t.due,
-                        t.title,
-                        "todo",
-                        view.area_of(t.scope_id),
-                        item_id=t.item_id,
-                        link=self._link_of_todo(t.item_id),
-                    )
-                )
-        with_todo = instance.deadlines.open_todos()
-        for d in instance.deadlines.deadlines():
-            if d.fact_id in with_todo or not today <= d.due <= last or not view.keeps(d.scope_id):
-                continue
-            found.append(
-                Coming(
-                    d.due,
-                    d.subject_name,
-                    "deadline",
-                    view.area_of(d.scope_id),
-                    what=d.label,
-                    key=d.key,
-                    item_id=d.subject_id,
-                    link=self._link_of_item(d.source_item),
-                )
-            )
+        later = {
+            t.item_id
+            for t in self.instance.todos.todos()
+            if (up := comes_up(t)) is not None and up > today
+        }
+        found = [c for c in self._todos_due(view, today, last) if c.item_id in later]
+        found += self._deadlines(view, today, last)
         found += self._vat(view, today, last)
+        found += self._events(view, today + timedelta(days=1), last)
         return sorted(found, key=lambda c: (c.day, c.title))
+
+    def due(self, view: View, first: date, last: date) -> list[Coming]:
+        """What is due from ``first`` to ``last``: open todos, deadlines without a todo and the
+        ends of VAT periods, by date (EVT-011)."""
+        found = self._todos_due(view, first, last)
+        found += self._deadlines(view, first, last)
+        found += self._vat(view, first, last)
+        return sorted(found, key=lambda c: (c.day, c.title))
+
+    def _todos_due(self, view: View, first: date, last: date) -> list[Coming]:
+        return [
+            Coming(
+                t.due,
+                t.title,
+                "todo",
+                view.area_of(t.scope_id),
+                item_id=t.item_id,
+                link=self._link_of_todo(t.item_id),
+            )
+            for t in self.instance.todos.todos()
+            if t.state is TodoState.OPEN
+            and t.due is not None
+            and first <= t.due <= last
+            and view.keeps(t.scope_id)
+        ]
+
+    def _deadlines(self, view: View, first: date, last: date) -> list[Coming]:
+        deadlines = self.instance.deadlines
+        with_todo = deadlines.open_todos()
+        return [
+            Coming(
+                d.due,
+                d.subject_name,
+                "deadline",
+                view.area_of(d.scope_id),
+                what=d.label,
+                key=d.key,
+                item_id=d.subject_id,
+                link=self._link_of_item(d.source_item),
+            )
+            for d in deadlines.deadlines()
+            if d.fact_id not in with_todo and first <= d.due <= last and view.keeps(d.scope_id)
+        ]
+
+    def _events(self, view: View, first: date, last: date) -> list[Coming]:
+        """Planned events in the outlook (BRF-013.c)."""
+        with self.instance.store.session() as session:
+            found = session.calendar_events(first, last, states=[EventState.PLANNED])
+        return [
+            Coming(
+                e.when.day,
+                e.title,
+                "event",
+                view.area_of(e.scope_id),
+                item_id=e.item_id,
+                link=self._link_of_event(e.item_id),
+            )
+            for e in found
+            if view.keeps(e.scope_id)
+        ]
+
+    def events_today(self, view: View | None = None) -> list[Event]:
+        """Today's planned events and Maybes in view, all-day first, then by start (BRF-020)."""
+        view = view or Everywhere()
+        today = self.instance.clock().date()
+        shown = [EventState.PLANNED, EventState.PROPOSED]
+        with self.instance.store.session() as session:
+            found = session.calendar_events(today, today, states=shown)
+        return [e for e in found if view.keeps(e.scope_id)]
+
+    def _link_of_event(self, event_id: int) -> tuple[Place, int, str] | None:
+        for item_id in self.instance.events.sources(event_id):
+            link = self._link_of_item(item_id)
+            if link is not None:
+                return link
+        return None
 
     def _link_of_todo(self, todo_id: int) -> tuple[Place, int, str] | None:
         """The first mail, paper or payment a todo follows up."""
@@ -519,14 +574,14 @@ class TodayService:
         place = PLACES.get(item.kind)
         return None if place is None else (place, item.id, item.title)
 
-    def _vat(self, view: View, today: date, last: date) -> list[Coming]:
+    def _vat(self, view: View, first: date, last: date) -> list[Coming]:
         vat = self.instance.vat
         found: list[Coming] = []
         for filer in vat.filers():
             if not view.keeps(filer.scope.id):
                 continue
             period = vat.period(filer, None)
-            if not today <= period.end <= last:
+            if not first <= period.end <= last:
                 continue
             prepared = vat.prepare(filer.scope.id, period.key)
             total = prepared.result["5g"].vat_whole

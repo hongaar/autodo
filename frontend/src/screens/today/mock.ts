@@ -1,6 +1,7 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import { eventsOn } from "../calendar/mock";
 import type { Card, CardDetail, Endpoints, FromMail, Today } from "./contract";
 
 /** What was pressed in the mock: cards that left Today, until they are undone. */
@@ -81,7 +82,19 @@ function today(area: number | null | undefined): Today {
     today: world.today,
     ...weather(shown, world.today),
     cards: shown,
+    events: eventsOn(world.today, area),
     outlook: [
+      {
+        day: "2026-12-10",
+        kind: "event",
+        title: "Call with Studio Vos",
+        what: null,
+        key: null,
+        area: areaId("business"),
+        vat: null,
+        link: null,
+        event: "vos",
+      },
       {
         day: "2026-12-15",
         kind: "deadline",
@@ -91,6 +104,7 @@ function today(area: number | null | undefined): Today {
         area: areaId("household"),
         vat: null,
         link: null,
+        event: null,
       },
       {
         day: "2027-01-01",
@@ -101,6 +115,7 @@ function today(area: number | null | undefined): Today {
         area: areaId("household"),
         vat: null,
         link: null,
+        event: null,
       },
       {
         day: "2027-01-31",
@@ -111,6 +126,7 @@ function today(area: number | null | undefined): Today {
         area: areaId("business"),
         vat: eur(21000),
         link: null,
+        event: null,
       },
     ],
     outlook_more: 0,

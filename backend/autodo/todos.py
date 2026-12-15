@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
 from autodo.core.assistant.today import Until, back_at
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
+from autodo.core.events.rules import EVENT_KIND
 from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
 from autodo.core.todos.rules import (
@@ -512,7 +513,12 @@ class TodoService:
             DESCRIPTION,
             tools=(self._tool(), self._done_tool()),
             link_types=(
-                LinkType(FOLLOWS_UP, "The todo follows up the other item.", (TODO_KIND,), None),
+                LinkType(
+                    FOLLOWS_UP,
+                    "The todo or event follows up the other item.",
+                    (TODO_KIND, EVENT_KIND),
+                    None,
+                ),
             ),
         )
 

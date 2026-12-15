@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from autodo.cloud import CloudService
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
+    from autodo.events import EventService
     from autodo.find import FindService
     from autodo.fx_rates import FxRateService
     from autodo.inbox import InboxService
@@ -678,6 +679,12 @@ class Instance:
         from autodo.todos import TodoService
 
         return TodoService(self)
+
+    @service
+    def events(self) -> EventService:
+        from autodo.events import EventService
+
+        return EventService(self)
 
     @service
     def deadlines(self) -> DeadlineService:

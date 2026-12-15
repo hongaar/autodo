@@ -9,14 +9,20 @@ from typing import Protocol
 
 @dataclass(frozen=True, slots=True)
 class CalendarEntry:
-    """An all-day event: a todo or a deadline (CAL-003). Nothing else goes in."""
+    """A todo or a deadline as an all-day event (CAL-003), or an event (CAL-004): all day, or
+    from ``starts_at`` to ``ends_at`` in ``zone``. Nothing else goes in."""
 
     uid: str
     day: date
     summary: str
     scope: str
     url: str
-    alarm_days: int
+    alarm_days: int | None
+    """Days before to remind; ``None``: no reminder (an event)."""
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    zone: str | None = None
+    place: str | None = None
 
 
 class CalendarSink(Protocol):

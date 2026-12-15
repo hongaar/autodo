@@ -721,6 +721,30 @@ todo = Table(
 )
 Index("ix_todo_state_due", todo.c.state, todo.c.due)
 
+# ── events on the Calendar (tasks/events) ───────────────────────────────────
+calendar_event = Table(
+    "calendar_event",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("title", Text, nullable=False),
+    Column("day", Text, nullable=False),
+    Column("starts_at", Text),
+    Column("ends_at", Text),
+    Column("time_zone", Text, nullable=False),
+    Column("place", Text),
+    Column("state", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("call_id", Text),
+    Column("fingerprint", Text),
+    Column("todo_id", Integer),
+    Column("created_at", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_calendar_event_day", calendar_event.c.day)
+Index("ux_calendar_event_fingerprint", calendar_event.c.fingerprint, unique=True)
+
 # ── Today: the last press on each card (redesign-today, BRF-011, TDO-010) ───
 card_press = Table(
     "card_press",
@@ -755,6 +779,8 @@ calendar_feed = Table(
     Column("created_at", Text, nullable=False),
     Column("last_fetch_at", Text),
     Column("last_fetch_client", Text),
+    Column("public", Integer, nullable=False, server_default="0"),
+    Column("plain_titles", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
 Index("ux_calendar_feed_token", calendar_feed.c.token_hash, unique=True)

@@ -1,0 +1,288 @@
+import type { Mocks } from "../../app/mocks";
+import { type WorldEvent, world } from "../../world";
+import { areaId, eur, inArea } from "../../world/answers";
+import { worldCard } from "../today/mock";
+import type { Changed, Day, DueLine, Endpoints, EventLine, Feed, Link, Week } from "./contract";
+import { mondayOf, plusDays, weekKey, weekOf } from "./dates";
+
+type State = EventLine["state"] | "gone";
+
+/** The feed as the mock starts: on at home, fetched by Thunderbird, not public. */
+const FEED: Feed = {
+  on: true,
+  last_fetch_at: "2026-12-09T07:12:00Z",
+  last_fetch_client: "Thunderbird",
+  areas: null,
+  public: false,
+  plain_titles: false,
+  funnel: "tailscale funnel --bg --https=8443 http://127.0.0.1:8445",
+};
+
+/** What was pressed in the mock: events changed, added or taken out, and actions to undo. */
+const state = {
+  events: new Map<string, EventLine>(),
+  actions: new Map<string, { id: string; before: EventLine | null }>(),
+  next: 1,
+  feed: FEED,
+};
+
+function link(e: WorldEvent): Link | null {
+  const mail = e.mail ? world.mail.find((m) => m.id === e.mail) : undefined;
+  if (mail) return { place: "mail", id: mail.id, title: `${mail.from}, ${mail.subject}` };
+  const paper = e.paper ? world.papers.find((p) => p.id === e.paper) : undefined;
+  return paper ? { place: "papers", id: paper.id, title: paper.title } : null;
+}
+
+function line(e: WorldEvent): EventLine {
+  return {
+    id: e.id,
+    title: e.title,
+    day: e.day,
+    all_day: e.start === null,
+    start: e.start,
+    end: e.end,
+    end_day: null,
+    place: e.place,
+    state: e.state,
+    area: areaId(e.area),
+    link: link(e),
+  };
+}
+
+/** Start again from the world. */
+export function resetCalendarMock(): void {
+  state.events = new Map(world.events.map((e) => [e.id, line(e)]));
+  state.actions.clear();
+  state.next = 1;
+  state.feed = FEED;
+}
+resetCalendarMock();
+
+const gone = new Set<string>();
+
+function shown(): EventLine[] {
+  return [...state.events.values()].filter((e) => !gone.has(e.id));
+}
+
+/** What is due from the world: its todos with a due date, a deadline and the end of a VAT period. */
+function dues(area: number | null | undefined): DueLine[] {
+  const todos: DueLine[] = world.cards
+    .filter((c) => c.kind === "task" && c.due && inArea(c.area, area) && worldCard(c.id))
+    .map((c) => ({
+      day: c.due ?? "",
+      kind: "todo",
+      title: c.title,
+      what: null,
+      key: null,
+      area: areaId(c.area),
+      card: c.id,
+      subject: null,
+      vat: null,
+      link: null,
+    }));
+  const rest: DueLine[] = [
+    {
+      day: "2026-12-15",
+      kind: "deadline",
+      title: "Family car",
+      what: "Inspection due",
+      key: null,
+      area: areaId("household"),
+      card: null,
+      subject: "car",
+      vat: null,
+      link: null,
+    },
+    {
+      day: "2026-12-31",
+      kind: "vat",
+      title: "Business",
+      what: "2026-Q4",
+      key: "2026-Q4",
+      area: areaId("business"),
+      card: null,
+      subject: null,
+      vat: eur(128400),
+      link: { place: "money", id: "vat", title: "VAT this quarter" },
+    },
+  ];
+  return [...todos, ...rest.filter((d) => area === null || area === undefined || d.area === area)];
+}
+
+function order(a: EventLine, b: EventLine): number {
+  return Number(b.all_day) - Number(a.all_day) || (a.start ?? "").localeCompare(b.start ?? "");
+}
+
+function week(query: { area?: number | null; week?: string | null } | undefined): Week {
+  const area = query?.area;
+  const key = query?.week;
+  const match = key?.match(/^(\d{4})-W(\d{2})$/);
+  let first = mondayOf(world.today);
+  if (match) {
+    // The Monday of that ISO week: the week of 4 January, moved on.
+    const jan4 = `${match[1]}-01-04`;
+    first = plusDays(mondayOf(jan4), (Number(match[2]) - 1) * 7);
+  }
+  const all = dues(area);
+  const days: Day[] = Array.from({ length: 7 }, (_, i) => {
+    const day = plusDays(first, i);
+    return {
+      day,
+      events: shown()
+        .filter((e) => e.day === day && (area === null || area === undefined || e.area === area))
+        .sort(order),
+      due: all.filter((d) => d.day === day),
+    };
+  });
+  const { year, number } = weekOf(first);
+  return {
+    year,
+    number,
+    first,
+    last: plusDays(first, 6),
+    today: world.today,
+    time_zone: "Europe/Amsterdam",
+    days,
+  };
+}
+
+function find(id: string): EventLine {
+  const found = state.events.get(id);
+  if (!found || gone.has(id)) throw new Error(`the world has no event ${id}`);
+  return found;
+}
+
+/** Change an event and keep what it was, for Undo. */
+function change(
+  id: string,
+  next: EventLine | null,
+  query: { area?: number | null; week?: string | null } | undefined,
+  to: State = next?.state ?? "gone",
+): Changed {
+  const before = state.events.get(id) ?? null;
+  const action = `a${state.next++}`;
+  state.actions.set(action, { id, before: before && !gone.has(id) ? before : null });
+  if (to === "gone" || next === null) gone.add(id);
+  else {
+    gone.delete(id);
+    state.events.set(id, next);
+  }
+  return { week: week(query), action, event: id };
+}
+
+export const mock: Mocks<Endpoints> = {
+  "calendar.week": ({ query }) => week(query),
+  "calendar.event": ({ params }) => {
+    const event = find(String(params.event));
+    const source = world.events.find((e) => e.id === event.id);
+    const mail = source?.mail ? world.mail.find((m) => m.id === source.mail) : undefined;
+    return {
+      event,
+      time_zone: "Europe/Amsterdam",
+      sources: event.link ? [event.link] : [],
+      mail: mail
+        ? {
+            id: mail.id,
+            sender: mail.from,
+            address: mail.address,
+            at: mail.at,
+            subject: mail.subject,
+            body: mail.body.map((text) => ({
+              kind: "paragraph" as const,
+              runs: [{ text, href: null }],
+              label: "",
+            })),
+            webmail: null,
+          }
+        : null,
+    };
+  },
+  "calendar.add": ({ query, body }) => {
+    const id = `new${state.next}`;
+    const made: EventLine = {
+      id,
+      title: body.title,
+      day: body.day,
+      all_day: !body.start,
+      start: body.start ?? null,
+      end: body.end ?? null,
+      end_day: null,
+      place: body.place ?? null,
+      state: "planned",
+      area: body.area ?? areaId("household"),
+      link: null,
+    };
+    return { ...change(id, made, query), week: week({ ...query, week: weekKey(body.day) }) };
+  },
+  "calendar.change": ({ params, query, body }) => {
+    const was = find(String(params.event));
+    const allDay = body.all_day ?? was.all_day;
+    const next: EventLine = {
+      ...was,
+      title: body.title ?? was.title,
+      day: body.day ?? was.day,
+      all_day: allDay,
+      start: allDay ? null : (body.start ?? was.start),
+      end: allDay ? null : (body.end ?? was.end),
+      place: body.place === undefined ? was.place : body.place,
+      area: body.area ?? was.area,
+    };
+    const changed = change(was.id, next, query);
+    return { ...changed, week: week({ ...query, week: weekKey(next.day) }) };
+  },
+  "calendar.keep": ({ params, query }) => {
+    const was = find(String(params.event));
+    return change(was.id, { ...was, state: "planned" }, query);
+  },
+  "calendar.cancel": ({ params, query }) => {
+    const was = find(String(params.event));
+    return change(was.id, { ...was, state: "cancelled" }, query);
+  },
+  "calendar.not_right": ({ params, query }) => change(String(params.event), null, query),
+  "calendar.remove": ({ params, query }) => change(String(params.event), null, query),
+  "calendar.undo": ({ params, query }) => {
+    const done = state.actions.get(String(params.action));
+    if (done) {
+      if (done.before) {
+        gone.delete(done.id);
+        state.events.set(done.id, done.before);
+      } else gone.add(done.id);
+      state.actions.delete(String(params.action));
+    }
+    return { week: week(query), action: null, event: done?.id ?? null };
+  },
+  "calendar.feed": () => state.feed,
+  "calendar.feed_new": () => {
+    state.feed = { ...state.feed, on: true, last_fetch_at: null, last_fetch_client: null };
+    return { ...feedUrls(), feed: state.feed };
+  },
+  "calendar.feed_off": () => {
+    state.feed = { ...state.feed, on: false, public: false };
+    return state.feed;
+  },
+  "calendar.feed_public": ({ body }) => {
+    const turnedOn = body.public && !state.feed.public;
+    state.feed = { ...state.feed, on: true, public: body.public, plain_titles: body.plain_titles ?? false };
+    if (turnedOn) return { ...feedUrls(), feed: state.feed };
+    return { url: "", public_url: null, feed: state.feed };
+  },
+};
+
+/** A new link, at home and, with the public feed on, for Proton or Google Calendar (CAL-005). */
+function feedUrls(): { url: string; public_url: string | null } {
+  const token = "k3Vx8NpTb4q7Rw2LmXc9";
+  return {
+    url: `https://autodo.home.example/calendar/${token}.ics`,
+    public_url: state.feed.public ? `https://autodo.home.example:8443/feed/${token}.ics` : null,
+  };
+}
+
+/** The events of a day in view that are planned or a Maybe, for Today's block (BRF-020). */
+export function eventsOn(day: string, area: number | null | undefined): EventLine[] {
+  return shown()
+    .filter(
+      (e) =>
+        e.day === day && e.state !== "cancelled" && (area === null || area === undefined || e.area === area),
+    )
+    .sort(order);
+}

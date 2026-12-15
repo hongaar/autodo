@@ -129,10 +129,31 @@ def cards(title_px, why_px, hover=False):
       </sc-for>'''
 def headline(px,pad):
     return f'<h1 style="margin: 0; font-weight: 600; font-size: {px}px; line-height: 1; letter-spacing: -0.02em"><span class="{{{{headCls}}}}" style="background: linear-gradient(#FFF04D, #FFF04D) no-repeat 0 0 / 100% 100%; color: {{{{hlText}}}}; padding: 0 {pad}px; margin-left: -{pad}px; border-radius: {pad}px">{{{{headline}}}}</span></h1>'
+def todayevents(px, cal):
+    """Today's events, in time order, a Maybe with Keep and Not right, and the way to the Calendar (EVT, #356)."""
+    return f"""<sc-if value="{{{{hasTodayEvents}}}}" hint-placeholder-val="{{{{true}}}}">
+    <div data-today-events style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+        <div style="{M}">Today</div>
+        <a href="{cal}" style="font-size: 15px; padding: 6px 0; display: flex; align-items: center; gap: 6px">Calendar{ARROW}</a>
+      </div>
+      <sc-for list="{{{{todayEvents}}}}" as="te" hint-placeholder-count="2">
+        <div class="a-in" style="display: flex; flex-direction: column; gap: 6px; border-left: 4px {{{{te.edge}}}} {{{{te.strip}}}}; padding: 2px 0 2px 10px">
+          <a href="{cal}" style="display: flex; gap: 12px; align-items: baseline; text-decoration: none; font-size: {px}px; line-height: 1.35">
+            <span style="flex: 0 0 auto; font-family: 'DM Mono', monospace; font-size: 13px">{{{{te.when}}}}</span>
+            <span style="flex-grow: 1"><b style="font-weight: 600">{{{{te.title}}}}</b><span style="opacity: .8">, {{{{te.where}}}}</span></span>
+          </a>
+          <sc-if value="{{{{te.maybe}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="{M}; font-size: 10px; background: #FFF04D; color: {{{{hlText}}}}; padding: 1px 5px; border-radius: 4px">Maybe</span>{btn("hl","te.keep","Keep","padding: 6px 14px; min-height: 38px")}{btn("line","te.wrong","Not right","padding: 4px 12px; min-height: 38px")}</div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>"""
 def prose(px, receipt='#'):
     return f'''<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
       <div style="{M}">The outlook</div>
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42">The <a href="#">VAT return</a> on 31 January is ready, with €1,284 set aside. The <a href="#">car inspection</a> is on 14 February, and <a href="#">Noor's passport</a> runs out in April.</p>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Noor's <a href="#">museum trip</a> is on Thursday 17 December. The <a href="#">VAT return</a> on 31 January is ready, with €1,284 set aside. The <a href="#">car inspection</a> is on 14 February, and <a href="#">Noor's passport</a> runs out in April.</p>
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
       <div style="{M}">Put away</div>
@@ -356,6 +377,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
     <div style="display: flex; flex-direction: column">
       {cards(18,15)}
     </div>
+    {todayevents(16,'Calendar.dc.html')}
     {prose(16,'Receipt.dc.html')}
   </div>
   {bottombar("Today")}
@@ -377,13 +399,13 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
 def nav(label,cur):
     extra='aria-current="page" ' if cur else ''
     st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
-    href = {"Mail": "MailWide.dc.html", "Papers": "PapersWide.dc.html", "Money": "MoneyWide.dc.html"}.get(label, "#")
+    href = {"Calendar": "CalendarWide.dc.html", "Mail": "MailWide.dc.html", "Papers": "PapersWide.dc.html", "Money": "MoneyWide.dc.html"}.get(label, "#")
     return f'<a class="h-nav" href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
 wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
   <nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
     <div style="display: flex; flex-direction: column; gap: 2px">
-      {nav("Today",True)}{nav("Mail",False)}{nav("Papers",False)}{nav("Money",False)}
+      {nav("Today",True)}{nav("Calendar",False)}{nav("Mail",False)}{nav("Papers",False)}{nav("Money",False)}
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px">
       <div style="{M}; padding: 0 10px 4px">Areas</div>
@@ -422,6 +444,7 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
         </div>
       </div>
       <div style="flex: 1 1 320px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 24px; padding-top: 14px">
+        {todayevents(17,'CalendarWide.dc.html')}
         {prose(18,'ReceiptWide.dc.html')}
       </div>
     </div>
@@ -451,6 +474,7 @@ def areaitems(fg):
         </sc-for>"""
 def areaswitch(fg):
     return f"""<button onClick="{{{{toggleAreas}}}}" aria-haspopup="true" aria-expanded="{{{{areaOpen}}}}" style="background: transparent; color: {fg}; border: 0; padding: 8px 4px; min-height: 40px; display: flex; align-items: center; gap: 7px; {M}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{areaDot}}}}"></span>{{{{areaLabel}}}}{CHEV}</button>"""
+topareaswitch = areaswitch  # Today's switch; Mail defines its own areaswitch below
 i=phone.index('    <div style="display: flex; gap: 6px">\n      <sc-for list="{{areas}}" as="area"'); j=phone.index("    </div>\n",i)+len("    </div>\n")
 qphone=phone[:i]+f"""    <div style="position: relative">
       {areaswitch("{{ink}}")}
@@ -495,6 +519,16 @@ def areapick(fg, pos):
         {areaitems("{{ink}}")}
       </div>
     </details>"""
+def phonemenu():
+    """Your menu on a phone: your picture, top right, the same on every place (UIX-027)."""
+    return f"""<details style="position: relative">
+      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
+      <div class="a-in" style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 7; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+        <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
+        <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+        <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+      </div>
+    </details>"""
 def chips():
     return f"""<div style="display: flex">
       {areapick("{{ink}}", "left: -4px; top: 100%")}
@@ -507,7 +541,7 @@ def rail(today_href, cur='Today'):
     return f"""<nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
     <div style="display: flex; flex-direction: column; gap: 2px">
-      {item("Today",today_href,cur=="Today")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","PapersWide.dc.html",cur=="Papers")}{item("Money","MoneyWide.dc.html",cur=="Money")}
+      {item("Today",today_href,cur=="Today")}{item("Calendar","CalendarWide.dc.html",cur=="Calendar")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","PapersWide.dc.html",cur=="Papers")}{item("Money","MoneyWide.dc.html",cur=="Money")}
     </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
       <div style="padding: 0 6px 6px">{areapick("inherit", "left: 4px; bottom: 100%")}</div>
@@ -575,7 +609,7 @@ def daylist(px):
 rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 6px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <a href="Today.dc.html" style="align-self: flex-start; text-decoration: none; padding: 10px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
@@ -822,7 +856,7 @@ def mailbar():
 mphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Mail</h1>
@@ -1149,7 +1183,7 @@ def paperbody(panel, today, head=True):
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Papers</h1>
@@ -1380,7 +1414,7 @@ def nostatement(px):
 yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1>
@@ -1439,6 +1473,292 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
+
+# ---------------------------------------------------------------- calendar: the week, events and what is due (EVT, #356)
+caljs=open("calendar.js").read()
+I_CAL='calendar-blank'; I_FEED='rss'
+LEFT='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>'
+RIGHT='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3l6 6-6 6"/></svg>'
+def calmarks(x):
+    """The small mark for where an event came from: mail or a paper."""
+    return f'<sc-if value="{{{{{x}.fromMail}}}}" hint-placeholder-val="{{{{true}}}}">{ico(I_MAIL, 13)}</sc-if><sc-if value="{{{{{x}.fromPaper}}}}" hint-placeholder-val="{{{{false}}}}">{ico(I_PAPER, 13)}</sc-if>'
+MAYBE = f'<span style="{M}; font-size: 10px; background: #FFF04D; color: {{{{hlText}}}}; padding: 1px 5px; border-radius: 4px">Maybe</span>'
+THIS_PILL = '''      <sc-if value="{{notThisWeek}}" hint-placeholder-val="{{false}}">
+        <button class="h-pill" onClick="{{thisWeek}}" aria-pressed="false" style="background: transparent; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 999px; padding: 6px 14px; min-height: 38px; font-weight: 600; font-size: 14px; margin-left: 6px">This week</button>
+      </sc-if>'''
+THIS_LINK = '''<sc-if value="{{notThisWeek}}" hint-placeholder-val="{{false}}"><div style="display: flex; justify-content: center"><button onClick="{{thisWeek}}" style="background: transparent; color: {{ink}}; border: 0; padding: 4px 8px; min-height: 36px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px">Back to this week</button></div></sc-if>'''
+def weekhead(wide):
+    """Previous week, the week as a picker (a small month calendar), next week, and This week."""
+    big = 22 if wide else 18
+    row = "gap: 4px; flex-wrap: wrap" if wide else "justify-content: space-between; gap: 2px"
+    # On a phone This week is a quiet link under the row, so the row stays calm.
+    this_pill = THIS_PILL if wide else ""
+    return f"""<div style="display: flex; align-items: center; {row}; position: relative">
+      <button onClick="{{{{prevWeek}}}}" aria-label="Previous week" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{LEFT}</button>
+      <button onClick="{{{{togglePicker}}}}" aria-haspopup="dialog" aria-expanded="{{{{pickerOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 6px; min-height: 44px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+        <span style="font-weight: 600; font-size: {big}px; letter-spacing: -0.01em">{{{{weekTitle}}}}</span><span style="font-size: {big-5}px">{{{{weekRange}}}}</span><span style="align-self: center; display: flex">{CHEV}</span>
+      </button>
+      <button onClick="{{{{nextWeek}}}}" aria-label="Next week" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{RIGHT}</button>
+{this_pill}
+      <sc-if value="{{{{pickerOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div role="dialog" aria-label="Pick a week" class="a-in" style="position: absolute; left: {'44px' if wide else '0'}; top: 100%; z-index: 8; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; width: 300px; box-shadow: 0 6px 18px rgba(0,0,0,.14)">
+          <div style="display: flex; align-items: center; justify-content: space-between">
+            <button onClick="{{{{prevMonth}}}}" aria-label="Previous month" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">{LEFT}</button>
+            <span style="font-weight: 600; font-size: 16px">{{{{pickerMonth}}}}</span>
+            <button onClick="{{{{nextMonth}}}}" aria-label="Next month" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">{RIGHT}</button>
+          </div>
+          <div style="display: grid; grid-template-columns: 34px repeat(7, 1fr); {M}; font-size: 10px; text-align: center; padding: 0 4px"><span>Wk</span><sc-for list="{{{{wd}}}}" as="w" hint-placeholder-count="7"><span>{{{{w.n}}}}</span></sc-for></div>
+          <sc-for list="{{{{pickRows}}}}" as="r" hint-placeholder-count="5">
+            <button onClick="{{{{r.pick}}}}" aria-pressed="{{{{r.on}}}}" class="h-pill" style="display: grid; grid-template-columns: 34px repeat(7, 1fr); align-items: center; text-align: center; background: {{{{r.bg}}}}; color: {{{{r.fg}}}}; border: 0; border-radius: 10px; padding: 0 4px; min-height: 36px; font-size: 14px">
+              <span style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .8">{{{{r.no}}}}</span>
+              <sc-for list="{{{{r.days}}}}" as="d" hint-placeholder-count="7"><span style="opacity: {{{{d.op}}}}; text-decoration: {{{{d.mark}}}}; text-underline-offset: 3px; text-decoration-thickness: 2px">{{{{d.n}}}}</span></sc-for>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>"""
+def calnotes():
+    return f"""<sc-for list="{{{{notes}}}}" as="note" hint-placeholder-count="0">
+        <div class="a-in" style="display: flex; align-items: center; gap: 10px; padding: 2px 4px; font-size: 15px; line-height: 1.35">
+          <span style="rotate: -5deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px; flex-shrink: 0">{{{{note.word}}}}</span>
+          <span style="flex-grow: 1">{{{{note.text}}}}</span>
+          {quiet("note.undo","Undo")}
+        </div>
+      </sc-for>"""
+def duechip(x, px=13):
+    """Something due: a todo, a deadline or a VAT period end. No tick box; it opens in the side sheet."""
+    return f"""<button class="h-row" onClick="{{{{{x}.open}}}}" style="display: flex; align-items: center; gap: 6px; text-align: left; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-left: 4px solid {{{{{x}.strip}}}}; outline: 2px solid {{{{{x}.ring}}}}; outline-offset: -2px; border-radius: 8px; padding: 4px 7px; min-height: 28px; font-size: {px}px; line-height: 1.25">{ico(I_CLOCK, 13)}<span style="flex-grow: 1; min-width: 0">{{{{{x}.title}}}}</span></button>"""
+def weekgrid():
+    """Wide: seven day columns; what is due and all-day events in a band on top, then the hours."""
+    return f"""<div class="{{{{weekCls}}}}" style="flex: 1 1 0; min-height: 0; background: {{{{sheet}}}}; border-radius: 18px; padding: 8px 12px 14px; display: flex; flex-direction: column; transition: background-color .4s">
+      <div style="display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 0 6px">
+        <span></span>
+        <sc-for list="{{{{days}}}}" as="d" hint-placeholder-count="7">
+          <div style="display: flex; align-items: baseline; gap: 6px; padding: 4px 6px 8px"><span style="{M}; font-size: 11px">{{{{d.name}}}}</span><span style="background: {{{{d.headBg}}}}; color: {{{{d.headFg}}}}; border-radius: 999px; min-width: 28px; padding: 2px 4px; box-sizing: border-box; text-align: center; font-weight: 600; font-size: 17px">{{{{d.num}}}}</span></div>
+        </sc-for>
+        <span style="{M}; font-size: 10px; padding-top: 6px">Due · all day</span>
+        <sc-for list="{{{{days}}}}" as="d" hint-placeholder-count="7">
+          <div style="display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px; min-height: 30px; border-top: 1px solid {{{{line}}}}">
+            <sc-for list="{{{{d.dues}}}}" as="x" hint-placeholder-count="0">{duechip("x", 12)}</sc-for>
+            <sc-for list="{{{{d.allDay}}}}" as="e" hint-placeholder-count="0">
+              <button class="h-row" onClick="{{{{e.open}}}}" style="display: flex; align-items: center; gap: 5px; text-align: left; background: {{{{paper}}}}; color: {{{{ink}}}}; border: 0; border-left: 4px solid {{{{e.strip}}}}; outline: 2px solid {{{{e.ring}}}}; outline-offset: -2px; border-radius: 8px; padding: 4px 7px; font-size: 12px; line-height: 1.25"><span style="flex-grow: 1; min-width: 0; text-decoration: {{{{e.deco}}}}">{{{{e.title}}}}</span>{calmarks("e")}</button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); gap: 0 6px; border-top: 1px solid {{{{line}}}}; padding-top: 8px">
+        <div style="position: relative; height: 100%">
+          <sc-for list="{{{{hours}}}}" as="h" hint-placeholder-count="12"><span style="position: absolute; top: {{{{h.top}}}}; left: 0; transform: translateY(-50%); font-family: 'DM Mono', monospace; font-size: 11px; opacity: .7">{{{{h.label}}}}</span></sc-for>
+        </div>
+        <sc-for list="{{{{days}}}}" as="d" hint-placeholder-count="7">
+          <div style="position: relative; height: 100%; background: {{{{d.colBg}}}}; background-image: repeating-linear-gradient(to bottom, {{{{line}}}} 0 1px, transparent 1px {{{{hourStep}}}}); border-radius: 6px">
+            <sc-for list="{{{{d.blocks}}}}" as="e" hint-placeholder-count="1">
+              <button class="h-row" onClick="{{{{e.open}}}}" aria-label="{{{{e.title}}}}, {{{{e.when}}}}" style="position: absolute; z-index: {{{{e.z}}}}; top: {{{{e.top}}}}; left: {{{{e.left}}}}; width: {{{{e.width}}}}; height: {{{{e.height}}}}; box-sizing: border-box; overflow: hidden; text-align: left; background: {{{{paper}}}}; color: {{{{ink}}}}; border: 2px {{{{e.edge}}}} {{{{ink}}}}; border-left: 5px solid {{{{e.strip}}}}; outline: 2px solid {{{{e.ring}}}}; outline-offset: 1px; border-radius: 8px; padding: 3px 6px; display: flex; flex-direction: column; gap: 1px; font-size: 12px; line-height: 1.25">
+                <sc-if value="{{{{e.short}}}}" hint-placeholder-val="{{{{false}}}}"><span style="display: flex; align-items: baseline; gap: 5px; white-space: nowrap"><span style="font-family: 'DM Mono', monospace; font-size: 10px">{{{{e.start}}}}</span><span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; text-decoration: {{{{e.deco}}}}">{{{{e.title}}}}</span></span></sc-if>
+                <sc-if value="{{{{e.long}}}}" hint-placeholder-val="{{{{true}}}}">
+                <span style="display: flex; align-items: center; gap: 5px; font-family: 'DM Mono', monospace; font-size: 10px">{{{{e.start}}}}<sc-if value="{{{{e.maybe}}}}" hint-placeholder-val="{{{{false}}}}">{MAYBE}</sc-if></span>
+                <span style="font-weight: 600; text-decoration: {{{{e.deco}}}}; display: flex; gap: 4px; align-items: flex-start"><span style="flex-grow: 1; min-width: 0">{{{{e.title}}}}</span>{calmarks("e")}</span>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>"""
+def weeklist(px):
+    """Phone: the seven days stacked as a list."""
+    return f"""<div class="{{{{weekCls}}}}" style="display: flex; flex-direction: column; gap: 14px">
+      <sc-for list="{{{{phoneDays}}}}" as="d" hint-placeholder-count="7">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><span style="{M}; background: {{{{d.headBg}}}}; color: {{{{d.headFg}}}}; padding: 2px 6px; border-radius: 6px">{{{{d.label}}}}</span>
+            <sc-if value="{{{{d.empty}}}}" hint-placeholder-val="{{{{false}}}}"><span style="font-size: 14px; opacity: .6">Nothing planned</span></sc-if></div>
+          <sc-for list="{{{{d.dueList}}}}" as="x" hint-placeholder-count="0">{duechip("x", 15)}</sc-for>
+          <sc-for list="{{{{d.list}}}}" as="e" hint-placeholder-count="1">
+            <div style="background: {{{{sheet}}}}; border: 2px {{{{e.edge}}}} {{{{ink}}}}; border-left: 6px solid {{{{e.strip}}}}; outline: 2px solid {{{{e.ring}}}}; outline-offset: 1px; border-radius: 16px; display: flex; flex-direction: column; transition: background-color .4s">
+              <button class="h-row" onClick="{{{{e.open}}}}" style="display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 12px; min-height: 52px">
+                <span style="flex: 0 0 46px; font-family: 'DM Mono', monospace; font-size: 13px">{{{{e.start}}}}</span>
+                <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="font-weight: 600; font-size: {px}px; line-height: 1.25; text-decoration: {{{{e.deco}}}}">{{{{e.title}}}}</span>
+                  <span style="font-size: 13px; opacity: .8; display: flex; gap: 6px; align-items: center"><sc-if value="{{{{e.maybe}}}}" hint-placeholder-val="{{{{false}}}}">{MAYBE}</sc-if>{{{{e.where}}}}</span>
+                </span>{calmarks("e")}{ico(I_NEXT, 18)}
+              </button>
+              <sc-if value="{{{{e.maybe}}}}" hint-placeholder-val="{{{{false}}}}">
+                <div style="display: flex; gap: 8px; padding: 0 12px 10px 70px">{btn("hl","e.keep","Keep","padding: 8px 14px; min-height: 40px")}{btn("line","e.wrong","Not right","padding: 6px 12px; min-height: 40px")}</div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>"""
+def toggle(on, click, bg, knob, knobbg, label):
+    return f"""<button role="switch" aria-checked="{{{{{on}}}}}" onClick="{{{{{click}}}}}" style="display: flex; align-items: center; gap: 12px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 44px; text-align: left; font-size: 16px; line-height: 1.35">
+          <span aria-hidden="true" style="flex: none; position: relative; width: 46px; height: 26px; border-radius: 999px; border: 2px solid {{{{ink}}}}; box-sizing: border-box; background: {{{{{bg}}}}}; transition: background-color .2s"><span style="position: absolute; top: 2px; left: {{{{{knob}}}}}; width: 18px; height: 18px; border-radius: 999px; background: {{{{{knobbg}}}}}; transition: left .2s"></span></span>
+          <span>{label}</span>
+        </button>"""
+def urlrow(url, click, label):
+    return f"""<div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
+          <span style="flex-grow: 1; min-width: 0; font-family: 'DM Mono', monospace; font-size: 12px; overflow-wrap: anywhere">{{{{{url}}}}}</span>
+          <button onClick="{{{{{click}}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px">{{{{{label}}}}}</button>
+        </div>"""
+PLUS='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>'
+def feedlink(px=16, icon=False):
+    """The way to the feed, at the top of the Calendar: a plain link (an icon on a phone) that opens it in the side sheet (CAL-001)."""
+    if icon:
+        return f"""<button onClick="{{{{openFeed}}}}" aria-label="Calendar app link" title="Calendar app link" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{ico(I_FEED, 22)}</button>"""
+    return f"""<button onClick="{{{{openFeed}}}}" style="display: flex; align-items: center; gap: 6px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 44px; font-size: {px}px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap">{ico(I_FEED, 16)}Calendar app link</button>"""
+def feedblock(px):
+    """In your own calendar app: the feed at home, and the public feed for Proton and Google Calendar (CAL)."""
+    return f"""<section aria-label="In your own calendar app" style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <p style="margin: 0; font-size: {px}px; line-height: 1.42">Subscribe to this link in your calendar app and these events and deadlines show up there too. It stays up to date by itself.</p>
+        {urlrow("homeUrl", "copyHome", "homeCopy")}
+        <p style="margin: 0; font-size: 14px; line-height: 1.4; opacity: .85">This link works at home and over your private network.</p>
+        <div style="border-top: 1px solid {{{{line}}}}; padding-top: 8px; display: flex; flex-direction: column; gap: 8px">
+          {toggle("feedOn", "toggleFeed", "feedSwitchBg", "feedKnob", "feedKnobBg", "Also for Proton or Google Calendar")}
+          <sc-if value="{{{{feedOff}}}}" hint-placeholder-val="{{{{true}}}}">
+            <p style="margin: 0; font-size: 14px; line-height: 1.4">Proton and Google fetch a calendar from their own servers, not from your phone. This puts one read-only link on the internet for them. Their servers then hold the titles, times and areas of these events. Nothing else of autodo can be reached.</p>
+          </sc-if>
+          <sc-if value="{{{{feedOn}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; flex-direction: column; gap: 10px">
+              {urlrow("publicUrl", "copyPublic", "publicCopy")}
+              <p style="margin: 0; font-size: 14px; line-height: 1.4">In Proton Calendar: Add calendar, From URL. In Google Calendar: Other calendars, From URL. They check it every few hours.</p>
+              {toggle("plainTitles", "togglePlain", "plainSwitchBg", "plainKnob", "plainKnobBg", "Show only \"autodo\" as the title")}
+              <sc-if value="{{{{isNewUrl}}}}" hint-placeholder-val="{{{{false}}}}"><p class="a-in" style="margin: 0; font-size: 14px">New link made. The old one stopped working.</p></sc-if>
+              <button onClick="{{{{newUrl}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 40px; font-size: 15px; text-decoration: underline">Make a new link</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>"""
+def duebody(head=True):
+    """What is due, opened in the side sheet: its todo (steps and Done), a deadline, or the VAT return."""
+    top = f'<div style="display: flex; flex-direction: column; gap: 6px"><div style="{M}">{{{{openMeta}}}}</div><h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openTitle}}}}</h2></div>' if head else ""
+    return f"""{top}
+      {inshort("openWhy")}
+      <sc-if value="{{{{dueIsTodo}}}}" hint-placeholder-val="{{{{true}}}}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          {sec(I_HOW, "How to do it")}
+          <div style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{{{dueSteps}}}}" as="step" hint-placeholder-count="3"><div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div></sc-for>
+          </div>
+        </div>
+        <button onClick="{{{{finishDue}}}}" style="align-self: flex-start; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{dueDone}}}}</button>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        {sec(I_WITH, "Related")}
+        {withrows()}
+      </div>"""
+def eventbody(head=True):
+    """An opened event (#323 side sheet): in short, a Maybe's question, when and where, where it came from, its subjects."""
+    top = f'<div style="display: flex; flex-direction: column; gap: 6px"><div style="{M}">{{{{openMeta}}}}</div><h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openTitle}}}}</h2></div>' if head else ""
+    return f"""{top}
+      {inshort("openWhy")}
+      <sc-if value="{{{{openMaybe}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          {sec(I_ASK, "Is this right?")}
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">{btn("hl","keepOpen","Keep")}{btn("line","wrongOpen","Not right")}</div>
+        </div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_CAL, "When and where")}
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <sc-for list="{{{{openFacts}}}}" as="fact" hint-placeholder-count="3">
+            <div style="display: flex; gap: 12px; font-size: 16px; line-height: 1.45"><span style="flex: 0 0 64px; {M}; font-size: 11px; padding-top: 4px">{{{{fact.k}}}}</span><span>{{{{fact.v}}}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        {sec(I_WITH, "Where it came from")}
+        {withrows()}
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_FOLDER, "About")}
+        <div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{{{subjects}}}}" as="sj" hint-placeholder-count="2"><a href="#" style="border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 12px; font-size: 14px; text-decoration: none">{{{{sj.n}}}}</a></sc-for></div>
+      </div>
+      <sc-if value="{{{{openCancelled}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div class="a-in" style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="rotate: -5deg; {M}; font-size: 11px; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px">Cancelled</span><span style="flex-grow: 1">It stays in the calendar, struck through.</span>{quiet("undoOpen","Undo")}</div>
+      </sc-if>
+      <div style="display: flex; gap: 6px 18px; flex-wrap: wrap; border-top: 1px solid {{{{line}}}}; padding-top: 6px">
+        {quiet("closeEvent","Change")}{quiet("cancelOpen","Cancel it")}{quiet("removeOpen","Remove")}
+      </div>"""
+cphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <div style="position: relative">
+      {topareaswitch("{{ink}}")}
+      <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div class="a-in" style="position: absolute; left: -4px; top: 100%; z-index: 6; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
+        {areaitems("{{ink}}")}
+        </div>
+      </sc-if>
+    </div>
+    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; padding: 0; overflow: hidden; display: flex">{FACE}</button>
+  </div>
+  <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 7; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+      <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
+      <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+    </div>
+  </sc-if>
+  <div style="padding: 8px 20px 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+    <h1 style="margin: 0; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
+    <div style="display: flex; gap: 2px; align-items: center">{feedlink(icon=True)}<button aria-label="New event" title="New event" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{PLUS}</button></div>
+  </div>
+  <div style="padding: 10px 12px 0">{weekhead(False)}{THIS_LINK}</div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 18px">
+    {calnotes()}
+    {weeklist(16)}
+  </div>
+  {bottombar(None,"Find anything, or ask")}
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
+      <div style="padding: 14px 20px 0">
+        <button onClick="{{{{closeEvent}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Calendar</button>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+        <sc-if value="{{{{isEvent}}}}" hint-placeholder-val="{{{{true}}}}">{eventbody()}</sc-if>
+        <sc-if value="{{{{isDue}}}}" hint-placeholder-val="{{{{false}}}}">{duebody()}</sc-if>
+        <sc-if value="{{{{isFeed}}}}" hint-placeholder-val="{{{{false}}}}"><h2 style="margin: 0 0 14px; font-weight: 600; font-size: 28px; line-height: 1.08">In your own calendar app</h2>{feedblock(16)}</sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>"""
+cwide=f"""<div style="height: 100vh; min-height: 640px; overflow: hidden; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  {rail("TodayWide.dc.html","Calendar")}
+  <main style="flex: 999 1 560px; min-width: 0; height: 100%; box-sizing: border-box; padding: 20px 28px 20px; display: flex; flex-direction: column; gap: 12px">
+    <label style="max-width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      {SEARCH}
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
+      <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap">
+      <div style="display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap">
+        <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
+        {weekhead(True)}
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center">
+        {feedlink()}
+        <button class="h-ink" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 44px; font-weight: 600; font-size: 15px">New event</button>
+      </div>
+    </div>
+    {calnotes()}
+    {weekgrid()}
+  </main>
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <aside aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
+      {headrow(f'<div style="{M}">{{{{openMeta}}}}</div><h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openTitle}}}}</h2>', "closeEvent")}
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 22px 26px; display: flex; flex-direction: column; gap: 20px">
+        <sc-if value="{{{{isEvent}}}}" hint-placeholder-val="{{{{true}}}}">{eventbody(False)}</sc-if>
+        <sc-if value="{{{{isDue}}}}" hint-placeholder-val="{{{{false}}}}">{duebody(False)}</sc-if>
+        <sc-if value="{{{{isFeed}}}}" hint-placeholder-val="{{{{false}}}}">{feedblock(16)}</sc-if>
+      </div>
+    </aside>
+  </sc-if>
+</div>"""
+CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "evening"}),
+       ("A Maybe opened", {"open": "delivery"}), ("A todo opened", {"open": "due:daycare"}), ("Calendar app link", {"feed": True}), ("In Proton or Google Calendar", {"feed": True, "feedOn": True})]
+board("Calendar", "Calendar", "Calendar", cphone, 390, 844, caljs, RPROPS, CAL)
+board("CalendarWide", "Calendar, wide", "Calendar", cwide, 1280, 860, caljs, RPROPS, CAL)
 
 # ---------------------------------------------------------------- find or ask
 findjs=open("find.js").read()

@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from autodo.core.events.extract import EVENTS_SCHEMA
+from autodo.core.events.extract import INSTRUCTIONS as EVENT_INSTRUCTIONS
 from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
@@ -155,8 +157,8 @@ TODO_CHOICES = (
 MAIL_EXTRACT_ACTIONS = Workload(
     name="mail.extract_actions",
     description=(
-        "Turns an action mail into up to three todos, each with a due date when the mail "
-        "implies one."
+        "Turns an action mail, or a mail with a date, into up to three todos, each with a due "
+        "date when the mail implies one, and the events it names."
     ),
     instructions=(
         "This mail may need someone to do something. List what must be done as zero to three "
@@ -169,7 +171,7 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "to do it, a web link to go there, values to copy (an amount, an account, a "
         "reference), and the words of its done button. Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
-        "reason; with no todos, say why none is needed."
+        "reason; with no todos, say why none is needed. " + EVENT_INSTRUCTIONS.format(source="mail")
     ),
     input_schema=MAIL_TRIAGE.input_schema,
     output_schema=confidence_schema(
@@ -188,12 +190,13 @@ MAIL_EXTRACT_ACTIONS = Workload(
                     "required": ["title", "due", "details"],
                 },
             },
+            "events": EVENTS_SCHEMA,
             "reason": {"type": "string"},
         },
         ["todos", "reason"],
     ),
     context_tokens=3000,
-    eval_fields=("todos",),
+    eval_fields=("todos", "events"),
     writes_for_people=True,
     tuning=Tunable(
         field="todos",

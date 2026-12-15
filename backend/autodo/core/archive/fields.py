@@ -16,6 +16,8 @@ from decimal import Decimal
 from typing import Any
 
 from autodo.core.assistant.keys import FactKey, ValueType
+from autodo.core.events.extract import EVENTS_SCHEMA
+from autodo.core.events.extract import INSTRUCTIONS as EVENT_INSTRUCTIONS
 from autodo.core.ledger import money
 from autodo.core.ledger.money import MoneyRejected
 from autodo.core.llm.workloads import (
@@ -246,7 +248,12 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         "(`domestic`; `reverse charge` when the VAT is shifted to the buyer within the "
         "country; `EU` or `outside EU` for trade across borders), the `net` amount and the "
         "`vat` amount on the document as decimals like 100.00 (negative on a credit note, "
-        "0.00 when the document charges no VAT)."
+        "0.00 when the document charges no VAT). "
+        + EVENT_INSTRUCTIONS.format(source="document").replace(
+            " When a todo prepares for an event, give the todo's position in `todos` (from 0) "
+            "as the event's `todo`.",
+            "",
+        )
     ),
     input_schema={
         "type": "object",
@@ -306,11 +313,12 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
                     "required": ["rate", "kind", "net", "vat"],
                 },
             },
+            "events": EVENTS_SCHEMA,
         },
         ["type", "title"],
     ),
     context_tokens=2000,
-    eval_fields=("type", "amount", "currency", "end_date", "direction", "vat_lines"),
+    eval_fields=("type", "amount", "currency", "end_date", "direction", "vat_lines", "events"),
 )
 
 TAXONOMY_MIN, TAXONOMY_MAX = 3, 12

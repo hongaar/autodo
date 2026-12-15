@@ -22,7 +22,8 @@ These came out of the owner's feedback and apply everywhere.
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
-  and the find field under it. On a wide screen: the blue rail on the left, the find field on top of the page.
+  and the find field under it. On a wide screen: the blue rail on the left, with the Calendar right below
+  Today, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
@@ -48,6 +49,9 @@ blocks.
     a todo card has its done words next to it as plain text with a tick ("✓ It's done").
 - "Tomorrow" (with an alarm clock) on a card moves it to tomorrow. Holding it (or hovering, on a wide screen)
   offers "In three days" and "Next week".
+- **Today**, a short list of today's events (time, title, place; a Maybe with Keep and Not right) and a link to
+  the Calendar: after the cards on a phone, at the top of the right column on a wide screen. Not shown on a day
+  without events.
 - Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
   autodo did since yesterday, with counts that link to the receipt).
 - A failure shows once, as a card on Today with the fix. No status badge elsewhere.
@@ -352,6 +356,28 @@ follow the site's spec (WWW).
   commands install it from the `next` channel.
 - **Changelog** and **Not found**: an introduction on the left, one column of sheets.
 - `scripts/site preview` shows the site locally and builds it again on every page load.
+
+## 12. Calendar
+Events autodo found in mail and papers, events added by hand, and what is due, one week at a time.
+
+- The header: "Calendar", then previous week, the week as a button ("Week 50 · 7–13 December") that opens a
+  small month calendar with week numbers, next week, and "This week" when another week is shown. The week is in
+  the address. At the right a plain link "Calendar app link" (an icon on a phone) and "New event".
+- Wide: the week fills the window without a page scroll. Seven day columns, today's marked; on top a band
+  with what is due (yellow, a clock, no tick box) and all-day events; under it the hours, 08:00 to 20:00, wider
+  when an event needs it. Overlapping events sit side by side, each further one indented.
+- Phone: the days stacked as a list, a run of empty days folded into one line; the top row is the same as
+  on Today and the bottom bar keeps its four tabs.
+- A Maybe (an event autodo is not sure of) has a dashed edge and Keep and Not right.
+- An event opens in the side sheet: in short, the question for a Maybe, when and where, where it came from, and
+  Change, Cancel it and Remove; cancelling and removing leave a stamped line with Undo. A cancelled event stays,
+  struck through.
+- A due todo opens in the side sheet as on Today, with its steps and its done button. A deadline or the end of a
+  VAT period opens a short sheet that leads to its place.
+- The calendar app link opens a sheet to make (or make anew) the link for a calendar app, with Copy, or turn it
+  off. Below it, a switch "Also for Proton or Google Calendar": off, it says which data their servers will hold;
+  on, it shows the public link with Copy, where to paste it, the `tailscale funnel` command, and a second switch
+  "Show only "autodo" as the title" ([runbook](../runbooks/calendar-feed.md)).
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner.

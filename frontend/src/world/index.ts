@@ -1,3 +1,4 @@
+import { events } from "./events";
 import { fakeIban } from "./iban";
 import { subjects } from "./subjects";
 import type { World } from "./types";
@@ -771,4 +772,5 @@ export const world: World = {
     },
   ],
   subjects,
+  events,
 };

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from autodo.core import redaction as secrets
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
+from autodo.core.events.extract import found_events, names_date
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
@@ -57,6 +58,7 @@ from autodo.core.todos.rules import (
     stands,
 )
 from autodo.core.tuning import joined
+from autodo.events import Source
 from autodo.ports.archive import Document
 from autodo.ports.assistant import Action, State
 from autodo.ports.mail import (
@@ -1188,7 +1190,7 @@ class MailService:
             found,
             state=DONE,
             category=chosen,
-            extract=DUE if chosen == tr.ACTION else None,
+            extract=DUE if _extracts(chosen, tr.gist(outcome.output)) else None,
             file=DUE if chosen in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None,
             confidence_pm=confidence,
             reason=reason,
@@ -1362,8 +1364,10 @@ class MailService:
         given = str(outcome.output.get("reason", "")).strip()
         why = given or f"the mail {mail.subject} needs it"
         kept = todo_entries(outcome.output, options)
-        if not kept:
+        action = self._category(mail.item_id) == tr.ACTION
+        if not kept and action:
             self._no_todo(mail.item_id, given or "the model found nothing to do")
+        made: list[int | None] = []
         for title, entry in kept:
             inputs: dict[str, Any] = {
                 "title": title,
@@ -1381,7 +1385,7 @@ class MailService:
             details = clean_details(raw) if isinstance(raw, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
             if details:
                 inputs["details"] = details
-            self.instance.assistant.request(
+            done = self.instance.assistant.request(
                 TODO_CREATE,
                 scope_id,
                 inputs,
@@ -1390,7 +1394,27 @@ class MailService:
                 context_items=(mail.item_id,),
                 propose=unsure,
             )
+            todo = (done.result or {}).get("todo_id")
+            made.append(todo if isinstance(todo, int) else None)
+        source = Source(
+            scope_id,
+            mail.item_id,
+            tr.MAIL_EXTRACT_ACTIONS.name,
+            why,
+            (outcome.call_id,),
+            gateway.threshold_pm(),
+            tuple(made),
+        )
+        events = found_events(outcome.output, confidence)
+        for action_id in self.instance.events.from_source(source, events):
+            with self._session() as session:
+                session.link_mail_action(action_id, mail.item_id)
         return FINISHED
+
+    def _category(self, item_id: int) -> str | None:
+        with self._session() as session:
+            found = session.triage(item_id)
+        return found.category if found is not None else None
 
     def _no_todo(self, item_id: int, why: str) -> None:
         """Keep why an action mail got no todo, for its page (MTR-010, MTR-016)."""
@@ -1563,7 +1587,7 @@ class MailService:
             review=None,
             reason=f"set by {by}",
             triaged_at=at.at,
-            extract=found.extract or (DUE if category == tr.ACTION else None),
+            extract=found.extract or (DUE if _extracts(category, found.gist) else None),
             file=found.file or (DUE if category in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None),
         )
         with self._session() as session:
@@ -2017,6 +2041,12 @@ class MailSorter:
         context = scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens, tr.MAIL_TRIAGE.name).text
         summary = self.mail._summary(record)  # pyright: ignore[reportPrivateUsage]
         return scope_id, {"mail": summary, "scope_context": context}
+
+
+def _extracts(category: str | None, gist: str | None) -> bool:
+    """An action mail, or an info mail whose summary names a date, is read for todos and events
+    (MTR-010, MTR-032)."""
+    return category == tr.ACTION or (category == tr.FYI and names_date(gist))
 
 
 def todo_entries(

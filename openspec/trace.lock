@@ -606,6 +606,18 @@
       },
       "text": "90eb046eba56c86e"
     },
+    "ARC-031.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_an_appointment_letter": "1b7a4f4dfdc0b1f2"
+      },
+      "text": "e955aee5614ba6cd"
+    },
+    "ARC-031.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_a_paper_with_no_event": "c0efa1c93057dc11"
+      },
+      "text": "9f7e1f599dec7421"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/assistant/test_declarations.py::test_registered_tools_are_listed": "3fb0080adb9ddc40"
@@ -991,7 +1003,7 @@
     },
     "BRF-013.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "322337fc4b2fac7b",
+        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "c3522ea86711d542",
         "tests/integration/test_today.py::test_what_is_coming": "7e13ff159f99c8f6"
       },
       "text": "5d5c3b4460dc099d"
@@ -1003,9 +1015,15 @@
       },
       "text": "28912e9df3520cab"
     },
+    "BRF-013.c": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_events_in_the_outlook": "49631e7db9d47fc4"
+      },
+      "text": "ed74a801ce4059e7"
+    },
     "BRF-014.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "322337fc4b2fac7b",
+        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "c3522ea86711d542",
         "tests/integration/test_today.py::test_counts_per_place": "e2e06d339413e52d"
       },
       "text": "15931e49036c3100"
@@ -1093,6 +1111,24 @@
       },
       "text": "c828e70311f99f44"
     },
+    "BRF-020.a": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_todays_events": "7982013e6ba8c0ad"
+      },
+      "text": "f8a077512b70d73f"
+    },
+    "BRF-020.b": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_from_today_to_the_calendar": "eb8549bc7b34dff9"
+      },
+      "text": "a4092d126b8a6470"
+    },
+    "BRF-020.c": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_no_events_today": "84bee58ee949370a"
+      },
+      "text": "59dda4dc1ab89289"
+    },
     "CAL-001.a": {
       "tests": {
         "tests/integration/test_deadlines_calendar.py::test_turning_the_feed_on": "4894e0b00facd7fc"
@@ -1140,6 +1176,56 @@
         "tests/integration/test_deadlines_calendar.py::test_chosen_scopes": "64a63c28e89bd0d2"
       },
       "text": "cd6ee75205ac4e44"
+    },
+    "CAL-004.a": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_events_in_the_feed": "5dfe7c32a5251fed"
+      },
+      "text": "d966b638ee6d3788"
+    },
+    "CAL-005.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_turned_on": "c19d0cd3823ae911"
+      },
+      "text": "e72abac81daa56f3"
+    },
+    "CAL-005.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_off_by_default_and_off_again": "12026d10f83ace6f"
+      },
+      "text": "26dc0317c8133551"
+    },
+    "CAL-005.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_a_new_link_kills_the_old_one": "26593f625c8c9fed"
+      },
+      "text": "d50f73c434aa66dd"
+    },
+    "CAL-006.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_from_the_internet": "98e2327b128b19a0",
+        "tests/integration/web_api/test_public_feed.py::test_only_a_public_feed_and_at_most_60_an_hour": "0bd63512cfeb23a9"
+      },
+      "text": "87ab640857f67dfe"
+    },
+    "CAL-006.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_nothing_else": "99cb8e3cf5d01cfb",
+        "tests/integration/web_api/test_public_feed.py::test_other_methods": "12dec0aa86d319bf"
+      },
+      "text": "082c320f1f617891"
+    },
+    "CAL-007.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_titles_hidden": "c2b74dc30215573a"
+      },
+      "text": "22e00b2cb28f34cd"
+    },
+    "CAL-008.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_its_command": "d85667a9702f583c"
+      },
+      "text": "cc0c554913c73dcb"
     },
     "CFG-007.a": {
       "tests": {
@@ -2590,6 +2676,163 @@
         "tests/integration/test_dev_schema.py::test_not_outside_the_dev_loop": "2973584cbd5f356b"
       },
       "text": "e97071e558793662"
+    },
+    "EVT-001.a": {
+      "tests": {
+        "tests/integration/test_events.py::test_a_timed_event": "eccfdf71b8512fb5"
+      },
+      "text": "8febce4de86457d3"
+    },
+    "EVT-001.b": {
+      "tests": {
+        "tests/integration/test_events.py::test_an_all_day_event": "c3faae0acc442a7e"
+      },
+      "text": "720264ff07a122c9"
+    },
+    "EVT-001.c": {
+      "tests": {
+        "tests/integration/test_events.py::test_wrong_times_are_refused": "37f9dc108b3b092e"
+      },
+      "text": "afa210244fcf9b80"
+    },
+    "EVT-002.a": {
+      "tests": {
+        "tests/integration/test_events.py::test_a_change_and_its_undo": "f3cbfad7d10140e3"
+      },
+      "text": "2de3ae48129c178a"
+    },
+    "EVT-002.b": {
+      "tests": {
+        "tests/integration/test_events.py::test_remove_with_undo": "69f4161e47f4140c"
+      },
+      "text": "a15f90c1884e1016"
+    },
+    "EVT-003.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_the_same_mail_twice": "ce89133a0400ce46"
+      },
+      "text": "f05d6c7cc4290777"
+    },
+    "EVT-004.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_an_unsure_event_is_a_maybe": "d93ab85195e31feb"
+      },
+      "text": "035c009d5ac4be96"
+    },
+    "EVT-004.b": {
+      "tests": {
+        "tests/integration/test_events.py::test_keep": "894a3f4aa37378c6"
+      },
+      "text": "279fb1653d34e334"
+    },
+    "EVT-004.c": {
+      "tests": {
+        "tests/integration/test_events.py::test_not_right": "2212afde6d44f949",
+        "tests/integration/web_api/test_calendar_api.py::test_dismissed_events_stay_out": "a6185071784f3c97"
+      },
+      "text": "e494f24439b0c696"
+    },
+    "EVT-005.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_moved": "a5e974d85b04d00a"
+      },
+      "text": "c7cfdd33c6fd435b"
+    },
+    "EVT-005.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_cancelled": "aeff5547cbc53747"
+      },
+      "text": "ebcde448793338c8"
+    },
+    "EVT-006.a": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_a_week": "719bf47f74b7cab5"
+      },
+      "text": "3c257a1d97d7c086"
+    },
+    "EVT-006.b": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_only_the_area_in_view": "0906a4f346cba18f"
+      },
+      "text": "c2ab21f5f8562f2e"
+    },
+    "EVT-006.c": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_dismissed_events_stay_out": "a6185071784f3c97"
+      },
+      "text": "6fae03522a899c61"
+    },
+    "EVT-007.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_week_fills_a_wide_window": "c945ffbb657b1269"
+      },
+      "text": "6789e73cde8166f4"
+    },
+    "EVT-007.b": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "e985658fc06614f7"
+      },
+      "text": "8685ae7bec7b3d75"
+    },
+    "EVT-007.c": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_keep_a_maybe": "dc8a39c2577d0090"
+      },
+      "text": "8017b1159e4668fe"
+    },
+    "EVT-007.d": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_due_todo_opens_in_the_side_sheet": "033b4e498773c958"
+      },
+      "text": "1d60fbd51352d8a3"
+    },
+    "EVT-007.e": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_calendar_app_link": "bbfaccbd32f24f83"
+      },
+      "text": "5c8cc13316c40b50"
+    },
+    "EVT-008.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_an_event_opened": "81573d189e87c2cc"
+      },
+      "text": "d51ab9163d703a99"
+    },
+    "EVT-008.b": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_cancel_it_with_undo": "42b594946bb65bcd"
+      },
+      "text": "ac86a401046b9c26"
+    },
+    "EVT-008.c": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_an_event_opened": "81573d189e87c2cc"
+      },
+      "text": "ee8697c64ab9706d"
+    },
+    "EVT-009.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_new_event_by_hand": "4e4dc648044bf423"
+      },
+      "text": "fd22f6ee15417a01"
+    },
+    "EVT-010.a": {
+      "tests": {
+        "tests/integration/test_events.py::test_a_later_zone_change_moves_nothing": "305b794c881efe88"
+      },
+      "text": "c2d70086cf7aa906"
+    },
+    "EVT-011.a": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_what_is_due_in_the_week": "3cb72fa54f8bb89c"
+      },
+      "text": "edb6ec384ea0f791"
+    },
+    "EVT-012.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f"
+      },
+      "text": "27bd83d30b655091"
     },
     "FX-001.a": {
       "tests": {
@@ -5129,6 +5372,36 @@
       },
       "text": "0e99a40e48adac63"
     },
+    "MTR-031.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_an_event_from_an_info_mail": "d96e0ddfdbd0e4a3"
+      },
+      "text": "b1e7b688202015e5"
+    },
+    "MTR-031.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_a_relative_date": "ade46279911d2a7e"
+      },
+      "text": "0480ff34e07093da"
+    },
+    "MTR-031.c": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_an_event_and_its_todo": "db699c11f81869ea"
+      },
+      "text": "51ebcee73c0d1080"
+    },
+    "MTR-032.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_an_info_mail_without_a_date": "69cb60577a92eeb2"
+      },
+      "text": "e8db9b152f748ef3"
+    },
+    "MTR-032.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_the_eval_set_covers_events": "ac020ab8dbd23c2a"
+      },
+      "text": "79a8cc8a0ddefc04"
+    },
     "NW-001.a": {
       "tests": {
         "tests/integration/test_net_worth.py::test_a_holding_needs_a_name_a_kind_and_a_currency": "493e75161532d531",
@@ -6456,7 +6729,7 @@
     },
     "SHR-008.c": {
       "tests": {
-        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "05614dd144f6650f"
+        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "18324a6b1642fbe1"
       },
       "text": "405751b0627205c4"
     },
@@ -6551,6 +6824,18 @@
         "tests/integration/web_api/test_sharing_screens.py::test_unsaved_changes_need_the_acknowledgement": "881d4b51f4283857"
       },
       "text": "2dc3e0fc9f23c030"
+    },
+    "SHR-015.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_restart_fetches_no_manifest_read_before": "aca5b6e571537418"
+      },
+      "text": "4814794d0bda3e84"
+    },
+    "SHR-015.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_older_generations_are_not_read": "8467567393e20e92"
+      },
+      "text": "3d21bf569cf9de0b"
     },
     "SMT-001.a": {
       "tests": {
@@ -6922,6 +7207,7 @@
     "SRH-017.b": {
       "tests": {
         "frontend/src/screens/find/find.test.tsx::focusing the find field opens Find; Close goes back where it came from": "cdb4851513b54db1",
+        "frontend/src/screens/find/find.test.tsx::the find field stays the same field, in its place, when Find opens": "0b24f6d9e3e6c2fb",
         "tests/e2e/test_find_browser.py::test_focus_opens_find_and_close_goes_back": "8567b78e0f066438"
       },
       "text": "6869331d5f871bdb"
@@ -7657,16 +7943,22 @@
     },
     "UIX-025.b": {
       "tests": {
-        "tests/e2e/test_app.py::test_on_a_wide_screen": "526c57ae2df6d82b",
+        "tests/e2e/test_app.py::test_on_a_wide_screen": "c478025da1715a21",
         "tests/e2e/whole/test_office.py::test_large_text_keeps_the_rail_foot_on_screen": "452b8c5e8796fc9a"
       },
-      "text": "2319b6794aee9171"
+      "text": "d408cd5f3ce31866"
     },
     "UIX-025.c": {
       "tests": {
         "tests/e2e/test_app.py::test_moving_between_places_keeps_the_app": "e75ecb632ce7bdec"
       },
       "text": "36e75f6fa10442d7"
+    },
+    "UIX-025.d": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_calendar_in_the_rail": "2e985a0eb2b22401"
+      },
+      "text": "a8dcea4a1bb3c4ee"
     },
     "UIX-026.a": {
       "tests": {
@@ -8257,6 +8549,12 @@
         "tests/integration/web_api/test_access.py::test_refused_clients_cannot_log_in": "dec7c88ddb4630ab"
       },
       "text": "2b943698acdbbe59"
+    },
+    "WEB-002.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_the_public_feed_does_not_open_the_app": "ec1de048a721ab10"
+      },
+      "text": "20b5b6c9508827f4"
     },
     "WEB-003.a": {
       "tests": {

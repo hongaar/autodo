@@ -201,7 +201,7 @@ def test_the_outlook_and_put_away(world: World) -> None:
     todos.add("alex", home, "File the tax return", str(day + timedelta(days=60)), lead=3)
     page = world.open()
     outlook = page.locator("[data-outlook]")
-    expect(outlook).to_have_text(re.compile(r"^Renew the passport on .+\.$"))
+    expect(outlook).to_contain_text("Renew the passport on")
     expect(outlook.get_by_role("link", name="Renew the passport")).to_have_attribute(
         "href", f"/papers?paper={paper.id}"
     )

@@ -1,0 +1,353 @@
+import { type CSSProperties, useContext } from "react";
+import { LanguageContext, useT } from "../../app/i18n";
+import { useShell } from "../../app/shell-state";
+import { Icon } from "../../ui/Icon";
+import styles from "./Calendar.module.css";
+import type { Day, DueLine, EventLine, Week } from "./contract";
+import { minutes, noon } from "./dates";
+
+export interface WeekPresses {
+  event: (event: EventLine) => void;
+  due: (due: DueLine) => void;
+  keep: (event: EventLine) => void;
+  notRight: (event: EventLine) => void;
+}
+
+/** What is due, in words: a todo's title, a deadline's label and what it is for, a VAT period's end. */
+export function useDueTitle(): (due: DueLine) => string {
+  const t = useT();
+  return (due) => {
+    if (due.kind === "vat") return t("calendar.due.vat", { title: due.title });
+    if (due.kind === "deadline" && due.what)
+      return t("calendar.due.deadline", { what: due.what, title: due.title });
+    return due.title;
+  };
+}
+
+/** The edge colour of an item's area, when every area is in view (UIX-026). */
+function useEdge(): (area: number | null) => string | undefined {
+  const { area: inView, several, areaById } = useShell();
+  return (area) => {
+    if (!several || inView !== null) return undefined;
+    const stock = areaById(area)?.stock;
+    return stock ? `var(--edge-${stock})` : undefined;
+  };
+}
+
+/** The small mark of where an event came from: a mail or a paper. */
+function From({ event }: { event: EventLine }) {
+  if (!event.link || event.link.place === "money") return null;
+  return <Icon name={event.link.place === "mail" ? "envelope-simple" : "file-text"} size={13} />;
+}
+
+function Maybe() {
+  const t = useT();
+  return (
+    <span className={styles.maybe} data-maybe>
+      {t("calendar.maybe")}
+    </span>
+  );
+}
+
+/** Something due, without a tick box: it opens in the side sheet (EVT-011, EVT-007.d). */
+export function DueChip({ due, onOpen, big = false }: { due: DueLine; onOpen: () => void; big?: boolean }) {
+  const title = useDueTitle()(due);
+  const edge = useEdge()(due.area);
+  return (
+    <button
+      type="button"
+      className={`${styles.due} ${big ? styles.big : ""}`}
+      style={edge ? ({ "--edge": edge } as CSSProperties) : undefined}
+      data-due={due.kind}
+      onClick={onOpen}
+    >
+      <Icon name="alarm" size={13} />
+      <span className={styles.dueTitle}>{title}</span>
+    </button>
+  );
+}
+
+function when(event: EventLine, allDay: string): string {
+  return event.all_day ? allDay : `${event.start}–${event.end}`;
+}
+
+/** An event in the band of a day: all day. */
+function AllDay({ event, onOpen }: { event: EventLine; onOpen: () => void }) {
+  const edge = useEdge()(event.area);
+  return (
+    <button
+      type="button"
+      className={styles.allDay}
+      data-event={event.id}
+      data-state={event.state}
+      style={edge ? ({ "--edge": edge } as CSSProperties) : undefined}
+      onClick={onOpen}
+    >
+      <span className={styles.eventTitle}>{event.title}</span>
+      {event.state === "proposed" && <Maybe />}
+      <From event={event} />
+    </button>
+  );
+}
+
+interface Placed {
+  event: EventLine;
+  lane: number;
+  from: number;
+  to: number;
+}
+
+/** Timed events of a day, side by side where they overlap: each lane indents by 30%. */
+function lanes(events: EventLine[]): Placed[] {
+  const ends: number[] = [];
+  return events
+    .filter((e) => !e.all_day && e.start)
+    .map((event) => {
+      const from = minutes(event.start ?? "00:00");
+      const to = event.end_day || !event.end ? 24 * 60 : Math.max(minutes(event.end), from + 15);
+      let lane = ends.findIndex((end) => end <= from);
+      if (lane < 0) {
+        lane = ends.length;
+        ends.push(0);
+      }
+      ends[lane] = to;
+      return { event, lane, from, to };
+    });
+}
+
+/** The hours shown: 08:00 to 20:00, wider when an event of the week needs it. */
+function hours(days: Day[]): [number, number] {
+  const placed = days.flatMap((d) => lanes(d.events));
+  const first = Math.min(8, ...placed.map((p) => Math.floor(p.from / 60)));
+  const last = Math.max(20, ...placed.map((p) => Math.ceil(p.to / 60)));
+  return [first, Math.min(24, last)];
+}
+
+function DayHead({ day, today }: { day: string; today: string }) {
+  const language = useContext(LanguageContext);
+  const t = useT();
+  const at = noon(day);
+  const name = at.toLocaleDateString(language, { weekday: "short" });
+  return (
+    <div className={styles.dayHead} data-day-head={day} aria-current={day === today ? "date" : undefined}>
+      <span className={styles.dayName}>{name}</span>
+      <span className={styles.dayNum}>{at.getDate()}</span>
+      {day === today && <span className="visually-hidden">{t("calendar.today")}</span>}
+    </div>
+  );
+}
+
+/** Wide: seven day columns, a band for what is due and all-day events, then the hours (EVT-007.a). */
+export function WideWeek({ week, open, presses }: { week: Week; open: string | null; presses: WeekPresses }) {
+  const t = useT();
+  const edge = useEdge();
+  const [h0, h1] = hours(week.days);
+  const span = (h1 - h0) * 60;
+  const step = `${100 / (h1 - h0)}%`;
+  return (
+    <div className={styles.grid} data-week={`${week.year}-W${week.number}`} data-view="grid">
+      <div className={styles.columns}>
+        <span />
+        {week.days.map((d) => (
+          <DayHead key={d.day} day={d.day} today={week.today} />
+        ))}
+        <span className={styles.bandLabel}>{t("calendar.band")}</span>
+        {week.days.map((d) => (
+          <div key={d.day} className={styles.band} data-band={d.day}>
+            {d.due.map((due) => (
+              <DueChip
+                key={`${due.kind}:${due.card ?? due.key ?? due.title}`}
+                due={due}
+                onOpen={() => presses.due(due)}
+              />
+            ))}
+            {d.events
+              .filter((e) => e.all_day)
+              .map((e) => (
+                <AllDay key={e.id} event={e} onOpen={() => presses.event(e)} />
+              ))}
+          </div>
+        ))}
+      </div>
+      <div className={`${styles.columns} ${styles.hours}`}>
+        <div className={styles.clock}>
+          {Array.from({ length: h1 - h0 }, (_, i) => (
+            <span key={i} style={{ top: `${(i * 100) / (h1 - h0)}%` }}>
+              {`${String(h0 + i).padStart(2, "0")}:00`}
+            </span>
+          ))}
+        </div>
+        {week.days.map((d) => (
+          <div
+            key={d.day}
+            className={styles.dayColumn}
+            data-column={d.day}
+            data-today={d.day === week.today || undefined}
+            style={{ "--step": step } as CSSProperties}
+          >
+            {lanes(d.events).map(({ event, lane, from, to }) => {
+              const short = to - from < 70;
+              const colour = edge(event.area);
+              return (
+                <button
+                  key={event.id}
+                  type="button"
+                  className={styles.block}
+                  data-event={event.id}
+                  data-state={event.state}
+                  data-current={open === event.id || undefined}
+                  style={
+                    {
+                      top: `${((from - h0 * 60) / span) * 100}%`,
+                      height: `calc(${((to - from) / span) * 100}% - 3px)`,
+                      left: `${lane * 30}%`,
+                      width: `${100 - lane * 30}%`,
+                      zIndex: lane + 1,
+                      ...(colour ? { "--edge": colour } : {}),
+                    } as CSSProperties
+                  }
+                  onClick={() => presses.event(event)}
+                >
+                  {short ? (
+                    <span className={styles.oneLine}>
+                      <span className={styles.time}>
+                        {event.start}
+                        <span className="visually-hidden">–{event.end}</span>
+                      </span>
+                      <span className={styles.eventTitle}>{event.title}</span>
+                    </span>
+                  ) : (
+                    <>
+                      <span className={styles.time}>
+                        {event.start}
+                        <span className="visually-hidden">–{event.end}</span>
+                        {event.state === "proposed" && <Maybe />}
+                      </span>
+                      <span className={styles.blockTitle}>
+                        <span className={styles.eventTitle}>{event.title}</span>
+                        <From event={event} />
+                      </span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface PhoneDay {
+  day: Day;
+  /** The last day of a folded run of empty days. */
+  until: string | null;
+}
+
+/** A run of empty days (not today) folds into one quiet line. */
+function fold(week: Week): PhoneDay[] {
+  const out: PhoneDay[] = [];
+  for (const day of week.days) {
+    const empty = day.events.length === 0 && day.due.length === 0 && day.day !== week.today;
+    const last = out.at(-1);
+    const lastEmpty =
+      last && last.day.events.length === 0 && last.day.due.length === 0 && last.day.day !== week.today;
+    if (empty && last && lastEmpty) last.until = day.day;
+    else out.push({ day, until: null });
+  }
+  return out;
+}
+
+/** Phone: the days stacked as a list, empty days folded (EVT-007.b). */
+export function PhoneWeek({ week, presses }: { week: Week; presses: WeekPresses }) {
+  const t = useT();
+  const language = useContext(LanguageContext);
+  const edge = useEdge();
+  const label = (iso: string) =>
+    `${noon(iso).toLocaleDateString(language, { weekday: "short" })} ${noon(iso).getDate()}`;
+  return (
+    <div className={styles.list} data-week={`${week.year}-W${week.number}`} data-view="list">
+      {fold(week).map(({ day, until }) => {
+        const empty = day.events.length === 0 && day.due.length === 0;
+        return (
+          <section
+            key={day.day}
+            className={styles.listDay}
+            aria-label={label(day.day)}
+            data-list-day={day.day}
+          >
+            <div className={styles.listHead}>
+              <span className={styles.listDate} data-today={day.day === week.today || undefined}>
+                {until ? `${label(day.day)}–${label(until)}` : label(day.day)}
+                {day.day === week.today && ` · ${t("calendar.today")}`}
+              </span>
+              {empty && <span className={styles.nothing}>{t("calendar.nothing")}</span>}
+            </div>
+            {day.due.map((due) => (
+              <DueChip
+                key={`${due.kind}:${due.card ?? due.key ?? due.title}`}
+                due={due}
+                big
+                onOpen={() => presses.due(due)}
+              />
+            ))}
+            {day.events.map((event) => {
+              const colour = edge(event.area);
+              return (
+                <div
+                  key={event.id}
+                  className={styles.row}
+                  data-event={event.id}
+                  data-state={event.state}
+                  style={colour ? ({ "--edge": colour } as CSSProperties) : undefined}
+                >
+                  <button type="button" className={styles.rowOpen} onClick={() => presses.event(event)}>
+                    <span className={styles.rowTime}>
+                      {event.all_day ? t("calendar.all_day") : event.start}
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.eventTitle}>{event.title}</span>
+                      {(event.place || event.state === "proposed") && (
+                        <span className={styles.rowPlace}>
+                          {event.state === "proposed" && <Maybe />}
+                          {event.place}
+                        </span>
+                      )}
+                    </span>
+                    <From event={event} />
+                    <span aria-hidden="true">›</span>
+                  </button>
+                  {event.state === "proposed" && <KeepOrNot event={event} presses={presses} />}
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A Maybe's question: Keep it or Not right (EVT-004). */
+export function KeepOrNot({
+  event,
+  presses,
+}: {
+  event: EventLine;
+  presses: Pick<WeekPresses, "keep" | "notRight">;
+}) {
+  const t = useT();
+  return (
+    <div className={styles.keep}>
+      <button type="button" className={styles.keepButton} onClick={() => presses.keep(event)}>
+        {t("calendar.keep")}
+      </button>
+      <button type="button" className={styles.wrongButton} onClick={() => presses.notRight(event)}>
+        {t("calendar.not_right")}
+      </button>
+    </div>
+  );
+}
+
+export { when };
