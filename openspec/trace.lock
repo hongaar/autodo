@@ -6729,7 +6729,7 @@
     },
     "SHR-008.c": {
       "tests": {
-        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "05614dd144f6650f"
+        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "18324a6b1642fbe1"
       },
       "text": "405751b0627205c4"
     },
@@ -6824,6 +6824,18 @@
         "tests/integration/web_api/test_sharing_screens.py::test_unsaved_changes_need_the_acknowledgement": "881d4b51f4283857"
       },
       "text": "2dc3e0fc9f23c030"
+    },
+    "SHR-015.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_restart_fetches_no_manifest_read_before": "aca5b6e571537418"
+      },
+      "text": "4814794d0bda3e84"
+    },
+    "SHR-015.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_older_generations_are_not_read": "8467567393e20e92"
+      },
+      "text": "3d21bf569cf9de0b"
     },
     "SMT-001.a": {
       "tests": {
