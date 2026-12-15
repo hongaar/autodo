@@ -108,9 +108,8 @@ class PublicFeedListener:
     ) -> None:
         self.instance = instance
         self.host = host
-        self.publisher = publisher or TailscalePublisher(
-            instance.paths.root / "tailscale", on_change=self._audit
-        )
+        self.publisher = publisher or TailscalePublisher(instance.paths.root / "tailscale")
+        self.publisher.on_change = self._audit
         instance.calendar.published = self.publisher.state
         self._server: uvicorn.Server | None = None
         self._thread: threading.Thread | None = None

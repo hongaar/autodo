@@ -7,6 +7,7 @@ import re
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
+from autodo.calendar_feed import Published
 from tests.e2e.whole.conftest import PHONE, World
 
 DASH = "\u2013"
@@ -101,25 +102,47 @@ def test_the_calendar_app_link(world: World) -> None:
     expect(screen(page).locator("[data-view=grid]")).to_be_visible()
 
 
-@pytest.mark.spec("CAL-008.a")
-def test_the_public_feed_and_its_command(world: World) -> None:
-    world.instance.calendar.new_url("alex")
+@pytest.mark.spec("CAL-012.a")
+def test_the_public_feed_and_where_to_paste_it(world: World) -> None:
+    calendar = world.instance.calendar
+    calendar.new_url("alex")
+    calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
+    calendar.published = lambda: Published(host="autodo.example-tailnet.ts.net")
     page = world.open("/calendar")
     page.get_by_role("button", name="Calendar app link").click()
     public = page.locator("[data-feed-public]")
     expect(public).to_contain_text("Their servers then hold the titles, times and areas")
     public.get_by_role("switch", name="Also for Proton or Google Calendar").click()
     expect(public).to_have_attribute("data-on", "true")
-    expect(public.locator("[data-feed-url]")).to_contain_text(re.compile(r":8443/feed/.+\.ics"))
-    expect(public.locator("[data-funnel]")).to_have_text(
-        "tailscale funnel --bg --https=8443 http://127.0.0.1:8445"
+    expect(public.locator("[data-feed-url]")).to_contain_text(
+        re.compile(r"^https://autodo\.example-tailnet\.ts\.net/feed/.+\.ics")
     )
     expect(public).to_contain_text("In Proton Calendar: Add calendar, From URL.")
     expect(public).to_contain_text("In Google Calendar: Other calendars, From URL.")
+    expect(public).not_to_contain_text("tailscale funnel")
     plain = public.get_by_role("switch", name='Show only "autodo" as the title')
     plain.click()
     expect(plain).to_have_attribute("aria-checked", "true")
-    assert world.instance.calendar.status("alex").plain_titles
+    assert calendar.status("alex").plain_titles
+
+
+@pytest.mark.spec("CAL-010.a")
+def test_the_key_is_asked_when_turning_it_on(world: World) -> None:
+    calendar = world.instance.calendar
+    calendar.new_url("alex")
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Calendar app link").click()
+    public = page.locator("[data-feed-public]")
+    public.get_by_role("switch", name="Also for Proton or Google Calendar").click()
+    asked = public.locator("[data-tailscale-key]")
+    expect(asked.get_by_role("link", name="How to make the key")).to_have_attribute(
+        "href", "https://autodo.now/docs/calendar-feed#tailscale-key"
+    )
+    assert not calendar.status("alex").public
+    asked.get_by_label("Tailscale auth key").fill("tskey-" + "auth-test-0123456789")
+    asked.get_by_role("button", name="Turn it on").click()
+    expect(public).to_have_attribute("data-on", "true")
+    assert calendar.status("alex").public and calendar.has_tailscale_key()
 
 
 @pytest.mark.spec("EVT-012.a")

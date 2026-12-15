@@ -1,14 +1,18 @@
 """The public calendar feed for Proton or Google Calendar (calendar-export, web-access).
 
-CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches. The
-listener runs for real on a free port; the internet is a ``client`` address. Synthetic only.
+CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
+CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
+``tailscale`` that records what it is asked. The listener runs for real on a free port; the internet
+is a ``client`` address. Synthetic only.
 """
 
 from __future__ import annotations
 
+import logging
 import socket
+import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -16,16 +20,21 @@ import httpx
 import pytest
 from starlette.testclient import TestClient as FeedClient
 
+from autodo.adapters.net.tailscale import TailscalePublisher
 from autodo.adapters.web.public_feed import PublicFeedListener, feed_app
+from autodo.core.health import Status
+from autodo.health import HealthService
 from autodo.settings.calendar import PUBLIC_PORT_SETTING
 from autodo.settings.region import TIME_ZONE_SETTING
 from tests.fixtures.followups import events
 from tests.fixtures.ics import events as events_of
 from tests.fixtures.site import ORIGIN, Site
+from tests.fixtures.tailscale import HOST, FakeTailscale
 from tests.integration.web_api.conftest import app_client, log_in
 from tests.integration.web_api.test_calendar_api import WED, home
 
 INTERNET = "203.0.113.7"
+KEY = "tskey-" + "auth-test-0123456789"
 
 
 def free_port() -> int:
@@ -41,11 +50,15 @@ def answers(port: int) -> bool:
 
 
 def wait(port: int, up: bool) -> None:
-    for _ in range(100):
-        if answers(port) == up:
+    until(lambda: answers(port) == up, f"port {port} {'never opened' if up else 'stayed open'}")
+
+
+def until(done: Callable[[], bool], what: str) -> None:
+    for _ in range(200):
+        if done():
             return
         time.sleep(0.05)
-    raise AssertionError(f"port {port} {'never opened' if up else 'stayed open'}")
+    raise AssertionError(what)
 
 
 @pytest.fixture
@@ -71,9 +84,29 @@ def port(s: Site, app: Any) -> int:
 
 
 @pytest.fixture
-def listener(s: Site, port: int) -> Iterator[PublicFeedListener]:
+def fake(tmp_path: Path) -> FakeTailscale:
+    return FakeTailscale(tmp_path)
+
+
+@pytest.fixture
+def reached() -> list[tuple[str, int]]:
+    return []
+
+
+@pytest.fixture
+def listener(
+    s: Site, port: int, fake: FakeTailscale, reached: list[tuple[str, int]]
+) -> Iterator[PublicFeedListener]:
     """Wired as the runtime wires it: it follows every change of the public feeds."""
-    found = PublicFeedListener(s.instance, "127.0.0.1")
+
+    def connect(host: str, to: int) -> socket.socket:
+        reached.append((host, to))
+        ours, theirs = socket.socketpair()
+        threading.Thread(target=lambda: (time.sleep(0.5), theirs.close()), daemon=True).start()
+        return ours
+
+    publisher = TailscalePublisher(fake.state, bin_dir=fake.bin, connect=connect)
+    found = PublicFeedListener(s.instance, "127.0.0.1", publisher)
     s.instance.calendar.on_public_change(found.sync)
     found.sync()
     yield found
@@ -84,8 +117,9 @@ def post(client: Any, path: str, body: object = None) -> Any:
     return client.post(path, json=body, headers={"Origin": ORIGIN})
 
 
-def go_public(app: Any, plain: bool = False) -> dict[str, Any]:
-    answer = post(app, "/api/calendar/feed/public", {"public": True, "plain_titles": plain})
+def go_public(app: Any, plain: bool = False, key: str | None = KEY) -> dict[str, Any]:
+    body = {"public": True, "plain_titles": plain, "tailscale_key": key}
+    answer = post(app, "/api/calendar/feed/public", body)
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -104,9 +138,8 @@ def test_turned_on(s: Site, app: Any, port: int, listener: PublicFeedListener) -
     assert not answers(port)
     body = go_public(app)
     wait(port, True)
-    assert body["public_url"].endswith(f":8443/feed/{token_of(body['url'])}.ics")
-    assert body["feed"]["public"] is True
-    assert body["feed"]["funnel"] == f"tailscale funnel --bg --https=8443 http://127.0.0.1:{port}"
+    assert body["public_path"] == f"/feed/{token_of(body['url'])}.ics"
+    assert body["feed"]["public"] is True and body["feed"]["has_key"] is True
     fetched = httpx.get(f"http://127.0.0.1:{port}/feed/{token_of(body['url'])}.ics")
     assert fetched.status_code == 200 and "VCALENDAR" in fetched.text
     (on,) = [e for e in events(s.instance, "calendar") if e.code == "calendar.public_on"]
@@ -137,7 +170,7 @@ def test_a_new_link_kills_the_old_one(s: Site, app: Any) -> None:
     old = token_of(go_public(app)["url"])
     renewed = post(app, "/api/calendar/feed/new").json()
     new = token_of(renewed["url"])
-    assert renewed["public_url"].endswith(f"/feed/{new}.ics")
+    assert renewed["public_path"] == f"/feed/{new}.ics"
     feed = internet(s)
     assert feed.get(f"/feed/{old}.ics").status_code == 404
     answer = feed.get(f"/feed/{new}.ics")
@@ -208,3 +241,140 @@ def test_the_public_feed_does_not_open_the_app(s: Site, app: Any) -> None:
     for path in (f"/feed/{token}.ics", f"/calendar/{token}.ics"):
         answer = s.client(INTERNET).get(path)
         assert answer.status_code == 403 and "VCALENDAR" not in answer.text
+
+
+# ── Tailscale publishes it (CAL-009, CAL-010, CAL-011) ──────────────────────
+def feed(app: Any) -> dict[str, Any]:
+    answer = app.get("/api/calendar/feed")
+    assert answer.status_code == 200
+    return answer.json()
+
+
+@pytest.mark.spec("CAL-009.a")
+def test_tailscale_up_with_the_switch(
+    s: Site, app: Any, port: int, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    body = go_public(app)
+    listener.wait()
+    commands = fake.commands()
+    (up,) = [c for c in commands if c[0] == "up"]
+    assert "--hostname=autodo" in up
+    (key_arg,) = [a for a in up if a.startswith("--auth-key=file:")]
+    assert not Path(key_arg.removeprefix("--auth-key=file:")).exists()
+    assert fake.keys() == [KEY]
+    assert ["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"] in commands
+    shown = feed(app)
+    assert shown["public_host"] == HOST and shown["public_problem"] is None
+    url = f"https://{shown['public_host']}{body['public_path']}"
+    assert url == f"https://autodo.example-tailnet.ts.net/feed/{token_of(body['url'])}.ics"
+    (up_event,) = [e for e in events(s.instance, "calendar") if e.code == "calendar.funnel_up"]
+    assert up_event.facts["host"] == HOST
+
+
+@pytest.mark.spec("CAL-009.b")
+def test_tailscale_down_with_the_switch(
+    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    sam = log_in(s, app_client(s, built), "sam")
+    go_public(app)
+    go_public(sam)
+    listener.wait()
+    assert listener.publisher.running
+    post(app, "/api/calendar/feed/public", {"public": False})
+    assert listener.publisher.running and ["funnel", "--https=443", "off"] not in fake.commands()
+    post(sam, "/api/calendar/feed/off")
+    assert not listener.publisher.running
+    assert ["funnel", "--https=443", "off"] in fake.commands()
+    assert feed(app)["public_host"] is None
+    codes = [e.code for e in events(s.instance, "calendar")]
+    assert "calendar.funnel_down" in codes
+
+
+@pytest.mark.spec("CAL-009.c")
+def test_tailscale_only_through_the_proxy(
+    app: Any, fake: FakeTailscale, listener: PublicFeedListener, reached: list[tuple[str, int]]
+) -> None:
+    go_public(app)
+    listener.wait()
+    (daemon,) = fake.calls("tailscaled")
+    assert "--no-logs-no-support" in daemon["args"]
+    assert "--tun=userspace-networking" in daemon["args"]
+    assert daemon["env"]["TS_DEBUG_ALWAYS_USE_DERP"] == "true"
+    proxy = daemon["env"]["HTTPS_PROXY"]
+    assert proxy.startswith("http://127.0.0.1:") and daemon["env"]["HTTP_PROXY"] == proxy
+    host, port = proxy.removeprefix("http://").split(":")
+    said: dict[str, bytes] = {}
+    for name in (
+        "controlplane.tailscale.com",
+        "derp3.tailscale.com",
+        "example.com",
+        "llm.example.com",
+    ):
+        with socket.create_connection((host, int(port))) as sock:
+            sock.sendall(f"CONNECT {name}:443 HTTP/1.1\r\n\r\n".encode())
+            said[name] = sock.recv(100)
+    assert said["controlplane.tailscale.com"].startswith(b"HTTP/1.1 200")
+    assert said["derp3.tailscale.com"].startswith(b"HTTP/1.1 200")
+    assert said["example.com"].startswith(b"HTTP/1.1 403")
+    assert said["llm.example.com"].startswith(b"HTTP/1.1 403")
+    assert reached == [("controlplane.tailscale.com", 443), ("derp3.tailscale.com", 443)]
+
+
+@pytest.mark.spec("CAL-010.a")
+def test_the_key_is_asked_once(
+    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    asked = post(app, "/api/calendar/feed/public", {"public": True, "plain_titles": False})
+    assert asked.status_code == 422
+    assert asked.json()["error"]["fields"] == {"tailscale_key": "needed"}
+    assert feed(app)["public"] is False and feed(app)["has_key"] is False
+    assert not listener.publisher.running
+    go_public(app, key=KEY)
+    assert feed(app)["public"] is True
+    sam = log_in(s, app_client(s, built), "sam")
+    assert go_public(sam, key=None)["feed"]["public"] is True
+    listener.wait()
+    assert fake.keys() == [KEY]
+
+
+@pytest.mark.spec("CAL-010.b")
+def test_the_key_is_never_shown(
+    s: Site,
+    app: Any,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    fake.refuse_keys()
+    seen = [go_public(app)]
+    listener.wait()
+    assert fake.keys() == [KEY]
+    seen.append(feed(app))
+    assert seen[-1]["public_problem"] == "key_refused"
+    for path in (
+        "/api/office/connections",
+        "/api/office/installation/changes",
+        "/api/office/installation/health",
+    ):
+        answer = app.get(path)
+        assert answer.status_code == 200, path
+        seen.append(answer.json())
+    assert seen[2]["tailscale"]["state"] == "needs_you"
+    assert KEY not in str(seen)
+    assert KEY not in caplog.text
+    assert KEY not in str([(e.code, e.facts, e.subject) for e in events(s.instance, "calendar")])
+
+
+@pytest.mark.spec("CAL-011.a")
+def test_health_says_funnel_is_not_allowed(
+    s: Site, app: Any, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    fake.no_funnel()
+    go_public(app)
+    listener.wait()
+    (check,) = [r for r in HealthService(s.instance).run().results if r.name == "calendar-feed"]
+    assert check.status is Status.WARN
+    assert [said.code for said in check.says] == ["feed.funnel_not_allowed"]
+    assert "https://autodo.now/docs/calendar-feed" in check.hint
+    assert feed(app)["public_problem"] == "funnel_not_allowed"
