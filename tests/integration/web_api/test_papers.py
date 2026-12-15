@@ -294,6 +294,32 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
     assert refused.status_code == 422
 
 
+@pytest.mark.spec("WRT-003.a")
+def test_the_receipt_says_how_long(p: P) -> None:
+    instance = p.instance
+    name = "receipt-7712045.pdf"
+    p.i.fields[name] = {
+        "type": "receipt",
+        "title": "Coolblue, receipt 7712045",
+        "counterparty": "Coolblue",
+        "amount": "649.00",
+        "currency": "EUR",
+        "date": "2026-11-02",
+        "item": "Bosch dishwasher",
+        "item_kind": "appliance",
+    }
+    at = instance.attribution("alex")
+    with instance.store.session() as session:
+        mail = session.add_item(p.i.household, "mail", "Mail from Coolblue", "imap", "alex", at)
+    summary = {"from": "Coolblue", "subject": "Order", "date": "2026-11-02", "text": ""}
+    data = pdf("Coolblue", "Receipt 7712045")
+    source = FileSource(mail, "attachment-1", name, PDF, data, summary)
+    instance.archive.file("alex", p.i.household, source, "the receipt came with the mail")
+    (doc,) = instance.archive.documents_from(mail)
+    opened = p.get(f"/papers/{doc.item_id}")
+    assert opened["warranty"] == {"thing": "Bosch dishwasher", "until": "2028-11-02", "by_law": True}
+
+
 @pytest.mark.spec("ARC-030.a")
 def test_a_papers_todos_come_with_it(p: P) -> None:
     instance = p.instance

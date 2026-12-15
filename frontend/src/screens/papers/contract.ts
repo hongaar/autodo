@@ -201,6 +201,8 @@ export interface PaperDetail {
   keep_until: string | null;
   /** Where it can be moved, in every area (ARC-025, ARC-027). */
   folders: FolderChoice[];
+  /** For an invoice or receipt about a thing with a warranty (WRT-003). */
+  warranty: PaperWarranty | null;
 }
 
 export interface PaperRow {
@@ -213,6 +215,15 @@ export interface PaperRow {
   folder: string;
   /** One fact, already written: the amount, or else the date it is about (ARC-019). */
   fact: string | null;
+}
+
+/** The warranty of the thing an invoice or receipt is about (WRT-003). */
+export interface PaperWarranty {
+  /** The person or thing, as What I know names it. */
+  thing: string;
+  until: string;
+  /** Two years after the day it was bought, the legal minimum. */
+  by_law: boolean;
 }
 
 export interface PapersHome {

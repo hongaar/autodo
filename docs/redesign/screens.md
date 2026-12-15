@@ -141,6 +141,9 @@ Replaces Documents and the archive browser.
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
   "Open the original" under it shows the file in the sheet. Then its todos, each a todo card done right there,
   Related (the mail, the payments) and "Where I put it, and why".
+- A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
+  warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
+  joins the thing it is about the same way. There is no list of warranties of its own.
 - Under "Where I put it, and why": "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
@@ -229,6 +232,10 @@ sections are a plain menu on the left.
 - A person or thing has "Change": the side sheet lists "Same as …" for each other one of the same kind in its
   area, and its area. Same as leaves the merged row struck through ("Now one with Noor"), with Undo. One that
   may be a duplicate says "Maybe the same as Noor", with "Same as Noor" as its action and "Not the same".
+- A thing bought with a receipt says on its row "Under warranty until 2 November 2028" (or "Warranty ended on …").
+  Its Change sheet has a Warranty part: until when, "2 years by law" when autodo counted it, and the day it was
+  bought with the shop, amount and "Open the receipt". "Change" (or "Add one") sets the day bought and the end
+  date; left empty, the end is 2 years after the day bought. No card on Today.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs

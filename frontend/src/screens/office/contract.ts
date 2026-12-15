@@ -129,6 +129,12 @@ export interface ChangePaper {
   number?: string | null;
 }
 
+/** Change or Add on a warranty (CFG-043); no end date is two years by law. */
+export interface ChangeWarranty {
+  bought_on: string;
+  until?: string | null;
+}
+
 export interface Changes {
   changes: Change[];
 }
@@ -773,7 +779,9 @@ export interface Subject {
   area: number | null;
   name: string;
   kind: string;
+  /** Its facts, apart from the warranty's dates, which ``warranty`` holds. */
   facts: string[];
+  warranty: WarrantyLine | null;
   /** The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-036). */
   maybe_same: SubjectRef | null;
 }
@@ -845,6 +853,30 @@ export interface Version {
 
 export interface VersionPick {
   stem: string;
+}
+
+export interface Warranties {
+  /** None when it has no warranty: the sheet offers Add one. */
+  warranty: Warranty | null;
+}
+
+/** The Warranty part of a person's or thing's Change sheet (CFG-042). */
+export interface Warranty {
+  bought_on: string | null;
+  until: string | null;
+  by_law: boolean;
+  /** The invoice or receipt the dates came from, to open in Papers. */
+  paper: string | null;
+  shop: string | null;
+  /** Its amount, written out: ``€ 649,00``. */
+  amount: string | null;
+}
+
+/** The warranty a person's or thing's row shows (WRT-004). */
+export interface WarrantyLine {
+  until: string;
+  /** The day has passed: it says the warranty ended. */
+  ended: boolean;
 }
 
 export interface Endpoints {
@@ -978,6 +1010,18 @@ export interface Endpoints {
     params: { subject: string | number; paper: string | number };
     query: undefined;
     body: ChangePaper;
+    answer: Undoable;
+  };
+  "office.warranty": {
+    params: { subject: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Warranties;
+  };
+  "office.change_warranty": {
+    params: { subject: string | number };
+    query: undefined;
+    body: ChangeWarranty;
     answer: Undoable;
   };
   "office.same_again": {
@@ -1407,6 +1451,8 @@ export const endpoints = {
   "office.id_papers": { method: "GET", path: "/office/know/subjects/{subject}/papers" },
   "office.paper_number": { method: "GET", path: "/office/know/subjects/{subject}/papers/{paper}/number" },
   "office.change_paper": { method: "POST", path: "/office/know/subjects/{subject}/papers/{paper}" },
+  "office.warranty": { method: "GET", path: "/office/know/subjects/{subject}/warranty" },
+  "office.change_warranty": { method: "POST", path: "/office/know/subjects/{subject}/warranty" },
   "office.same_again": { method: "POST", path: "/office/know/subjects/{subject}/not-same/undo" },
   "office.connections": { method: "GET", path: "/office/connections" },
   "office.presets": { method: "GET", path: "/office/connections/presets" },

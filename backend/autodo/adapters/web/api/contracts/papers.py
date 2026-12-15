@@ -94,6 +94,16 @@ class FolderChoice(Model):
     """A new folder may go inside it (folders are at most 3 deep)."""
 
 
+class PaperWarranty(Model):
+    """The warranty of the thing an invoice or receipt is about (WRT-003)."""
+
+    thing: str
+    """The person or thing, as What I know names it."""
+    until: date
+    by_law: bool
+    """Two years after the day it was bought, the legal minimum."""
+
+
 class PaperDetail(Model):
     row: PaperRow
     file: str
@@ -111,6 +121,8 @@ class PaperDetail(Model):
     """For a business record still kept, until when: it can't be removed before (ARC-012)."""
     folders: list[FolderChoice]
     """Where it can be moved, in every area (ARC-025, ARC-027)."""
+    warranty: PaperWarranty | None = None
+    """For an invoice or receipt about a thing with a warranty (WRT-003)."""
 
 
 class Move(Model):

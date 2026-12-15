@@ -476,7 +476,7 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
   );
 }
 
-const KINDS = ["invoice", "receipt", "contract", "statement", "policy", "letter", "other"];
+const KINDS = ["invoice", "receipt", "contract", "statement", "policy", "letter", "manual", "other"];
 
 /** A paper's kind in the page's words; an unknown code as it is. */
 function kindWord(t: ReturnType<typeof useT>, code: string): string {
@@ -502,6 +502,7 @@ function fill(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
  */
 function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: PaperDetail) => void }) {
   const t = useT();
+  const language = useContext(LanguageContext);
   const [editing, setEditing] = useState<ReadFact>();
   const [original, setOriginal] = useState(false);
   const [value, setValue] = useState("");
@@ -565,6 +566,13 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
             </span>
           ) : (
             <span className={styles.shortText}>{t("papers.not_read")}</span>
+          )}
+          {paper.warranty && (
+            <span className={styles.shortText} data-warranty>
+              {t(paper.warranty.by_law ? "papers.warranty.by_law" : "papers.warranty.until", {
+                date: longDay(paper.warranty.until, language),
+              })}
+            </span>
           )}
           {read.amount && value_("amount", styles.shortBig)}
         </div>
@@ -877,13 +885,27 @@ function Paper({
         data-paper-todos
       />
       <Related
-        items={paper.linked.map((link) => ({
-          key: `${link.place}-${link.id}`,
-          icon: PLACE_ICON[link.place] ?? "file-text",
-          label: link.title,
-          where: t(`place.${link.place}`),
-          to: placePath(link.place, link.id),
-        }))}
+        items={[
+          ...paper.linked.map((link) => ({
+            key: `${link.place}-${link.id}`,
+            icon: PLACE_ICON[link.place] ?? "file-text",
+            label: link.title,
+            where: t(`place.${link.place}`),
+            to: placePath(link.place, link.id),
+          })),
+          // The thing it is the proof of purchase of, in What I know (WRT-003).
+          ...(paper.warranty
+            ? [
+                {
+                  key: "thing",
+                  icon: "sparkle" as const,
+                  label: paper.warranty.thing,
+                  where: t("papers.what_i_know"),
+                  to: "/office/know",
+                },
+              ]
+            : []),
+        ]}
       />
       <Section icon="folder-simple" label={t("side.where")} data-where>
         <p className={styles.whereLine}>

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { useT } from "../../app/i18n";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -7,7 +8,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import type { StampWord } from "../../ui/Stamp";
 import { useBusy } from "../../ui/useBusy";
-import type { IdPaper, KnownItem, Subject } from "./contract";
+import type { IdPaper, KnownItem, Subject, Warranty } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
@@ -156,7 +157,15 @@ export function Know({ onChange }: { onChange: () => void }) {
         key={s.id}
         testId={s.id}
         title={s.name}
-        line={s.facts.join(" · ")}
+        line={[
+          s.warranty &&
+            t(s.warranty.ended ? "know.warranty.ended_on" : "know.warranty.until", {
+              date: longDate(f.locale, s.warranty.until),
+            }),
+          ...s.facts,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         meta={withArea(s.kind, s.area)}
         stateText={maybe ? t("know.maybe_same", { name: maybe.name }) : undefined}
         stamp={stamps[s.id]}
@@ -363,6 +372,137 @@ function ItemSheet({
   );
 }
 
+/** ``2 November 2028``, in the page's language. */
+function longDate(locale: string, iso: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * The warranty of a person or thing (CFG-042): until when, or that it ended, with "2 years by law" when it was
+ * counted, and the day it was bought with the paper it came from. Without one, one line offers Add one.
+ */
+function WarrantyPart({ subject, onPick }: { subject: Subject; onPick: (w: Warranty | null) => void }) {
+  const t = useT();
+  const f = useFormat();
+  const answer = useAnswer(
+    () => api.call("office.warranty", { params: { subject: subject.id } }),
+    [subject.id],
+  );
+  if (!answer.data) return null;
+  const w = answer.data.warranty;
+  if (!w)
+    return (
+      <Group name={t("know.warranty")}>
+        <Row
+          testId="warranty-none"
+          title={t("know.warranty.none")}
+          links={<TextButton onClick={() => onPick(null)}>{t("know.papers.add_one")}</TextButton>}
+        />
+      </Group>
+    );
+  const ended = w.until !== null && w.until < new Date().toISOString().slice(0, 10);
+  return (
+    <Group name={t("know.warranty")}>
+      <Row
+        testId="warranty-until"
+        title={t(ended ? "know.warranty.ended" : "know.warranty.under")}
+        line={[
+          w.until &&
+            t(ended ? "know.warranty.on" : "know.warranty.to", { date: longDate(f.locale, w.until) }),
+          w.by_law && t("know.warranty.by_law"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        links={<TextButton onClick={() => onPick(w)}>{t("know.change")}</TextButton>}
+      />
+      <Row
+        testId="warranty-bought"
+        title={t("know.warranty.bought")}
+        line={[w.bought_on ? longDate(f.locale, w.bought_on) : t("know.paper.unknown"), w.shop, w.amount]
+          .filter(Boolean)
+          .join(" · ")}
+        links={
+          w.paper && (
+            <Link className={styles.link} to={`/papers?paper=${encodeURIComponent(w.paper)}`}>
+              {t("know.warranty.open")}
+            </Link>
+          )
+        }
+      />
+    </Group>
+  );
+}
+
+/** Change or Add on a warranty: the day it was bought and the day it ends; empty is 2 years by law (CFG-043). */
+function WarrantySheet({
+  subject,
+  warranty,
+  onBack,
+}: {
+  subject: Subject;
+  warranty: Warranty | null;
+  onBack: () => void;
+}) {
+  const t = useT();
+  const [bought, setBought] = useState(warranty?.bought_on ?? "");
+  const [until, setUntil] = useState(warranty && !warranty.by_law ? (warranty.until ?? "") : "");
+  const [refused, setRefused] = useState(false);
+  const [saving, whileSaving] = useBusy();
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await api.call("office.change_warranty", {
+        params: { subject: subject.id },
+        body: { bought_on: bought, until: until || null },
+      });
+      onBack();
+    } catch {
+      setRefused(true);
+    }
+  };
+  return (
+    <Opened title={t("know.warranty.title", { name: subject.name })} onClose={onBack}>
+      <form className={styles.form} onSubmit={(e) => void whileSaving(() => save(e))} data-warranty-sheet>
+        <p>{t("know.warranty.line", { name: subject.name })}</p>
+        <label>
+          {t("know.warranty.bought_on")}
+          <input
+            className={styles.field}
+            type="date"
+            name="bought_on"
+            required
+            value={bought}
+            onChange={(e) => setBought(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("know.warranty.until_field")}
+          <input
+            className={styles.field}
+            type="date"
+            name="until"
+            value={until}
+            onChange={(e) => setUntil(e.target.value)}
+          />
+        </label>
+        <p className={styles.meta}>{t("know.warranty.foot")}</p>
+        {refused && <p role="alert">{t("know.refused")}</p>}
+        <div className={styles.links}>
+          <Button type="submit" kind="act" disabled={!bought} busy={saving}>
+            {t("know.save")}
+          </Button>
+          <TextButton onClick={onBack}>{t("know.cancel")}</TextButton>
+        </div>
+      </form>
+    </Opened>
+  );
+}
+
 /** A paper's words: `Passport`, `ID card`, `Driving licence`. */
 const PAPER_WORDS = {
   passport: "know.paper.passport",
@@ -513,7 +653,10 @@ function PaperSheet({ subject, paper, onBack }: { subject: Subject; paper: IdPap
   );
 }
 
-/** Change a person or thing: its ID papers, the same as another one here, or another area (CFG-036, CFG-040). */
+/**
+ * Change a person or thing: its warranty, its ID papers, the same as another one here, or another area (CFG-036,
+ * CFG-040, CFG-042).
+ */
 function SubjectSheet({
   subject,
   others,
@@ -538,10 +681,14 @@ function SubjectSheet({
     }
   };
   const [paper, setPaper] = useState<IdPaper>();
+  const [warranty, setWarranty] = useState<{ w: Warranty | null }>();
   if (paper) return <PaperSheet subject={subject} paper={paper} onBack={() => setPaper(undefined)} />;
+  if (warranty)
+    return <WarrantySheet subject={subject} warranty={warranty.w} onBack={() => setWarranty(undefined)} />;
   return (
     <Opened title={t("know.change.subject", { name: subject.name })} onClose={onClose}>
       <div className={styles.form} data-know-sheet={subject.id}>
+        <WarrantyPart subject={subject} onPick={(w) => setWarranty({ w })} />
         <IdPapers subject={subject} onPick={setPaper} />
         <p>{t("know.same_line")}</p>
         <Group name={t("know.the_same_as")}>
