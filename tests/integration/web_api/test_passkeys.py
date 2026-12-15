@@ -6,7 +6,9 @@ page is opened at ``autodo.example.com``, a host name on the certificate. Synthe
 
 from __future__ import annotations
 
+import dataclasses
 import io
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -245,6 +247,32 @@ def test_a_passkey_logs_in_after_a_restart(named: Site) -> None:
     assert COOKIE in client.cookies
     assert named.instance.unlocked
     assert client.get("/api/office/profile").json()["user"] == "alex"
+    assert header(named).passkeys_of("alex")[0].last_used is not None
+
+
+@pytest.mark.spec("USR-004.d")
+def test_a_passkey_login_answers_before_noting_the_use(named: Site) -> None:
+    """Noting the use waits for the lease, a network trip with cloud storage: it runs after the
+    answer, not in it."""
+    key = Authenticator()
+    add_passkey(logged_in(named), key)
+    restart(named)
+    later: list[Callable[[], object]] = []
+    context = dataclasses.replace(named.context(), start_job=later.append)
+    client = TestClient(
+        create_web_app(context),
+        base_url=ORIGIN,
+        client=("127.0.0.1", 50000),
+        follow_redirects=False,
+        headers={"Origin": ORIGIN},
+    )
+    options = client.post("/api/firstrun/passkey/options").json()["options"]
+    credential, prf = key.get(options, ORIGIN, 0)
+    answer = client.post("/api/firstrun/passkey", json={"credential": credential, "prf": prf})
+    assert answer.status_code == 200, answer.text
+    assert header(named).passkeys_of("alex")[0].last_used is None
+    for job in list(later):
+        job()
     assert header(named).passkeys_of("alex")[0].last_used is not None
 
 

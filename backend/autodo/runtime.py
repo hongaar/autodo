@@ -151,14 +151,19 @@ def _prepare(layout: ContainerLayout, port: int, clock: Clock) -> TlsState | int
     return tls
 
 
-def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> int:
-    """Start the instance and block until it is told to stop (CTR-002)."""
+def _configure_logging() -> None:
+    """autodo's own lines at INFO on stdout, vault material masked (VLT-004.b)."""
     logging.basicConfig(
         level=logging.INFO, stream=sys.stdout, format="%(levelname)s %(name)s: %(message)s"
     )
     from autodo.cli import install_log_masking
 
     install_log_masking()
+
+
+def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> int:
+    """Start the instance and block until it is told to stop (CTR-002)."""
+    _configure_logging()
     prepared = _prepare(layout, port, clock)
     if isinstance(prepared, int):
         return prepared
@@ -215,6 +220,7 @@ def _run_reloading(files: TlsFiles, port: int) -> int:
 
 def dev_app() -> FastAPI:
     """The app for a reloading worker: built from the environment, scheduler in its lifespan."""
+    _configure_logging()
     layout = ContainerLayout.from_env()
     tls = ensure_tls(StatePaths(layout.state).tls, _hostnames(layout.state), utc_now)
     assembly = assemble(layout, tls, utc_now)

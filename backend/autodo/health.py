@@ -6,8 +6,10 @@ runs on its own, so one check crashing shows as that check failing instead of hi
 
 from __future__ import annotations
 
+import logging
 import os
 import secrets
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,6 +23,7 @@ from autodo.core.vault import VaultError
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
+log = logging.getLogger(__name__)
 Statvfs = Callable[[Path], os.statvfs_result]
 PROBE = "health/probe-"
 
@@ -69,11 +72,15 @@ class HealthService:
             ("disk-space", self._disk_space),
         ]
         results: list[CheckResult] = []
+        took: list[str] = []
         for name, check in checks:
+            started = time.monotonic()
             try:
                 results.append(check())
             except Exception as exc:
                 results.append(health.crashed(name, redact(f"{type(exc).__name__}: {exc}")))
+            took.append(f"{name} {time.monotonic() - started:.1f} s")
+        log.info("health checks took: %s", ", ".join(took))
         return HealthReport(tuple(results), instance.clock())
 
     def _mail(self) -> CheckResult:

@@ -120,13 +120,16 @@ def passkey_login(body: PasskeyLogin, request: Request, instance: Inst) -> Respo
     from autodo.adapters.web.app import COOKIE
 
     try:
-        user, token = instance.login_passkey(_deps.page(request)[1], body.credential, body.prf)
+        user, token, note_use = instance.login_passkey(
+            _deps.page(request)[1], body.credential, body.prf
+        )
     except LoginLocked:
         raise ApiError(429, "locked") from None
     except LoginFailed:
         raise ApiError(401, "wrong_login") from None
     except NewerDatabase:
         raise ApiError(409, "newer_database") from None
+    _deps.web(request).context.start_job(note_use)
     run = first_run(request)
     to = FIRST_RUN if run.for_user(user) else safe_next(body.next) or HOME
     response = JSONResponse(Where(to=to).model_dump())
