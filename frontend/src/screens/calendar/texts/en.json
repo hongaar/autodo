@@ -85,7 +85,7 @@
   "calendar.feed.key": "Tailscale auth key",
   "calendar.feed.key_kept": "I keep it locked in the vault and never show it again. Change or remove it in Connections.",
   "calendar.feed.key_on": "Turn it on",
-  "calendar.feed.public_starting": "Putting your link on the internet. This takes a few seconds.",
+  "calendar.feed.public_starting": "Putting your link on the internet. This takes up to a minute.",
   "calendar.feed.problem.no_key": "There's no Tailscale key yet. Turn the switch off and on to paste one.",
   "calendar.feed.problem.key_refused": "Tailscale refused the key. Paste a new one in Connections.",
   "calendar.feed.problem.funnel_not_allowed": "Tailscale doesn't allow Funnel for this key's tag yet.",

@@ -85,7 +85,7 @@
   "calendar.feed.key": "Tailscale-authsleutel",
   "calendar.feed.key_kept": "Ik bewaar hem op slot in de kluis en laat hem nooit meer zien. Wijzig of verwijder hem bij Verbindingen.",
   "calendar.feed.key_on": "Zet het aan",
-  "calendar.feed.public_starting": "Ik zet je link op internet. Dat duurt een paar seconden.",
+  "calendar.feed.public_starting": "Ik zet je link op internet. Dat duurt hooguit een minuut.",
   "calendar.feed.problem.no_key": "Er is nog geen Tailscale-sleutel. Zet de schakelaar uit en aan om er een te plakken.",
   "calendar.feed.problem.key_refused": "Tailscale weigerde de sleutel. Plak een nieuwe bij Verbindingen.",
   "calendar.feed.problem.funnel_not_allowed": "Tailscale staat Funnel nog niet toe voor de tag van deze sleutel.",
