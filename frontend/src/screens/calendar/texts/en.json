@@ -74,5 +74,11 @@
   "calendar.feed.make": "Make a link",
   "calendar.feed.new": "Make a new link",
   "calendar.feed.new_line": "A new link stops the old one.",
-  "calendar.feed.off": "Turn it off"
+  "calendar.feed.off": "Turn it off",
+  "calendar.feed.funnel": "To put it on the internet, run this once on the computer that runs autodo:",
+  "calendar.feed.plain": "Show only \"autodo\" as the title",
+  "calendar.feed.public": "Also for Proton or Google Calendar",
+  "calendar.feed.public_on": "Your link for Proton or Google Calendar is on. Make a new link to see it again.",
+  "calendar.feed.public_warn": "Proton and Google fetch a calendar from their own servers, not from your phone. This puts one read-only link on the internet for them. Their servers then hold the titles, times and areas of these events. Nothing else of autodo can be reached.",
+  "calendar.feed.public_where": "In Proton Calendar: Add calendar, From URL. In Google Calendar: Other calendars, From URL. They check it every few hours."
 }

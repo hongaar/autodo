@@ -86,11 +86,25 @@ export interface Feed {
   last_fetch_client: string | null;
   /** The areas it holds; ``None`` for all. */
   areas: number[] | null;
+  /** Also for Proton or Google Calendar, through the feed-only listener (CAL-005). */
+  public: boolean;
+  /** Only "autodo" as the title in the public feed (CAL-007). */
+  plain_titles: boolean;
+  /** The command that publishes the feed-only listener (CAL-008). */
+  funnel: string;
+}
+
+/** Turn the public feed on or off, and its plain titles (CAL-005, CAL-007). */
+export interface FeedPublic {
+  public: boolean;
+  plain_titles?: boolean;
 }
 
 /** A new link, shown once: only its hash is kept (CAL-001). */
 export interface FeedUrl {
   url: string;
+  /** The same link for Proton or Google Calendar, when the public feed is on (CAL-005). */
+  public_url: string | null;
   feed: Feed;
 }
 
@@ -236,6 +250,12 @@ export interface Endpoints {
     body: undefined;
     answer: Feed;
   };
+  "calendar.feed_public": {
+    params: undefined;
+    query: undefined;
+    body: FeedPublic;
+    answer: FeedUrl;
+  };
 }
 
 export const endpoints = {
@@ -251,4 +271,5 @@ export const endpoints = {
   "calendar.feed": { method: "GET", path: "/calendar/feed" },
   "calendar.feed_new": { method: "POST", path: "/calendar/feed/new" },
   "calendar.feed_off": { method: "POST", path: "/calendar/feed/off" },
+  "calendar.feed_public": { method: "POST", path: "/calendar/feed/public" },
 } as const;

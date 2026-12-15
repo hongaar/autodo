@@ -779,6 +779,8 @@ calendar_feed = Table(
     Column("created_at", Text, nullable=False),
     Column("last_fetch_at", Text),
     Column("last_fetch_client", Text),
+    Column("public", Integer, nullable=False, server_default="0"),
+    Column("plain_titles", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
 Index("ux_calendar_feed_token", calendar_feed.c.token_hash, unique=True)

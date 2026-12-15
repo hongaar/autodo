@@ -18,15 +18,17 @@ from autodo.adapters.web.api.contracts.calendar import (
     Event,
     EventChange,
     Feed,
+    FeedPublic,
     FeedUrl,
     NewEvent,
     Week,
 )
-from autodo.calendar_feed import FeedStatus
+from autodo.calendar_feed import FeedRefused, FeedStatus
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.events.rules import monday, week_of
 from autodo.instance import Instance
 from autodo.scopes import ActionRefused
+from autodo.settings.calendar import FUNNEL_PORT, PUBLIC_PORT_DEFAULT, PUBLIC_PORT_SETTING
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -128,30 +130,71 @@ def week(
 
 @router.get("/calendar/feed", response_model=Feed)
 def feed(user: _deps.User, instance: Inst) -> Feed:
-    return _feed(instance.calendar.status(user))
+    return _feed(instance.calendar.status(user), _public_port(instance))
 
 
-def _feed(status: FeedStatus) -> Feed:
+def _feed(status: FeedStatus, port: int = PUBLIC_PORT_DEFAULT) -> Feed:
     return Feed(
         on=status.on,
         last_fetch_at=status.last_fetch_at,
         last_fetch_client=status.last_fetch_client,
         areas=status.scope_ids,
+        public=status.public,
+        plain_titles=status.plain_titles,
+        funnel=f"tailscale funnel --bg --https={FUNNEL_PORT} http://127.0.0.1:{port}",
+    )
+
+
+def _public_port(instance: Instance) -> int:
+    with instance.store.session() as session:
+        found = session.get_setting(PUBLIC_PORT_SETTING)
+    return int(found) if found and found.isdigit() else PUBLIC_PORT_DEFAULT
+
+
+def _urls(request: Request, instance: Instance, user: str, token: str) -> FeedUrl:
+    """The new link, and the same link on the feed-only listener when the public feed is on."""
+    base = str(request.base_url).rstrip("/").removesuffix("/api")
+    status = instance.calendar.status(user)
+    host = request.url.hostname or "localhost"
+    public = f"https://{host}:{FUNNEL_PORT}/feed/{token}.ics" if status.public else None
+    return FeedUrl(
+        url=f"{base}/calendar/{token}.ics",
+        public_url=public,
+        feed=_feed(status, _public_port(instance)),
     )
 
 
 @router.post("/calendar/feed/new", response_model=FeedUrl)
 def feed_new(request: Request, user: _deps.User, instance: Inst) -> FeedUrl:
-    """A new calendar app link, shown once (CAL-001)."""
+    """A new calendar app link, shown once (CAL-001); the old one stops at once (CAL-005.c)."""
     token = instance.calendar.new_url(user)
-    base = str(request.base_url).rstrip("/").removesuffix("/api")
-    return FeedUrl(url=f"{base}/calendar/{token}.ics", feed=_feed(instance.calendar.status(user)))
+    return _urls(request, instance, user, token)
+
+
+@router.post("/calendar/feed/public", response_model=FeedUrl)
+def feed_public(request: Request, body: FeedPublic, user: _deps.User, instance: Inst) -> FeedUrl:
+    """Also for Proton or Google Calendar (CAL-005), with only "autodo" as the title (CAL-007).
+
+    Only a link's hash is kept, so turning it on makes a new link, shown with both URLs.
+    """
+    was = instance.calendar.status(user)
+    if not was.on:
+        instance.calendar.new_url(user)
+    try:
+        instance.calendar.set_public(user, body.public, body.plain_titles)
+    except FeedRefused as exc:
+        raise ApiError(422, "invalid", {"public": "feed_off"}) from exc
+    if body.public and not was.public:
+        return _urls(request, instance, user, instance.calendar.new_url(user))
+    return FeedUrl(
+        url="", public_url=None, feed=_feed(instance.calendar.status(user), _public_port(instance))
+    )
 
 
 @router.post("/calendar/feed/off", response_model=Feed)
 def feed_off(user: _deps.User, instance: Inst) -> Feed:
     instance.calendar.turn_off(user)
-    return _feed(instance.calendar.status(user))
+    return _feed(instance.calendar.status(user), _public_port(instance))
 
 
 @router.get("/calendar/events/{event}", response_model=Event)

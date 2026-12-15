@@ -29,6 +29,38 @@ function UrlRow({ url }: { url: string }) {
   );
 }
 
+/** An on/off switch with its label, as the prototype draws it. */
+export function Switch({
+  on,
+  busy,
+  label,
+  onChange,
+  testId,
+}: {
+  on: boolean;
+  busy: boolean;
+  label: string;
+  onChange: (on: boolean) => void;
+  testId: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={busy}
+      className={styles.switch}
+      data-switch={testId}
+      onClick={() => onChange(!on)}
+    >
+      <span aria-hidden="true" className={styles.track} data-on={on || undefined}>
+        <span className={styles.knob} />
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 /** In your own calendar app (CAL-001, EVT-007.e): the feed's link, made anew to see it, or turned off. */
 export function FeedSheet({ onClose }: { onClose: () => void }) {
   const t = useT();
@@ -36,6 +68,7 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
   const clock = useClock();
   const [feed, setFeed] = useState<Feed>();
   const [url, setUrl] = useState<string>();
+  const [publicUrl, setPublicUrl] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -60,11 +93,22 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
       const made = await api.call("calendar.feed_new");
       setFeed(made.feed);
       setUrl(made.url);
+      setPublicUrl(made.public_url ?? undefined);
     });
   const off = () =>
     press(async () => {
       setFeed(await api.call("calendar.feed_off"));
       setUrl(undefined);
+      setPublicUrl(undefined);
+    });
+  /** Also for Proton or Google Calendar (CAL-005); turning it on makes a new link, shown with both URLs. */
+  const setPublic = (on: boolean, plain: boolean) =>
+    press(async () => {
+      const made = await api.call("calendar.feed_public", { body: { public: on, plain_titles: plain } });
+      setFeed(made.feed);
+      if (made.url) setUrl(made.url);
+      if (made.public_url) setPublicUrl(made.public_url);
+      if (!on) setPublicUrl(undefined);
     });
   const fetched = (at: string) => {
     const when = new Date(at);
@@ -92,6 +136,39 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
           </p>
         )}
         {feed && <p className={styles.small}>{t("calendar.feed.home")}</p>}
+        {feed && (
+          <div className={styles.public} data-feed-public data-on={feed.public || undefined}>
+            <Switch
+              testId="public"
+              on={feed.public}
+              busy={busy}
+              label={t("calendar.feed.public")}
+              onChange={(on) => void setPublic(on, feed.plain_titles)}
+            />
+            {!feed.public && <p className={styles.small}>{t("calendar.feed.public_warn")}</p>}
+            {feed.public && (
+              <>
+                {publicUrl ? (
+                  <UrlRow url={publicUrl} />
+                ) : (
+                  <p className={styles.small}>{t("calendar.feed.public_on")}</p>
+                )}
+                <p className={styles.small}>{t("calendar.feed.public_where")}</p>
+                <p className={styles.small}>{t("calendar.feed.funnel")}</p>
+                <code className={styles.command} data-funnel>
+                  {feed.funnel}
+                </code>
+                <Switch
+                  testId="plain"
+                  on={feed.plain_titles}
+                  busy={busy}
+                  label={t("calendar.feed.plain")}
+                  onChange={(plain) => void setPublic(true, plain)}
+                />
+              </>
+            )}
+          </div>
+        )}
         {failed && (
           <p role="alert" className={styles.fieldError}>
             {t("error.failed")}

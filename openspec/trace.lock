@@ -1183,6 +1183,50 @@
       },
       "text": "d966b638ee6d3788"
     },
+    "CAL-005.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_turned_on": "c19d0cd3823ae911"
+      },
+      "text": "e72abac81daa56f3"
+    },
+    "CAL-005.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_off_by_default_and_off_again": "12026d10f83ace6f"
+      },
+      "text": "26dc0317c8133551"
+    },
+    "CAL-005.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_a_new_link_kills_the_old_one": "26593f625c8c9fed"
+      },
+      "text": "d50f73c434aa66dd"
+    },
+    "CAL-006.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_from_the_internet": "98e2327b128b19a0",
+        "tests/integration/web_api/test_public_feed.py::test_only_a_public_feed_and_at_most_60_an_hour": "0bd63512cfeb23a9"
+      },
+      "text": "87ab640857f67dfe"
+    },
+    "CAL-006.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_nothing_else": "99cb8e3cf5d01cfb",
+        "tests/integration/web_api/test_public_feed.py::test_other_methods": "12dec0aa86d319bf"
+      },
+      "text": "082c320f1f617891"
+    },
+    "CAL-007.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_titles_hidden": "c2b74dc30215573a"
+      },
+      "text": "22e00b2cb28f34cd"
+    },
+    "CAL-008.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_its_command": "d85667a9702f583c"
+      },
+      "text": "cc0c554913c73dcb"
+    },
     "CFG-007.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1",
@@ -7151,6 +7195,7 @@
     "SRH-017.b": {
       "tests": {
         "frontend/src/screens/find/find.test.tsx::focusing the find field opens Find; Close goes back where it came from": "cdb4851513b54db1",
+        "frontend/src/screens/find/find.test.tsx::the find field stays the same field, in its place, when Find opens": "0b24f6d9e3e6c2fb",
         "tests/e2e/test_find_browser.py::test_focus_opens_find_and_close_goes_back": "8567b78e0f066438"
       },
       "text": "6869331d5f871bdb"
@@ -8492,6 +8537,12 @@
         "tests/integration/web_api/test_access.py::test_refused_clients_cannot_log_in": "dec7c88ddb4630ab"
       },
       "text": "2b943698acdbbe59"
+    },
+    "WEB-002.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_the_public_feed_does_not_open_the_app": "ec1de048a721ab10"
+      },
+      "text": "20b5b6c9508827f4"
     },
     "WEB-003.a": {
       "tests": {

@@ -11,9 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 TOKEN_BYTES = 32
 NAME = "autodo"
+PLAIN_TITLE = "autodo"
+"""The one title of every event in a public feed with plain titles (CAL-007)."""
 
 
 class FeedRefused(Exception):
@@ -41,6 +43,10 @@ class FeedStatus:
     """The chosen scopes; ``None`` for all."""
     last_fetch_at: datetime | None = None
     last_fetch_client: str | None = None
+    public: bool = False
+    """Also served by the feed-only listener, for Proton or Google Calendar (CAL-005)."""
+    plain_titles: bool = False
+    """Only "autodo" as the title in the public feed (CAL-007)."""
 
 
 def token_hash(token: str) -> str:
@@ -51,6 +57,20 @@ class CalendarService:
     def __init__(self, instance: Instance, sink: CalendarSink | None = None) -> None:
         self.instance = instance
         self.sink: CalendarSink = sink or IcsFeed()
+        self._changed: list[Callable[[], None]] = []
+
+    def on_public_change(self, listener: Callable[[], None]) -> None:
+        """Called when a public feed may have been turned on or off; the listener follows."""
+        self._changed.append(listener)
+
+    def _public_changed(self) -> None:
+        for listener in self._changed:
+            listener()
+
+    def any_public(self) -> bool:
+        """Whether any user's public feed is on, so the feed-only listener runs (CAL-005.b)."""
+        with self._session() as session:
+            return session.any_public_calendar_feed()
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -71,6 +91,8 @@ class CalendarService:
             [int(i) for i in ids] if ids else None,
             datetime.fromisoformat(fetched) if fetched else None,
             m["last_fetch_client"],
+            bool(m["public"]),
+            bool(m["plain_titles"]),
         )
 
     def new_url(self, user: str) -> str:
@@ -80,7 +102,9 @@ class CalendarService:
         scopes = json.dumps(old.scope_ids) if old.scope_ids else None
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
-            session.set_calendar_feed(user, token_hash(token), scopes, at.at)
+            session.set_calendar_feed(
+                user, token_hash(token), scopes, at.at, old.public, old.plain_titles
+            )
             code = "calendar.new_url" if old.on else "calendar.on"
             session.add_event(at, "calendar", code, subject=user)
         return token
@@ -92,6 +116,23 @@ class CalendarService:
         with self._session() as session:
             session.set_calendar_feed(user, None, None, at.at)
             session.add_event(at, "calendar", "calendar.off", subject=user)
+        self._public_changed()
+
+    def set_public(self, user: str, public: bool, plain_titles: bool) -> None:
+        """Turn the public feed on or off, and its plain titles; audited (CAL-005, CAL-007)."""
+        old = self.status(user)
+        if not old.on:
+            raise FeedRefused("turn the calendar feed on first")
+        at = self.instance.attribution(f"user:{user}")
+        with self._session() as session:
+            session.set_calendar_public(user, public, plain_titles)
+            if public != old.public:
+                code = "calendar.public_on" if public else "calendar.public_off"
+                session.add_event(at, "calendar", code, subject=user)
+            if plain_titles != old.plain_titles:
+                code = "calendar.plain_on" if plain_titles else "calendar.plain_off"
+                session.add_event(at, "calendar", code, subject=user)
+        self._public_changed()
 
     def set_scopes(self, user: str, scope_ids: list[int]) -> None:
         if not self.status(user).on:
@@ -107,23 +148,30 @@ class CalendarService:
             session.add_event(at, "calendar", code, facts, user)
 
     # ── serving (CAL-002, CAL-003) ──────────────────────────────────────────
-    def fetch(self, token: str, client: str | None, base: str) -> bytes | None:
-        """The calendar for a feed token, or ``None`` for an unknown or replaced one."""
+    def fetch(
+        self, token: str, client: str | None, base: str, public: bool = False
+    ) -> bytes | None:
+        """The calendar for a feed token, or ``None`` for an unknown or replaced one.
+
+        ``public``: asked through the feed-only listener, which serves only a public feed
+        (CAL-006), with plain titles when the user chose them (CAL-007).
+        """
         with self._session() as session:
             row = session.calendar_feed_by_hash(token_hash(token))
         if row is None:
             return None
         m = row._mapping  # pyright: ignore[reportPrivateUsage]
+        if public and not m["public"]:
+            return None
         user = str(m["user_name"])
         ids = json.loads(m["scope_ids"]) if m["scope_ids"] else None
         now = self.instance.clock()
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
             session.calendar_fetched(user, now, client)
-            session.add_event(
-                at, "calendar", "calendar.fetched", {"name": user, "client": client}, user
-            )
-        return self.render(ids, base)
+            code = "calendar.fetched_public" if public else "calendar.fetched"
+            session.add_event(at, "calendar", code, {"name": user, "client": client}, user)
+        return self.render(ids, base, plain=public and bool(m["plain_titles"]))
 
     def entries(self, chosen: list[int] | None, base: str) -> list[CalendarEntry]:
         ids = set(chosen) if chosen else None
@@ -186,5 +234,8 @@ class CalendarService:
             for e in found
         ]
 
-    def render(self, chosen: list[int] | None, base: str) -> bytes:
-        return self.sink.render(self.entries(chosen, base), NAME, self.instance.clock())
+    def render(self, chosen: list[int] | None, base: str, plain: bool = False) -> bytes:
+        entries = self.entries(chosen, base)
+        if plain:
+            entries = [replace(e, summary=PLAIN_TITLE, place=None) for e in entries]
+        return self.sink.render(entries, NAME, self.instance.clock())

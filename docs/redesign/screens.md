@@ -375,7 +375,9 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
 - A due todo opens in the side sheet as on Today, with its steps and its done button. A deadline or the end of a
   VAT period opens a short sheet that leads to its place.
 - The calendar app link opens a sheet to make (or make anew) the link for a calendar app, with Copy, or turn it
-  off.
+  off. Below it, a switch "Also for Proton or Google Calendar": off, it says which data their servers will hold;
+  on, it shows the public link with Copy, where to paste it, the `tailscale funnel` command, and a second switch
+  "Show only "autodo" as the title" ([runbook](../runbooks/calendar-feed.md)).
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner.
