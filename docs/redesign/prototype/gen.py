@@ -27,8 +27,8 @@ body{margin:0}
 a{color:inherit}a:hover{opacity:.8}
 button{font:inherit;cursor:pointer;transition:transform .12s}button:active{transform:scale(.96)}
 @media (hover:hover){
-.h-ink:hover{background:#0E1670!important;opacity:1}.h-ink:hover svg{transform:translateX(3px)}.h-ink svg{transition:transform .25s}
-.h-hl:hover{background:#3FCB7D!important}
+.h-ink:hover{opacity:.85}.h-ink:hover svg{transform:translateX(3px)}.h-ink svg{transition:transform .25s}
+.h-hl:hover{opacity:.85}
 .h-pill[aria-pressed="false"]:hover,.h-pill[aria-selected="false"]:hover{background:rgba(255,255,255,.55)!important}
 .h-row:hover{outline-color:rgba(31,45,186,.35)!important}
 .h-nav:not([aria-current]):hover{background:rgba(255,221,228,.16);opacity:1}
@@ -67,7 +67,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
 def btn(kind, click, label, extra=""):
-    st={"ink":"background: {{ink}}; color: {{sheet}}; border: 0; padding: 12px 16px",
+    st={"ink":"background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "hl":"background: {{act}}; color: {{actText}}; border: 0; padding: 12px 20px"}[kind]
     cls={"ink":"h-ink","line":"h-pill","hl":"h-hl"}[kind]
@@ -160,7 +160,7 @@ def prose(px, receipt='#'):
       <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="{receipt}">23 mails</a> and <a href="{receipt}">4 papers</a>, and matched <a href="{receipt}">6 payments</a>. Nothing looked odd.</p>
     </div>'''
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
-            <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
+            <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
           </sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
@@ -718,7 +718,7 @@ def doneline(word, text, undo):
             <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
           </div>"""
 TODOBTNS='<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">' \
-    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">Show me how{ico(I_GO, 17)}</button><span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">' \
+    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">Show me how{ico(I_GO, 17)}</button><span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">' \
     f'<button class="h-pill" onClick="{{{{td.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{td.done}}}}</button>' \
     f'<span class="later" style="position: relative; display: flex"><button onClick="{{{{td.later}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; top: 100%; padding-top: 4px; z-index: 5"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{td.threeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{td.nextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span></span></div>'
 def todopart(panel):
@@ -1387,7 +1387,7 @@ def nostatement(px):
       <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px">
         <p style="margin: 0; font-size: {px+3}px; line-height: 1.35; font-weight: 500">I haven't read a bank statement yet, so I can't tell you about your money.</p>
         <p style="margin: 0; font-size: {px}px; line-height: 1.42">Download a statement file from your bank (MT940 or CAMT.053) and put it in Papers. I read it, match payments to your bills, and keep an eye on what's due. I can only look: I can never pay or move money.</p>
-        <a class="h-ink" href="__PAPERS__" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 18px; min-height: 48px; box-sizing: border-box; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Add a statement in Papers{ARROW}</a>
+        <a class="h-ink" href="__PAPERS__" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; text-decoration: none; border-radius: 12px; padding: 12px 18px; min-height: 48px; box-sizing: border-box; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Add a statement in Papers{ARROW}</a>
       </div>
     </sc-if>"""
 yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
@@ -2411,7 +2411,7 @@ def runbody(big, px, today):
     P=f"margin: 0; font-size: {px}px; line-height: 1.42"
     nav=f"""<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
           <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
-          <button onClick="{{{{next}}}}" aria-disabled="{{{{cantNext}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; opacity: {{{{nextOp}}}}; transition: opacity .2s">Next{ARROW}</button>
+          <button onClick="{{{{next}}}}" aria-disabled="{{{{cantNext}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; opacity: {{{{nextOp}}}}; transition: opacity .2s">Next{ARROW}</button>
         </div>"""
     def pills(lst):
         return f"""<div style="display: flex; gap: 6px; flex-wrap: wrap">
@@ -2445,7 +2445,7 @@ def runbody(big, px, today):
           <p style="{P}; font-size: {px+3}px">I read your mail, your papers and your bank statements, and each morning I tell you what needs you. The rest I put away where you can find it.</p>
           <p style="{P}">I can look, file and remind. I cannot pay, and I do not send anything without you.</p>
           <p style="{P}">Five questions, about two minutes. You can change every answer later.</p>
-          <button onClick="{{{{start}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 14px 22px; min-height: 52px; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Start{ARROW}</button>
+          <button onClick="{{{{start}}}}" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 14px 22px; min-height: 52px; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Start{ARROW}</button>
         </div>
       </sc-if>
       <sc-if value="{{{{isS1}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -2486,7 +2486,7 @@ def runbody(big, px, today):
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
             <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
             <sc-if value="{{{{mailDone}}}}" hint-placeholder-val="{{{{false}}}}">
-              <button onClick="{{{{next}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
+              <button onClick="{{{{next}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
             </sc-if>
             <sc-if value="{{{{mailNone}}}}" hint-placeholder-val="{{{{true}}}}">
               <button onClick="{{{{later}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; text-decoration: underline">Not now</button>
@@ -2520,7 +2520,7 @@ def runbody(big, px, today):
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
             <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
             <sc-if value="{{{{bkDone}}}}" hint-placeholder-val="{{{{false}}}}">
-              <button onClick="{{{{next}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
+              <button onClick="{{{{next}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
             </sc-if>
             <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
               <button onClick="{{{{bkLater}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; text-decoration: underline">Not now</button>
@@ -2561,7 +2561,7 @@ def runbody(big, px, today):
               <h1 style="{Q}; font-size: {big+10}px"><span style="background: {{{{hl}}}}; color: {{{{hlText}}}}; border-radius: 10px; padding: 0 8px">{{{{word}}}}</span>{{{{who}}}}</h1>
               <p style="{P}; font-size: {px+3}px">{{{{reportLine}}}}</p>
               <div style="display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap">
-                <a href="{today}" style="text-decoration: none; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 14px 22px; min-height: 52px; box-sizing: border-box; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Open Today{ARROW}</a>
+                <a href="{today}" style="text-decoration: none; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 14px 22px; min-height: 52px; box-sizing: border-box; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Open Today{ARROW}</a>
                 <sc-if value="{{{{noMail}}}}" hint-placeholder-val="{{{{false}}}}">
                   <button onClick="{{{{toMail}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; font-size: 16px; text-decoration: underline">Connect a mailbox first</button>
                 </sc-if>
@@ -2614,7 +2614,7 @@ def entrybody(big, px):
     def field(label, value="", kind="text"):
         return f"""<label style="display: flex; flex-direction: column; gap: 6px"><span style="{M}">{label}</span><input type="{kind}" value="{value}" style="font: inherit; font-size: 17px; color: {{{{ink}}}}; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 12px; min-height: 48px; box-sizing: border-box; width: 100%"></label>"""
     def go(label, click="next"):
-        return f"""<button class="h-ink" onClick="{{{{{click}}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">{label}{ARROW}</button>"""
+        return f"""<button class="h-ink" onClick="{{{{{click}}}}}" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">{label}{ARROW}</button>"""
     refused = lambda text: f"""<sc-if value="{{{{refused}}}}" hint-placeholder-val="{{{{false}}}}"><p role="alert" style="{P}; color: {{{{stamp}}}}; font-weight: 600">{text}</p></sc-if>"""
     back = f"""<sc-if value="{{{{hasBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{back}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button></sc-if>"""
     def quiet(label, click):
@@ -2628,7 +2628,7 @@ def entrybody(big, px):
     passkey_why = f"""<p style="{P}">Add a passkey on this device. Next time your fingerprint, your face or the screen lock is enough: no name, no password. Your password stays as the backup.</p>"""
     def passkey_added(then):
         return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You find it in the Back office, under Your profile.</p>{then}</sc-if>"""
-    passkey_add = f"""<sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>""" + passkey_added(f"""<a href="Today.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")
+    passkey_add = f"""<sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>""" + passkey_added(f"""<a href="Today.dc.html" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")
     choice = lambda key, title, line: f"""<button class="h-pill" onClick="{{{{{key}.pick}}}}" aria-pressed="{{{{{key}.on}}}}" style="background: {{{{{key}.bg}}}}; color: {{{{{key}.fg}}}}; {OPT}"><span style="font-size: 18px; font-weight: 600">{title}</span><span style="font-size: 15px; line-height: 1.38">{line}</span></button>"""
     return f"""<div style="display: flex; flex-direction: column; gap: 18px">
       <sc-if value="{{{{isLogin}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -2683,7 +2683,7 @@ def entrybody(big, px):
           <h1 style="{Q}">Add a passkey?</h1>
           {passkey_why}
           <sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="FirstRun.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>
-          {passkey_added(f"""<a href="FirstRun.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")}
+          {passkey_added(f"""<a href="FirstRun.dc.html" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")}
         </sc-if>
         <sc-if value="{{{{isSheet}}}}" hint-placeholder-val="{{{{false}}}}">
           <h1 style="{Q}">Your recovery sheet</h1>
@@ -2734,7 +2734,7 @@ MINI = '<svg class="a-scrib" width="39" height="16" viewBox="0 2 78 32" aria-hid
 def kitpanel(name, paper, sheet, ink, stamp, edge):
     L = f"{M}; margin: 6px 0 0"
     night = ink != "#1F2DBA"
-    hl, hlText, actText = ("#3B45C4", "#FFF04D", "#121750") if night else ("#FFF04D", "#1F2DBA", "#1F2DBA")
+    hl, hlText = ("#3B45C4", "#FFF04D") if night else ("#FFF04D", "#1F2DBA")
     btn = lambda bg, fg, label, extra="": f'<button style="background: {bg}; color: {fg}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; {extra}">{label}</button>'
     quiet = lambda label, extra="": f'<button style="background: transparent; color: {ink}; border: 0; padding: 6px 2px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
     pill = lambda label, on, extra="": f'<span style="border: 2px solid {ink}; border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 500; background: {ink if on else "transparent"}; color: {sheet if on else ink}; {extra}">{label}</span>'
@@ -2744,11 +2744,11 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em"><mark style="background: linear-gradient({hl}, {hl}) no-repeat 0 85% / 100% 62%; color: {hlText}; padding: 0 8px; border-radius: 4px">Mostly clear.</mark></h1>
   <p style="margin: 0; font-size: 17px; font-weight: 500">Two small things today, then you're free.</p>
   <div style="{L}">Buttons: normal, hover, pressed, disabled</div>
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn("#4FD98C", actText, "I've paid it")}{btn("#3FCB7D", actText, "Hover")}{btn("#4FD98C", actText, "Pressed", "scale: .96")}{btn("#4FD98C", actText, "Disabled", "opacity: .45")}</div>
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "How to sign" + ARROW)}{btn("#0E1670" if ink == "#1F2DBA" else ink, sheet, "Hover" + ARROW)}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "I've paid it")}{btn("#0E1670" if ink == "#1F2DBA" else "#FFFFFF", sheet, "Hover")}{btn(ink, sheet, "Pressed", "scale: .96")}{btn(ink, sheet, "Disabled", "opacity: .45")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(sheet, ink, "How to sign" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{btn(paper, ink, "Hover" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="border: 2px solid {ink}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Tomorrow</span><span style="background: {sheet}; border: 2px solid {ink}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px">Next week</span><span style="outline: 3px solid {ink}; outline-offset: 2px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Focus ring</span></div>
   <div style="{L}">Busy: after 0.4s a small scribble, until the press is done</div>
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn("#4FD98C", actText, "Add a passkey" + MINI, "cursor: progress")}{btn(ink, sheet, "Log in with a passkey" + MINI, "cursor: progress")}{quiet("Remove" + MINI, "display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: progress")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "Add a passkey" + MINI, "cursor: progress")}{btn(sheet, ink, "Log in with a passkey" + MINI, f"cursor: progress; outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Remove" + MINI, "display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: progress")}</div>
   <div style="{L}">Pills, tabs and the paper choice</div>
   <div style="display: flex; flex-wrap: wrap; gap: 6px">{pill("Needs you 3", True)}{pill("For reading 4", False)}{pill("Hover", False, f"background: {sheet}")}{pill("2026", True, "font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase")}{pill("Mint", True, "background: #CFF3DD; color: #1F2DBA")}</div>
   <div style="display: flex; gap: 4px; border-bottom: 2px solid {ink}"><span style="background: {ink}; color: {sheet}; border-radius: 12px 12px 0 0; padding: 10px 14px; {M}">Needs you 3</span><span style="padding: 10px 14px; {M}">For reading 4</span></div>

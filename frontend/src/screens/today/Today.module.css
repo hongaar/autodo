@@ -187,9 +187,9 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 16px;
-  background: var(--act);
-  color: var(--act-ink);
-  --icon-tone: var(--act-tone);
+  background: var(--ink);
+  color: var(--solid-text, var(--sheet));
+  --icon-tone: var(--solid-tone);
   border: 0;
   border-radius: var(--radius-control);
   font-family: var(--display);
@@ -330,7 +330,7 @@
   font-size: 14px;
 }
 
-/* "Open the portal": an ink button that leaves the app (prototype GO). */
+/* "Open the portal": an ink-edged open button that leaves the app (prototype GO). */
 .go {
   align-self: flex-start;
   display: inline-flex;
@@ -340,8 +340,9 @@
   margin: 0;
   padding: 0 16px;
   border-radius: var(--radius-control);
-  background: var(--ink);
-  color: var(--sheet);
+  border: 2px solid var(--ink);
+  background: var(--sheet);
+  color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -357,7 +358,7 @@
 @media (hover: hover) {
   .go:hover {
     opacity: 1;
-    background: var(--ink-deep);
+    background: var(--paper);
   }
 }
 
@@ -629,8 +630,8 @@
 }
 
 .keepButton {
-  background: var(--act);
-  color: var(--act-ink);
+  background: var(--ink);
+  color: var(--sheet);
   border: 0;
 }
 

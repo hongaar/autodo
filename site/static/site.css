@@ -27,8 +27,6 @@
   --ink: #1f2dba;
   --highlighter: #fff04d;
   --highlighter-ink: #1f2dba;
-  --act: #4fd98c;
-  --act-ink: #1f2dba;
   --stamp: #c2271d;
   --band: #1f2dba;
   --band-text: #ffdde4;
@@ -50,7 +48,6 @@
     --band-stamp: #c2271d;
     --highlighter: #3b45c4;
     --highlighter-ink: #fff04d;
-    --act-ink: #121750;
   }
 }
 @media (max-width: 720px) {
@@ -128,8 +125,8 @@ code { font-size: 0.88em; }
   min-height: 46px;
   padding: 0 18px;
   border-radius: 12px;
-  background: var(--act);
-  color: var(--act-ink);
+  background: var(--ink);
+  color: var(--paper);
   font-weight: 600;
   text-decoration: none;
 }
@@ -184,7 +181,7 @@ mark, .tale em {
 .mini .mono { font-size: 11px; }
 .edge-mint { border-left-color: var(--edge-mint); }
 .edge-sky { border-left-color: var(--edge-sky); }
-.chip { align-self: flex-start; background: var(--act); color: var(--act-ink); border-radius: 10px; padding: 6px 12px; font-weight: 600; margin-top: 4px; }
+.chip { align-self: flex-start; background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 6px 12px; font-weight: 600; margin-top: 4px; }
 .report .small { font-size: 15px; padding-top: 4px; }
 
 /* The install command: a Linux/Windows switch made of radio buttons, no script */

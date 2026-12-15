@@ -76,8 +76,8 @@ never flashes in the other theme; `Match my device` SHALL follow the browser's c
 - **THEN** it SHALL report no violation of impact `serious` or `critical`
 
 ### Requirement: UIX-024 One kit, shown in a gallery
-Screens SHALL be built from one kit: sheet, card with an area edge, stamp, pill, the three buttons (yellow acts
-here and now, ink with an arrow opens something, underlined text is secondary), filter row, opened sheet, find
+Screens SHALL be built from one kit: sheet, card with an area edge, stamp, pill, the three buttons (solid ink
+acts here and now, ink-edged with an arrow opens something, underlined text is secondary), filter row, opened sheet, find
 field and the done line with Undo. A gallery at `/gallery`, behind the login, SHALL show every piece of
 the kit in every state it has, in both themes side by side.
 
@@ -90,6 +90,11 @@ the kit in every state it has, in both themes side by side.
 - **WHEN** a user tabs through the gallery
 - **THEN** every button, pill, filter, field and the opened sheet SHALL be reachable with a visible focus ring
   and operable with Enter or Space, and the filter row SHALL move with the arrow keys
+
+#### Scenario: UIX-024.c A highlight never looks like a button
+- **WHEN** the gallery is shown on each of the five paper stocks, in the light theme and in the night shift
+- **THEN** the headline's highlighter SHALL differ in colour from both the paper and a button that acts, and its
+  stroke SHALL start below the top of its line, so it never covers the line above
 
 ### Requirement: UIX-025 Four places and Find
 The app SHALL have four places, Today, Mail, Papers and Money, plus Find or ask: below 900px wide a bottom

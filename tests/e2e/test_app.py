@@ -323,16 +323,17 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
 
 def test_duotone_icons_keep_their_line_readable_at_night(app: App, browser: Browser) -> None:
     """#366: at night the light layer of a duotone icon is a deeper yellow, so the pink line on it
-    stays readable; on a green act button it is a pale green, by day and at night."""
+    stays readable, on a card and on a solid ink button alike. The gallery shows the bar in both
+    themes."""
     yellow = "rgb(255, 240, 77)"
-    pale_green = "rgb(185, 245, 210)"
+    mustard = "rgb(179, 154, 0)"
     tone = "(button) => getComputedStyle(button.querySelector('svg path')).fill"
-    for scheme, on_card in (("light", yellow), ("dark", "rgb(179, 154, 0)")):
+    for scheme, on_card in (("light", yellow), ("dark", mustard)):
         context = new_context(browser, viewport=WIDE, color_scheme=scheme)
         page = log_in(context, app.url)
         done = page.get_by_role("button", name="I've paid it").first
         assert done.evaluate(tone) == on_card, scheme
         page.goto(f"{app.url}/gallery")
         in_bar = page.get_by_role("button", name=re.compile(r"Tomorrow, in a bar"))
-        assert {b.evaluate(tone) for b in in_bar.all()} == {pale_green}, scheme
+        assert {b.evaluate(tone) for b in in_bar.all()} == {yellow, mustard}, scheme
         context.close()

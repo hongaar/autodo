@@ -131,7 +131,7 @@ class Component extends DCLogic {
     });
     const token = s.copied === 'new' ? 'q7Rw2LmXc9' : 'k3Vx8NpTb4';
     return {
-      paper, sheet, ink, stamp, line, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: '#4FD98C', actText: night ? '#121750' : '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, stamp, line, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
       menuOpen: !!s.menu, toggleMenu: () => this.put({ menu: !s.menu, amenu: false }),
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, strong: strong[label], weight: s.area === label ? 600 : 400, on: s.area === label, pick: () => this.put({ area: label, amenu: false }) })),

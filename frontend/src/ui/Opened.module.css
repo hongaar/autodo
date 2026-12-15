@@ -154,6 +154,8 @@
   background: var(--bar);
   color: var(--bar-text);
   --ink: var(--bar-text);
+  /* A solid button on the bar takes the bar's own colour for its words. */
+  --solid-text: var(--bar);
 }
 
 .full .actions > :first-child {

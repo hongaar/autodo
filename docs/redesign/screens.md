@@ -13,7 +13,7 @@ These came out of the owner's feedback and apply everywhere.
 
 - **One voice.** autodo is "I", the person is "you". Never "me" for the person, never autodo in the third
   person. Also in settings, choices and button-like pills ("I always ask first", "I call you Alex").
-- **Three kinds of button.** Green acts right here and now. Ink with an arrow opens something. Plain
+- **Three kinds of button.** Solid ink acts right here and now. Ink-edged with an arrow opens something. Plain
   underlined text is secondary. A button says what happens.
 - **Done things get a stamp and an Undo.** The item folds away or is struck through, a small red stamp says
   what happened ("Filed", "Put back", "Connected"), and one press undoes it.
@@ -44,8 +44,8 @@ blocks.
   sign-in). One sentence under it says how much there is.
 - Then the cards that need the person, most urgent first, at most three shown and "and N more" under them.
 - A card has a title, one line of why, and one next step:
-  - a question is answered on the card with green buttons ("Home", "Business");
-  - anything else has one ink button that opens the card ("How to sign →", "Read the draft →", "Show me how →");
+  - a question is answered on the card with solid ink buttons ("Home", "Business");
+  - anything else has one ink-edged button that opens the card ("How to sign →", "Read the draft →", "Show me how →");
     a todo card has its done words next to it as plain text with a tick ("✓ It's done").
 - "Tomorrow" (with an alarm clock) on a card moves it to tomorrow. Holding it (or hovering, on a wide screen)
   offers "In three days" and "Next week".
@@ -66,7 +66,7 @@ Replaces the proposal detail, the todo detail and the mail-to-todo views.
   the todo came without them), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
   "Change how this works".
-- Actions: one green button that says the thing is done, in the card's own words, and "Tomorrow" (hold for
+- Actions: one solid ink button that says the thing is done, in the card's own words, and "Tomorrow" (hold for
   "In three days" and "Next week"). "Change how this works" unfolds the choices on the card: "This isn't for
   me" first; on a todo from a mail which mail becomes a todo, no todos for this sender, "How I do this" as a
   rule, each with Undo; and "All settings behind this".
@@ -105,7 +105,7 @@ Replaces the Mail page and the mail parts of each area.
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
   from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
   long words wrap, so nothing scrolls sideways.
-- "Read it, put it away" is the one green action for reading mail. A mail with a card cannot be put away from
+- "Read it, put it away" is the one solid ink action for reading mail. A mail with a card cannot be put away from
   Mail; that happens on the card.
 - Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
 - The find field is scoped: "Find in mail, or ask".
@@ -121,7 +121,7 @@ Replaces Documents and the archive browser.
   the last 7 days that I could not finish, each with a stamp. "Not added": a statement I couldn't add to Money
   (download it again and put it in the Inbox folder) or a file I couldn't file. "Waiting": I read it once
   the AI answers again. "Check": "Is it for Household? I wasn't sure, so I put it there, in Letters."
-  with a green "Yes, Household" and an outlined "Move to another area", which opens "Move it to" with a button
+  with a solid ink "Yes, Household" and an outlined "Move to another area", which opens "Move it to" with a button
   per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
   Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
   look.") instead of "Everything is filed."
@@ -153,7 +153,7 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
   what you have all together. The business ones show only when Business is in view.
 - Accounts: pressing one filters the payments. Under them: "I can only look. I can't pay or move money."
 - "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card. A payment
-  that could pay one paper says "Could be: <paper>" with Confirm (green) and Not this on its row; with more,
+  that could pay one paper says "Could be: <paper>" with Confirm (solid ink) and Not this on its row; with more,
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
@@ -173,7 +173,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 
 - One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. The
   field stays where it is, under the bar on a phone and on top of the page on a wide screen. A word
-  finds; two or more words also offer "Ask me this as a question" with a green Ask.
+  finds; two or more words also offer "Ask me this as a question" with a solid ink Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
 - A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
@@ -184,7 +184,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 - An answer is prose, with "Where I got this" underneath: each source opens in place like a result, beside the
   conversation on a wide screen and over it on a phone, so the chat stays where it was. When autodo does not
   know, it says so. Its steps fold under "How I found this (n steps)".
-- Under the answer, "Ask on about this" with a green Ask asks a follow-up in the same conversation. While an
+- Under the answer, "Ask on about this" with a solid ink Ask asks a follow-up in the same conversation. While an
   answer runs, the box rests and an ink Stop with a square takes Ask's place. A stopped answer keeps its
   steps, says "Stopped." and offers "Ask again". Leaving and coming back picks up the answer where it is.
 - Empty: "Recent chats", the five latest conversations with their day, and "Show all n chats" to unfold every
@@ -226,7 +226,7 @@ sections are a plain menu on the left.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
-  you, On, Off) and at most one green action ("Sign in again", "Check the certificate", "Make one now", "Try again",
+  you, On, Off) and at most one solid ink action ("Sign in again", "Check the certificate", "Make one now", "Try again",
   "Add cloud storage", "Choose where"). Passwords and keys are never shown.
 - Cloud storage works like AI services: each connected service (Proton Drive, Google Drive) with its account and
   "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
@@ -338,8 +338,8 @@ The look and the wording of the public site (`site/`). What the site says about 
 follow the site's spec (WWW).
 
 - The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, the highlighter for what matters and
-  green for the one thing to do now. Night theme follows the visitor's system. No scripts: the Linux/Windows switch is two radio buttons,
-  and one click on a command selects all of it.
+  solid ink for the one thing to do now. Night theme follows the visitor's system. No scripts: the Linux/Windows
+  switch is two radio buttons, and one click on a command selects all of it.
 - The same voice: autodo speaks as "I", and tells itself as a short story, friendly and a little quirky, about one
   made-up person, Alex.
 - **Home** is one page in chapters, top to bottom: "Once upon a pile of envelopes." with a contents page beside it;
