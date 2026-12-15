@@ -205,8 +205,14 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
         if doc.mime.startswith("image/")
         else "other"
     )
+    warranty = papers.instance.warranties.of_thing(item_id)
     return PaperDetail.model_validate(
         {
+            "warranty": (
+                {"thing": warranty[0], "until": warranty[1].until, "by_law": warranty[1].by_law}
+                if warranty is not None
+                else None
+            ),
             "row": _row(papers, doc, opened.folder),
             "file": f"/api/papers/{item_id}/file",
             "kind": kind,

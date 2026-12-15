@@ -18,6 +18,7 @@ import type {
   ServiceModels,
   Sharing,
   Subject,
+  Warranty,
 } from "./contract";
 
 /**
@@ -352,6 +353,7 @@ export function resetOfficeMock(): void {
   subjects.splice(0, subjects.length, ...start.subjects);
   subjectActions.clear();
   idPapers = idStart();
+  warranties = warrantyStart();
 }
 
 /** Alex has no passkey yet, for the offer of CFG-031.a. */
@@ -538,6 +540,7 @@ const subjects: Subject[] = [
     kind: "organisation",
     facts: ["Sends a bill around the 1st of each month."],
     maybe_same: null,
+    warranty: null,
   },
   {
     id: "noor",
@@ -546,6 +549,7 @@ const subjects: Subject[] = [
     kind: "person",
     facts: ["Goes to De Regenboog, group 6."],
     maybe_same: null,
+    warranty: null,
   },
   {
     id: "noor-2",
@@ -554,6 +558,7 @@ const subjects: Subject[] = [
     kind: "person",
     facts: ["Named in a mail from the swimming club."],
     maybe_same: { id: "noor", name: "Noor" },
+    warranty: null,
   },
   {
     id: "vos",
@@ -562,6 +567,16 @@ const subjects: Subject[] = [
     kind: "organisation",
     facts: ["Pays invoices within about 20 days."],
     maybe_same: null,
+    warranty: null,
+  },
+  {
+    id: "dishwasher",
+    area: 1,
+    name: "Bosch dishwasher",
+    kind: "thing",
+    facts: ["Bought at Coolblue for € 649,00."],
+    maybe_same: null,
+    warranty: { until: "2028-11-02", ended: false },
   },
 ];
 /** Same as and moves done in the mock, by their action id, for Undo. */
@@ -584,6 +599,24 @@ const idStart = (): Record<
   },
 });
 let idPapers = idStart();
+/** Warranties known per subject (CFG-042): the dishwasher's came from its receipt, 2 years by law. */
+const warrantyStart = (): Record<string, Warranty> => ({
+  dishwasher: {
+    bought_on: "2026-11-02",
+    until: "2028-11-02",
+    by_law: true,
+    paper: null,
+    shop: "Coolblue",
+    amount: "€ 649,00",
+  },
+});
+let warranties = warrantyStart();
+/** Two years after a day, the 29th of February landing on the 28th (WRT-005). */
+const byLaw = (day: string) => {
+  const [y, m, d] = day.split("-");
+  const end = m === "02" && d === "29" ? "28" : d;
+  return `${Number(y) + 2}-${m}-${end}`;
+};
 
 const ok = { ok: true } as const;
 
@@ -751,6 +784,30 @@ export const mock: Mocks<Endpoints> = {
     subjectActions.set(action, () => {
       if (was) known[paper] = was;
       else delete known[paper];
+    });
+    return { action };
+  },
+  "office.warranty": ({ params }) => ({ warranty: warranties[String(params.subject)] ?? null }),
+  "office.change_warranty": ({ params, body }) => {
+    const id = String(params.subject);
+    const was = warranties[id];
+    const until = body.until || byLaw(body.bought_on);
+    warranties[id] = {
+      bought_on: body.bought_on,
+      until,
+      by_law: !body.until,
+      paper: was?.paper ?? null,
+      shop: was?.shop ?? null,
+      amount: was?.amount ?? null,
+    };
+    const found = subjects.find((x) => x.id === id);
+    const line = found?.warranty;
+    if (found) found.warranty = { until, ended: until < new Date().toISOString().slice(0, 10) };
+    const action = `a${subjectActions.size + 1}`;
+    subjectActions.set(action, () => {
+      if (was) warranties[id] = was;
+      else delete warranties[id];
+      if (found) found.warranty = line ?? null;
     });
     return { action };
   },

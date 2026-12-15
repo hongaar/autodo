@@ -79,7 +79,9 @@ class Component extends DCLogic {
         { id: 'k1', title: 'Eneco', type: 'org', kind: 'Energy supplier', area: 'Household', meta: '3 papers · 12 mails · 12 payments', detail: ['Sends a bill around the 1st of each month. It is paid by direct debit around the 8th.', 'The contract runs until 31 December 2026.'] },
         { id: 'k2', title: 'Noor', type: 'person', kind: 'Your daughter', area: 'Household', meta: '3 papers · 9 mails', detail: ['Goes to De Regenboog, group 6. Mail from the school is about her.', 'Swimming lessons are on Wednesday.'] },
         { id: 'k2b', title: 'Noor', type: 'person', kind: 'Person', area: 'Household', meta: '1 mail', dup: 'k2', detail: ['Named in a mail from the swimming club.'] },
-        { id: 'k3', title: 'Studio Vos', type: 'org', kind: 'Client', area: 'Business', meta: '4 invoices · 7 mails · 4 payments', detail: ['Pays invoices within about 20 days.', 'Invoices to them carry 21% VAT.'] }
+        { id: 'k3', title: 'Studio Vos', type: 'org', kind: 'Client', area: 'Business', meta: '4 invoices · 7 mails · 4 payments', detail: ['Pays invoices within about 20 days.', 'Invoices to them carry 21% VAT.'] },
+        { id: 'k14', title: 'Bosch dishwasher', type: 'thing', kind: 'Appliance', area: 'Household', meta: '2 papers · 1 mail · 1 payment', detail: ['The manual is in Papers, with the receipt.'] },
+        { id: 'k15', title: 'Lenovo laptop', type: 'thing', kind: 'Computer', area: 'Business', meta: '1 paper · 1 payment', detail: [] }
       ];
       const into = (p) => F('m:' + p.id), areaOf = (p) => F('a:' + p.id) || p.area;
       // ID papers on a person (#16): the date each runs out, and its number, masked. A card comes on Today 4 months ahead.
@@ -89,6 +91,13 @@ class Component extends DCLogic {
       const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
       const longDate = (iso) => { const [y, m, d] = iso.split('-'); return +d + ' ' + MONTHS[+m - 1] + ' ' + y; };
       const idOf = (p, doc) => F('id:' + p.id + ':' + doc) || (ids0[p.id] || {})[doc] || null;
+      // Warranties (#15): a receipt for something that lasts makes a thing, with the day it was bought and the day its
+      // warranty ends; 2 years by law when the receipt names none. No card on Today: it shows here and in Find.
+      const TODAY = '2026-12-09';
+      const war0 = { k14: { bought: '2026-11-02', until: '2028-11-02', law: true, from: 'Coolblue, € 649,00' }, k15: { bought: '2024-09-12', until: '2026-09-12', law: true, from: 'Laptopshop, € 1.149,00' } };
+      const warOf = (p) => F('w:' + p.id) || war0[p.id] || null;
+      const warLine = (w) => w.until < TODAY ? 'Warranty ended on ' + longDate(w.until) + '.' : 'Under warranty until ' + longDate(w.until) + (w.law ? ', 2 years by law.' : '.');
+      const warLines = (p) => { const w = warOf(p); return w && w.until ? [warLine(w), ...(w.bought ? ['Bought on ' + longDate(w.bought) + (w.from ? ', ' + w.from : '') + '.'] : [])] : []; };
       const idLines = (p) => DOCS.map(([doc, name]) => { const d = idOf(p, doc); return d && d.date ? name + ' runs out on ' + longDate(d.date) + '.' : ''; }).filter(Boolean);
       const name = (id) => people0.find((p) => p.id === id).title;
       const merge = (p, t) => () => this.put({ sheet: null, f: { ...this.cur().f, ['m:' + p.id]: t } });
@@ -96,7 +105,7 @@ class Component extends DCLogic {
         const gone = into(p), also = people0.filter((q) => into(q) === p.id).map((q) => q.title);
         if (gone) return { id: p.id, title: p.title, line: 'Now one with ' + name(gone) + '. Everything I knew is there.', strike: 'line-through', op: 0.6, stampText: 'Put together', links: [B('Undo', () => setF('m:' + p.id, null))] };
         const dupOpen = p.dup && !into(people0.find((q) => q.id === p.dup)) && !F('nd:' + p.id);
-        return { ...p, detail: [...idLines(p), ...(p.detail || [])], line: p.kind + ' · ' + areaOf(p) + (also.length ? ' · also called ' + also.join(', ') : ''),
+        return { ...p, detail: [...idLines(p), ...warLines(p), ...(p.detail || [])], line: p.kind + ' · ' + areaOf(p) + (also.length ? ' · also called ' + also.join(', ') : ''),
           ...(F('a:' + p.id) ? { stampText: 'Moved' } : {}),
           ...(dupOpen ? { status: 'Maybe the same as ' + name(p.dup), actLabel: 'Same as ' + name(p.dup), act: merge(p, p.dup) } : {}),
           links: [more(p.id, 'What I know'), B('Change', open('p:' + p.id)), ...(dupOpen ? [B('Not the same', () => setF('nd:' + p.id, true))] : [])] };
@@ -142,10 +151,25 @@ class Component extends DCLogic {
             foot: 'The number never goes to an AI. I use it to put a scan of this ' + name.toLowerCase() + ' with ' + p.title + ', and I hide it wherever it shows up in mail or papers I ask an AI about.',
             buttons: [{ label: 'Save', primary: true, go: save }, { label: 'Cancel', go: back }] };
         }
+        if (key.startsWith('w:')) {
+          const pid = key.slice(2), p = people0.find((x) => x.id === pid), was = warOf(p) || { bought: '', until: '' }, draft = (k) => F('d:' + k);
+          const bought = draft('wbought') ?? was.bought, typed = draft('wuntil') ?? (was.law ? '' : was.until);
+          const plus2 = (iso) => iso ? (+iso.slice(0, 4) + 2) + iso.slice(4) : '';
+          const back = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, 'd:wbought': undefined, 'd:wuntil': undefined } });
+          const save = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, ['w:' + pid]: { bought, until: typed || plus2(bought), law: !typed, from: was.from }, ['wsaved:' + pid]: true, 'd:wbought': undefined, 'd:wuntil': undefined } });
+          return { title: 'Warranty of ' + p.title,
+            lines: ['The receipt is your proof of purchase. I keep it with ' + p.title + ', so it is there when something breaks.'],
+            fields: [
+              { label: 'Bought on', hint: '', type: 'date', value: bought, edit: (e) => setF('d:wbought', e.target.value) },
+              { label: 'Under warranty until (leave it empty for 2 years by law)', hint: '', type: 'date', value: typed, edit: (e) => setF('d:wuntil', e.target.value) }
+            ],
+            foot: 'A longer warranty from the shop or the maker? Put its end date here, it replaces the 2 years.',
+            buttons: [{ label: 'Save', primary: true, go: save }, { label: 'Cancel', go: back }] };
+        }
         if (key.startsWith('p:')) {
           const p = people0.find((x) => 'p:' + x.id === key), here = areaOf(p);
           const others = people0.filter((q) => q.id !== p.id && q.type === p.type && !into(q) && areaOf(q) === here);
-          const hasIds = DOCS.some(([doc]) => idOf(p, doc)) || !!F('addid:' + p.id);
+          const hasIds = DOCS.some(([doc]) => idOf(p, doc)) || !!F('addid:' + p.id), w = warOf(p);
           return { title: 'Change ' + p.title,
             lines: [],
             groups: [
@@ -155,8 +179,12 @@ class Component extends DCLogic {
                   line: d && d.date ? 'Runs out on ' + longDate(d.date) + (d.end ? ' · number ' + (shown ? 'XN00000' + d.end.padStart(2, '0') : '•••••• ' + d.end) : '') : "I don't know this one yet",
                   ...(F('idsaved:' + p.id + ':' + doc) ? { stampText: 'Saved' } : {}),
                   links: [B(d ? 'Change' : 'Add', open('id:' + p.id + ':' + doc)), ...(d && d.end ? [B(shown ? 'Hide number' : 'Show number', () => setF('show:' + p.id + ':' + doc, !shown))] : [])] }); }) }]),
+              ...(!w ? [] : [{ name: 'Warranty', rows: [
+                R({ id: 'w-until', title: w.until < TODAY ? 'Warranty ended' : 'Under warranty', line: (w.until < TODAY ? 'On ' : 'Until ') + longDate(w.until) + (w.law ? ' · 2 years by law' : ''), ...(F('wsaved:' + p.id) ? { stampText: 'Saved' } : {}), links: [B('Change', open('w:' + p.id))] }),
+                R({ id: 'w-bought', title: 'Bought', line: (w.bought ? longDate(w.bought) : 'Not known') + (w.from ? ' · ' + w.from : ''), links: [B('Open the receipt', () => {})] })] }]),
               { name: 'The same as', rows: [R({ id: 'same-line', line: SAME }), ...others.map((q) => R({ id: 'sa-' + q.id, title: q.title, line: q.kind, actLabel: 'Same as ' + q.title, act: merge(p, q.id) }))] },
               { name: 'Area', rows: AREAS.map((a) => R({ id: 'ar-' + a, title: a, ...(a === here ? { status: 'Here' } : { actLabel: 'Move here', act: () => this.put({ sheet: null, f: { ...this.cur().f, ['a:' + p.id]: a } }) }) })) },
+              ...(w ? [] : [{ name: 'Warranty', rows: [R({ id: 'w-add', line: 'Bought it? Add the day you bought it and I keep the warranty with the receipt.', links: [B('Add one', open('w:' + p.id))] })] }]),
               ...(hasIds ? [] : [{ name: 'ID papers', rows: [R({ id: 'id-add', line: 'Passport, ID card or driving licence: I put a card on Today before one runs out.', links: [B('Add one', () => setF('addid:' + p.id, true))] })] }])
             ],
             foot: 'Moving takes what I know about ' + p.title + ' along. Papers and mail about them stay where they are.', buttons: [] };

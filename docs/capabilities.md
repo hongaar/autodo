@@ -55,6 +55,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `tasks/events` | EVT | living | #356 |
 | `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `documents/identity-documents` | IDD | living | #16 (change `identity-documents`) |
+| `documents/warranties` | WRT | living | #15 (change `warranties`) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
 | `ingestion/file-inbox` | INB | living | 9 (change `file-inbox-source`) |
 | `ledger/accounts-ledger` | LED | living | 7 (changes `ledger-camt053`, `ledger-mt940`) |

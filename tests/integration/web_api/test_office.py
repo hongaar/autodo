@@ -1123,3 +1123,58 @@ def test_adding_a_passport(site: Site, app: TestClient) -> None:
     assert (row["expiry"], row["last"]) == ("2027-04-02", made[-2:])
     today = Today.model_validate(app.get("/api/today").json())
     assert "Renew passport: Noor" in [c.title for c in today.cards]
+
+
+# ── Warranties (CFG-042, CFG-043, WRT-004) ──────────────────────────────────────────────
+
+
+def warranty(app: TestClient, subject: int) -> dict[str, Any] | None:
+    answer = app.get(f"/api/office/know/subjects/{subject}/warranty")
+    assert answer.status_code == 200
+    return answer.json()["warranty"]
+
+
+@pytest.mark.spec("CFG-042.b")
+def test_a_thing_without_a_warranty(site: Site, app: TestClient) -> None:
+    eneco = person(site, household(site), "Eneco", "organisation")
+    assert warranty(app, eneco) is None
+
+
+@pytest.mark.spec("CFG-043.a", "CFG-042.a")
+def test_a_longer_warranty_from_the_maker(site: Site, app: TestClient) -> None:
+    thing = person(site, household(site), "Bosch dishwasher", "thing")
+    first = post(app, f"/api/office/know/subjects/{thing}/warranty", {"bought_on": "2026-11-02"})
+    assert first.status_code == 200
+    shown = warranty(app, thing)
+    assert shown is not None
+    assert (shown["bought_on"], shown["until"], shown["by_law"]) == (
+        "2026-11-02",
+        "2028-11-02",
+        True,
+    )
+    longer = post(
+        app,
+        f"/api/office/know/subjects/{thing}/warranty",
+        {"bought_on": "2026-11-02", "until": "2031-11-02"},
+    )
+    assert longer.status_code == 200 and longer.json()["action"]
+    shown = warranty(app, thing)
+    assert shown is not None
+    assert (shown["until"], shown["by_law"]) == ("2031-11-02", False)
+    with site.instance.store.session() as session:
+        (last, *_) = sorted(session.actions(tool="warranty.track"), key=lambda a: -a.id)
+    assert last.actor == "user:alex"
+
+
+@pytest.mark.spec("WRT-004.a")
+def test_the_rows_say_the_warranty(site: Site, app: TestClient) -> None:
+    site.clock.now = datetime(2026, 12, 9, 9, 0, tzinfo=UTC)
+    home = household(site)
+    dishwasher = person(site, home, "Bosch dishwasher", "thing")
+    laptop = person(site, home, "Lenovo laptop", "thing")
+    site.instance.warranties.save("alex", dishwasher, "2026-11-02")
+    site.instance.warranties.save("alex", laptop, "2024-09-12")
+    rows = {s["name"]: s for s in app.get("/api/office/know").json()["subjects"]}
+    assert rows["Bosch dishwasher"]["warranty"] == {"until": "2028-11-02", "ended": False}
+    assert rows["Lenovo laptop"]["warranty"] == {"until": "2026-09-12", "ended": True}
+    assert rows["Bosch dishwasher"]["facts"] == []

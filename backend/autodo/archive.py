@@ -313,6 +313,7 @@ class ArchiveService:
         review: str | None
         folder, supersedes = "", None
         vat: dict[str, Any] | None = None
+        item: dict[str, str] | None = None
         events: list[dict[str, Any]] = []
         call_id: str | None = None
         model: str | None = None
@@ -325,7 +326,7 @@ class ArchiveService:
                 return Filed.WAITING, None
             got = interpret(outcome.output, gateway.threshold_pm())
             found, review = got.fields, got.review
-            folder, supersedes, vat = got.folder, got.supersedes, got.vat
+            folder, supersedes, vat, item = got.folder, got.supersedes, got.vat, got.item
             call_id, model = outcome.call_id, outcome.model
             answer_pm = round(float(outcome.output.get("confidence", 0)) * 1000)
             events = [dataclasses.asdict(e) for e in found_events(outcome.output, answer_pm)]
@@ -354,6 +355,8 @@ class ArchiveService:
             inputs["vat"] = vat
         if events:
             inputs["events"] = events
+        if item is not None:
+            inputs["item"] = item
         reading = read_zone(text or "")
         if reading is not None:
             inputs["id_paper"] = {
@@ -528,6 +531,13 @@ class ArchiveService:
         )
         self.instance.id_papers.from_scan(document, call.scope_id, reading)
 
+    def _item(self, call: Call, document: int) -> None:
+        """A durable good the paper names joins its thing, with its warranty (WRT-002)."""
+        given = call.inputs.get("item")
+        if isinstance(given, dict):
+            found = cast("dict[str, Any]", given)
+            self.instance.warranties.from_paper(document, call.scope_id, found)
+
     def _after(self, call: Call, result: Mapping[str, Any]) -> None:
         """A filed contract with an end date is a deadline; it gets its todo there (ARC-004).
         A replaced contract fact settles the old one's todo (ARC-024, TSK-005). Listeners hear
@@ -540,6 +550,7 @@ class ArchiveService:
                 listener(document)
             self._events(call, document)
             self._id_paper(call, document)
+            self._item(call, document)
         if not (result.get("fact_id") or result.get("replaced_fact")):
             return
         self.instance.deadlines.check()
@@ -750,6 +761,7 @@ class ArchiveService:
                     "vat": {"type": "object"},
                     "events": {"type": "array", "items": {"type": "object"}, "maxItems": 3},
                     "id_paper": {"type": "object"},
+                    "item": {"type": "object"},
                     "call_id": {"type": "string"},
                     "model": {"type": "string"},
                 },

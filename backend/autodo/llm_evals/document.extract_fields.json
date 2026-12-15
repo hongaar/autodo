@@ -855,6 +855,66 @@
         ]
       },
       "language": "nl"
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Appliances <orders@example.com>",
+          "subject": "Your order 7712045",
+          "date": "2027-03-02T10:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "receipt-7712045.pdf",
+          "type": "application/pdf",
+          "text": "Example Appliances\nReceipt 7712045\nDate: 2 March 2027\nBosch dishwasher SMS6, 60 cm\nTotal: EUR 649.00"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "receipt",
+        "amount": "649.00",
+        "currency": "EUR",
+        "item": "Bosch dishwasher"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Appliances <service@example.com>",
+          "subject": "Your manual",
+          "date": "2027-03-04T10:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "manual-sms6.pdf",
+          "type": "application/pdf",
+          "text": "Bosch dishwasher SMS6\nInstructions for use\n1. Safety\n2. Getting to know your appliance\n3. Cleaning the filters"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "manual"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Bikes <info@example.com>",
+          "subject": "User guide",
+          "date": "2027-05-01T10:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "guide-city-bike.pdf",
+          "type": "application/pdf",
+          "text": "Example City Bike\nOwner's manual\nAdjusting the saddle\nTyre pressure: 3.5 bar\nWarranty: keep your receipt"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "manual"
+      }
     }
   ]
 }

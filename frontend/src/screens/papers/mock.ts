@@ -101,6 +101,7 @@ function detail(p: Paper): PaperDetail {
     todos: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
     where: { where: p.where, why: p.why, labels: [], moved_to: null },
     keep_until: KEPT.has(p.folder) ? "2033-12-31" : null,
+    warranty: null,
     folders: choices,
   };
 }

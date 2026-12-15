@@ -7,7 +7,7 @@ level, and the row for money that no call changes.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.tls import load_cert
-from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts.office import (
@@ -37,6 +37,7 @@ from autodo.adapters.web.api.contracts.office import (
     ChangeKnown,
     ChangePaper,
     Changes,
+    ChangeWarranty,
     CharterView,
     Checked,
     CloudChoice,
@@ -131,6 +132,9 @@ from autodo.adapters.web.api.contracts.office import (
     Undoable,
     Version,
     VersionPick,
+    Warranties,
+    Warranty,
+    WarrantyLine,
 )
 from autodo.adapters.web.api.contracts.office import (
     CloudService as CloudServiceRow,
@@ -145,6 +149,7 @@ from autodo.core.llm.costs import MICRO
 from autodo.core.llm.gateway import split_key
 from autodo.core.scopes.stocks import STOCKS, next_stock
 from autodo.core.tuning import Example as TuningExample
+from autodo.core.warranties import BOUGHT_ON, UNTIL
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
@@ -156,6 +161,7 @@ from autodo.ports.assistant import State as ActionState
 from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.mail import MailConnectionRecord
+from autodo.ports.scopes import Fact
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
 from autodo.restore import RestoreFailed, unsaved
@@ -505,6 +511,9 @@ def example_item(areas: _deps.AreaFilter, e: TuningExample) -> KnownItem:
     )
 
 
+WARRANTY_KEYS = (BOUGHT_ON, UNTIL)
+
+
 @router.get("/know", response_model=Know)
 def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
     scopes = instance.scopes
@@ -516,6 +525,7 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
     )
     newest: Callable[[Any], Any] = lambda x: (x.created_at, x.item_id)  # noqa: E731
     rows = {r.subject.item_id: r for r in instance.subjects.subject_rows()}
+    today = instance.clock().date()
 
     def maybe(subject_id: int) -> SubjectRef | None:
         row = rows.get(subject_id)
@@ -530,8 +540,9 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
             area=areas.area_of(s.subject.scope_id),
             name=s.subject.name,
             kind=s.subject.kind,
-            facts=[f.text for f in s.facts],
+            facts=[f.text for f in s.facts if f.fact_key not in WARRANTY_KEYS],
             maybe_same=maybe(s.subject.item_id),
+            warranty=warranty_line(s.facts, today),
         )
         for v in views
         for s in v.subjects
@@ -723,6 +734,56 @@ def id_papers(subject: str, _user: _deps.User, instance: Inst) -> IdPapers:
             for p in found
         ]
     )
+
+
+def warranty_line(facts: Sequence[Fact], today: date) -> WarrantyLine | None:
+    """The warranty a row shows: until when, or that it ended (WRT-004)."""
+    until = next((f.value for f in facts if f.fact_key == UNTIL and f.value), None)
+    if until is None:
+        return None
+    day = date.fromisoformat(until)
+    return WarrantyLine(until=day, ended=day < today)
+
+
+@router.get("/know/subjects/{subject}/warranty", response_model=Warranties)
+def warranty(subject: str, _user: _deps.User, instance: Inst) -> Warranties:
+    """The Warranty part of a person's or thing's Change sheet (CFG-042)."""
+    try:
+        found = instance.warranties.warranty(subject_id(subject))
+    except Refused as exc:
+        raise _subject_refused(exc) from None
+    if found is None:
+        return Warranties(warranty=None)
+    amount = (
+        _format.amount(found.amount_minor, found.currency, instance.language())
+        if found.amount_minor is not None and found.currency
+        else None
+    )
+    return Warranties(
+        warranty=Warranty(
+            bought_on=found.bought_on,
+            until=found.until,
+            by_law=found.by_law,
+            paper=str(found.paper_id) if found.paper_id is not None else None,
+            shop=found.shop,
+            amount=amount,
+        )
+    )
+
+
+@router.post("/know/subjects/{subject}/warranty", response_model=Undoable)
+def change_warranty(
+    subject: str, body: ChangeWarranty, user: _deps.User, instance: Inst
+) -> Undoable:
+    """Change or Add on a warranty; no end date is two years by law (CFG-043)."""
+    until = body.until.isoformat() if body.until else ""
+    try:
+        action = instance.warranties.save(
+            user, subject_id(subject), body.bought_on.isoformat(), until
+        )
+    except Refused as exc:
+        raise _subject_refused(exc) from None
+    return Undoable(action=str(action))
 
 
 @router.get("/know/subjects/{subject}/papers/{paper}/number", response_model=PaperNumber)

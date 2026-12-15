@@ -97,6 +97,7 @@ if TYPE_CHECKING:
     from autodo.todos import TodoService
     from autodo.tuning import TuningService
     from autodo.vat import VatService
+    from autodo.warranties import WarrantyService
 
 log = logging.getLogger(__name__)
 
@@ -799,6 +800,12 @@ class Instance:
         from autodo.id_papers import IdPaperService
 
         return IdPaperService(self)
+
+    @service
+    def warranties(self) -> WarrantyService:
+        from autodo.warranties import WarrantyService
+
+        return WarrantyService(self)
 
     @service
     def search(self) -> SearchService:

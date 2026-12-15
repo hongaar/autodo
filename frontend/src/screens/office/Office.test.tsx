@@ -288,7 +288,7 @@ spec(
     render(<TestApp at="/office/know" />);
     await user.click(within(await findRow("eneco")).getByRole("button", { name: "Change" }));
     const sheet = await screen.findByRole("region", { name: "Change Eneco" });
-    await user.click(await within(sheet).findByRole("button", { name: "Add one" }));
+    await user.click(within(await findRow("papers-none")).getByRole("button", { name: "Add one" }));
     const passport = within(sheet).getByText("Passport").closest<HTMLElement>("[data-row]");
     if (!passport) throw new Error("no passport row");
     expect(within(sheet).getByText("ID card")).toBeInTheDocument();
@@ -305,6 +305,45 @@ spec(
     );
   },
 );
+
+spec(["CFG-042.a", "WRT-004.a"], "the warranty on the row and in the Change sheet", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  const dishwasher = await findRow("dishwasher");
+  expect(dishwasher).toHaveTextContent("Under warranty until 2 November 2028");
+  await user.click(within(dishwasher).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change Bosch dishwasher" });
+  const until = await findRow("warranty-until");
+  expect(within(sheet).getByText("Warranty")).toBeInTheDocument();
+  expect(until).toHaveTextContent("Under warrantyUntil 2 November 2028 · 2 years by law");
+  expect(row("warranty-bought")).toHaveTextContent("2 November 2026 · Coolblue · € 649,00");
+});
+
+spec(["CFG-043.a"], "a longer warranty from the maker", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(within(await findRow("dishwasher")).getByRole("button", { name: "Change" }));
+  await user.click(within(await findRow("warranty-until")).getByRole("button", { name: "Change" }));
+  const form = await screen.findByRole("region", { name: "Warranty of Bosch dishwasher" });
+  await user.type(within(form).getByLabelText("Under warranty until"), "2031-11-02");
+  await user.click(within(form).getByRole("button", { name: "Save" }));
+  await screen.findByRole("region", { name: "Change Bosch dishwasher" });
+  await waitFor(() => expect(row("warranty-until")).toHaveTextContent("Until 2 November 2031"));
+  expect(row("warranty-until")).not.toHaveTextContent("2 years by law");
+});
+
+spec(["CFG-042.b", "CFG-043.b"], "Add one on a thing without a warranty, the end left empty", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(within(await findRow("eneco")).getByRole("button", { name: "Change" }));
+  await screen.findByRole("region", { name: "Change Eneco" });
+  await user.click(within(await findRow("warranty-none")).getByRole("button", { name: "Add one" }));
+  const form = await screen.findByRole("region", { name: "Warranty of Eneco" });
+  await user.type(within(form).getByLabelText("Bought on"), "2026-05-31");
+  await user.click(within(form).getByRole("button", { name: "Save" }));
+  await screen.findByRole("region", { name: "Change Eneco" });
+  await waitFor(() => expect(row("warranty-until")).toHaveTextContent("Until 31 May 2028 · 2 years by law"));
+});
 
 spec(["CFG-036.c"], "maybe the same, and not the same", async () => {
   const user = userEvent.setup();

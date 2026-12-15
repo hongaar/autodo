@@ -11,6 +11,8 @@ class Component extends DCLogic {
       { g: 'Papers', title: 'De Kleine Beer, renewal 2027', short: 'The daycare contract for 2027: two days a week, € 9,12 per hour, one month notice.', sub: 'From 1 Jan 2027 · Contracts, Daycare', hay: 'kleine beer daycare renewal contract noor' },
       { g: 'Papers', title: 'Invoice 2026-029 to Studio Vos', short: 'Your invoice of € 1.210,00. Paid on 9 December.', sub: '€ 1.210,00 · paid 9 Dec', hay: 'studio vos invoice' },
       { g: 'Papers', title: 'Invoice 2026-031 to Studio Vos', short: 'Your invoice of € 2.420,00, sent on 1 December. Due on 31 December, not paid yet.', sub: '€ 2.420,00 · due 31 Dec', hay: 'studio vos invoice' },
+      { g: 'Papers', title: 'Coolblue, receipt 7712045', short: 'A receipt for a Bosch dishwasher, € 649,00. Under warranty until 2 November 2028.', sub: '€ 649,00 · 2 Nov · Receipts, Home', hay: 'coolblue receipt dishwasher bosch warranty' },
+      { g: 'Papers', title: 'Bosch dishwasher, manual', short: 'The manual of the Bosch dishwasher.', sub: '4 Nov · Manuals, Home', hay: 'bosch dishwasher manual' },
       { g: 'Papers', title: 'Passport Noor', short: "Noor's passport. It runs out on 2 April 2027.", sub: 'Runs out 2 Apr 2027 · Personal', hay: 'noor passport' },
       { g: 'Money', title: 'Eneco, − € 142,10', short: 'Direct debit for the November bill. Matched to the bill in Papers.', sub: '8 Dec · Current account · Bill for November', hay: 'eneco energy' },
       { g: 'Money', title: 'Eneco, − € 139,80', short: 'Direct debit for the October bill. Matched to the bill in Papers.', sub: '8 Nov · Current account · Bill for October', hay: 'eneco energy' },
@@ -20,6 +22,7 @@ class Component extends DCLogic {
       { g: 'People and things', title: 'Studio Vos', sub: 'Client · Business', hay: 'studio vos client invoice', facts: [['Contact', 'Sam, by mail'], ['This year', '3 invoices, € 4.840,00'], ['Open', 'Invoice 2026-031, due 31 Dec'], ['Pays', 'Usually within 3 weeks']] },
       { g: 'People and things', title: 'De Kleine Beer', sub: 'Daycare · Household', hay: 'kleine beer daycare noor', facts: [['For', 'Noor'], ['Contract', '2 days a week, until 31 Dec 2026'], ['Usually', '€ 412,00 a month'], ['Open', 'Renewal 2027, to sign']] },
       { g: 'People and things', title: 'Noor', sub: 'Family · Household', hay: 'noor child passport school daycare', facts: [['Passport', 'Runs out 2 Apr 2027'], ['ID card', 'Runs out 9 Jun 2031'], ['School', 'De Regenboog, group 5'], ['Daycare', 'De Kleine Beer'], ['With me', '31 papers, 48 mails']] },
+      { g: 'People and things', title: 'Bosch dishwasher', sub: 'Appliance · Household', hay: 'bosch dishwasher warranty appliance coolblue', facts: [['Bought', '2 Nov 2026, Coolblue, € 649,00'], ['Under warranty until', '2 Nov 2028, 2 years by law'], ['Papers', 'Receipt, manual']] },
       { g: 'People and things', title: 'The car', sub: 'Thing · Household', hay: 'car inspection garage smit', facts: [['Inspection', 'Runs out 14 Feb 2027'], ['Garage', 'Garage Smit'], ['Insurance', 'Until 1 Jun 2027']] }
     ];
   }
@@ -35,6 +38,9 @@ class Component extends DCLogic {
       "When does Noor's passport run out?": { figure: '2 April 2027.', text: 'Renewing takes a few weeks at the municipality, and you need a new photo. There is a card for it on Today.', sources: [['Papers', 'Passport Noor']],
         steps: ['Hid names before asking your AI', 'Searched papers for “passport”: 1 found', 'Read Passport Noor'],
         thinking: '' },
+      'Is the dishwasher still under warranty?': { figure: 'Yes, until 2 November 2028.', text: 'You bought the Bosch dishwasher at Coolblue on 2 November 2026 for € 649,00. The receipt names no warranty of its own, so it is 2 years by law. Show the receipt when you report a fault.', sources: [['Papers', 'Coolblue, receipt 7712045'], ['Papers', 'Bosch dishwasher, manual']],
+        steps: ['Hid names before asking your AI', 'Found “Bosch dishwasher” in what I know', 'Read Coolblue, receipt 7712045'],
+        thinking: '' },
       'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Papers', 'Invoice 2026-031 to Studio Vos'], ['Money', 'Studio Vos, + € 1.210,00'], ['Mail', 'Studio Vos: Question about invoice 2026-031']],
         steps: ['Hid names before asking your AI', 'Searched papers for “Studio Vos invoice”: 2 found', 'Searched money for “Studio Vos”: 1 found', 'Read the mail from Studio Vos of 7 Dec'],
         thinking: 'The last invoice is 2026-031. Money has no payment for it yet, and it is not due until 31 December, so it is not late.' }
@@ -44,7 +50,7 @@ class Component extends DCLogic {
   chats() {
     // the user's earlier chats, newest first: the five latest show, Show all unfolds the rest
     return [['How much did I spend on energy this year?', 'Today, 09:12'], ["When does Noor's passport run out?", 'Yesterday'], ['Did Studio Vos pay the last invoice?', '11 Dec'],
-      ['When does the car need its inspection?', '9 Dec'], ['What did daycare cost in November?', '3 Dec'], ['Which bills are still open?', '28 Nov'],
+      ['When does the car need its inspection?', '9 Dec'], ['Is the dishwasher still under warranty?', '5 Dec'], ['What did daycare cost in November?', '3 Dec'], ['Which bills are still open?', '28 Nov'],
       ['How much VAT do I owe this quarter?', '21 Nov'], ['When did we last pay the water board?', '14 Nov']];
   }
   cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, all: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }

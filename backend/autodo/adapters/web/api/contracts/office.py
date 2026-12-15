@@ -187,12 +187,22 @@ class SubjectRef(Model):
     name: str
 
 
+class WarrantyLine(Model):
+    """The warranty a person's or thing's row shows (WRT-004)."""
+
+    until: date
+    ended: bool
+    """The day has passed: it says the warranty ended."""
+
+
 class Subject(Model):
     id: str
     area: int | None
     name: str
     kind: str
     facts: list[str]
+    """Its facts, apart from the warranty's dates, which ``warranty`` holds."""
+    warranty: WarrantyLine | None = None
     maybe_same: SubjectRef | None = None
     """The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-036)."""
 
@@ -248,6 +258,31 @@ class ChangePaper(Model):
 
     expiry: date
     number: str | None = None
+
+
+class Warranty(Model):
+    """The Warranty part of a person's or thing's Change sheet (CFG-042)."""
+
+    bought_on: date | None
+    until: date | None
+    by_law: bool
+    paper: str | None
+    """The invoice or receipt the dates came from, to open in Papers."""
+    shop: str | None
+    amount: str | None
+    """Its amount, written out: ``€ 649,00``."""
+
+
+class Warranties(Model):
+    warranty: Warranty | None
+    """None when it has no warranty: the sheet offers Add one."""
+
+
+class ChangeWarranty(Model):
+    """Change or Add on a warranty (CFG-043); no end date is two years by law."""
+
+    bought_on: date
+    until: date | None = None
 
 
 class Know(Model):
@@ -944,6 +979,14 @@ ENDPOINTS = [
         "/office/know/subjects/{subject}/papers/{paper}",
         Undoable,
         body=ChangePaper,
+    ),
+    Endpoint("office.warranty", "GET", "/office/know/subjects/{subject}/warranty", Warranties),
+    Endpoint(
+        "office.change_warranty",
+        "POST",
+        "/office/know/subjects/{subject}/warranty",
+        Undoable,
+        body=ChangeWarranty,
     ),
     Endpoint(
         "office.same_again",

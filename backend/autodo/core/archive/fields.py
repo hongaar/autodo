@@ -9,6 +9,7 @@ the ledger's money parsing (LED-009); no floats anywhere (constitution P10).
 
 from __future__ import annotations
 
+import contextlib
 import re
 from dataclasses import dataclass
 from datetime import date
@@ -28,7 +29,7 @@ from autodo.core.vat import VATABLE, Direction, Kind, parse_rate
 from autodo.ports.archive import DocumentFields
 
 DOCUMENT_KIND = "document"
-DOC_TYPES = ("invoice", "receipt", "contract", "statement", "policy", "letter", "other")
+DOC_TYPES = ("invoice", "receipt", "contract", "statement", "policy", "letter", "manual", "other")
 OTHER = "other"
 CONTRACT = "contract"
 FILED_FROM = "filed_from"
@@ -45,6 +46,11 @@ CURRENCY = re.compile(r"^[A-Z]{3}$")
 TITLE_MAX = 200
 COUNTERPARTY_MAX = 200
 LOW_CONFIDENCE = "low confidence"
+ITEM_MAX = 200
+ITEM_KIND_MAX = 40
+ITEM_TYPES = ("invoice", "receipt", "manual")
+"""The types whose answer may name the thing they are about (ARC-032)."""
+WARRANTY_TYPES = ("invoice", "receipt")
 
 
 class FieldRejected(Exception):
@@ -197,6 +203,25 @@ class Extracted:
     """The earlier document the answer says this one supersedes (ARC-024)."""
     vat: dict[str, Any] | None = None
     """The direction and VAT lines of an invoice or receipt (ARC-013)."""
+    item: dict[str, str] | None = None
+    """The durable good it is about: ``name``, ``kind`` and a stated ``until`` (ARC-032)."""
+
+
+def interpret_item(output: dict[str, Any], doc_type: str) -> dict[str, str] | None:
+    """The thing a paper is about, when it names a durable good; a date that does not parse is
+    left out, the rest kept (ARC-032)."""
+    if doc_type not in ITEM_TYPES:
+        return None
+    name = " ".join(str(output.get("item") or "").split())[:ITEM_MAX]
+    if not name:
+        return None
+    found = {"name": name, "kind": " ".join(str(output.get("item_kind") or "").split())}
+    found["kind"] = found["kind"][:ITEM_KIND_MAX]
+    until = str(output.get("warranty_until") or "").strip()
+    if until and doc_type in WARRANTY_TYPES:
+        with contextlib.suppress(ValueError):
+            found["until"] = date.fromisoformat(until).isoformat()
+    return found
 
 
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
@@ -211,7 +236,8 @@ def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
     raw = output.get("supersedes")
     supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
     vat = interpret_vat(output, found.currency) if found.doc_type in VATABLE else None
-    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes, vat)
+    item = interpret_item(output, found.doc_type)
+    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes, vat, item)
 
 
 _SUMMARY = {
@@ -232,23 +258,27 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
     ),
     instructions=(
         "A document was filed from a mail. Choose its type: invoice, receipt, contract, "
-        "statement, policy, letter or other. Give a short title, its date (YYYY-MM-DD), the "
-        "counterparty (the company or person it is from), the amount as a decimal like 123.45 "
-        "with a three-letter currency for invoices and receipts, and for contracts the date the "
-        "contract ends or renews. Leave a field empty when the document doesn't say. "
-        "Always give the `folder` it belongs in: a path from `folders` (paths like "
-        "`Insurance / Car`), or one new folder, under one of those or at the top when none "
-        "fits or `folders` is empty (like `Insurance / Travel` or `Bills`). Leave it empty "
-        "only when you cannot tell what the document is. When the document "
-        "replaces one of the `earlier` documents (a renewed contract or policy, a newer "
-        "version), give that document's id as `supersedes`. "
-        "For an invoice or receipt, also give its `direction`: `sales` when the area described "
-        "in `scope_context` issued it, `purchase` when the area received it; and its "
-        "`vat_lines`, one per VAT rate and kind, each with the `rate` (like 21%), the `kind` "
-        "(`domestic`; `reverse charge` when the VAT is shifted to the buyer within the "
-        "country; `EU` or `outside EU` for trade across borders), the `net` amount and the "
-        "`vat` amount on the document as decimals like 100.00 (negative on a credit note, "
-        "0.00 when the document charges no VAT). "
+        "statement, policy, letter, manual or other. Give a short title, its date (YYYY-MM-DD), "
+        "the counterparty (the company or person it is from), the amount as a decimal like 123.45"
+        " with a three-letter currency for invoices and receipts, and for contracts the date the "
+        "contract ends or renews. Leave a field empty when the document doesn't say. Always give "
+        "the `folder` it belongs in: a path from `folders` (paths like `Insurance / Car`), or one"
+        " new folder, under one of those or at the top when none fits or `folders` is empty (like"
+        " `Insurance / Travel` or `Bills`). Leave it empty only when you cannot tell what the "
+        "document is. When the document replaces one of the `earlier` documents (a renewed "
+        "contract or policy, a newer version), give that document's id as `supersedes`. For an "
+        "invoice or receipt, also give its `direction`: `sales` when the area described in "
+        "`scope_context` issued it, `purchase` when the area received it; and its `vat_lines`, "
+        "one per VAT rate and kind, each with the `rate` (like 21%), the `kind` (`domestic`; "
+        "`reverse charge` when the VAT is shifted to the buyer within the country; `EU` or "
+        "`outside EU` for trade across borders), the `net` amount and the `vat` amount on the "
+        "document as decimals like 100.00 (negative on a credit note, 0.00 when the document "
+        "charges no VAT). When an invoice, a receipt or a manual is about a durable good someone "
+        "keeps for years (an appliance, a computer, a phone, furniture, a bike, a tool), give "
+        "that thing as `item`, a short name with its brand like `Bosch dishwasher`, and its "
+        "`item_kind`, one word like `appliance`. Leave `item` empty for food, travel, bills, "
+        "services, subscriptions and things used up. When an invoice or receipt states until when"
+        " the warranty runs, give that date as `warranty_until` (YYYY-MM-DD). "
         + EVENT_INSTRUCTIONS.format(source="document").replace(
             " When a todo prepares for an event, give the todo's position in `todos` (from 0) "
             "as the event's `todo`.",
@@ -314,11 +344,23 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
                 },
             },
             "events": EVENTS_SCHEMA,
+            "item": {"type": "string"},
+            "item_kind": {"type": "string"},
+            "warranty_until": {"type": "string"},
         },
         ["type", "title"],
     ),
     context_tokens=2000,
-    eval_fields=("type", "amount", "currency", "end_date", "direction", "vat_lines", "events"),
+    eval_fields=(
+        "type",
+        "amount",
+        "currency",
+        "end_date",
+        "direction",
+        "vat_lines",
+        "events",
+        "item",
+    ),
 )
 
 TAXONOMY_MIN, TAXONOMY_MAX = 3, 12
