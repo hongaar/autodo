@@ -520,6 +520,11 @@ function Find() {
     input.setSelectionRange(input.value.length, input.value.length);
   }, []);
 
+  // Words typed while Find was still opening reach the field first; the address follows them here (SRH-017).
+  useEffect(() => {
+    if (q && q !== (params.get("q") ?? "")) change({ q });
+  }, [q]);
+
   useEffect(() => {
     if (!q.trim() || asked) {
       setFound(undefined);
