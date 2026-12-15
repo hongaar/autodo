@@ -145,6 +145,8 @@ export interface MoneyHome {
   sentences: Sentence[];
   accounts: Account[];
   payments: Payments;
+  /** What comes back, the dearest per month first (SUB-008). */
+  plans: Plan[];
 }
 
 export interface MoneyQuery {
@@ -183,6 +185,8 @@ export interface PaymentRow {
   on_today: boolean;
   /** The papers proposed for it; the row offers Confirm and Not this when there is one. */
   maybe: Maybe[];
+  /** How often it comes back, when it is a payment of a subscription (SUB-008). */
+  every: "month" | "quarter" | "year" | null;
 }
 
 /** Newest first, 50 at a time (LED-019). */
@@ -202,6 +206,59 @@ export interface PaymentsQuery {
   offset?: number;
 }
 
+/** A subscription as Comes back lists it (SUB-008). */
+export interface Plan {
+  id: string;
+  area: number | null;
+  who: string;
+  /** What it is: its contract's title, else who it is about. */
+  what: string | null;
+  every: "month" | "quarter" | "year";
+  /** The day its next payment is expected. */
+  next: string;
+  /** What it costs each time. */
+  amount: Money;
+  tag: "new" | "went_up" | "cancel_by" | null;
+  cancel_by: string | null;
+}
+
+/** Renews on and Cancel by, each with where it came from (SUB-001). */
+export interface PlanDates {
+  renews_on: string | null;
+  renews_from: "paper" | "user" | null;
+  cancel_by: string | null;
+  cancel_from: "paper" | "user" | null;
+  /** Whether a todo comes before the date: only for a plan that is not monthly (SUB-004). */
+  todo: boolean;
+}
+
+/** A subscription, opened (SUB-009). */
+export interface PlanDetail {
+  row: Plan;
+  /** Its first payment. */
+  since: string;
+  /** The last four characters of the account it is paid from. */
+  account: string;
+  /** The payment before the newest, for Went up. */
+  previous: Money | null;
+  /** Its question or todo from Today, answered right here. */
+  asks: Card[];
+  dates: PlanDates;
+  /** Who or what it is for (SUB-001): opens in What I know. */
+  about: SubjectRef[];
+  /** The latest four, newest first. */
+  payments: PlanPayment[];
+  papers: Link[];
+}
+
+export interface PlanPayment {
+  id: string;
+  day: string;
+  amount: Money;
+  /** More than 5% above the payment before it (SUB-006). */
+  up: boolean;
+}
+
 /** What a press did, and how to undo it (LED-025, LED-026). */
 export interface Pressed {
   /** Hand it to ``money.undo`` to take the press back. */
@@ -217,13 +274,24 @@ export interface Proposal {
 }
 
 export interface Sentence {
-  kind: "to_pay" | "owed" | "vat" | "worth";
+  /** ``comes_back``: what goes out every month on subscriptions; ``behind`` holds each one's monthly share, largest first, and its length is how many (SUB-008). */
+  kind: "to_pay" | "comes_back" | "owed" | "vat" | "worth";
   amount: Money;
   /** For ``vat``: the day the return is due. */
   due: string | null;
   /** For ``worth``: the change over 30 days, when both days can be computed. */
   change: Money | null;
   behind: Behind[];
+}
+
+export interface SetDates {
+  renews_on: string | null;
+  cancel_by: string | null;
+}
+
+export interface SubjectRef {
+  id: string;
+  name: string;
 }
 
 export interface Undo {
@@ -273,6 +341,30 @@ export interface Endpoints {
     body: undefined;
     answer: Pressed;
   };
+  "money.plan": {
+    params: { plan: string | number };
+    query: undefined;
+    body: undefined;
+    answer: PlanDetail;
+  };
+  "money.not_a_plan": {
+    params: { plan: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Pressed;
+  };
+  "money.plan_stopped": {
+    params: { plan: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Pressed;
+  };
+  "money.plan_dates": {
+    params: { plan: string | number };
+    query: undefined;
+    body: SetDates;
+    answer: Pressed;
+  };
   "money.undo": {
     params: undefined;
     query: undefined;
@@ -289,5 +381,9 @@ export const endpoints = {
   "money.link": { method: "POST", path: "/money/payments/{payment}/papers" },
   "money.confirm": { method: "POST", path: "/money/matches/{link}/confirm" },
   "money.dismiss": { method: "POST", path: "/money/matches/{link}/dismiss" },
+  "money.plan": { method: "GET", path: "/money/plans/{plan}" },
+  "money.not_a_plan": { method: "POST", path: "/money/plans/{plan}/not-one" },
+  "money.plan_stopped": { method: "POST", path: "/money/plans/{plan}/stopped" },
+  "money.plan_dates": { method: "POST", path: "/money/plans/{plan}/dates" },
   "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

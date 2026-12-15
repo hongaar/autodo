@@ -251,11 +251,17 @@ def test_the_world_through_the_api(client: TestClient) -> None:
     shell = client.get("/api/shell").json()
     area = {a["name"]: a["id"] for a in shell["areas"]}
     everything = contract.MoneyHome.model_validate(client.get("/api/money").json())
-    assert [s.kind for s in everything.sentences] == ["to_pay", "owed", "vat", "worth"]
+    assert [s.kind for s in everything.sentences] == [
+        "to_pay",
+        "comes_back",
+        "owed",
+        "vat",
+        "worth",
+    ]
     household = contract.MoneyHome.model_validate(
         client.get("/api/money", params={"area": area["Household"]}).json()
     )
-    assert [s.kind for s in household.sentences] == ["to_pay", "worth"]
+    assert [s.kind for s in household.sentences] == ["to_pay", "comes_back", "worth"]
     business = [a for a in everything.accounts if a.area == area["Business"]]
     narrowed = contract.Payments.model_validate(
         client.get("/api/money/payments", params={"account": business[0].id}).json()
@@ -287,16 +293,95 @@ def test_a_payments_question_comes_with_it(client: TestClient) -> None:
     assert plain.asks == []
 
 
-@pytest.mark.spec("LED-024.a")
+@pytest.mark.spec("LED-024.a", "SUB-010.a")
 def test_money_never_pays(client: TestClient) -> None:
     changes = {e.name for e in contract.ENDPOINTS if e.method != "GET"}
-    assert changes == {"money.confirm", "money.dismiss", "money.undo", "money.link"}
+    assert changes == {
+        "money.confirm",
+        "money.dismiss",
+        "money.undo",
+        "money.link",
+        "money.not_a_plan",
+        "money.plan_stopped",
+        "money.plan_dates",
+    }
     assert all(e.path.startswith("/money") for e in contract.ENDPOINTS)
     for method in ("post", "put", "delete", "patch"):
         answer = client.request(method.upper(), "/api/money", headers={"Origin": ORIGIN})
         assert answer.status_code == 405, method
     texts = (ROOT / "frontend/src/screens/money/texts/en.json").read_text(encoding="utf-8")
     assert "I can only look. I can't pay or move money." in texts
+
+
+# ── SUB-008, SUB-009: what comes back, on the synthetic world ────────────────────
+def household_home(client: TestClient) -> contract.MoneyHome:
+    area = {a["name"]: a["id"] for a in client.get("/api/shell").json()["areas"]}
+    answer = client.get("/api/money", params={"area": area["Household"]})
+    return contract.MoneyHome.model_validate(answer.json())
+
+
+@pytest.mark.spec("SUB-008.a")
+def test_the_sentence_and_the_list(client: TestClient) -> None:
+    home = household_home(client)
+
+    (sentence,) = [s for s in home.sentences if s.kind == "comes_back"]
+    assert (sentence.amount.minor, sentence.amount.currency) == (51998, "EUR")
+    assert len(sentence.behind) == 5
+    assert sentence.behind[0].amount.minor == 41200
+    assert ("Allianz", 5100) in [(b.text, b.amount.minor) for b in sentence.behind]
+    plans = {p.who: p for p in home.plans}
+    assert set(plans) == {"De Kleine Beer", "Vodafone", "Spotify", "Netflix", "Allianz"}
+    assert (plans["Spotify"].tag, plans["Netflix"].tag) == ("new", "went_up")
+    assert plans["Allianz"].tag == "cancel_by" and plans["Allianz"].every == "year"
+    assert str(plans["Allianz"].cancel_by) == "2027-01-10"
+    assert plans["Vodafone"].what == "Noor" and plans["Vodafone"].tag is None
+    assert {r.every for r in home.payments.rows if r.who == "Vodafone"} == {"month"}
+    assert {r.every for r in home.payments.rows if r.who == "Eneco"} == {None}
+
+
+@pytest.mark.spec("SUB-009.a")
+def test_a_rise_answered_in_the_sheet(client: TestClient) -> None:
+    netflix = next(p for p in household_home(client).plans if p.who == "Netflix")
+    opened = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{netflix.id}").json())
+    assert [p.amount.minor for p in opened.payments] == [-1399, -1199, -1199, -1199]
+    assert [p.up for p in opened.payments] == [True, False, False, False]
+    (ask,) = opened.asks
+    assert ask.kind == "question" and "went up" in ask.title
+    assert opened.previous is not None and opened.previous.minor == 1199
+
+    answered = client.post(
+        f"/api/today/cards/{ask.id}/answer",
+        json={"answer": "Keep it"},
+        headers={"Origin": ORIGIN},
+    )
+    assert answered.status_code == 200, answered.text
+    again = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{netflix.id}").json())
+    assert again.asks == []
+
+
+def test_a_plan_answered_and_undone(client: TestClient) -> None:
+    plans = household_home(client).plans
+    vodafone = next(p for p in plans if p.who == "Vodafone")
+    origin = {"Origin": ORIGIN}
+    pressed = client.post(f"/api/money/plans/{vodafone.id}/not-one", headers=origin)
+    assert pressed.status_code == 200
+    assert "Vodafone" not in {p.who for p in household_home(client).plans}
+    undo = contract.Pressed.model_validate(pressed.json()).undo
+    assert client.post("/api/money/undo", json={"undo": undo}, headers=origin).status_code == 200
+    assert "Vodafone" in {p.who for p in household_home(client).plans}
+    dated = client.post(
+        f"/api/money/plans/{vodafone.id}/dates",
+        json={"renews_on": "2027-06-01", "cancel_by": None},
+        headers=origin,
+    )
+    assert dated.status_code == 200
+    opened = contract.PlanDetail.model_validate(
+        client.get(f"/api/money/plans/{vodafone.id}").json()
+    )
+    assert (str(opened.dates.renews_on), opened.dates.renews_from) == ("2027-06-01", "user")
+    assert opened.dates.todo is False
+    assert client.get("/api/money/plans/999999").status_code == 404
+    assert client.post("/api/money/plans/999999/stopped", headers=origin).status_code == 409
 
 
 # ── LED-019.b, LED-025, LED-026, REC-003.b: confirm, not this, link a paper ──────

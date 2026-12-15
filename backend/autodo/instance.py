@@ -92,6 +92,7 @@ if TYPE_CHECKING:
     from autodo.settings import SettingStore
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
+    from autodo.subscriptions import SubscriptionService
     from autodo.today import TodayService
     from autodo.todos import TodoService
     from autodo.tuning import TuningService
@@ -695,6 +696,12 @@ class Instance:
         return EventService(self)
 
     @service
+    def subscriptions(self) -> SubscriptionService:
+        from autodo.subscriptions import SubscriptionService
+
+        return SubscriptionService(self)
+
+    @service
     def deadlines(self) -> DeadlineService:
         from autodo.deadlines import DeadlineService
 
@@ -895,7 +902,12 @@ class Instance:
         elif job == SWEEP_JOB:
             work = self.mail.sweep
         elif job == DEADLINES_JOB:
-            work = self.deadlines.check
+
+            def work() -> str:
+                if self.options.builtin_modules:
+                    return f"{self.subscriptions.check()}; {self.deadlines.check()}"
+                return self.deadlines.check()
+
         elif job == FX_JOB:
             work = self.fx_rates.fetch
         elif job == SEARCH_REINDEX_JOB:

@@ -1,6 +1,7 @@
-"""Money (screens.md 6): up to four sentences, accounts, in and out, a payment opened. Money never
-pays (LED-024): the only changes are which papers a payment pays: confirm, not this, link a paper,
-and their undo (LED-025, LED-026)."""
+"""Money (screens.md 6): up to five sentences, accounts, in and out, what comes back, a payment or
+a subscription opened. Money never pays (LED-024): the only changes are which papers a payment pays
+(confirm, not this, link a paper; LED-025, LED-026) and a user's answers about a subscription (not
+a subscription, it has stopped, its dates; SUB-007), each with its undo."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Link
+from autodo.adapters.web.api.contracts.office import SubjectRef
 from autodo.adapters.web.api.contracts.today import Card
 
 PaymentState = Literal["matched", "needs_you", "no_paper_needed", "no_paper_yet"]
@@ -40,8 +42,14 @@ class Behind(Model):
     """For ``worth``: the account's ``id``, as in ``accounts``."""
 
 
+Every = Literal["month", "quarter", "year"]
+"""How often a subscription is paid (SUB-001)."""
+
+
 class Sentence(Model):
-    kind: Literal["to_pay", "owed", "vat", "worth"]
+    kind: Literal["to_pay", "comes_back", "owed", "vat", "worth"]
+    """``comes_back``: what goes out every month on subscriptions; ``behind`` holds each one's
+    monthly share, largest first, and its length is how many (SUB-008)."""
     amount: Money
     due: date | None
     """For ``vat``: the day the return is due."""
@@ -98,6 +106,8 @@ class PaymentRow(Model):
     on_today: bool
     maybe: list[Maybe]
     """The papers proposed for it; the row offers Confirm and Not this when there is one."""
+    every: Every | None = None
+    """How often it comes back, when it is a payment of a subscription (SUB-008)."""
 
 
 class Payments(Model):
@@ -110,11 +120,30 @@ class Payments(Model):
     """The ``offset`` of the next page, ``None`` on the last."""
 
 
+class Plan(Model):
+    """A subscription as Comes back lists it (SUB-008)."""
+
+    id: str
+    area: int | None
+    who: str
+    what: str | None
+    """What it is: its contract's title, else who it is about."""
+    every: Every
+    next: date
+    """The day its next payment is expected."""
+    amount: Money
+    """What it costs each time."""
+    tag: Literal["new", "went_up", "cancel_by"] | None
+    cancel_by: date | None
+
+
 class MoneyHome(Model):
     sentences: list[Sentence]
     """``owed`` and ``vat`` only while an area that files a VAT return is in view."""
     accounts: list[Account]
     payments: Payments
+    plans: list[Plan]
+    """What comes back, the dearest per month first (SUB-008)."""
 
 
 class PaidPaper(Model):
@@ -147,6 +176,50 @@ class PaymentDetail(Model):
     proposed paper comes in ``row.maybe`` instead."""
     choices: list[Choice]
     """What Link a paper offers, when it pays no paper yet (LED-026)."""
+
+
+class PlanPayment(Model):
+    id: str
+    day: date
+    amount: Money
+    up: bool
+    """More than 5% above the payment before it (SUB-006)."""
+
+
+class PlanDates(Model):
+    """Renews on and Cancel by, each with where it came from (SUB-001)."""
+
+    renews_on: date | None
+    renews_from: Literal["paper", "user"] | None
+    cancel_by: date | None
+    cancel_from: Literal["paper", "user"] | None
+    todo: bool
+    """Whether a todo comes before the date: only for a plan that is not monthly (SUB-004)."""
+
+
+class PlanDetail(Model):
+    """A subscription, opened (SUB-009)."""
+
+    row: Plan
+    since: date
+    """Its first payment."""
+    account: str
+    """The last four characters of the account it is paid from."""
+    previous: Money | None
+    """The payment before the newest, for Went up."""
+    asks: list[Card]
+    """Its question or todo from Today, answered right here."""
+    dates: PlanDates
+    about: list[SubjectRef]
+    """Who or what it is for (SUB-001): opens in What I know."""
+    payments: list[PlanPayment]
+    """The latest four, newest first."""
+    papers: list[Link]
+
+
+class SetDates(Model):
+    renews_on: date | None
+    cancel_by: date | None
 
 
 class ChoicesQuery(Model):
@@ -183,5 +256,9 @@ ENDPOINTS = [
     Endpoint("money.link", "POST", "/money/payments/{payment}/papers", Pressed, body=LinkPaper),
     Endpoint("money.confirm", "POST", "/money/matches/{link}/confirm", Pressed),
     Endpoint("money.dismiss", "POST", "/money/matches/{link}/dismiss", Pressed),
+    Endpoint("money.plan", "GET", "/money/plans/{plan}", PlanDetail),
+    Endpoint("money.not_a_plan", "POST", "/money/plans/{plan}/not-one", Pressed),
+    Endpoint("money.plan_stopped", "POST", "/money/plans/{plan}/stopped", Pressed),
+    Endpoint("money.plan_dates", "POST", "/money/plans/{plan}/dates", Pressed, body=SetDates),
     Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

@@ -16,13 +16,17 @@ from typing import TYPE_CHECKING
 from autodo.core.archive.folders import Tree
 from autodo.core.assistant.links import CONFIRMED, PROPOSED
 from autodo.core.reconciliation import MATCHER, PAYABLE, Status
+from autodo.core.subscriptions import MONTH, group_key, next_date, per_month, went_up
 from autodo.core.vat import Direction, Length, Period
 from autodo.net_worth import Line as WorthLine
+from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
     from autodo.ports.archive import Document
+    from autodo.ports.assistant import Subject
     from autodo.ports.ledger import Account, Transaction
+    from autodo.ports.subscriptions import Subscription
     from autodo.vat import Filer
 
 PAGE = 50
@@ -31,6 +35,12 @@ CHOICES = 20
 """Papers offered under Link a paper (LED-026)."""
 CHANGE_DAYS = 30
 """Net worth's change is over this many days (design D4)."""
+
+COMES_BACK = "comes_back"
+"""The sentence of what goes out every month on subscriptions (SUB-008)."""
+NEW, WENT_UP, CANCEL_BY = "new", "went_up", "cancel_by"
+LATEST = 4
+"""Payments an opened subscription shows (SUB-009)."""
 
 MATCHED, NEEDS_YOU, NO_PAPER_NEEDED, NO_PAPER_YET = (
     "matched",
@@ -93,6 +103,41 @@ class Row:
     matched: Document | None
     on_today: bool
     maybe: tuple[Maybe, ...] = ()
+    every: str | None = None
+    """How often it comes back, when it is a payment of an active subscription (SUB-008)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    """A subscription as Comes back lists it (SUB-008)."""
+
+    subscription: Subscription
+    what: str | None
+    """What it is: its contract's title, else who it is about."""
+    next: date
+    tag: str | None
+    """``new``, ``went_up`` or ``cancel_by``; at most one."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlanPayment:
+    transaction: Transaction
+    up: bool
+    """More than 5% above the payment before it (SUB-006)."""
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedPlan:
+    """A subscription, opened (SUB-009)."""
+
+    plan: Plan
+    number: str
+    """The last four characters of the account it is paid from."""
+    about: tuple[Subject, ...]
+    payments: tuple[PlanPayment, ...]
+    papers: tuple[Document, ...]
+    date_todo: bool
+    """Whether its dates bring a todo: it is not monthly and has a date (SUB-004)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +207,10 @@ class MoneyView:
         filers = self._filers(scope_ids)
         pay, owed = self._open_documents(ids)
         found = [self._sum("to_pay", pay)]
+        plans = self.instance.subscriptions.listed(ids)
+        if plans:
+            monthly = [Behind(p.name, per_month(p.minor, p.cadence), p.currency) for p in plans]
+            found.append(self._sum(COMES_BACK, sorted(monthly, key=lambda b: -b.minor)))
         if filers:
             found.append(self._sum("owed", owed))
             found += [self._vat(f) for f in filers]
@@ -345,6 +394,10 @@ class MoneyView:
             }
         asked = {q.item_id for q in self.instance.chat.questions() if q.item_id is not None}
         filing = self._filing()
+        plans = {
+            (s.account_id, s.key, s.currency): s.cadence
+            for s in self.instance.subscriptions.listed()
+        }
         rows: list[Row] = []
         for t in transactions:
             mine = [link for link in links if link.transaction == t.item_id]
@@ -364,8 +417,59 @@ class MoneyView:
                 for link in mine
                 if link.state == PROPOSED and (found := documents.get(link.document)) is not None
             )
-            rows.append(Row(t, state, document, on_today, maybe))
+            key = group_key(t.counterparty, t.counterparty_iban) if t.amount_minor < 0 else None
+            every = plans.get((t.account_id, key or "", t.currency))
+            rows.append(Row(t, state, document, on_today, maybe, every))
         return rows
+
+    # ── what comes back (SUB-008, SUB-009) ─────────────────────────────────
+    def plans(self, scope_ids: Sequence[int] | None) -> list[Plan]:
+        return [self._plan(s) for s in self.instance.subscriptions.listed(self._ids(scope_ids))]
+
+    def _plan(self, sub: Subscription) -> Plan:
+        service = self.instance.subscriptions
+        with self.instance.store.session() as session:
+            papers = [d for i in service.contracts(sub) if (d := session.get_document(i))]
+        about = [s.name for s in self.instance.subjects.about(sub.item_id)]
+        what = papers[0].title if papers else ", ".join(about) or None
+        new = any(
+            not t.closed and t.source == "subscriptions"
+            for t in self.instance.todos.following(sub.item_id)
+        )
+        if new:
+            tag: str | None = NEW
+        elif went_up(sub.previous, sub.minor):
+            tag = WENT_UP
+        elif sub.cadence != MONTH and sub.cancel_by is not None:
+            tag = CANCEL_BY
+        else:
+            tag = None
+        return Plan(sub, what, next_date(sub.last_paid, sub.cadence), tag)
+
+    def opened_plan(self, item_id: int) -> OpenedPlan | None:
+        service = self.instance.subscriptions
+        try:
+            sub = service.get(item_id)
+        except ActionRefused:
+            return None
+        account = self.instance.ledger.account(sub.account_id)
+        txs = service.payments(sub)[:LATEST]
+        older = [*(-t.amount_minor for t in txs[1:]), None]
+        payments = tuple(
+            PlanPayment(t, went_up(before, -t.amount_minor))
+            for t, before in zip(txs, older, strict=True)
+        )
+        with self.instance.store.session() as session:
+            papers = tuple(d for i in service.contracts(sub) if (d := session.get_document(i)))
+        date_todo = sub.cadence != MONTH and (sub.cancel_by or sub.renews_on) is not None
+        return OpenedPlan(
+            self._plan(sub),
+            last_four(account.iban) if account else "",
+            tuple(self.instance.subjects.about(sub.item_id)),
+            payments,
+            papers,
+            date_todo,
+        )
 
     # ── a payment, opened (LED-020) ────────────────────────────────────────
     def opened(self, item_id: int, scope_ids: Sequence[int] | None = None) -> Opened | None:

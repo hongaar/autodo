@@ -119,6 +119,23 @@ export interface WorldPayment {
   why: string;
 }
 
+/** Payments that come back, found by the seed's import (finance/subscriptions). `paid` is oldest
+ * first: each day and the amount paid, in cents. */
+export interface WorldSubscription {
+  id: string;
+  account: string;
+  who: string;
+  every: "month" | "quarter" | "year";
+  paid: [string, number][];
+  /** The subjects it is about, by name. */
+  about: string[];
+  /** Its Renews on and Cancel by, set by you. */
+  renews: string | null;
+  cancel: string | null;
+  /** True when it is new: its "New subscription" todo stays open. */
+  isNew: boolean;
+}
+
 export interface WorldLine {
   id: string;
   at: string;
@@ -173,6 +190,7 @@ export interface World {
   folders: WorldFolder[];
   accounts: WorldAccount[];
   payments: WorldPayment[];
+  subscriptions: WorldSubscription[];
   receipt: WorldLine[];
   subjects: WorldSubject[];
   events: WorldEvent[];

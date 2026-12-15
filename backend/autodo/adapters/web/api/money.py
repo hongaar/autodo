@@ -1,5 +1,6 @@
-"""Money's endpoints (LED-016 to LED-026). Money never pays (LED-024): the only changes are which
-papers a payment pays, through reconciliation (LED-025, LED-026), each with its undo."""
+"""Money's endpoints (LED-016 to LED-026, SUB-008 to SUB-010). Money never pays (LED-024): the only
+changes are which papers a payment pays, through reconciliation (LED-025, LED-026), and a user's
+answers about a subscription (SUB-007), each with its undo."""
 
 from __future__ import annotations
 
@@ -24,17 +25,25 @@ from autodo.adapters.web.api.contracts.money import (
     PaymentDetail,
     PaymentRow,
     Payments,
+    Plan,
+    PlanDates,
+    PlanDetail,
+    PlanPayment,
     Pressed,
     Sentence,
+    SetDates,
     Undo,
 )
-from autodo.adapters.web.api.today import asking_about
+from autodo.adapters.web.api.contracts.office import SubjectRef
+from autodo.adapters.web.api.today import asking_about, todos_following
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
 from autodo.money import Figure, Holder, MoneyView, Page, Row
+from autodo.money import Plan as Found
 from autodo.ports.archive import Document
 from autodo.reconciliation import ActionRefused
 from autodo.scopes import ActionRefused as LinkRefused
+from autodo.subscriptions import DATES, DISMISS, STOP
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -95,6 +104,7 @@ def _row(row: Row, areas: _deps.Areas) -> PaymentRow:
         amount=_money(t.amount_minor, t.currency),
         state=row.state,  # type: ignore[arg-type]
         on_today=row.on_today,
+        every=row.every,  # type: ignore[arg-type]
         maybe=[
             Maybe(
                 link=m.link_id,
@@ -105,6 +115,21 @@ def _row(row: Row, areas: _deps.Areas) -> PaymentRow:
             )
             for m in row.maybe
         ],
+    )
+
+
+def _plan(found: Found, areas: _deps.Areas) -> Plan:
+    sub = found.subscription
+    return Plan(
+        id=str(sub.item_id),
+        area=areas.area_of(sub.scope_id),
+        who=sub.name,
+        what=found.what,
+        every=sub.cadence,  # type: ignore[arg-type]
+        next=found.next,
+        amount=_money(sub.minor, sub.currency),
+        tag=found.tag,  # type: ignore[arg-type]
+        cancel_by=sub.cancel_by,
     )
 
 
@@ -140,6 +165,7 @@ def home(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> MoneyHom
         sentences=[_sentence(f) for f in view.figures(ids)],
         accounts=[_account(h, areas) for h in view.accounts(ids)],
         payments=_page(view.payments(ids), areas),
+        plans=[_plan(p, areas) for p in view.plans(ids)],
     )
 
 
@@ -236,6 +262,73 @@ def dismiss(link: int, user: _deps.User, instance: Inst) -> Pressed:
     return Pressed(undo=f"dismiss:{action}")
 
 
+@router.get("/money/plans/{plan}", response_model=PlanDetail)
+def plan(plan: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> PlanDetail:
+    """A subscription, opened (SUB-009)."""
+    opened = MoneyView(instance).opened_plan(plan)
+    if opened is None:
+        raise ApiError(404, "not_found")
+    sub = opened.plan.subscription
+    return PlanDetail(
+        row=_plan(opened.plan, areas),
+        since=sub.first_paid,
+        account=opened.number,
+        previous=None if sub.previous is None else _money(sub.previous, sub.currency),
+        asks=asking_about(instance, plan, pays=False) + todos_following(instance, plan),
+        dates=PlanDates(
+            renews_on=sub.renews_on,
+            renews_from=sub.renews_from,  # type: ignore[arg-type]
+            cancel_by=sub.cancel_by,
+            cancel_from=sub.cancel_from,  # type: ignore[arg-type]
+            todo=opened.date_todo,
+        ),
+        about=[SubjectRef(id=str(s.item_id), name=s.name) for s in opened.about],
+        payments=[
+            PlanPayment(
+                id=str(p.transaction.item_id),
+                day=p.transaction.booked,
+                amount=_money(p.transaction.amount_minor, p.transaction.currency),
+                up=p.up,
+            )
+            for p in opened.payments
+        ],
+        papers=[_paper(d) for d in opened.papers],
+    )
+
+
+def _answer(user: str, instance: Instance, tool: str, plan: int, **inputs: object) -> Pressed:
+    try:
+        action = instance.subscriptions.answer(user, tool, plan, **inputs)
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"plan:{action}")
+
+
+@router.post("/money/plans/{plan}/not-one", response_model=Pressed)
+def not_a_plan(plan: int, user: _deps.User, instance: Inst) -> Pressed:
+    """Not a subscription: it leaves the list and is never found again (SUB-007.a)."""
+    return _answer(user, instance, DISMISS, plan)
+
+
+@router.post("/money/plans/{plan}/stopped", response_model=Pressed)
+def plan_stopped(plan: int, user: _deps.User, instance: Inst) -> Pressed:
+    """It has stopped: out of the list until it is paid again (SUB-007.b)."""
+    return _answer(user, instance, STOP, plan)
+
+
+@router.post("/money/plans/{plan}/dates", response_model=Pressed)
+def plan_dates(plan: int, body: SetDates, user: _deps.User, instance: Inst) -> Pressed:
+    """Set Renews on and Cancel by (SUB-007.c)."""
+    return _answer(
+        user,
+        instance,
+        DATES,
+        plan,
+        renews_on=body.renews_on.isoformat() if body.renews_on else "",
+        cancel_by=body.cancel_by.isoformat() if body.cancel_by else "",
+    )
+
+
 @router.post("/money/undo", response_model=Done)
 def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
     """Take a press back: the proposal or the payment is as it was (LED-025.c, LED-026.b)."""
@@ -250,6 +343,8 @@ def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
             reconciliation.undismiss(user, int(key))
         elif kind == "link":
             reconciliation.unlink(user, int(key))
+        elif kind == "plan":
+            instance.subscriptions.undo(user, int(key))
         else:
             raise ApiError(422, "invalid", {"undo": "unknown"})
     except (ActionRefused, LinkRefused):
