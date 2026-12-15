@@ -849,7 +849,7 @@ def mailbar():
       <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">I put it away when its todos are done.</span>
       </sc-if>
-      <sc-if value="{{{{reviewOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+      <sc-if value="{{{{reviewStays}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">It stays here until you answer.</span>
       </sc-if>
       </sc-if>"""
@@ -924,6 +924,7 @@ MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","Non
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with a question", {"open": "fiets"}),
+        ("Which area is this mail for", {"open": "werf"}),
         ("Make a todo from a mail", {"open": "smit", "tab": "Put away"}),
         ("Don't make todos like this", {"open": "vos", "td": 0, "change": True}),
         ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True})]
