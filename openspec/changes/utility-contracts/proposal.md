@@ -15,7 +15,7 @@ treats the contract as a generic "Decide on renewal" and knows nothing of its te
   once a year. A phone gets one todo 30 days before its handset is paid off. These replace ARC-004's
   `Decide on renewal` for such contracts. No country rules: notice and dates come only from the paper or the user.
 - Money: the row's tag says `Fixed until <date>` or `Runs on monthly`; the plan's sheet gets a Contract part
-  (kind, fixed until, notice, after that, prices, phone paid off) with `Change the contract`, a logged, undoable
+  (kind, fixed until, notice, after that, phone paid off) with `Change the contract`, a logged, undoable
   answer. The Compare offers todo is answered in the sheet with `I'll stay` or `I'll switch`.
 - autodo looks nothing up and switches nothing: no comparison site is called (no new host).
 

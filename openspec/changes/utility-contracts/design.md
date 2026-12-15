@@ -11,8 +11,8 @@ has a deadline rule (TSK-001..005), titled `<label>: <source title>` (TSK-004).
 - **Utility contracts** are those of kind `energy`, `phone` or `internet`. For them the archive does not record
   `contract.end_date` (ARC-004); the subscriptions module records instead, anchored to the area with the plan as
   source: `contract.fixed_until` (label `Compare offers`, lead 60) while the fixed term is ahead; for an energy
-  plan that runs on, the same key dated one year after the term ended, rolled a year on whenever its todo is
-  done; and `contract.device_paid_off` (label `Phone paid off, consider SIM-only`, lead 30). The plan's title
+  plan that runs on, the same key on the next anniversary of the term's end that is ahead; and
+  `contract.device_paid_off` (label `Phone paid off, consider SIM-only`, lead 30). The plan's title
   is `<counterparty>, <kind>`, so todos read `Compare offers: Example Energy, energy`.
 - **Making the plan.** A utility contract with a monthly amount that matches no active plan creates an active
   monthly plan from `paper` with no payments: the subscription's account, first and latest payment become

@@ -32,7 +32,7 @@ When a contract with a monthly amount is filed, it SHALL join the active subscri
 - **THEN** there SHALL still be one subscription `Example Mobile`, with the contract related and its terms
 
 ### Requirement: SUB-013 Compare offers
-A subscription with a contract of kind `energy`, `phone` or `internet` SHALL be titled `<counterparty>, <kind>` and keep in its area the fact `contract.fixed_until` with the end of the fixed term while it is ahead: a `date` key (SBJ-002) with the deadline rule `Compare offers`, 60 days (TSK-003 to TSK-005). An `energy` one that runs on monthly after its term SHALL keep that fact a year after the term ended, moved a year on when its todo is done. No date SHALL come from a country's rules.
+A subscription with a contract of kind `energy`, `phone` or `internet` SHALL be titled `<counterparty>, <kind>` and keep in its area the fact `contract.fixed_until` with the end of the fixed term while it is ahead: a `date` key (SBJ-002) with the deadline rule `Compare offers`, 60 days (TSK-003 to TSK-005). An `energy` one that runs on monthly after its term SHALL keep that fact on the next anniversary of the term's end that is ahead. No date SHALL come from a country's rules.
 
 #### Scenario: SUB-013.a Before the fixed term ends
 - **GIVEN** today is `2026-12-15`, `todo.create` at `act_with_undo` in `Household`, and the subscription and contract of SUB-012.a
@@ -40,9 +40,9 @@ A subscription with a contract of kind `energy`, `phone` or `internet` SHALL be 
 - **THEN** exactly one todo `Compare offers: Example Energy, energy` due `2027-02-01` SHALL exist, and no todo `Decide on renewal` for that contract
 
 #### Scenario: SUB-013.b Energy that runs on, once a year
-- **GIVEN** today is `2027-02-20`, an energy subscription whose fixed term ended `2026-04-01` and runs on monthly, and its todo `Compare offers` due `2027-04-01`
-- **WHEN** a user marks the todo done and the daily check runs
-- **THEN** the fact `contract.fixed_until` SHALL be `2028-04-01` and no open todo `Compare offers` SHALL follow it up
+- **GIVEN** `todo.create` at `act_with_undo` in `Household`, and an energy subscription whose fixed term ended `2025-04-01` and runs on monthly
+- **WHEN** the daily check runs on `2027-02-20`, and again on `2027-04-02`
+- **THEN** the fact `contract.fixed_until` SHALL first be `2027-04-01` with a todo `Compare offers` due then, and then `2028-04-01`
 
 #### Scenario: SUB-013.c Internet that runs on gets none
 - **GIVEN** an internet subscription whose fixed term ended `2024-03-01` and runs on monthly
@@ -94,7 +94,7 @@ Money SHALL show for the areas in view what goes out every month on active subsc
 - **THEN** `Eneco` SHALL carry the tag `Fixed until 1 Feb` and `Ziggo` the tag `Runs on monthly`
 
 ### Requirement: SUB-009 A subscription, opened
-An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, prices, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; `It has stopped` and `Not a subscription`, saying autodo cancels nothing; and where it was put.
+An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; `It has stopped` and `Not a subscription`, saying autodo cancels nothing; and where it was put.
 
 #### Scenario: SUB-009.a A rise answered in the sheet
 - **GIVEN** the synthetic world, with the rise of `Netflix` from `€ 11,99` to `€ 13,99` asked on Today
