@@ -7657,7 +7657,8 @@
     },
     "UIX-025.b": {
       "tests": {
-        "tests/e2e/test_app.py::test_on_a_wide_screen": "526c57ae2df6d82b"
+        "tests/e2e/test_app.py::test_on_a_wide_screen": "526c57ae2df6d82b",
+        "tests/e2e/whole/test_office.py::test_large_text_keeps_the_rail_foot_on_screen": "452b8c5e8796fc9a"
       },
       "text": "2319b6794aee9171"
     },
@@ -7730,7 +7731,8 @@
     },
     "UIX-030.a": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "f5e3492613382dff"
+        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "f5e3492613382dff",
+        "tests/e2e/whole/test_office.py::test_large_text_keeps_the_rail_foot_on_screen": "452b8c5e8796fc9a"
       },
       "text": "6e11aea117a88ca5"
     },
