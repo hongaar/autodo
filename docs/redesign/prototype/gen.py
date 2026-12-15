@@ -143,10 +143,6 @@ GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
           </sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">This todo</div>
-            {btn("line","dropOpen","<span>{{dropLabel}}</span>","align-self: flex-start")}
-          </div>
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
@@ -231,7 +227,10 @@ def views(a, ha, b, hb):
     return f'<sc-if value="{{{{{a}}}}}" hint-placeholder-val="{{{{true}}}}">{ha}</sc-if><sc-if value="{{{{{b}}}}}" hint-placeholder-val="{{{{false}}}}">{hb}</sc-if>'
 def detail(panel_bg, drop=True, head=True):
     """An opened todo (BRF-012): what to do, then the mail it came from, what goes with it, what I read (#323)."""
-    tail = (f'<div><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px">{ico(I_LEARN, 20)}Improve this</button></div>' + CHANGE)
+    link = "background: transparent; color: {{ink}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px"
+    tail = (f'<div style="display: flex; gap: 4px 20px; flex-wrap: wrap; align-items: center">'
+            f'<sc-if value="{{{{changeMore}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="{link}">{ico(I_LEARN, 20)}Improve this</button></sc-if>'
+            f'<button onClick="{{{{dropOpen}}}}" style="{link}">{{{{dropLabel}}}}</button></div>' + CHANGE)
     top = H_TODO if head else ""
     return f'''{top}
         {inshort("openWhy")}
