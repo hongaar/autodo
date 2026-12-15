@@ -56,6 +56,8 @@ class Triaged:
     """Subject → ([(title, due)], confidence) that ``mail.extract_actions`` answers."""
     details: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
     """Subject → the card details ``mail.extract_actions`` answers with its first todo."""
+    events: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
+    """Subject → the events ``mail.extract_actions`` answers (MTR-031); others get none."""
     fields: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
     """File name → the fields ``document.extract_fields`` answers; others are ``other``."""
     taxonomy: list[str] = field(default_factory=list[str])
@@ -92,7 +94,10 @@ class Triaged:
             ]
             if listed and subject in self.details:
                 listed[0]["details"] = {"steps": [f"{todos[0][0]}."], **self.details[subject]}
-            return {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
+            answer = {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
+            if subject in self.events:
+                answer["events"] = self.events[subject]
+            return answer
         if request.workload == "todo.how":
             self.how_requests.append(data)
             return {"steps": self.how, "confidence": 0.9}

@@ -1,0 +1,121 @@
+"""Events in the answers of the extraction workloads (MTR-031, MTR-032, ARC-031).
+
+Core: the schema of an event in an answer, reading it back, and whether a mail's summary names a
+date. No mail, document or storage code.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from autodo.core.events.rules import EventRejected, check_place, check_title, parse_day
+
+MAX_EVENTS = 3
+NEW, MOVED, CANCELLED = "new", "moved", "cancelled"
+CHANGES = (NEW, MOVED, CANCELLED)
+
+EVENT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "day": {"type": "string"},
+        "start": {"type": "string"},
+        "end": {"type": "string"},
+        "place": {"type": "string"},
+        "change": {"type": "string", "enum": list(CHANGES)},
+        "todo": {"type": "integer"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    },
+    "required": ["title", "day", "start", "end", "change", "confidence"],
+}
+EVENTS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "minItems": 0,
+    "maxItems": MAX_EVENTS,
+    "items": EVENT_SCHEMA,
+}
+
+INSTRUCTIONS = (
+    "Also list the `events` it names, zero to three: appointments, meetings, deliveries, "
+    "trips and other things that happen at a set date. Each has a short title, its `day` "
+    "(YYYY-MM-DD), its `start` and `end` as HH:MM in the sender's time, or both empty for an "
+    "event that lasts all day, its `place` when given, and a `confidence` from 0 to 1. Read "
+    "relative dates like 'next Tuesday' against the date of the {source}. Set `change` to "
+    "`new`, or to `moved` or `cancelled` when it moves or cancels an event named earlier, with "
+    "that event's title. A due date is not an event. When a todo prepares for an event, give "
+    "the todo's position in `todos` (from 0) as the event's `todo`."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """One event of an answer, checked."""
+
+    title: str
+    day: str
+    start: str | None
+    end: str | None
+    place: str | None
+    change: str
+    confidence_pm: int
+    todo: int | None
+
+
+def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
+    """The events of an answer that are well formed, in order, at most three. One without its
+    own confidence has the answer's."""
+    raw = output.get("events")
+    listed: list[Any] = raw if isinstance(raw, list) else []  # pyright: ignore[reportUnknownVariableType]
+    kept: list[Found] = []
+    for entry in listed:
+        if len(kept) >= MAX_EVENTS or not isinstance(entry, dict):
+            continue
+        e: dict[str, Any] = entry  # pyright: ignore[reportUnknownVariableType]
+        try:
+            title = check_title(str(e.get("title") or ""))
+            day = parse_day(str(e.get("day") or "")).isoformat()
+            place = check_place(str(e.get("place") or ""))
+        except EventRejected:
+            continue
+        own = e.get("confidence")
+        pm = round(float(own) * 1000) if isinstance(own, int | float) else answer_pm
+        change = str(e.get("change") or NEW)
+        todo = e.get("todo")
+        kept.append(
+            Found(
+                title,
+                day,
+                str(e.get("start") or "").strip() or None,
+                str(e.get("end") or "").strip() or None,
+                place,
+                change if change in CHANGES else NEW,
+                pm,
+                todo if isinstance(todo, int) and not isinstance(todo, bool) else None,
+            )
+        )
+    return kept
+
+
+_MONTHS = (
+    "january|february|march|april|may|june|july|august|september|october|november|december|"
+    "januari|februari|maart|mei|juni|juli|augustus|oktober"
+)
+_SHORT = "jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|okt|nov|dec|mrt"
+_DAYS = (
+    "monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    "maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag"
+)
+_RELATIVE = "today|tomorrow|tonight|next week|vandaag|morgen|vanavond|volgende week|overmorgen"
+DATE = re.compile(
+    rf"\b(\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,2}}[-/.]\d{{1,2}}([-/.]\d{{2,4}})?|"
+    rf"\d{{1,2}}\s+({_MONTHS}|{_SHORT})\b|({_MONTHS})\s+\d{{1,2}}|{_DAYS}|{_RELATIVE})\b",
+    re.IGNORECASE,
+)
+
+
+def names_date(text: str | None) -> bool:
+    """Whether a mail's summary names a date (MTR-032)."""
+    return bool(text and DATE.search(text))

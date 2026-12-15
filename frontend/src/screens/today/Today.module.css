@@ -527,3 +527,119 @@
   color: var(--ink);
   font: inherit;
 }
+
+/* Today's events (BRF-020): after the cards on a phone, at the top of the side column on a wide screen. */
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.side .events {
+  margin-top: 0;
+}
+
+.eventsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eventsLink {
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+
+.eventList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.eventRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: var(--control);
+  padding: 6px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+[data-state="proposed"] .eventRow {
+  padding-bottom: 2px;
+}
+
+.eventTime {
+  flex: 0 0 46px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.eventText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eventTitle {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.eventPlace {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.maybe {
+  padding: 1px 5px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.eventKeep {
+  display: flex;
+  gap: 8px;
+  padding: 0 0 6px 58px;
+}
+
+.keepButton,
+.wrongButton {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.keepButton {
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border: 0;
+}
+
+.wrongButton {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.lead .events {
+  margin-bottom: 16px;
+}

@@ -2,7 +2,8 @@
 
 A feed is authorised by its URL: a random token, shown once, of which only a SHA-256 hash is
 stored (CAL-001). The feed holds open todos with a due date and deadlines that
-have no open todo and are not sensitive, as all-day events, and nothing else (CAL-003).
+have no open todo and are not sensitive, as all-day events (CAL-003), and planned events
+(CAL-004), and nothing else.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from autodo.adapters.calendar.ics_feed import IcsFeed
 from autodo.ports.calendar import CalendarEntry, CalendarSink
+from autodo.ports.events import EventState
 from autodo.ports.todos import TodoState
 
 if TYPE_CHECKING:
@@ -155,7 +157,34 @@ class CalendarService:
                     d.lead_days,
                 )
             )
+        found += self._events(ids, names, base)
         return sorted(found, key=lambda e: (e.day, e.summary, e.uid))
+
+    def _events(
+        self, ids: set[int] | None, names: dict[int, str], base: str
+    ) -> list[CalendarEntry]:
+        """Planned events, in their own time zone (CAL-004)."""
+        uid = self.instance.instance_id
+        with self._session() as session:
+            found = session.calendar_events(
+                scope_ids=sorted(ids) if ids is not None else None,
+                states=[EventState.PLANNED],
+            )
+        return [
+            CalendarEntry(
+                f"event-{e.item_id}@{uid}",
+                e.when.day,
+                e.title,
+                names.get(e.scope_id, "?"),
+                f"{base}/calendar?event={e.item_id}",
+                None,
+                e.when.starts_at,
+                e.when.ends_at,
+                e.when.zone if e.when.starts_at is not None else None,
+                e.place,
+            )
+            for e in found
+        ]
 
     def render(self, chosen: list[int] | None, base: str) -> bytes:
         return self.sink.render(self.entries(chosen, base), NAME, self.instance.clock())

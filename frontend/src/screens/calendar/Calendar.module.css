@@ -1,0 +1,767 @@
+/* The Calendar (EVT-007, prototype "Calendar"): the week fills the window on a wide screen, a list on a phone. */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wide {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.phone .top {
+  flex-wrap: nowrap;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.titleRow h1 {
+  margin: 0;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone .topActions {
+  gap: 2px;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.framed {
+  border: 2px solid var(--ink);
+}
+
+/* The calendar app link: a plain link, no status (Joram, 2026-12-14). */
+.feedLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+  padding: 8px 2px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.newEvent {
+  min-height: var(--control);
+  padding: 12px 16px;
+  background: var(--ink);
+  color: var(--sheet);
+  border: 0;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* The week header (EVT-012). */
+.weekHeadWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.weekHead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.weekHeadPhone {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.weekButton {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: var(--control);
+  padding: 6px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.weekNo {
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.weekRange {
+  font-size: 17px;
+}
+
+.weekHeadPhone .weekNo {
+  font-size: 18px;
+}
+
+.weekHeadPhone .weekRange {
+  font-size: 14px;
+}
+
+.thisWeek {
+  min-height: 38px;
+  margin-left: 6px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.backToWeek {
+  align-self: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.picker {
+  position: absolute;
+  top: 100%;
+  left: 44px;
+  z-index: 8;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+}
+
+.weekHeadPhone .picker {
+  left: 0;
+}
+
+.pickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pickerMonth {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.pickerRow {
+  display: grid;
+  grid-template-columns: 34px repeat(7, 1fr);
+  align-items: center;
+  min-height: 36px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pickerNames {
+  min-height: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  cursor: default;
+}
+
+.pickerOn {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pickerNo {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.pickerOut {
+  opacity: 0.4;
+}
+
+.pickerToday {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  animation: week-in var(--slow) var(--ease);
+}
+
+.wide .body {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+@keyframes week-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Wide: the grid of the week. */
+.grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 14px;
+  background: var(--sheet);
+  border-radius: var(--radius-sheet);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  gap: 0 6px;
+}
+
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 6px 8px;
+}
+
+.dayName,
+.bandLabel,
+.listDate,
+.maybe,
+.time {
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+.dayName {
+  font-size: 11px;
+}
+
+.dayNum {
+  min-width: 28px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 17px;
+  text-align: center;
+}
+
+.dayHead[aria-current] .dayNum {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bandLabel {
+  padding-top: 6px;
+  font-size: 10px;
+}
+
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.hours {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.clock {
+  position: relative;
+  height: 100%;
+}
+
+.clock span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.dayColumn {
+  position: relative;
+  /* Its own stacking context: the lanes' z-index stays inside the column, under sticky bars and sheets. */
+  isolation: isolate;
+  height: 100%;
+  border-radius: 6px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 18%, transparent) 0 1px,
+    transparent 1px var(--step)
+  );
+}
+
+.dayColumn[data-today] {
+  background-color: var(--paper);
+}
+
+.block {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  padding: 3px 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-left: 5px solid var(--edge, var(--ink));
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.block[data-state="proposed"] {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.block[data-current] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.oneLine {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.oneLine .eventTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+}
+
+.blockTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.blockTitle .eventTitle {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+[data-state="cancelled"] .eventTitle {
+  text-decoration: line-through;
+}
+
+.struck {
+  text-decoration: line-through;
+}
+
+.maybe {
+  padding: 1px 5px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+/* Something due: on yellow, no tick box (EVT-011). */
+.due,
+.allDay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border: 0;
+  border-left: 4px solid var(--edge, transparent);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.due {
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+}
+
+.allDay {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.allDay .eventTitle,
+.dueTitle {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.big {
+  font-size: 15px;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+
+/* Phone: the days as a list. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+
+.listDay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.listDate {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.listDate[data-today] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nothing {
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-left: 6px solid var(--edge, var(--ink));
+  border-radius: 16px;
+}
+
+.row[data-state="proposed"] {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.rowOpen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowTime {
+  flex: 0 0 46px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.rowText {
+  flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowText .eventTitle {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.rowPlace {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.keep {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row .keep {
+  padding: 0 12px 10px 70px;
+}
+
+.keepButton,
+.wrongButton {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.keepButton {
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border: 0;
+}
+
+.wrongButton {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+/* The side sheets. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.prose {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.42;
+}
+
+.small {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 5px 12px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.facts dt {
+  padding-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.quiet button {
+  min-height: var(--control);
+  padding: 0 2px;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 4px 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+}
+
+.urlText {
+  flex-grow: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  flex: none;
+  min-height: 38px;
+  padding: 8px 14px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.form .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--control);
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  min-width: 0;
+  min-height: var(--control);
+  padding: 0 12px;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--stamp);
+  font-size: 14px;
+}
+
+.formButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body {
+    animation: none;
+  }
+}

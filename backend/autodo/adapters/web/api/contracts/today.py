@@ -7,7 +7,14 @@ from datetime import date, datetime
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import AreaQuery, Endpoint, Model, Money
-from autodo.adapters.web.api.contracts._common import Fact, FromMail, Link, Place, StampCode
+from autodo.adapters.web.api.contracts._common import (
+    EventLine,
+    Fact,
+    FromMail,
+    Link,
+    Place,
+    StampCode,
+)
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
 
@@ -166,7 +173,7 @@ class Wrote(Model):
 
 class OutlookItem(Model):
     day: date
-    kind: Literal["todo", "deadline", "vat"]
+    kind: Literal["todo", "deadline", "vat", "event"]
     title: str
     what: str | None
     """A deadline's label ("Inspection due"), or the VAT period's key (``2026-Q4``, ``2026-11``
@@ -178,6 +185,8 @@ class OutlookItem(Model):
     """For the VAT return: the VAT of the period so far."""
     link: Link | None
     """The mail or paper it comes from; the VAT return links to Money without one."""
+    event: str | None
+    """For an event: its id, which opens it on the Calendar."""
 
 
 class PutAway(Model):
@@ -198,6 +207,8 @@ class Today(Model):
     outlook: list[OutlookItem]
     outlook_more: int
     put_away: PutAway
+    events: list[EventLine]
+    """Today's events in view, all day first (BRF-020); none: no Today block."""
 
 
 class Pressed(Model):

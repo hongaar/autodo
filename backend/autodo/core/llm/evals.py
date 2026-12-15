@@ -78,7 +78,7 @@ def _canonical(value: Any) -> Any:
     return value
 
 
-PROJECTED = ("tool_calls", "todos")
+PROJECTED = ("tool_calls", "todos", "events")
 """Lists of objects compared on the fields the expected objects name; others match exactly."""
 
 

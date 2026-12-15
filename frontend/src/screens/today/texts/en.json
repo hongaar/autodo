@@ -62,6 +62,8 @@
   "today.meta.question": "Question",
   "today.meta.problem": "Problem",
   "today.outlook.none": "Nothing else is due in the next two weeks.",
+  "today.events.title": "Today",
+  "today.outlook.event": "{title} on {date}",
   "today.outlook.todo": "{title} on {date}",
   "today.outlook.deadline": "{what} for {title} on {date}",
   "today.outlook.vat": "the {vat} of {title} for {what} on {date}, with {amount} so far",

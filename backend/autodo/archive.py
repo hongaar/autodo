@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core.archive import fields as af
 from autodo.core.archive.fields import (
@@ -52,9 +52,11 @@ from autodo.core.archive.folders import (
 from autodo.core.archive.retention import keep_until, kept
 from autodo.core.assistant.links import ABOUT, CONFIRMED, LinkType
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
+from autodo.core.events.extract import Found, found_events
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
+from autodo.events import Source
 from autodo.ports.archive import Document, DocumentFields
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.ocr import ocr_type
@@ -310,6 +312,7 @@ class ArchiveService:
         review: str | None
         folder, supersedes = "", None
         vat: dict[str, Any] | None = None
+        events: list[dict[str, Any]] = []
         call_id: str | None = None
         model: str | None = None
         try:
@@ -323,6 +326,8 @@ class ArchiveService:
             found, review = got.fields, got.review
             folder, supersedes, vat = got.folder, got.supersedes, got.vat
             call_id, model = outcome.call_id, outcome.model
+            answer_pm = round(float(outcome.output.get("confidence", 0)) * 1000)
+            events = [dataclasses.asdict(e) for e in found_events(outcome.output, answer_pm)]
         title = found.title or str(source.summary.get("subject") or "") or source.filename
         inputs: dict[str, Any] = {
             "source_item": source.item_id,
@@ -346,6 +351,8 @@ class ArchiveService:
             inputs["review"] = review
         if vat is not None:
             inputs["vat"] = vat
+        if events:
+            inputs["events"] = events
         if call_id is not None:
             inputs["call_id"] = call_id
             inputs["model"] = model or ""
@@ -506,9 +513,28 @@ class ArchiveService:
         if isinstance(document, int):
             for listener in self.listeners:
                 listener(document)
+            self._events(call, document)
         if not (result.get("fact_id") or result.get("replaced_fact")):
             return
         self.instance.deadlines.check()
+
+    def _events(self, call: Call, document: int) -> None:
+        """The events the paper names, each requested following up the paper (ARC-031)."""
+        raw: list[Any] = list(call.inputs.get("events") or [])
+        found = [Found(**cast("dict[str, Any]", e)) for e in raw if isinstance(e, dict)]
+        if not found:
+            return
+        call_id = call.inputs.get("call_id")
+        title = self.instance.scopes.title(document) or str(call.inputs.get("filename") or "")
+        source = Source(
+            call.scope_id,
+            document,
+            DOCUMENT_EXTRACT_FIELDS.name,
+            f"the paper {title} names it",
+            (str(call_id),) if call_id else (),
+            self.instance.llm.gateway.threshold_pm(),
+        )
+        self.instance.events.from_source(source, found)
 
     @staticmethod
     def _empty_folders(session: SqliteSession, folder_ids: list[int]) -> None:
@@ -696,6 +722,7 @@ class ArchiveService:
                     "subjects": {"type": "array", "items": {"type": "integer"}},
                     "review": {"type": "string"},
                     "vat": {"type": "object"},
+                    "events": {"type": "array", "items": {"type": "object"}, "maxItems": 3},
                     "call_id": {"type": "string"},
                     "model": {"type": "string"},
                 },

@@ -127,6 +127,24 @@ export interface Draft {
   body: string;
 }
 
+/** One event on the Calendar or on Today (EVT-006, BRF-020). */
+export interface EventLine {
+  id: string;
+  title: string;
+  day: string;
+  all_day: boolean;
+  /** The local start, ``16:00``, in the event's own time zone; ``None`` all day. */
+  start: string | null;
+  end: string | null;
+  /** The day it ends, when that is a later day. */
+  end_day: string | null;
+  place: string | null;
+  state: "planned" | "proposed" | "cancelled";
+  area: number | null;
+  /** The mail or paper it came from. */
+  link: Link | null;
+}
+
 /** One line of a small table: what autodo read or knows. */
 export interface Fact {
   /** The key as autodo wrote it; ``word`` names it in the page's language when it is fixed. */
@@ -182,7 +200,7 @@ export interface Money {
 
 export interface OutlookItem {
   day: string;
-  kind: "todo" | "deadline" | "vat";
+  kind: "todo" | "deadline" | "vat" | "event";
   title: string;
   /** A deadline's label ("Inspection due"), or the VAT period's key (``2026-Q4``, ``2026-11`` or ``2026``) for the frontend to write in the page's language. */
   what: string | null;
@@ -193,6 +211,8 @@ export interface OutlookItem {
   vat: Money | null;
   /** The mail or paper it comes from; the VAT return links to Money without one. */
   link: Link | null;
+  /** For an event: its id, which opens it on the Calendar. */
+  event: string | null;
 }
 
 /** The answer of a press: Today as it is now, and whether the press did what it said (``False``: a problem is still there, BRF-015.b). */
@@ -233,6 +253,8 @@ export interface Today {
   outlook: OutlookItem[];
   outlook_more: number;
   put_away: PutAway;
+  /** Today's events in view, all day first (BRF-020); none: no Today block. */
+  events: EventLine[];
 }
 
 /** Where the mail opens on the web (MTR-026). */

@@ -155,7 +155,9 @@ def test_on_a_wide_screen(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE)
     page = log_in(context, app.url, "/mail")
     places = page.get_by_role("navigation", name="Places")
-    expect(places.get_by_role("link")).to_have_text(["Today", "Mail", "Papers", "Money"])
+    expect(places.get_by_role("link")).to_have_text(
+        ["Today", "Calendar", "Mail", "Papers", "Money"]
+    )
     expect(places.get_by_role("link", name="Mail")).to_have_attribute("aria-current", "page")
     expect(page.get_by_role("link", name="autodo")).to_be_visible()
     field = page.get_by_role("searchbox", name="Find in mail, or ask")

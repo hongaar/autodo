@@ -188,6 +188,7 @@ class AssistantService:
         if instance.options.builtin_modules:
             self.declare(instance.mail.module())
             self.declare(instance.todos.module())
+            self.declare(instance.events.module())
             self.declare(instance.archive.module())
             self.declare(instance.ledger.module())
             self.declare(instance.reconciliation.module())

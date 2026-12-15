@@ -31,6 +31,7 @@ DEV_PORT = 5173
 FRONTEND = Path("frontend")
 SCREENS = {
     "today": "/",
+    "calendar": "/calendar",
     "mail": "/mail",
     "papers": "/papers",
     "money": "/money",

@@ -143,6 +143,22 @@ export interface WorldSubject {
   facts: { text: string; sensitive: boolean }[];
 }
 
+/** An event on the Calendar (EVT-001); `start` and `end` are local times, both `null` all day. */
+export interface WorldEvent {
+  id: string;
+  area: AreaKey;
+  title: string;
+  day: string;
+  start: string | null;
+  end: string | null;
+  place: string | null;
+  /** `proposed` is a Maybe (EVT-004). */
+  state: "planned" | "proposed";
+  /** The world's mail or paper it came from. */
+  mail: string | null;
+  paper: string | null;
+}
+
 export interface World {
   today: string;
   user: { login: string; name: string; email: string };
@@ -157,4 +173,5 @@ export interface World {
   payments: WorldPayment[];
   receipt: WorldLine[];
   subjects: WorldSubject[];
+  events: WorldEvent[];
 }

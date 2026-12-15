@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._events import event_line
 from autodo.adapters.web.api._mailtext import from_mail
 from autodo.adapters.web.api.contracts._common import Fact
 from autodo.adapters.web.api.contracts.today import (
@@ -72,7 +73,7 @@ def card_of(c: Found) -> Card:
     )
 
 
-def _today(report: Report) -> Today:
+def _today(instance: Instance, report: Report, areas: _deps.Areas) -> Today:
     return Today.model_validate(
         {
             "today": report.today,
@@ -93,10 +94,12 @@ def _today(report: Report) -> Today:
                     "link": None
                     if c.link is None
                     else {"place": c.link[0], "id": str(c.link[1]), "title": c.link[2]},
+                    "event": str(c.item_id) if c.kind == "event" else None,
                 }
                 for c in report.outlook
             ],
             "outlook_more": report.outlook_more,
+            "events": [event_line(instance, e, areas) for e in report.events],
             "put_away": {
                 "mail": report.put_away.mail,
                 "papers": report.put_away.papers,
@@ -108,7 +111,9 @@ def _today(report: Report) -> Today:
 
 
 def _pressed(instance: Instance, web: Web, areas: _deps.Areas, done: bool = True) -> Pressed:
-    return Pressed(today=_today(instance.today.report(areas, _health(web))), done=done)
+    return Pressed(
+        today=_today(instance, instance.today.report(areas, _health(web)), areas), done=done
+    )
 
 
 def _refused(exc: Exception) -> ApiError:
@@ -150,7 +155,7 @@ def asking_about(instance: Instance, item_id: int, *, pays: bool = True) -> list
 
 @router.get("/today", response_model=Today)
 def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter) -> Today:
-    return _today(instance.today.report(areas, _health(web)))
+    return _today(instance, instance.today.report(areas, _health(web)), areas)
 
 
 def _choices(found: FoundChoices | None) -> Choices | None:

@@ -62,6 +62,8 @@
   "today.meta.question": "Vraag",
   "today.meta.problem": "Probleem",
   "today.outlook.none": "De komende twee weken moet er verder niets af.",
+  "today.events.title": "Vandaag",
+  "today.outlook.event": "{title} op {date}",
   "today.outlook.todo": "{title} op {date}",
   "today.outlook.deadline": "{what} voor {title} op {date}",
   "today.outlook.vat": "de {vat} van {title} over {what} op {date}, met tot nu toe {amount}",

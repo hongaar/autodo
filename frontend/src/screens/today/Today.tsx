@@ -12,6 +12,7 @@ import { Fold } from "../../ui/Fold";
 import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
+import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
@@ -19,6 +20,7 @@ import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
 import styles from "./Today.module.css";
+import { TodayEvents } from "./TodayEvents";
 
 const SHOWN = 3;
 
@@ -116,7 +118,14 @@ function Outlook({ items, more }: { items: OutlookItem[]; more: number }) {
       [linked]: MARK,
     });
     const words = linked === "vat" ? t("today.outlook.vat_words") : item.title;
-    const to = item.kind === "vat" ? "/money" : item.link ? placePath(item.link.place, item.link.id) : null;
+    const to =
+      item.kind === "vat"
+        ? "/money"
+        : item.kind === "event" && item.event
+          ? `/calendar?event=${encodeURIComponent(item.event)}`
+          : item.link
+            ? placePath(item.link.place, item.link.id)
+            : null;
     return (
       <span key={`${item.kind}:${item.title}:${item.day}`} data-outlook-item={item.kind}>
         {withLink(i === 0 ? upper(text) : text, to ? <Link to={to}>{words}</Link> : words)}
@@ -170,6 +179,7 @@ export function Today() {
   const t = useT();
   const language = useContext(LanguageContext);
   const { area } = useShell();
+  const wide = useWide();
   const navigate = useNavigate();
   const { card: openId } = useParams();
   const sub = useSub();
@@ -365,8 +375,10 @@ export function Today() {
             </Fold>
           ))}
         </section>
+        {!wide && <TodayEvents events={data.events} onChange={loaded.reload} />}
       </div>
       <div className={styles.side}>
+        {wide && <TodayEvents events={data.events} onChange={loaded.reload} />}
         <section>
           <Label>{t("section.outlook")}</Label>
           <Outlook items={data.outlook} more={data.outlook_more} />

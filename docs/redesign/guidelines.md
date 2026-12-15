@@ -306,7 +306,7 @@ Hover never changes size or position, so nothing under the pointer moves.
   the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
   (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
-- On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
+- On a wide screen the left rail holds the wordmark, Today, Calendar, Mail, Papers, Money, and at the bottom the area
   switch and your picture with your name (your menu: Your profile, Back office, Log out). Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
   stay put. An opened card slides in over them as a side sheet.
