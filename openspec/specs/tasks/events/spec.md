@@ -1,4 +1,13 @@
-## ADDED Requirements
+# tasks/events Specification
+
+## Purpose
+
+Events (things that happen at a time: an appointment, a parents' evening, a delivery) that autodo finds in mail
+and papers or that a person adds by hand. Each event is an item in an area, made, changed and removed through
+the action log with Undo. The Calendar shows them one week at a time, together with what is due, and the
+calendar feed carries them to a person's own calendar app.
+
+## Requirements
 
 ### Requirement: EVT-001 An event
 An event SHALL be an item of kind `event` in exactly one area, with a title of 1 to 120 characters, either an all-day date or a start and an end time (EVT-010), an optional place of at most 200 characters, and a state: `planned`, `proposed`, `cancelled` or `dismissed`. It MAY follow up the mail or paper it came from, be about subjects (LNK) and link to a todo; an event SHALL never create a todo.

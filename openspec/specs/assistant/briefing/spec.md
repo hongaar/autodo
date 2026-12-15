@@ -154,7 +154,7 @@ An opened card SHALL show, from the Today API: its kind, area and title beside t
 - **THEN** it SHALL first say it is writing them, and then show those two steps under `How to do it`, above the mail it came from
 
 ### Requirement: BRF-013 The outlook
-The Today API SHALL return the outlook: the open todos with a due date that have not come up, the deadlines (TSK-001) without a todo, and the end of the VAT period of each filing scope (VAT-002), that fall within the next 14 days, ordered by date, at most 5, each with its date, the item it links to and its state where autodo knows it, and the number left out.
+The Today API SHALL return the outlook: the open todos with a due date that have not come up, the deadlines (TSK-001) without a todo, the end of the VAT period of each filing scope (VAT-002), and the planned events (EVT) after today, that fall within the next 14 days, ordered by date, at most 5, each with its date, the item it links to and its state where autodo knows it, and the number left out.
 
 #### Scenario: BRF-013.a What is coming
 - **GIVEN** today is `2026-12-09`, the todo `Book the car inspection` due `2026-12-20` with lead time 3, the deadline `example.expiry` `2026-12-15` of `Family car` without a todo, and the todo `File the tax return` due `2027-05-01`
@@ -165,6 +165,11 @@ The Today API SHALL return the outlook: the open todos with a due date that have
 - **GIVEN** today is `2026-12-20` and the filing scope `Business` with quarterly periods
 - **WHEN** a user opens Today with `Business` in view
 - **THEN** the outlook SHALL list the end of the period on `2026-12-31` with the VAT of the period so far
+
+#### Scenario: BRF-013.c Events in the outlook
+- **GIVEN** today is `2026-12-09`, the planned event `Museum trip` on `2026-12-17`, the proposed event `Christmas dinner at school` on `2026-12-17`, and the planned event `Parents' evening` today
+- **WHEN** a user opens Today
+- **THEN** the outlook SHALL list `Museum trip` on `2026-12-17`, and SHALL NOT list the other two
 
 ### Requirement: BRF-014 Put away
 The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. A user's own actions SHALL NOT be counted.
@@ -251,3 +256,20 @@ An opened todo that follows up a mail SHALL show that mail under `The mail it ca
 - **GIVEN** the open todo `Sign the daycare renewal`, following up the mail `Renewal 2027` from `De Kleine Beer` with three paragraphs
 - **WHEN** a user opens its card, and presses `Show the whole mail`
 - **THEN** it SHALL show the sender, the date, the subject and the first two paragraphs under `The mail it came from`, no link to that mail, and then all three paragraphs
+
+### Requirement: BRF-020 Today's events
+The Today API SHALL return today's events (EVT) of the area in view that are `planned` or `proposed`, in start order with the all-day ones first. Today SHALL show them in a block titled "Today" with each event's time, title and place, a Maybe with Keep and Not right, and a link to the Calendar. With no events today the block SHALL NOT be shown. On a phone it SHALL come after the cards, on a wide screen at the top of the column beside them.
+
+#### Scenario: BRF-020.a Today's events
+- **GIVEN** today is `2026-12-09`, the planned event `Parents' evening` at `16:00`, the proposed event `Washing machine delivery` from `13:00` to `17:00`, and the event `Call with Studio Vos` on `2026-12-10`
+- **WHEN** `alex` opens Today
+- **THEN** the Today block SHALL list `Washing machine delivery` as Maybe and then `Parents' evening`, and SHALL NOT list `Call with Studio Vos`
+
+#### Scenario: BRF-020.b The way to the Calendar
+- **WHEN** `alex` presses Calendar in the Today block
+- **THEN** the Calendar SHALL open on this week
+
+#### Scenario: BRF-020.c No events today
+- **GIVEN** no events today
+- **WHEN** `alex` opens Today
+- **THEN** no Today block SHALL be shown
