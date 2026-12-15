@@ -112,7 +112,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Change how this works" with "This isn't for me" in it (BRF-017). In Mail it opens over
+ * Related, and "Improve this" with dropping beside it (BRF-021, BRF-011). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
@@ -124,7 +124,8 @@ export function OpenedCard({
   id: string;
   onClose: () => void;
   presses: Presses;
-  onDrop: (card: Card) => void;
+  /** Drops the card (BRF-011); ``fromMail`` names it `Don't make todos like this`. */
+  onDrop: (card: Card, fromMail: boolean) => void;
   /** The way back to where it was opened from (the mail's subject in Mail). */
   back?: { label: string; onBack: () => void };
 }) {
@@ -143,6 +144,7 @@ export function OpenedCard({
     );
   }
   const { card, mail } = detail;
+  const fromMail = detail.choices?.from_mail === true;
   const title = titleOf(card);
   const actions = (
     <>
@@ -230,23 +232,27 @@ export function OpenedCard({
           </Section>
         )}
         <Related items={related(t, detail.sources, mail)} />
-        <button
-          type="button"
-          className={styles.changeLink}
-          aria-expanded={changing}
-          onClick={() => setChanging(!changing)}
-        >
-          <Icon name="graduation-cap" size={20} />
-          {t("side.change")}
-        </button>
-        {changing && (
-          <ChangeHow
-            card={card.id}
-            area={area}
-            start={detail.choices}
-            onDrop={card.can_drop ? () => onDrop(card) : undefined}
-          />
+        {(detail.choices || card.can_drop) && (
+          <div className={styles.improve} data-improve>
+            {detail.choices && (
+              <button
+                type="button"
+                className={styles.changeLink}
+                aria-expanded={changing}
+                onClick={() => setChanging(!changing)}
+              >
+                <Icon name="graduation-cap" size={20} />
+                {t("side.change")}
+              </button>
+            )}
+            {card.can_drop && (
+              <button type="button" className={styles.changeLink} onClick={() => onDrop(card, fromMail)}>
+                {t(fromMail ? "reply.no_todos_like_this" : "reply.not_for_me")}
+              </button>
+            )}
+          </div>
         )}
+        {changing && detail.choices && <ChangeHow card={card.id} area={area} start={detail.choices} />}
       </div>
     </Opened>
   );

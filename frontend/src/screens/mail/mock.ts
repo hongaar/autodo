@@ -2,6 +2,7 @@ import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
 import { worldCard } from "../today/mock";
+import type { Card } from "../today/contract";
 import type { Endpoints, MailRow } from "./contract";
 
 type WorldMail = (typeof world.mail)[number];
@@ -11,6 +12,8 @@ const away = new Set<string>();
 /** Mail that asks which kind of mail it is, and the answers given (MTR-030.b). */
 const asking = new Set<string>();
 export const kinds: Record<string, string> = {};
+/** Mail a todo was made from in this session (MTR-033). */
+const made = new Set<string>();
 
 /** Let a mail of the world ask which kind of mail it is, for a test. */
 export function askKind(id: string): void {
@@ -23,6 +26,7 @@ const areas: Record<string, number> = {};
 export function resetMailMock(): void {
   away.clear();
   asking.clear();
+  made.clear();
   for (const id of Object.keys(kinds)) delete kinds[id];
   for (const id of Object.keys(areas)) delete areas[id];
 }
@@ -32,6 +36,7 @@ function areaOf(m: WorldMail): number | null {
 }
 
 function folderOf(m: WorldMail): WorldMail["folder"] {
+  if (made.has(m.id)) return "needs_you";
   return m.folder === "for_reading" && away.has(m.id) ? "put_away" : m.folder;
 }
 
@@ -50,6 +55,31 @@ function find(id: string | number): WorldMail {
   const m = world.mail.find((x) => x.id === String(id));
   if (!m) throw new Error(`the world has no mail ${id}`);
   return m;
+}
+
+/** The todo autodo writes from a mail on request, in the mock: the subject as its title. */
+function madeCard(m: WorldMail): Card {
+  return {
+    id: `todo:made-${m.id}`,
+    area: areaOf(m),
+    kind: "do",
+    problem: false,
+    title: m.subject,
+    why: null,
+    due: null,
+    since: null,
+    open_label: null,
+    done_label: null,
+    answers: [],
+    stamp: "done",
+    can_later: true,
+    can_drop: true,
+    goes_to: null,
+    fix: null,
+    cause: null,
+    proposal: null,
+    asks: null,
+  };
 }
 
 export const mock: Mocks<Endpoints> = {
@@ -78,13 +108,18 @@ export const mock: Mocks<Endpoints> = {
       address: m.address,
       subject: `Re: ${m.subject}`,
       in_short: m.short,
-      todos: m.card === null ? [] : [worldCard(m.card)].filter((c) => c !== null),
+      todos: made.has(m.id)
+        ? [madeCard(m)]
+        : m.card === null
+          ? []
+          : [worldCard(m.card)].filter((c) => c !== null),
       asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
       attachments: m.attachments,
       where: { where: m.where, why: m.why, labels: [], moved_to: null },
       can_put_away: folder === "for_reading",
+      can_make_todo: m.card === null && !asking.has(m.id) && !made.has(m.id),
     };
   },
   "mail.put_away": ({ params }) => {
@@ -100,6 +135,15 @@ export const mock: Mocks<Endpoints> = {
   "mail.kind": ({ params, body }) => {
     asking.delete(String(params.mail));
     kinds[String(params.mail)] = body.kind;
+    return { ok: true };
+  },
+  "mail.make_todo": ({ params }) => {
+    const m = find(params.mail);
+    made.add(m.id);
+    return { action: 1, was: m.folder === "needs_you" ? "action" : "fyi" };
+  },
+  "mail.unmake_todo": ({ params }) => {
+    made.delete(String(params.mail));
     return { ok: true };
   },
   "mail.undo": ({ params }) => {

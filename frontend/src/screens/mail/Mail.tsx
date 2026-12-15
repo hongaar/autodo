@@ -20,7 +20,7 @@ import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/
 import { Title } from "../../ui/Type";
 import { Waiting } from "../../ui/Waiting";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
-import { type Endpoints, endpoints, type MailRow } from "./contract";
+import { type Endpoints, endpoints, type MadeTodo, type MailRow } from "./contract";
 import styles from "./Mail.module.css";
 
 const api = client<Endpoints>(endpoints);
@@ -182,6 +182,8 @@ function OpenedMail({
   const { data, error, reload } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
   const [refused, setRefused] = useState<string>();
   const [answered, setAnswered] = useState<Kind>();
+  const [made, setMade] = useState<MadeTodo>();
+  const [making, setMaking] = useState(false);
   const changed = () => {
     reload();
     onMoved();
@@ -219,6 +221,29 @@ function OpenedMail({
     try {
       await api.call("mail.kind", { params: { mail: id }, body: { kind } });
       setAnswered(kind);
+      changed();
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  /** Make a todo from this (MTR-033): autodo writes it, the mail learns, Undo takes both back. */
+  const makeTodo = async () => {
+    setRefused(undefined);
+    setMaking(true);
+    try {
+      setMade(await api.call("mail.make_todo", { params: { mail: id } }));
+      changed();
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    } finally {
+      setMaking(false);
+    }
+  };
+  const unmakeTodo = async (undo: MadeTodo) => {
+    setRefused(undefined);
+    try {
+      await api.call("mail.unmake_todo", { params: { mail: id }, body: undo });
+      setMade(undefined);
       changed();
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
@@ -271,6 +296,29 @@ function OpenedMail({
         label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
         data-mail-todos
       />
+      {made && (
+        <DoneLine
+          stamp="noted"
+          text={t(made.was === "action" ? "mail.make.line" : "mail.make.line.moved")}
+          onUndo={() => void unmakeTodo(made)}
+        />
+      )}
+      {data.can_make_todo && !made && (
+        <Section icon="check-circle" label={t("side.todo")} data-make-todo>
+          {making ? (
+            <p className={styles.make} aria-busy="true">
+              {t("mail.make.busy")}
+            </p>
+          ) : (
+            <p className={styles.make}>
+              <span>{t(data.folder === "needs_you" ? "mail.make.why.needs_you" : "mail.make.why")}</span>
+              <button type="button" className={styles.makeLink} onClick={() => void makeTodo()}>
+                {t("mail.make")}
+              </button>
+            </p>
+          )}
+        </Section>
+      )}
       {(data.asks_kind || answered) && (
         <Section icon="question" label={t("side.question")} data-mail-question>
           {answered ? (

@@ -84,3 +84,18 @@ spec(["MTR-030.b"], "which kind of mail is this, answered on the mail", async ()
   expect(await within(opened).findByText(/For reading\. I moved it there/)).toBeInTheDocument();
   expect(kinds.smit).toBe("fyi");
 });
+
+spec(["MTR-033.a", "MTR-033.b"], "make a todo from a mail for reading, and undo it", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/regenboog?folder=for_reading" />);
+  const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
+  const make = opened.querySelector("[data-make-todo]") as HTMLElement;
+  expect(within(make).getByText("No todo: I read it as nothing to do.")).toBeInTheDocument();
+  expect(within(make).queryByRole("img")).toBeNull();
+  await user.click(within(make).getByRole("button", { name: "Make a todo from this" }));
+  const line = await within(opened).findByText(/Made a todo from it, and moved it to Needs you/);
+  expect(opened.querySelector("[data-make-todo]")).toBeNull();
+  expect(within(opened).getByRole("region", { name: "To do" })).toBeInTheDocument();
+  await user.click(within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }));
+  expect(await within(opened).findByRole("button", { name: "Make a todo from this" })).toBeInTheDocument();
+});

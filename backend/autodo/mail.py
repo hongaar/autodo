@@ -234,6 +234,15 @@ class _Run:
         return parts + self.notes
 
 
+@dataclass(frozen=True, slots=True)
+class MadeTodo:
+    """A todo made from a mail on request, and what undoes it (MTR-033)."""
+
+    action_id: int
+    was: str | None
+    """The mail's category before."""
+
+
 class MailService:
     def __init__(self, instance: Instance, source: MailSource) -> None:
         self.instance = instance
@@ -1410,6 +1419,94 @@ class MailService:
             with self._session() as session:
                 session.link_mail_action(action_id, mail.item_id)
         return FINISHED
+
+    # ── a todo the user asks for (MTR-033) ──────────────────────────────────
+    def can_make_todo(self, item_id: int) -> bool:
+        """A mail without an open todo can get one on request (MTR-033)."""
+        return not any(not t.closed for t in self.instance.todos.following(item_id))
+
+    def make_todo(self, by: str, item_id: int) -> MadeTodo:
+        """Make one todo from a mail, as the user asks: the model writes it whatever the area's
+        todo choices, the mail becomes an action mail and an example with it (MTR-033)."""
+        if not self.can_make_todo(item_id):
+            raise ActionRefused("this mail has an open todo")
+        mail = self._record(item_id)
+        with self._session() as session:
+            found = session.triage(item_id)
+        if found is None:
+            raise ActionRefused("this mail is not triaged")
+        was = found.category
+        if was != tr.ACTION:
+            self.set_category(by, item_id, tr.ACTION)
+        scope_id = self.instance.scopes.item(item_id).scope_id
+        title, inputs = self._wanted(mail, scope_id)
+        done = self.instance.assistant.request(
+            TODO_CREATE,
+            scope_id,
+            {**inputs, "title": title, "follows_up": item_id, "source": tr.MAIL_EXTRACT_ACTIONS.name},
+            f"{by} asked for a todo from the mail {mail.subject}",
+            actor=f"user:{by}",
+            context_items=(item_id,),
+        )
+        with self._session() as session:
+            now = session.triage(item_id) or found
+            session.save_triage(dataclasses.replace(now, extract=FINISHED, no_todo=None))
+        self.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
+        assert done.action_id is not None  # noqa: S101 - a user's own action is applied
+        return MadeTodo(done.action_id, was)
+
+    def unmake_todo(self, by: str, item_id: int, action_id: int, was: str | None) -> None:
+        """Undo ``make_todo``: the todo goes, the mail gets its category back, and its example
+        is what stands again (MTR-033.b)."""
+        action = self.instance.assistant.action(action_id)
+        if action.tool != TODO_CREATE or action.inputs.get("follows_up") != item_id:
+            raise ActionRefused("this is not a todo made from this mail")
+        self.instance.assistant.undo(by, action_id)
+        if was is not None and was != tr.ACTION:
+            self.set_category(by, item_id, was)
+            with self._session() as session:
+                found = session.triage(item_id)
+                if found is not None:
+                    session.save_triage(dataclasses.replace(found, extract=FINISHED))
+        self.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
+
+    def _wanted(self, mail: MailRecord, scope_id: int) -> tuple[str, dict[str, Any]]:
+        """The todo the model writes for a mail the user wants one from; the subject when it
+        writes none (MTR-033)."""
+        tuning = self.instance.tuning
+        context = self.instance.scopes.context(
+            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
+        ).text
+        data = tuning.request(
+            tr.MAIL_EXTRACT_ACTIONS.name,
+            scope_id,
+            {"mail": self._summary(mail), "scope_context": context},
+        )
+        index = 1 if self.instance.language() == "nl" else 0
+        data["guidance"] = [*data.get("guidance", []), tr.WANTED[index]]
+        fallback = check_title(mail.subject or "(no subject)")
+        try:
+            outcome = self.instance.llm.gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)
+        except GatewayError:
+            return fallback, {}
+        if not isinstance(outcome, Answered):
+            return fallback, {}
+        kept = todo_entries(outcome.output, {tr.TODO_MAX: "1"})
+        if not kept:
+            return fallback, {"call_id": outcome.call_id}
+        title, entry = kept[0]
+        inputs: dict[str, Any] = {"call_id": outcome.call_id}
+        try:
+            due = parse_due(str(entry.get("due") or ""))
+        except TodoRejected:
+            due = None
+        if due is not None:
+            inputs["due"] = due.isoformat()
+        raw = entry.get("details")
+        details = clean_details(raw) if isinstance(raw, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+        if details:
+            inputs["details"] = details
+        return title, inputs
 
     def _category(self, item_id: int) -> str | None:
         with self._session() as session:

@@ -77,7 +77,7 @@ export interface CardDetail {
   mail: FromMail | null;
   /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
   writes_how: boolean;
-  /** What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards. */
+  /** What ``Improve this`` offers on the card (BRF-021); ``None`` for other cards. */
   choices: Choices | null;
 }
 
@@ -106,7 +106,7 @@ export interface Changed {
   choices: Choices;
 }
 
-/** ``Change how this works`` on a todo's card (BRF-017). */
+/** ``Improve this`` on a todo's card (BRF-021). */
 export interface Choices {
   from_mail: boolean;
   /** The address of the mail it was made from, for ``No more todos from``. */

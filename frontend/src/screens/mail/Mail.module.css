@@ -186,3 +186,27 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Make a todo from this (MTR-033): one quiet line under To do, the action as an underlined link. */
+.make {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.makeLink {
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

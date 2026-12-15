@@ -72,7 +72,7 @@ An opened card SHALL show, from the Today API: its kind, area and title beside t
 - **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
 - **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
 
-#### Scenario: BRF-021.d The drop action beside Improve this
-- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made, and an open question about `Bakker Dakwerken`
-- **WHEN** a user opens the todo's card, and then the question's card
-- **THEN** the todo's card SHALL show `Don't make todos like this` beside `Improve this` and not among its choices, and the question's card SHALL show `This isn't for me` and no `Improve this`
+#### Scenario: BRF-021.d Dropping beside Improve this
+- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
+- **WHEN** a user opens its card, and then `Improve this`
+- **THEN** the card SHALL show `Don't make todos like this` beside `Improve this`, and not among the choices `Improve this` shows

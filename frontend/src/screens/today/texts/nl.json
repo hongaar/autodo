@@ -56,6 +56,7 @@
   "today.line.done": "Gedaan: {title}.",
   "today.line.answered": "{answer}. Dat onthoud ik.",
   "today.line.dropped": "Laten vallen. Hier begin ik niet meer over.",
+  "today.line.dropped.mail": "Laten vallen. Mail zoals deze krijgt de volgende keer geen todo.",
   "today.line.fixed": "Opgelost: {title}.",
 
   "today.meta.do": "Te doen",
@@ -82,7 +83,7 @@
   "today.put_away.noise.one": "Eén mail had jou niet nodig.",
   "today.put_away.noise.other": "{count} mails hadden jou niet nodig.",
 
-  "today.opened.change": "Verander hoe dit werkt",
+  "today.opened.change": "Verbeter dit",
   "today.opened.go": "Open {site}",
   "today.opened.draft": "Het concept",
   "today.opened.write": "Schrijf het in je mail-app",

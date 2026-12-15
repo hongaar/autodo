@@ -56,6 +56,7 @@
   "today.line.done": "Done: {title}.",
   "today.line.answered": "{answer}. I'll remember that.",
   "today.line.dropped": "Dropped. I won't bring this one up again.",
+  "today.line.dropped.mail": "Dropped. Mail like this gets no todo next time.",
   "today.line.fixed": "Fixed: {title}.",
 
   "today.meta.do": "To do",
@@ -82,7 +83,7 @@
   "today.put_away.noise.one": "One mail did not need you.",
   "today.put_away.noise.other": "{count} mails did not need you.",
 
-  "today.opened.change": "Change how this works",
+  "today.opened.change": "Improve this",
   "today.opened.go": "Open {site}",
   "today.opened.draft": "The draft",
   "today.opened.write": "Write it in your mail app",

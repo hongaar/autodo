@@ -62,12 +62,12 @@ export function useSheetCards(reload: () => void) {
         t(`later.${until}`, { title: titleOf(card).toLowerCase() }),
       ),
   };
-  const drop = (card: Card) =>
+  const drop = (card: Card, fromMail: boolean) =>
     void press(
       card,
       () => today.call("today.not_for_me", { params: { card: card.id } }),
       "done",
-      t("today.line.dropped"),
+      t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
     );
   const undo = async (line: Line) => {
     await today.call("today.undo", { params: { card: line.card.id } });
@@ -95,7 +95,10 @@ export function useSheetCards(reload: () => void) {
             goBack();
           },
         }}
-        onDrop={after(drop)}
+        onDrop={(card, fromMail) => {
+          drop(card, fromMail);
+          goBack();
+        }}
       />
     );
   };

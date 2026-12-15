@@ -1,6 +1,6 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b, BRF-019.a.
+MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b, MTR-033.a/b/c, BRF-019.a.
 Synthetic only: example.com senders.
 """
 
@@ -231,6 +231,86 @@ def test_which_kind_of_mail_answered_on_the_mail(m: Mail) -> None:
     assert m.client.get(f"/api/mail/{mail}").json()["folder"] == "for_reading"
     again = m.client.put(f"/api/mail/{mail}/kind", json={"kind": "fyi"}, headers={"Origin": ORIGIN})
     assert again.status_code == 409
+
+
+# ── MTR-033 make a todo from a mail ──────────────────────────────────────────
+SLOTS = "Free slots in January"
+EXTRACT = "mail.extract_actions"
+
+
+def _for_reading(m: Mail) -> str:
+    t = m.t
+    t.decisions[SLOTS] = ("fyi", 0.9, "a notice of free slots")
+    t.deliver(SLOTS, sender="Garage Smit <garage@example.com>")
+    t.sweep()
+    t.instance.tuning.set_option("alex", t.household, EXTRACT, "todos", "never")
+    t.todos[SLOTS] = ([("Book the car inspection", "")], 0.9)
+    return m.id(SLOTS)
+
+
+def _make(m: Mail, mail: str) -> dict[str, Any]:
+    answer = m.post(f"/api/mail/{mail}/todo")
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+@pytest.mark.spec("MTR-033.a")
+def test_a_todo_from_a_mail_for_reading(m: Mail) -> None:
+    t = m.t
+    mail = _for_reading(m)
+    found = m.client.get(f"/api/mail/{mail}").json()
+    assert (found["folder"], found["todos"], found["can_make_todo"]) == ("for_reading", [], True)
+    made = _make(m, mail)
+    assert made["was"] == "fyi"
+    assert any("wants a todo" in line for line in t.extract_requests[-1]["guidance"])
+    (todo,) = t.instance.todos.following(int(mail))
+    assert (todo.title, todo.state, todo.source) == ("Book the car inspection", TodoState.OPEN, EXTRACT)
+    assert t.instance.assistant.action(made["action"]).actor == "user:alex"
+    triage = t.instance.mail.view(int(mail)).triage
+    assert triage is not None and triage.category == "action"
+    found = m.client.get(f"/api/mail/{mail}").json()
+    assert (found["folder"], found["can_make_todo"]) == ("needs_you", False)
+    assert [c["title"] for c in found["todos"]] == ["Book the car inspection"]
+    example = t.instance.tuning.example_of(EXTRACT, int(mail))
+    assert example is not None
+    assert (example.sender, example.fields["subject"], example.value) == (
+        "garage@example.com",
+        SLOTS,
+        "Book the car inspection",
+    )
+    t.sweep()
+    assert len(t.instance.todos.following(int(mail))) == 1
+
+
+@pytest.mark.spec("MTR-033.b")
+def test_undo_a_todo_made_from_a_mail(m: Mail) -> None:
+    t = m.t
+    mail = _for_reading(m)
+    made = _make(m, mail)
+    answer = m.client.post(
+        f"/api/mail/{mail}/todo/undo", json=made, headers={"Origin": ORIGIN}
+    )
+    assert answer.status_code == 200, answer.text
+    assert [x for x in t.instance.todos.following(int(mail)) if x.state is TodoState.OPEN] == []
+    triage = t.instance.mail.view(int(mail)).triage
+    assert triage is not None and triage.category == "fyi"
+    example = t.instance.tuning.example_of(EXTRACT, int(mail))
+    assert example is not None and example.value == "None"
+    found = m.client.get(f"/api/mail/{mail}").json()
+    assert (found["folder"], found["can_make_todo"]) == ("for_reading", True)
+
+
+@pytest.mark.spec("MTR-033.c")
+def test_no_todo_made_from_a_mail_with_an_open_todo(m: Mail) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign the renewal")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.deliver(RENEWAL, sender="De Kleine Beer <info@example.com>")
+    t.sweep()
+    mail = m.id(RENEWAL)
+    assert m.client.get(f"/api/mail/{mail}").json()["can_make_todo"] is False
+    assert m.post(f"/api/mail/{mail}/todo").status_code == 409
+    assert len(t.instance.todos.following(int(mail))) == 1
 
 
 @pytest.mark.spec("MTR-022.b")

@@ -49,7 +49,7 @@ function card(c: WorldCard): Card {
   };
 }
 
-/** The address of the mail a card was made from, for "No more todos from" (BRF-017). */
+/** The address of the mail a card was made from, for "No more todos from" (BRF-021). */
 function senderOf(c: WorldCard): string | null {
   return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }

@@ -26,24 +26,21 @@ function settingsPath(choices: Choices): string {
 }
 
 /**
- * "Change how this works" on a card (BRF-017): the choices right on the card, each made through the
- * Today API and noted on a line with Undo. `This isn't for me` comes first (BRF-017.d).
+ * "Improve this" on a todo's card (BRF-021): the choices right on the card, each made through the
+ * Today API and noted on a line with Undo. Dropping the card sits beside it, not in it (BRF-021.d).
  */
 export function ChangeHow({
   card,
   area,
   start,
-  onDrop,
 }: {
   card: string;
   area: string | undefined;
-  /** The choices of a todo; ``null`` for a card that has only ``This isn't for me``. */
-  start: Choices | null;
-  /** Drops the card (BRF-011.d), when it can be dropped. */
-  onDrop?: () => void;
+  /** The choices of a todo. */
+  start: Choices;
 }) {
   const t = useT();
-  const [choices, setChoices] = useState(start);
+  const [choices, setChoices] = useState<Choices>(start);
   const [lines, setLines] = useState<Line[]>([]);
   const [how, setHow] = useState("");
   const [failed, setFailed] = useState(false);
@@ -83,14 +80,6 @@ export function ChangeHow({
 
   return (
     <div className={styles.change} data-change>
-      {onDrop && (
-        <section>
-          <Label>{t("side.this_todo")}</Label>
-          <Button kind="plain" onClick={onDrop}>
-            {t("reply.not_for_me")}
-          </Button>
-        </section>
-      )}
       {choices?.from_mail && (
         <>
           <section>

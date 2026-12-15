@@ -1,6 +1,6 @@
 """Todos from mail: when none is made, the tuning that decides, and what a dismissal teaches.
 
-MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a, TDO-009.a (mail/triage, tasks/todos). Synthetic only:
+MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, TDO-009.a (mail/triage, tasks/todos). Synthetic only:
 example.org senders, a fake model.
 """
 
@@ -112,6 +112,17 @@ def test_a_dismissed_todo_becomes_an_example(t: Triaged) -> None:
     action(t, "Our privacy policy is changing", ["Read the policy"])
     carried = t.extract_requests[-1]["examples"]
     assert {"from": NEWS, "subject": TERMS, "todos": NONE} in carried
+
+
+@pytest.mark.spec("MTR-025.b")
+def test_undoing_the_dismissal_puts_the_example_back(t: Triaged) -> None:
+    first = action(t, TERMS, ["Check the new terms"])
+    (todo,) = t.instance.todos.following(first)
+    t.instance.todos.set_state("alex", todo.item_id, TodoState.DISMISSED, "not_wanted")
+    t.instance.todos.set_state("alex", todo.item_id, TodoState.OPEN)
+    assert t.instance.todos.todo(todo.item_id).state is TodoState.OPEN
+    (example,) = t.instance.tuning.examples(t.household, EXTRACT)
+    assert (example.item_id, example.value) == (first, "Check the new terms")
 
 
 @pytest.mark.spec("TDO-009.a")
