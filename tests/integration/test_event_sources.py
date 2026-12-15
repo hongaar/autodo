@@ -137,7 +137,7 @@ def test_an_info_mail_without_a_date(t: Triaged) -> None:
 
 @pytest.mark.spec("MTR-032.b")
 def test_the_eval_set_covers_events(t: Triaged) -> None:
-    cases = [c for c in packaged_eval_set("mail.extract_actions") if "events" in c.expect]
+    cases = [c for c in packaged_eval_set("mail.extract_actions") or [] if "events" in c.expect]
     assert len(cases) >= 10
     changes = [e.get("change") for c in cases for e in c.expect["events"]]
     assert any(c.expect["events"] == [] for c in cases)
@@ -171,7 +171,9 @@ def test_a_paper_with_no_event(t: Triaged) -> None:
     with t.instance.store.session() as session:
         tools = [a.tool for a in session.actions(limit=100)]
     assert "event.create" not in tools and _events(t) == []
-    assert any(e for e in packaged_eval_set("document.extract_fields") if "events" in e.expect)
+    assert any(
+        e for e in packaged_eval_set("document.extract_fields") or [] if "events" in e.expect
+    )
 
 
 # ── one event per happening (EVT-003) ───────────────────────────────────────

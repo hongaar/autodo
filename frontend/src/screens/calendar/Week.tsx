@@ -196,7 +196,6 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
                   data-event={event.id}
                   data-state={event.state}
                   data-current={open === event.id || undefined}
-                  aria-label={`${event.title}, ${when(event, t("calendar.all_day"))}`}
                   style={
                     {
                       top: `${((from - h0 * 60) / span) * 100}%`,
@@ -211,13 +210,17 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
                 >
                   {short ? (
                     <span className={styles.oneLine}>
-                      <span className={styles.time}>{event.start}</span>
+                      <span className={styles.time}>
+                        {event.start}
+                        <span className="visually-hidden">–{event.end}</span>
+                      </span>
                       <span className={styles.eventTitle}>{event.title}</span>
                     </span>
                   ) : (
                     <>
                       <span className={styles.time}>
                         {event.start}
+                        <span className="visually-hidden">–{event.end}</span>
                         {event.state === "proposed" && <Maybe />}
                       </span>
                       <span className={styles.blockTitle}>

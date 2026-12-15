@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core.archive import fields as af
 from autodo.core.archive.fields import (
@@ -520,7 +520,8 @@ class ArchiveService:
 
     def _events(self, call: Call, document: int) -> None:
         """The events the paper names, each requested following up the paper (ARC-031)."""
-        found = [Found(**e) for e in call.inputs.get("events") or [] if isinstance(e, dict)]
+        raw: list[Any] = list(call.inputs.get("events") or [])
+        found = [Found(**cast("dict[str, Any]", e)) for e in raw if isinstance(e, dict)]
         if not found:
             return
         call_id = call.inputs.get("call_id")

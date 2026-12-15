@@ -7,11 +7,11 @@ a tool, so it is in the action log with Undo (EVT-002). An event never makes a t
 
 from __future__ import annotations
 
-from collections.abc import Generator, Mapping
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
@@ -250,7 +250,8 @@ class EventService:
             return None
         unsure = entry.confidence_pm < source.threshold_pm
         assistant = self.instance.assistant
-        ask = {"call_ids": source.call_ids, "context_items": (source.item_id,)}
+        call_ids: Sequence[str] = source.call_ids
+        context_items: Sequence[int] = (source.item_id,)
         if entry.change in (MOVED, CANCELLED):
             with self._session() as session:
                 live = session.calendar_events(scope_ids=[source.scope_id])
@@ -265,7 +266,13 @@ class EventService:
                         {"start": start, "end": end} if start and end else {"all_day": True}
                     )
                 return assistant.request(
-                    CHANGE, source.scope_id, inputs, source.reason, propose=unsure, **ask
+                    CHANGE,
+                    source.scope_id,
+                    inputs,
+                    source.reason,
+                    propose=unsure,
+                    call_ids=call_ids,
+                    context_items=context_items,
                 )
             if entry.change == CANCELLED:
                 return None
@@ -287,7 +294,14 @@ class EventService:
             todo = source.todos[entry.todo]
             if todo is not None:
                 inputs["todo_id"] = todo
-        return assistant.request(CREATE, source.scope_id, inputs, source.reason, **ask)
+        return assistant.request(
+            CREATE,
+            source.scope_id,
+            inputs,
+            source.reason,
+            call_ids=call_ids,
+            context_items=context_items,
+        )
 
     def _seen(self, print_: str) -> bool:
         with self._session() as session:
@@ -415,8 +429,9 @@ class EventService:
         item_id = int(result["event_id"])
         session.change_calendar_event(item_id, _load(before), call.at)
         session.set_item_scope(item_id, int(before["scope_id"]))
-        for link_id in result.get("links") or []:
-            session.remove_link(int(link_id))
+        links = cast("list[int]", result.get("links") or [])
+        for link_id in links:
+            session.remove_link(link_id)
 
     def _remove(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
