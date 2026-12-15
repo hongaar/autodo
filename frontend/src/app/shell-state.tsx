@@ -7,6 +7,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { client, OPEN_PAGES } from "./api";
 import { type Area, type Endpoints, endpoints, type Shell } from "./contract";
+import { useStale } from "./live";
 
 const api = client<Endpoints>(endpoints);
 
@@ -93,6 +94,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       setShell((now) => (now ? { ...now, time_format: value } : now));
   }, []);
   const refresh = useCallback(() => load(false), [load]);
+  useStale("shell", refresh);
   const chooseArea = useCallback((next: number | null) => {
     setArea(next);
     void api.call("shell.area", { body: { area: next } });

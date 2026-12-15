@@ -72,9 +72,10 @@ def test_answers_match_the_contract(client: TestClient) -> None:
                 continue
             if e.path.startswith("/firstrun/setup"):
                 continue  # answers only while the instance is unclaimed (CFG-020)
+            if e.answer is None:
+                continue  # an event stream, which answers until it ends (API-008)
             answer = client.get(f"/api{e.path}")
             assert answer.status_code == 200, (e.name, answer.text)
-            assert e.answer is not None
             e.answer.model_validate(answer.json())
             checked += 1
     assert checked >= 1

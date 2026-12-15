@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
@@ -58,3 +60,33 @@ def logout(request: Request, user: _deps.User, instance: Inst) -> Response:
     response = JSONResponse(Done().model_dump())
     response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
     return response
+
+
+@router.get("/shell/events")
+async def events(request: Request, user: _deps.User, tab: str = "") -> StreamingResponse:
+    """Server-sent events ``stale`` naming the topics to fetch again, a keep-alive while nothing
+    happens; it ends when the session ends (API-008)."""
+    from autodo.adapters.web.app import COOKIE
+
+    web = _deps.web(request)
+    notices = web.instance.notices
+    session = request.cookies.get(COOKIE, "")
+    wait_s = web.context.keep_alive_s
+
+    async def stream() -> AsyncIterator[str]:
+        listener = notices.listen(tab, session)
+        try:
+            yield ": open\n\n"
+            while True:
+                topics = await listener.next(wait_s)
+                if topics is not None:
+                    yield f"event: stale\ndata: {json.dumps({'topics': topics})}\n\n"
+                if listener.ended or web.user(request) != user:
+                    return
+                if topics is None:
+                    yield ": keep-alive\n\n"
+        finally:
+            notices.leave(listener)
+
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)
