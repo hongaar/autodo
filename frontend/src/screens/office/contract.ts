@@ -123,6 +123,12 @@ export interface ChangeKnown {
   area: number;
 }
 
+/** Change or Add on an ID paper (CFG-041). */
+export interface ChangePaper {
+  expiry: string;
+  number?: string | null;
+}
+
 export interface Changes {
   changes: Change[];
 }
@@ -292,6 +298,19 @@ export interface Home {
   privacy: PrivacyState;
   installation: InstallationState;
   areas: AreasState;
+}
+
+/** One ID paper of a person or thing (CFG-040). */
+export interface IdPaper {
+  paper: "passport" | "id_card" | "driving_licence";
+  expiry: string | null;
+  /** The number's last two characters, all a screen shows until Show number. */
+  last: string | null;
+}
+
+export interface IdPapers {
+  /** Passport, ID card and driving licence, in that order; empty when it has none. */
+  papers: IdPaper[];
 }
 
 export interface Installation {
@@ -532,6 +551,10 @@ export interface Override {
 
 export interface PaperChoice {
   stock: "mint" | "sky" | "butter" | "lilac";
+}
+
+export interface PaperNumber {
+  number: string;
 }
 
 /** Where papers are kept (ARC-014, STO-021). */
@@ -938,6 +961,24 @@ export interface Endpoints {
     query: undefined;
     body: undefined;
     answer: NotSame;
+  };
+  "office.id_papers": {
+    params: { subject: string | number };
+    query: undefined;
+    body: undefined;
+    answer: IdPapers;
+  };
+  "office.paper_number": {
+    params: { subject: string | number; paper: string | number };
+    query: undefined;
+    body: undefined;
+    answer: PaperNumber;
+  };
+  "office.change_paper": {
+    params: { subject: string | number; paper: string | number };
+    query: undefined;
+    body: ChangePaper;
+    answer: Undoable;
   };
   "office.same_again": {
     params: { subject: string | number };
@@ -1363,6 +1404,9 @@ export const endpoints = {
   "office.move_subject": { method: "POST", path: "/office/know/subjects/{subject}/move" },
   "office.undo_subject_change": { method: "POST", path: "/office/know/actions/{action}/undo" },
   "office.not_same": { method: "POST", path: "/office/know/subjects/{subject}/not-same" },
+  "office.id_papers": { method: "GET", path: "/office/know/subjects/{subject}/papers" },
+  "office.paper_number": { method: "GET", path: "/office/know/subjects/{subject}/papers/{paper}/number" },
+  "office.change_paper": { method: "POST", path: "/office/know/subjects/{subject}/papers/{paper}" },
   "office.same_again": { method: "POST", path: "/office/know/subjects/{subject}/not-same/undo" },
   "office.connections": { method: "GET", path: "/office/connections" },
   "office.presets": { method: "GET", path: "/office/connections/presets" },

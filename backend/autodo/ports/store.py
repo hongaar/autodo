@@ -120,6 +120,7 @@ CHANGE_CODES = frozenset(
         "fact.changed",
         "fact.changed_sensitive",
         "fact.deleted",
+        "fact.read_sensitive",
         "fact.restored",
         "first_run.trust",
         "fork.resolved",

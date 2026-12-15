@@ -7,7 +7,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import type { StampWord } from "../../ui/Stamp";
 import { useBusy } from "../../ui/useBusy";
-import type { KnownItem, Subject } from "./contract";
+import type { IdPaper, KnownItem, Subject } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
@@ -363,7 +363,157 @@ function ItemSheet({
   );
 }
 
-/** Change a person or thing: the same as another one here, or another area (CFG-036). */
+/** A paper's words: `Passport`, `ID card`, `Driving licence`. */
+const PAPER_WORDS = {
+  passport: "know.paper.passport",
+  id_card: "know.paper.id_card",
+  driving_licence: "know.paper.driving_licence",
+} as const;
+
+/**
+ * ID papers of a person or thing (CFG-040): each with the date it runs out and its number masked to the last two
+ * characters, Show number for the whole one. Without any, one line offers Add one. No kind is asked about (P11).
+ */
+function IdPapers({ subject, onPick }: { subject: Subject; onPick: (paper: IdPaper) => void }) {
+  const t = useT();
+  const f = useFormat();
+  const [adding, setAdding] = useState(false);
+  const [shown, setShown] = useState<Record<string, string>>({});
+  const answer = useAnswer(
+    () => api.call("office.id_papers", { params: { subject: subject.id } }),
+    [subject.id],
+  );
+  const papers = answer.data?.papers ?? [];
+  if (!answer.data) return null;
+  const all: IdPaper[] =
+    papers.length > 0 || !adding
+      ? papers
+      : (["passport", "id_card", "driving_licence"] as const).map((p) => ({
+          paper: p,
+          expiry: null,
+          last: null,
+        }));
+  if (all.length === 0)
+    return (
+      <Group name={t("know.papers")}>
+        <Row
+          testId="papers-none"
+          title={t("know.papers.none")}
+          links={<TextButton onClick={() => setAdding(true)}>{t("know.papers.add_one")}</TextButton>}
+        />
+      </Group>
+    );
+  const date = (iso: string) =>
+    new Date(iso).toLocaleDateString(f.locale, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const show = async (p: IdPaper) => {
+    const got = await api.call("office.paper_number", { params: { subject: subject.id, paper: p.paper } });
+    setShown((s) => ({ ...s, [p.paper]: got.number }));
+  };
+  const hide = (p: IdPaper) => setShown(({ [p.paper]: _, ...rest }) => rest);
+  return (
+    <Group name={t("know.papers")}>
+      {all.map((p) => {
+        const whole = shown[p.paper];
+        const number = whole
+          ? t("know.paper.number_is", { number: whole })
+          : p.last && t("know.paper.masked", { last: p.last });
+        const line = p.expiry
+          ? [t("know.paper.runs_out", { date: date(p.expiry) }), number].filter(Boolean).join(" · ")
+          : t("know.paper.unknown");
+        return (
+          <Row
+            key={p.paper}
+            testId={`paper-${p.paper}`}
+            title={t(PAPER_WORDS[p.paper])}
+            line={line}
+            links={
+              <>
+                <TextButton onClick={() => onPick(p)}>
+                  {t(p.expiry ? "know.change" : "know.paper.add")}
+                </TextButton>
+                {p.last && (
+                  <TextButton onClick={() => (whole ? hide(p) : void show(p))}>
+                    {t(whole ? "know.paper.hide" : "know.paper.show")}
+                  </TextButton>
+                )}
+              </>
+            }
+          />
+        );
+      })}
+    </Group>
+  );
+}
+
+/** Change or Add on an ID paper: the date it runs out and, optionally, its number (CFG-041). */
+function PaperSheet({ subject, paper, onBack }: { subject: Subject; paper: IdPaper; onBack: () => void }) {
+  const t = useT();
+  const [expiry, setExpiry] = useState(paper.expiry ?? "");
+  const [number, setNumber] = useState("");
+  const [refused, setRefused] = useState(false);
+  const [saving, whileSaving] = useBusy();
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await api.call("office.change_paper", {
+        params: { subject: subject.id, paper: paper.paper },
+        body: { expiry, number: number.trim() || null },
+      });
+      onBack();
+    } catch {
+      setRefused(true);
+    }
+  };
+  const name = t(PAPER_WORDS[paper.paper]);
+  return (
+    <Opened title={t("know.paper.title", { paper: name, name: subject.name })} onClose={onBack}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => void whileSaving(() => save(e))}
+        data-paper-sheet={paper.paper}
+      >
+        <p>{t(paper.paper === "driving_licence" ? "know.paper.line_licence" : "know.paper.line")}</p>
+        <label>
+          {t("know.paper.expiry")}
+          <input
+            className={styles.field}
+            type="date"
+            name="expiry"
+            required
+            value={expiry}
+            onChange={(e) => setExpiry(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("know.paper.number")}
+          <input
+            className={styles.field}
+            name="number"
+            autoComplete="off"
+            placeholder={paper.last ? `•••••• ${paper.last}` : undefined}
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+          />
+        </label>
+        <p className={styles.meta}>{t("know.paper.foot", { name: subject.name })}</p>
+        {refused && <p role="alert">{t("know.refused")}</p>}
+        <div className={styles.links}>
+          <Button type="submit" kind="act" disabled={!expiry} busy={saving}>
+            {t("know.save")}
+          </Button>
+          <TextButton onClick={onBack}>{t("know.cancel")}</TextButton>
+        </div>
+      </form>
+    </Opened>
+  );
+}
+
+/** Change a person or thing: its ID papers, the same as another one here, or another area (CFG-036, CFG-040). */
 function SubjectSheet({
   subject,
   others,
@@ -387,9 +537,12 @@ function SubjectSheet({
       setRefused(true);
     }
   };
+  const [paper, setPaper] = useState<IdPaper>();
+  if (paper) return <PaperSheet subject={subject} paper={paper} onBack={() => setPaper(undefined)} />;
   return (
     <Opened title={t("know.change.subject", { name: subject.name })} onClose={onClose}>
       <div className={styles.form} data-know-sheet={subject.id}>
+        <IdPapers subject={subject} onPick={setPaper} />
         <p>{t("know.same_line")}</p>
         <Group name={t("know.the_same_as")}>
           {others.length === 0 && <Row title={t("know.none_same")} />}

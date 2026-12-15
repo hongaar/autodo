@@ -1370,7 +1370,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "b517323329adae11",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "8d444ea1145407a9",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1958,6 +1958,34 @@
         "tests/e2e/whole/test_office.py::test_your_look_in_your_profile": "42ef1fc068a55f94"
       },
       "text": "631713c31e495bbf"
+    },
+    "CFG-040.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::ID papers in the Change sheet, the number masked until Show number": "8592d3b831859bd7",
+        "tests/integration/web_api/test_office.py::test_the_list_masked": "bf38ffeb6361c5f2"
+      },
+      "text": "9123f33e946a9334"
+    },
+    "CFG-040.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::ID papers in the Change sheet, the number masked until Show number": "8592d3b831859bd7",
+        "tests/integration/web_api/test_office.py::test_show_number": "c9c7096063f21f9c"
+      },
+      "text": "83ba3a7b4dccc011"
+    },
+    "CFG-040.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "5f4bcb6f68699e47",
+        "tests/integration/web_api/test_office.py::test_a_thing_without_id_papers": "d02cd687360c1746"
+      },
+      "text": "abcb660b5f46a9be"
+    },
+    "CFG-041.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "5f4bcb6f68699e47",
+        "tests/integration/web_api/test_office.py::test_adding_a_passport": "142d4e0970cf8d2b"
+      },
+      "text": "2894c400bffd9a42"
     },
     "CHT-001.a": {
       "tests": {
@@ -3368,6 +3396,64 @@
         "tests/integration/web_api/test_office.py::test_today_right_after_login": "d08283a002152e15"
       },
       "text": "e6d17e8b9d9d0c2a"
+    },
+    "IDD-001.a": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_the_keys_are_listed": "eafefd743d8a9b5d"
+      },
+      "text": "3f3f89adc116e7bc"
+    },
+    "IDD-001.b": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_card_on_today_four_months_ahead": "e09b7af186e4307e"
+      },
+      "text": "ccb0ec3928bd00f0"
+    },
+    "IDD-001.c": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_number_never_reaches_a_model": "aa202fea60f45daa"
+      },
+      "text": "d935f1be6fb7409c"
+    },
+    "IDD-002.a": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_scan_of_a_new_holder": "ce8fe34d65873c88",
+        "tests/unit/test_identity.py::test_passport_zone": "9182754109aba9c2"
+      },
+      "text": "c7122fcee15e092a"
+    },
+    "IDD-002.b": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_renewed_passport": "7c391427895fa4b7",
+        "tests/unit/test_identity.py::test_id_card_zone": "6c3b3a9799c7090a"
+      },
+      "text": "472586ab54967bbd"
+    },
+    "IDD-002.c": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_bad_check_digit": "95aee94dffddbd71",
+        "tests/unit/test_identity.py::test_a_wrong_check_digit_reads_nothing": "e021e9d7fd83bb42"
+      },
+      "text": "4161a71d69a73b38"
+    },
+    "IDD-003.a": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_the_extraction_never_sees_the_lines": "d8414af04799f23e",
+        "tests/unit/test_identity.py::test_zone_lines_are_stripped": "521798121a9819ad"
+      },
+      "text": "60a25252eaa38bc2"
+    },
+    "IDD-004.a": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_a_first_name_already_known": "5c6bfcc8abfd8b56"
+      },
+      "text": "866c79d0def8bcd6"
+    },
+    "IDD-004.b": {
+      "tests": {
+        "tests/integration/test_id_papers.py::test_the_full_name_wins_and_two_matches_make_a_new_one": "5eb26d79b003e248"
+      },
+      "text": "8dc988b04c440590"
     },
     "INB-001.a": {
       "tests": {
