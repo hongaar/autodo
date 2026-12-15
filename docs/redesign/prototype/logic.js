@@ -31,7 +31,7 @@ class Component extends DCLogic {
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'vos', 'school', 'car'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'vos', 'school', 'car', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
