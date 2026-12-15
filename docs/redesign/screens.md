@@ -402,7 +402,8 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   (autodo.now/docs/calendar-feed). On, it says it is starting until Tailscale is up, then shows the public link
   with Copy, where to paste it, and a second switch "Show only "autodo" as the title". A problem (the key was
   refused, Funnel isn't allowed) shows in words with the same article. The kept key can be changed or removed
-  on Connections, under "Calendar feed".
+  on Connections, under "Calendar feed", where Pause takes the public feed off the internet for everyone and
+  Turn on again puts it back with the same links. While paused, the sheet says so instead of the public link.
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner.

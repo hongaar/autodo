@@ -283,6 +283,11 @@ export interface Example {
   value: string;
 }
 
+/** Pause the public calendar feed for everyone, or turn it on again (CAL-013). */
+export interface FeedPause {
+  paused: boolean;
+}
+
 /** A service's papers folder name (STO-017.c). */
 export interface FolderName {
   name: string;
@@ -801,6 +806,8 @@ export interface Tailscale {
   /** The ``ts.net`` name while the public feed is on the internet (CAL-009). */
   host: string | null;
   state: "fine" | "needs_you";
+  /** Off the internet for everyone from Connections, links and key kept (CAL-013). */
+  paused: boolean;
 }
 
 /** A new Tailscale key for the public calendar feed (CAL-010), or ``None`` to remove it. */
@@ -1270,6 +1277,12 @@ export interface Endpoints {
     body: TailscaleKey;
     answer: Done;
   };
+  "office.tailscale_paused": {
+    params: undefined;
+    query: undefined;
+    body: FeedPause;
+    answer: Done;
+  };
   "office.privacy": {
     params: undefined;
     query: undefined;
@@ -1494,6 +1507,7 @@ export const endpoints = {
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.tailscale_key": { method: "PUT", path: "/office/connections/tailscale" },
+  "office.tailscale_paused": { method: "PUT", path: "/office/connections/tailscale/paused" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
   "office.installation": { method: "GET", path: "/office/installation" },
   "office.health": { method: "GET", path: "/office/installation/health" },

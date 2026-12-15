@@ -226,7 +226,12 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
                     {t("calendar.feed.public_starting")}
                   </p>
                 )}
-                {!publicUrl && !waiting && feed.public_problem && (
+                {feed.public_problem === "paused" && (
+                  <p className={styles.small} data-feed-paused>
+                    {t("calendar.feed.problem.paused")}
+                  </p>
+                )}
+                {!publicUrl && !waiting && feed.public_problem && feed.public_problem !== "paused" && (
                   <p role="alert" className={styles.small} data-feed-problem={feed.public_problem}>
                     {t(`calendar.feed.problem.${feed.public_problem}`)}{" "}
                     <a href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">

@@ -54,6 +54,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidState,
     Editable,
     Example,
+    FeedPause,
     FolderName,
     Health,
     Home,
@@ -934,12 +935,14 @@ def tailscale_row(instance: Instance) -> Tailscale | None:
     if set_at is None:
         return None
     published = instance.calendar.published()
-    public = instance.calendar.any_public()
+    paused = instance.calendar.paused()
+    public = instance.calendar.any_public() and not paused
     failed = public and published.problem not in (None, "starting")
     return Tailscale(
         set_at=set_at,
         host=published.host if public else None,
         state="needs_you" if failed else "fine",
+        paused=paused,
     )
 
 
@@ -1287,6 +1290,13 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
 def tailscale_key(body: TailscaleKey, user: _deps.User, instance: Inst) -> Done:
     """Change or remove the Tailscale key that publishes the public feed (CAL-010)."""
     instance.calendar.set_tailscale_key(user, body.key)
+    return Done()
+
+
+@router.put("/connections/tailscale/paused", response_model=Done)
+def tailscale_paused(body: FeedPause, user: _deps.User, instance: Inst) -> Done:
+    """Pause the public feed for everyone, or turn it on again with the same links (CAL-013)."""
+    instance.calendar.set_paused(user, body.paused)
     return Done()
 
 

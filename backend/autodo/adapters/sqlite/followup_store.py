@@ -399,13 +399,23 @@ class FollowupStoreMixin:
         return None if found is None else datetime.fromisoformat(str(found))
 
     def set_tailscale_key(self, key: str | None, by: Attribution) -> None:
+        """Store, replace or remove the key; a new key keeps the pause (CAL-013)."""
+        paused = self.public_feed_paused()
         self.c.execute(delete(t.calendar_publish))
         if key is not None:
             self.c.execute(
                 t.calendar_publish.insert().values(
-                    id=1, auth_key=key, set_at=_ts(by.at), set_by=by.actor
+                    id=1, auth_key=key, set_at=_ts(by.at), set_by=by.actor, paused=int(paused)
                 )
             )
+
+    def public_feed_paused(self) -> bool:
+        """Whether the public feed is paused from Connections (CAL-013)."""
+        found = self.c.execute(select(t.calendar_publish.c.paused)).scalar_one_or_none()
+        return bool(found)
+
+    def set_public_feed_paused(self, paused: bool) -> None:
+        self.c.execute(update(t.calendar_publish).values(paused=int(paused)))
 
     def set_calendar_scopes(self, user: str, scope_ids: str | None) -> None:
         self.c.execute(

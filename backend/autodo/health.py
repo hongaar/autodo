@@ -101,6 +101,8 @@ class HealthService:
         public = calendar.any_public()
         if public and not calendar.has_tailscale_key():
             return health.calendar_feed(True, None, "no_key")
+        if public and calendar.paused():
+            return health.calendar_feed(True, None, "paused")
         published = calendar.published()
         return health.calendar_feed(public, published.host, published.problem)
 

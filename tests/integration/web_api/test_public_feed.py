@@ -2,8 +2,8 @@
 
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
-``tailscale`` that records what it is asked. The listener runs for real on a free port; the internet
-is a ``client`` address. Synthetic only.
+``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. The listener
+runs for real on a free port; the internet is a ``client`` address. Synthetic only.
 """
 
 from __future__ import annotations
@@ -384,3 +384,86 @@ def test_health_says_funnel_is_not_allowed(
     assert [said.code for said in check.says] == ["feed.funnel_not_allowed"]
     assert "https://autodo.now/docs/calendar-feed" in check.hint
     assert feed(app)["public_problem"] == "funnel_not_allowed"
+
+
+# ── Paused from Connections (CAL-013) ───────────────────────────────────────
+def pause(app: Any, paused: bool) -> None:
+    answer = app.put(
+        "/api/office/connections/tailscale/paused",
+        json={"paused": paused},
+        headers={"Origin": ORIGIN},
+    )
+    assert answer.status_code == 200, answer.text
+
+
+def tailscale_row(app: Any) -> dict[str, Any]:
+    answer = app.get("/api/office/connections")
+    assert answer.status_code == 200
+    return dict(answer.json()["tailscale"])
+
+
+@pytest.mark.spec("CAL-013.a")
+def test_paused_from_connections(
+    s: Site, app: Any, port: int, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    go_public(app)
+    listener.wait()
+    wait(port, True)
+    assert tailscale_row(app)["paused"] is False
+    pause(app, True)
+    wait(port, False)
+    assert not listener.publisher.running
+    assert ["funnel", "--https=443", "off"] in fake.commands()
+    shown = feed(app)
+    assert shown["public"] is True and shown["public_host"] is None
+    assert shown["public_problem"] == "paused"
+    row = tailscale_row(app)
+    assert row["paused"] is True and row["host"] is None and row["state"] == "fine"
+    (paused,) = [e for e in events(s.instance, "calendar") if e.code == "calendar.paused"]
+    assert paused.actor == "user:alex" and paused.subject == "alex"
+
+
+@pytest.mark.spec("CAL-013.b")
+def test_on_again_with_the_same_link(
+    s: Site, app: Any, port: int, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    body = go_public(app)
+    listener.wait()
+    pause(app, True)
+    wait(port, False)
+    pause(app, False)
+    wait(port, True)
+    listener.wait()
+    assert len([c for c in fake.commands() if c[0] == "up"]) == 2
+    assert fake.keys()[-1] == KEY
+    assert ["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"] in fake.commands()
+    fetched = httpx.get(f"http://127.0.0.1:{port}{body['public_path']}")
+    assert fetched.status_code == 200 and "VCALENDAR" in fetched.text
+    shown = feed(app)
+    assert shown["public_host"] == HOST and shown["public_problem"] is None
+    assert tailscale_row(app)["paused"] is False
+    assert "calendar.resumed" in [e.code for e in events(s.instance, "calendar")]
+
+
+@pytest.mark.spec("CAL-013.b")
+def test_a_new_key_keeps_the_pause(s: Site, app: Any, listener: PublicFeedListener) -> None:
+    go_public(app)
+    listener.wait()
+    pause(app, True)
+    answer = app.put(
+        "/api/office/connections/tailscale",
+        json={"key": "tskey-" + "auth-test-9876543210"},
+        headers={"Origin": ORIGIN},
+    )
+    assert answer.status_code == 200
+    assert tailscale_row(app)["paused"] is True and not listener.publisher.running
+
+
+@pytest.mark.spec("CAL-013.c")
+def test_paused_is_healthy(s: Site, app: Any, listener: PublicFeedListener) -> None:
+    go_public(app)
+    listener.wait()
+    pause(app, True)
+    (check,) = [r for r in HealthService(s.instance).run().results if r.name == "calendar-feed"]
+    assert check.status is Status.OK
+    assert [said.code for said in check.says] == ["feed.paused"]

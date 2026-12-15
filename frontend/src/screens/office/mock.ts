@@ -3,7 +3,7 @@ import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } f
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import { tailscaleMock } from "../calendar/mock";
+import { pauseMock, tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
@@ -662,8 +662,8 @@ function mockLimit() {
 
 /** The Tailscale row on Connections, once a key is kept (CAL-010). */
 function tailscaleRow() {
-  const { set, host } = tailscaleMock();
-  return set ? { set_at: at("2026-12-14", "20:15"), host, state: "fine" as const } : null;
+  const { set, host, paused } = tailscaleMock();
+  return set ? { set_at: at("2026-12-14", "20:15"), host, state: "fine" as const, paused } : null;
 }
 
 export const mock: Mocks<Endpoints> = {
@@ -1055,6 +1055,10 @@ export const mock: Mocks<Endpoints> = {
   "office.backup": () => ok,
   "office.tailscale_key": ({ body }) => {
     tailscaleMock(body.key);
+    return ok;
+  },
+  "office.tailscale_paused": ({ body }) => {
+    pauseMock(body.paused);
     return ok;
   },
   "office.privacy": () => ({

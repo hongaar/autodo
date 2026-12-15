@@ -1328,6 +1328,27 @@
       },
       "text": "d55284e9e9ce6f9b"
     },
+    "CAL-013.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
+        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "967060a76e966709"
+      },
+      "text": "c5606e0a9db7ee98"
+    },
+    "CAL-013.b": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
+        "tests/integration/web_api/test_public_feed.py::test_a_new_key_keeps_the_pause": "0f8d9e51669a69ce",
+        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "a004c3d1fc84df15"
+      },
+      "text": "1f83dcc2be27676c"
+    },
+    "CAL-013.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_paused_is_healthy": "bb6b011da195d0ad"
+      },
+      "text": "22f7e833b922334f"
+    },
     "CFG-007.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1",

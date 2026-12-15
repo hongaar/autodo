@@ -451,6 +451,14 @@ class Tailscale(Model):
     host: str | None
     """The ``ts.net`` name while the public feed is on the internet (CAL-009)."""
     state: State
+    paused: bool
+    """Off the internet for everyone from Connections, links and key kept (CAL-013)."""
+
+
+class FeedPause(Model):
+    """Pause the public calendar feed for everyone, or turn it on again (CAL-013)."""
+
+    paused: bool
 
 
 class TailscaleKey(Model):
@@ -1104,6 +1112,13 @@ ENDPOINTS = [
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
     Endpoint(
         "office.tailscale_key", "PUT", "/office/connections/tailscale", Done, body=TailscaleKey
+    ),
+    Endpoint(
+        "office.tailscale_paused",
+        "PUT",
+        "/office/connections/tailscale/paused",
+        Done,
+        body=FeedPause,
     ),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
     Endpoint("office.installation", "GET", "/office/installation", Installation),

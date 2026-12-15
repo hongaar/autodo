@@ -144,3 +144,21 @@ The article `https://autodo.now/docs/calendar-feed` on the docs site (#385) SHAL
 - **GIVEN** `alex` just turned the public feed on
 - **WHEN** `alex` opens the calendar app link on the Calendar
 - **THEN** it SHALL show the public URL and say where to paste it in Proton Calendar and Google Calendar, and it SHALL show no command to run
+
+### Requirement: CAL-013 Pause from Connections
+The "Tailscale" row in Connections SHALL have a switch that pauses the public feed for everyone, keeping the key and every user's switch and link. While paused, autodo SHALL turn Funnel off, stop Tailscale and stop the feed-only listener; the row and the Calendar SHALL say the feed is paused, and the health check `calendar-feed` SHALL pass. Turning it on again SHALL publish the same links. Pausing and turning it on again SHALL be audited.
+
+#### Scenario: CAL-013.a Paused
+- **GIVEN** `alex`'s public feed is on and Funnel is up
+- **WHEN** `alex` pauses it on the Tailscale row in Connections
+- **THEN** Funnel SHALL be turned off, Tailscale stopped and nothing SHALL listen on port `8445`, `alex`'s Calendar SHALL say the feed is paused, and the audit log SHALL record the pause by `alex`
+
+#### Scenario: CAL-013.b On again with the same link
+- **GIVEN** the public feed is paused
+- **WHEN** `alex` turns it on again in Connections
+- **THEN** Tailscale SHALL be started with the stored key, Funnel SHALL be turned on, and `alex`'s public URL SHALL answer with a calendar as it did before the pause
+
+#### Scenario: CAL-013.c Paused is healthy
+- **GIVEN** a public feed is on and the feed is paused
+- **WHEN** the health checks run
+- **THEN** `calendar-feed` SHALL pass and say the feed is paused

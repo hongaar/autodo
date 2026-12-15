@@ -792,9 +792,11 @@ calendar_publish = Table(
     Column("auth_key", Text, nullable=False),
     Column("set_at", Text, nullable=False),
     Column("set_by", Text, nullable=False),
+    Column("paused", Integer, nullable=False, server_default=text("0")),
     sqlite_strict=True,
 )
-"""The Tailscale key that publishes the public feed (CAL-010): one row, a write-only credential."""
+"""The Tailscale key that publishes the public feed (CAL-010): one row, a write-only credential, and
+whether the public feed is paused from Connections (CAL-013)."""
 
 document = Table(
     "document",
