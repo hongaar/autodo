@@ -41,7 +41,8 @@ docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
 docker logs autodo                  # the setup token and the CA fingerprint
 ```
 Then open https://localhost:8443/, follow the setup wizard, and keep the printed recovery sheet. See
-[docs/runbooks/container.md](docs/runbooks/container.md).
+[autodo.now/docs](https://autodo.now/docs/) for users and [docs/runbooks/container.md](docs/runbooks/container.md)
+for maintainers.
 
 ## Read first
 - [docs/constitution.md](docs/constitution.md): the non-negotiable principles
@@ -50,11 +51,11 @@ Then open https://localhost:8443/, follow the setup wizard, and keep the printed
 - [docs/capabilities.md](docs/capabilities.md): capability registry (paths and ID prefixes)
 - [docs/roadmap.md](docs/roadmap.md): where the roadmap lives
 - [docs/adr/](docs/adr/): decisions
-- [docs/runbooks/container.md](docs/runbooks/container.md): running, setting up and trusting the container
-- [docs/runbooks/cloud-storage.md](docs/runbooks/cloud-storage.md): cloud storage and the sync
-- [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery
-- [docs/runbooks/health.md](docs/runbooks/health.md): the health checks
-- [docs/runbooks/models.md](docs/runbooks/models.md): adding local and cloud models, workload policies, the egress log and scores
+- [autodo.now/docs](https://autodo.now/docs/) (source in [site/docs/](site/docs/)): the docs for people who use autodo
+- [docs/runbooks/container.md](docs/runbooks/container.md): building and running the image, the launcher's rules
+- [docs/runbooks/cloud-storage.md](docs/runbooks/cloud-storage.md): what is in the cloud storage folder, the sync
+- [docs/runbooks/mail.md](docs/runbooks/mail.md): reading IMAP, reaching Proton Bridge, labels per server
+- [docs/runbooks/models.md](docs/runbooks/models.md): model prices, the egress log, measuring models
 - [docs/runbooks/release.md](docs/runbooks/release.md): versioning, channels and cutting a release (decision: [ADR 0013](docs/adr/0013-releases-and-distribution.md))
 
 ## Contributing
@@ -133,8 +134,7 @@ openspec update
 
 ## Disaster recovery
 Connect cloud storage (Proton Drive or Google Drive): it keeps an encrypted copy of your data off this
-computer. Restoring that copy on a new computer arrives with the next change; see
-[docs/runbooks/restore.md](docs/runbooks/restore.md).
+computer. To restore it on a new computer, see [autodo.now/docs/restore](https://autodo.now/docs/restore/).
 
 ## Licence
 autodo is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a

@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { ApiError, client } from "../../app/api";
+import { DOCS, docsLink } from "../../app/docs";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -665,6 +666,9 @@ function AddKey({
         <p>{t("ai.add.key.step1", { page: t(`ai.key_page.${service}`) })}</p>
         <p>{t("ai.add.key.step2")}</p>
         <KeyPage service={service} />
+        <a className={styles.pageLink} href={DOCS.aiKey} {...docsLink} data-docs>
+          {t("docs.how")}
+        </a>
         {busy ? (
           <p role="status">{t("ai.key.checking", { name: t(`ai.add.${service}.name`) })}</p>
         ) : (

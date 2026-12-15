@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
+import { DOCS } from "../../app/docs";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
-import { FEED_DOCS } from "../calendar/FeedSheet";
 import type { Tailscale } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
@@ -69,7 +69,7 @@ function TailscaleSheet({ onClose, onDone }: { onClose: () => void; onDone: () =
           />
         </label>
         <p>
-          <a href={`${FEED_DOCS}#tailscale-key`} target="_blank" rel="noopener noreferrer">
+          <a href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">
             {t("connections.tailscale.how")}
           </a>
         </p>

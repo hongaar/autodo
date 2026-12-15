@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Docs · autodo{% endblock %}
+{% block description %}How to set up autodo and keep it running: mail, AI, backups, the calendar feed and more.{% endblock %}
+{% block main %}
+    <div class="wrap columns">
+      <aside class="intro">
+        <h1>How to.</h1>
+        <p>Plain steps for setting me up and keeping me running. Each one starts where the app sends you.</p>
+        <p>Not installed yet? <a href="/#install">Install me first</a>.</p>
+      </aside>
+      <ol class="sheets docs-list">
+{% for article in articles %}
+        <li class="sheet" data-article="{{ article.slug }}">
+          <h2><a href="{{ article.url }}">{{ article.title }}</a></h2>
+          <p data-summary>{{ article.summary }}</p>
+        </li>
+{% endfor %}
+      </ol>
+    </div>
+{% endblock %}
