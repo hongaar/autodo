@@ -358,6 +358,8 @@
 
 .dayColumn {
   position: relative;
+  /* Its own stacking context: the lanes' z-index stays inside the column, under sticky bars and sheets. */
+  isolation: isolate;
   height: 100%;
   border-radius: 6px;
   background-image: repeating-linear-gradient(
