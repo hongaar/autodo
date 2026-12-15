@@ -16,14 +16,14 @@ treats the contract as a generic "Decide on renewal" and knows nothing of its te
   `Decide on renewal` for such contracts. No country rules: notice and dates come only from the paper or the user.
 - Money: the row's tag says `Fixed until <date>` or `Runs on monthly`; the plan's sheet gets a Contract part
   (kind, fixed until, notice, after that, phone paid off) with `Change the contract`, a logged, undoable
-  answer. The Compare offers todo is answered in the sheet with `I'll stay` or `I'll switch`.
+  answer. The Compare offers todo shows in the sheet, where it can be marked done.
 - autodo looks nothing up and switches nothing: no comparison site is called (no new host).
 
 - A filed `policy` counts as a contract of kind `insurance` (for #13, which now treats insurance as contract
   plus plan): it gets ARC-004's renewal deadline, joins or makes its plan, and shows the Contract part.
 
 Scenario IDs added: SUB-011.a–c, SUB-012.a–b, SUB-013.a–c, SUB-014.a, SUB-015.a, SUB-016.a–b.
-Modified: ARC-004 (ARC-004.b added), SUB-008 (SUB-008.b added), SUB-009 (SUB-009.b added), SUB-010.a, LED-024.a.
+Modified: ARC-004 (ARC-004.b added), SUB-003 (a contract with a monthly amount may make its plan), SUB-008 (SUB-008.b added), SUB-009 (SUB-009.b added), SUB-010.a, LED-024.a.
 Removed: none.
 
 ## Capabilities

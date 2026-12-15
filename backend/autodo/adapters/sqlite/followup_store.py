@@ -446,9 +446,11 @@ class FollowupStoreMixin:
         folder_id: int | None = None,
         ocr_sha: str | None = None,
         vat: dict[str, Any] | None = None,
+        terms: dict[str, Any] | None = None,
     ) -> None:
         self.c.execute(
             insert(t.document).values(
+                extracted_terms=None if terms is None else json.dumps(terms, sort_keys=True),
                 folder_id=folder_id,
                 ocr_sha=ocr_sha,
                 extracted_vat=None if vat is None else json.dumps(vat, sort_keys=True),
@@ -478,6 +480,15 @@ class FollowupStoreMixin:
         """The direction and VAT lines the extraction gave for a document (ARC-013)."""
         row = self.c.execute(
             select(t.document.c.extracted_vat).where(t.document.c.item_id == item_id)
+        ).first()
+        if row is None or row[0] is None:
+            return None
+        return dict(json.loads(str(row[0])))
+
+    def extracted_terms(self, item_id: int) -> dict[str, Any] | None:
+        """The terms the extraction gave for a contract or policy (SUB-011)."""
+        row = self.c.execute(
+            select(t.document.c.extracted_terms).where(t.document.c.item_id == item_id)
         ).first()
         if row is None or row[0] is None:
             return None

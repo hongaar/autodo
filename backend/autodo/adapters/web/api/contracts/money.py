@@ -8,6 +8,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
+from pydantic import Field
+
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Link
 from autodo.adapters.web.api.contracts.office import SubjectRef
@@ -127,14 +129,16 @@ class Plan(Model):
     area: int | None
     who: str
     what: str | None
-    """What it is: its contract's title, else who it is about."""
+    """What it is: its contract's kind, else its contract's title, else who it is about."""
     every: Every
-    next: date
-    """The day its next payment is expected."""
+    next: date | None
+    """The day its next payment is expected; ``None`` before its first payment (SUB-012)."""
     amount: Money
     """What it costs each time."""
-    tag: Literal["new", "went_up", "cancel_by"] | None
+    tag: Literal["new", "went_up", "cancel_by", "fixed_until", "runs_on"] | None
     cancel_by: date | None
+    fixed_until: date | None
+    """The end of its contract's fixed term, for the tag ``fixed_until`` (SUB-008)."""
 
 
 class MoneyHome(Model):
@@ -197,12 +201,27 @@ class PlanDates(Model):
     """Whether a todo comes before the date: only for a plan that is not monthly (SUB-004)."""
 
 
+class PlanContract(Model):
+    """The terms of the contract behind a plan (SUB-009, SUB-011)."""
+
+    kind: Literal["energy", "phone", "internet", "insurance", "other"]
+    fixed_until: date | None
+    fixed_from: Literal["paper", "user"] | None
+    notice: str | None
+    after_term: Literal["monthly", "renews"] | None
+    device_paid_off: date | None
+    compare_on: date | None
+    """When a Compare offers todo falls, if one comes (SUB-013)."""
+    paid_off_todo: bool
+    """Whether a todo comes before the phone is paid off (SUB-014)."""
+
+
 class PlanDetail(Model):
     """A subscription, opened (SUB-009)."""
 
     row: Plan
-    since: date
-    """Its first payment."""
+    since: date | None
+    """Its first payment; ``None`` before any (SUB-012)."""
     account: str
     """The last four characters of the account it is paid from."""
     previous: Money | None
@@ -210,6 +229,8 @@ class PlanDetail(Model):
     asks: list[Card]
     """Its question or todo from Today, answered right here."""
     dates: PlanDates
+    contract: PlanContract | None
+    """Shown instead of the dates when a contract set its terms (SUB-009)."""
     about: list[SubjectRef]
     """Who or what it is for (SUB-001): opens in What I know."""
     payments: list[PlanPayment]
@@ -220,6 +241,14 @@ class PlanDetail(Model):
 class SetDates(Model):
     renews_on: date | None
     cancel_by: date | None
+
+
+class SetTerms(Model):
+    """Change the contract (SUB-016): an empty value clears it."""
+
+    fixed_until: date | None
+    notice: str | None = Field(default=None, max_length=40)
+    device_paid_off: date | None = None
 
 
 class ChoicesQuery(Model):
@@ -260,5 +289,6 @@ ENDPOINTS = [
     Endpoint("money.not_a_plan", "POST", "/money/plans/{plan}/not-one", Pressed),
     Endpoint("money.plan_stopped", "POST", "/money/plans/{plan}/stopped", Pressed),
     Endpoint("money.plan_dates", "POST", "/money/plans/{plan}/dates", Pressed, body=SetDates),
+    Endpoint("money.plan_terms", "POST", "/money/plans/{plan}/terms", Pressed, body=SetTerms),
     Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

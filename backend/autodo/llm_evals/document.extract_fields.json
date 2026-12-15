@@ -97,13 +97,15 @@
         "file": {
           "name": "energy-contract.pdf",
           "type": "application/pdf",
-          "text": "Energy contract\nSupplier: Example Energy\nStart: 1 March 2026\nEnd date: 1 March 2027\nFixed rate for 12 months."
+          "text": "Energy contract\nSupplier: Example Energy\nStart: 1 March 2026\nEnd date: 1 March 2027\nFixed rate for 12 months.\nAfter the end date the contract runs on monthly at the variable rate. Notice: 30 days.\nMonthly instalment: EUR 142.10\nSupply address: Kerkstraat 1, Voorbeeld"
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
       "expect": {
         "type": "contract",
-        "end_date": "2027-03-01"
+        "end_date": "2027-03-01",
+        "contract_kind": "energy",
+        "after_term": "monthly"
       }
     },
     {
@@ -124,6 +126,28 @@
       "expect": {
         "type": "contract",
         "end_date": "2027-05-31"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Mobile <service@example.com>",
+          "subject": "Your new phone plan",
+          "date": "2026-04-22T10:00:00+00:00",
+          "text": "Welcome to Example Mobile."
+        },
+        "file": {
+          "name": "phone-contract.pdf",
+          "type": "application/pdf",
+          "text": "Phone contract\nProvider: Example Mobile\nCustomer: Sam Visser\nStart: 22 April 2025\nTerm: 24 months, until 22 April 2027\nHandset: Example Phone 12, paid in 24 monthly instalments, the last on 22 April 2027\nMonthly: EUR 25.00 (plan and handset)\nAfter the term the plan runs on monthly. Notice: 1 month."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "contract",
+        "contract_kind": "phone",
+        "end_date": "2027-04-22",
+        "device_paid_off": "2027-04-22"
       }
     },
     {

@@ -235,9 +235,9 @@ def test_the_eval_set_covers_every_vat_kind() -> None:
 @pytest.mark.spec("ARC-004.a")
 def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
     s.site.clock.now = at("2027-01-15")
-    contract = {"type": "contract", "title": "Energy contract", "end_date": "2027-03-01"}
-    text = pdf("Energy contract", "End date: 1 March 2027")
-    found = s.file("Your energy contract", "energy-contract.pdf", text, contract)
+    contract = {"type": "contract", "title": "Daycare contract", "end_date": "2027-03-01"}
+    text = pdf("Daycare contract", "End date: 1 March 2027")
+    found = s.file("Your daycare contract", "daycare-contract.pdf", text, contract)
     with s.t.instance.store.session() as session:
         facts = [f for f in session.keyed_facts() if f.fact_key == CONTRACT_END]
     (fact,) = facts
@@ -249,7 +249,7 @@ def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
     (deadline,) = [d for d in s.t.instance.deadlines.deadlines() if d.fact_id == fact.item_id]
     assert deadline.state.value == "upcoming"
     following = s.t.instance.todos.following(fact.item_id)
-    assert [t.title for t in following] == ["Decide on renewal: Energy contract"]
+    assert [t.title for t in following] == ["Decide on renewal: Daycare contract"]
     (todo,) = following
     assert todo.due is not None and todo.due.isoformat() == "2027-03-01"
     assert sorted(s.t.instance.todos.followed_items(todo.item_id)) == sorted(

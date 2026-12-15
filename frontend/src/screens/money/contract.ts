@@ -211,15 +211,31 @@ export interface Plan {
   id: string;
   area: number | null;
   who: string;
-  /** What it is: its contract's title, else who it is about. */
+  /** What it is: its contract's kind, else its contract's title, else who it is about. */
   what: string | null;
   every: "month" | "quarter" | "year";
-  /** The day its next payment is expected. */
-  next: string;
+  /** The day its next payment is expected; ``None`` before its first payment (SUB-012). */
+  next: string | null;
   /** What it costs each time. */
   amount: Money;
-  tag: "new" | "went_up" | "cancel_by" | null;
+  tag: "new" | "went_up" | "cancel_by" | "fixed_until" | "runs_on" | null;
   cancel_by: string | null;
+  /** The end of its contract's fixed term, for the tag ``fixed_until`` (SUB-008). */
+  fixed_until: string | null;
+}
+
+/** The terms of the contract behind a plan (SUB-009, SUB-011). */
+export interface PlanContract {
+  kind: "energy" | "phone" | "internet" | "insurance" | "other";
+  fixed_until: string | null;
+  fixed_from: "paper" | "user" | null;
+  notice: string | null;
+  after_term: "monthly" | "renews" | null;
+  device_paid_off: string | null;
+  /** When a Compare offers todo falls, if one comes (SUB-013). */
+  compare_on: string | null;
+  /** Whether a todo comes before the phone is paid off (SUB-014). */
+  paid_off_todo: boolean;
 }
 
 /** Renews on and Cancel by, each with where it came from (SUB-001). */
@@ -235,8 +251,8 @@ export interface PlanDates {
 /** A subscription, opened (SUB-009). */
 export interface PlanDetail {
   row: Plan;
-  /** Its first payment. */
-  since: string;
+  /** Its first payment; ``None`` before any (SUB-012). */
+  since: string | null;
   /** The last four characters of the account it is paid from. */
   account: string;
   /** The payment before the newest, for Went up. */
@@ -244,6 +260,8 @@ export interface PlanDetail {
   /** Its question or todo from Today, answered right here. */
   asks: Card[];
   dates: PlanDates;
+  /** Shown instead of the dates when a contract set its terms (SUB-009). */
+  contract: PlanContract | null;
   /** Who or what it is for (SUB-001): opens in What I know. */
   about: SubjectRef[];
   /** The latest four, newest first. */
@@ -287,6 +305,13 @@ export interface Sentence {
 export interface SetDates {
   renews_on: string | null;
   cancel_by: string | null;
+}
+
+/** Change the contract (SUB-016): an empty value clears it. */
+export interface SetTerms {
+  fixed_until: string | null;
+  notice?: string | null;
+  device_paid_off?: string | null;
 }
 
 export interface SubjectRef {
@@ -365,6 +390,12 @@ export interface Endpoints {
     body: SetDates;
     answer: Pressed;
   };
+  "money.plan_terms": {
+    params: { plan: string | number };
+    query: undefined;
+    body: SetTerms;
+    answer: Pressed;
+  };
   "money.undo": {
     params: undefined;
     query: undefined;
@@ -385,5 +416,6 @@ export const endpoints = {
   "money.not_a_plan": { method: "POST", path: "/money/plans/{plan}/not-one" },
   "money.plan_stopped": { method: "POST", path: "/money/plans/{plan}/stopped" },
   "money.plan_dates": { method: "POST", path: "/money/plans/{plan}/dates" },
+  "money.plan_terms": { method: "POST", path: "/money/plans/{plan}/terms" },
   "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

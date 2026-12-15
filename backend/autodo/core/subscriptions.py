@@ -44,7 +44,21 @@ CANCEL_KEY = FactKey(
 RENEW_KEY = FactKey(
     RENEWS_ON, ValueType.DATE, lead_days=14, module=MODULE, label="Decide on renewal"
 )
-KEYS = (CANCEL_KEY, RENEW_KEY)
+FIXED_UNTIL = "contract.fixed_until"
+DEVICE_PAID_OFF = "contract.device_paid_off"
+COMPARE_KEY = FactKey(
+    FIXED_UNTIL, ValueType.DATE, lead_days=60, module=MODULE, label="Compare offers"
+)
+DEVICE_KEY = FactKey(
+    DEVICE_PAID_OFF,
+    ValueType.DATE,
+    lead_days=30,
+    module=MODULE,
+    label="Phone paid off, consider SIM-only",
+)
+KEYS = (CANCEL_KEY, RENEW_KEY, COMPARE_KEY, DEVICE_KEY)
+UTILITY_KINDS = ("energy", "phone", "internet")
+ENERGY, PHONE, RENEWS = "energy", "phone", "renews"
 
 KEEP, CANCEL = "Keep it", "I'll cancel it"
 ANSWERS = (KEEP, CANCEL)
@@ -185,4 +199,42 @@ def deadline(
         return CANCEL_BY, cancel_by
     if renews_on is not None:
         return RENEWS_ON, renews_on
+    return None
+
+
+def anniversary(day: date, year: int) -> date:
+    """``day`` in ``year``; 29 February becomes the 28th in a year without it."""
+    return date(year, day.month, min(day.day, calendar.monthrange(year, day.month)[1]))
+
+
+def compare_on(
+    kind: str | None,
+    fixed_until: date | None,
+    after_term: str | None,
+    today: date,
+    current: date | None,
+) -> date | None:
+    """When an energy, phone or internet plan's Compare offers falls (SUB-013): the end of its
+    fixed term while that is ahead, or kept once set; for energy that runs on after its term, the
+    next anniversary of the term's end that is ahead. ``None`` for other plans."""
+    if kind not in UTILITY_KINDS or fixed_until is None:
+        return None
+    if fixed_until >= today or current == fixed_until:
+        return fixed_until
+    if kind != ENERGY or after_term == RENEWS:
+        return None
+    year = today.year
+    while anniversary(fixed_until, year) < today:
+        year += 1
+    return anniversary(fixed_until, year)
+
+
+def paid_off_on(
+    kind: str | None, device_paid_off: date | None, today: date, current: date | None
+) -> date | None:
+    """The day a phone's handset is paid off, while it is ahead or once set (SUB-014)."""
+    if kind != PHONE or device_paid_off is None:
+        return None
+    if device_paid_off >= today or current == device_paid_off:
+        return device_paid_off
     return None

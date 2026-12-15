@@ -28,15 +28,15 @@ def _subscription(m: Any) -> Subscription:
     return Subscription(
         int(m["item_id"]),
         int(m["scope_id"]),
-        str(m["title"]),
-        int(m["account_id"]),
+        str(m["name"] or m["title"]),
+        m["account_id"],
         str(m["group_key"]),
         str(m["cadence"]),
         int(m["amount_minor"]),
         str(m["currency"]),
         m["previous_minor"],
-        date.fromisoformat(str(m["first_paid"])),
-        date.fromisoformat(str(m["last_paid"])),
+        _day(m["first_paid"]),
+        _day(m["last_paid"]),
         str(m["state"]),
         _day(m["renews_on"]),
         m["renews_from"],
@@ -45,19 +45,29 @@ def _subscription(m: Any) -> Subscription:
         bool(m["todo_asked"]),
         m["rise_asked"],
         m["fact_item"],
+        m["kind"],
+        _day(m["fixed_until"]),
+        m["fixed_from"],
+        m["notice"],
+        m["after_term"],
+        _day(m["device_paid_off"]),
+        m["device_from"],
+        m["compare_fact"],
+        m["device_fact"],
     )
 
 
 def _values(sub: Subscription, by: Attribution) -> dict[str, Any]:
     return {
+        "name": sub.name,
         "account_id": sub.account_id,
         "group_key": sub.key,
         "cadence": sub.cadence,
         "amount_minor": sub.minor,
         "currency": sub.currency,
         "previous_minor": sub.previous,
-        "first_paid": sub.first_paid.isoformat(),
-        "last_paid": sub.last_paid.isoformat(),
+        "first_paid": _iso(sub.first_paid),
+        "last_paid": _iso(sub.last_paid),
         "state": sub.state,
         "renews_on": _iso(sub.renews_on),
         "renews_from": sub.renews_from,
@@ -66,6 +76,15 @@ def _values(sub: Subscription, by: Attribution) -> dict[str, Any]:
         "todo_asked": int(sub.todo_asked),
         "rise_asked": sub.rise_asked,
         "fact_item": sub.fact_item,
+        "kind": sub.kind,
+        "fixed_until": _iso(sub.fixed_until),
+        "fixed_from": sub.fixed_from,
+        "notice": sub.notice,
+        "after_term": sub.after_term,
+        "device_paid_off": _iso(sub.device_paid_off),
+        "device_from": sub.device_from,
+        "compare_fact": sub.compare_fact,
+        "device_fact": sub.device_fact,
         "updated_at": by.at.astimezone(UTC).isoformat(),
         "updated_by": by.actor,
     }
@@ -84,7 +103,7 @@ class SubscriptionStoreMixin:
             .where(t.subscription.c.item_id == sub.item_id)
             .values(**_values(sub, by))
         )
-        self.c.execute(update(t.item).where(t.item.c.id == sub.item_id).values(title=sub.name))
+        self.c.execute(update(t.item).where(t.item.c.id == sub.item_id).values(title=sub.title))
 
     def _subscriptions(self) -> Any:
         i = t.item.c

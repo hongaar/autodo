@@ -23,8 +23,8 @@ has a deadline rule (TSK-001..005), titled `<label>: <source title>` (TSK-004).
   energy contract's supply address as a name, so it becomes the house's subject.
 - **Change the contract** (`subscription.set_terms`): fixed until, notice, phone paid off; `internal`, level
   `act`, logged with the user as actor, undoable (ACT-005), settling the facts (TSK-005).
-- **The todo in the sheet**: `I'll stay` and `I'll switch` both mark the todo done (TDO) with Undo; the second
-  says autodo will see when the payments stop.
+- **The todo in the sheet**: deadline todos follow the plan up, so the sheet shows them (todos_following)
+  and they are marked done there like any todo.
 
 ## Ports and adapters
 The extraction change is in the archive workload's schema and prompt; the rules (which kind, which fact, the

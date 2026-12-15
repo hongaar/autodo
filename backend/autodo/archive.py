@@ -25,8 +25,8 @@ from typing import TYPE_CHECKING, Any, cast
 from autodo.core.archive import fields as af
 from autodo.core.archive.fields import (
     ARCHIVE_TAXONOMY,
-    CONTRACT,
     CONTRACT_KEY,
+    CONTRACT_TYPES,
     DOC_TYPES,
     DOCUMENT_EXTRACT_FIELDS,
     DOCUMENT_KIND,
@@ -38,6 +38,7 @@ from autodo.core.archive.fields import (
     check_fields,
     fields_dict,
     interpret,
+    is_utility,
 )
 from autodo.core.archive.folders import (
     UNSORTED,
@@ -314,6 +315,7 @@ class ArchiveService:
         folder, supersedes = "", None
         vat: dict[str, Any] | None = None
         item: dict[str, str] | None = None
+        terms: dict[str, Any] | None = None
         events: list[dict[str, Any]] = []
         call_id: str | None = None
         model: str | None = None
@@ -327,6 +329,7 @@ class ArchiveService:
             got = interpret(outcome.output, gateway.threshold_pm())
             found, review = got.fields, got.review
             folder, supersedes, vat, item = got.folder, got.supersedes, got.vat, got.item
+            terms = got.terms
             call_id, model = outcome.call_id, outcome.model
             answer_pm = round(float(outcome.output.get("confidence", 0)) * 1000)
             events = [dataclasses.asdict(e) for e in found_events(outcome.output, answer_pm)]
@@ -357,6 +360,8 @@ class ArchiveService:
             inputs["events"] = events
         if item is not None:
             inputs["item"] = item
+        if terms is not None:
+            inputs["terms"] = terms
         reading = read_zone(text or "")
         if reading is not None:
             inputs["id_paper"] = {
@@ -462,6 +467,7 @@ class ArchiveService:
             folder_id=folder_id,
             ocr_sha=str(i["ocr_sha"]) if i.get("ocr_sha") else None,
             vat=dict(i["vat"]) if isinstance(i.get("vat"), dict) else None,
+            terms=dict(i["terms"]) if isinstance(i.get("terms"), dict) else None,
         )
         self.instance.assistant.link_types.check(
             FILED_FROM, DOCUMENT_KIND, source.kind, item_id == source_item
@@ -471,7 +477,8 @@ class ArchiveService:
         for subject_id in subjects:
             if session.find_link(item_id, subject_id, ABOUT) is None:
                 about.append(session.add_link(item_id, subject_id, ABOUT, 1000, CONFIRMED, call.at))
-        fact = self._contract_fact(session, item_id, call.scope_id, found, call.at)
+        terms = dict(i["terms"]) if isinstance(i.get("terms"), dict) else None
+        fact = self._contract_fact(session, item_id, call.scope_id, found, terms, call.at)
         result: dict[str, Any] = {
             "item_id": item_id,
             "document_id": item_id,
@@ -491,14 +498,20 @@ class ArchiveService:
         item_id: int,
         scope_id: int,
         found: DocumentFields,
+        terms: dict[str, Any] | None,
         at: Attribution,
     ) -> int | None:
-        """A contract's end date becomes the fact ``contract.end_date`` (ARC-004)."""
+        """A contract's or policy's end date becomes the fact ``contract.end_date`` (ARC-004);
+        energy, phone and internet contracts get Compare offers instead (SUB-013)."""
         old = session.document_fact(item_id)
         if old is not None:
             session.delete_item(old, at.at)
             session.set_document_fact(item_id, None)
-        if found.doc_type != CONTRACT or found.end_date is None:
+        if (
+            found.doc_type not in CONTRACT_TYPES
+            or found.end_date is None
+            or is_utility(found.doc_type, terms)
+        ):
             return None
         text = f"{found.title} ends {found.end_date.isoformat()}"
         source = f"{DOCUMENT_KIND}:{item_id}"
@@ -762,6 +775,7 @@ class ArchiveService:
                     "events": {"type": "array", "items": {"type": "object"}, "maxItems": 3},
                     "id_paper": {"type": "object"},
                     "item": {"type": "object"},
+                    "terms": {"type": "object"},
                     "call_id": {"type": "string"},
                     "model": {"type": "string"},
                 },
@@ -1019,7 +1033,8 @@ class ArchiveService:
         with self._session() as session:
             session.set_document_fields(item_id, new, None, at)
             if (new.doc_type, new.end_date, new.title) != (old.doc_type, old.end_date, old.title):
-                self._contract_fact(session, item_id, found.scope_id, new, at)
+                terms = session.extracted_terms(item_id)
+                self._contract_fact(session, item_id, found.scope_id, new, terms, at)
             session.add_event(
                 at,
                 "document",

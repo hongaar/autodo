@@ -304,6 +304,7 @@ def test_money_never_pays(client: TestClient) -> None:
         "money.not_a_plan",
         "money.plan_stopped",
         "money.plan_dates",
+        "money.plan_terms",
     }
     assert all(e.path.startswith("/money") for e in contract.ENDPOINTS)
     for method in ("post", "put", "delete", "patch"):

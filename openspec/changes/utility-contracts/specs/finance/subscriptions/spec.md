@@ -66,19 +66,27 @@ Each name a contract is for SHALL be matched to a subject in its area by name, i
 - **THEN** the phone's subscription SHALL be about `Sam`, a subject `Home` SHALL exist, the energy subscription and its paper SHALL be about `Home`, and the action log SHALL say why
 
 ### Requirement: SUB-016 Change the contract
-A user SHALL be able to set a subscription's contract terms: the end of its fixed term, the notice, and for a phone the date its handset is paid off, from `user`. It SHALL be an `internal` acting tool at level `act`, logged with the user as actor and undoable (ACT-005), and SHALL settle the facts of SUB-013 and SUB-014 (TSK-005). The `Compare offers` todo SHALL be answered in the subscription's sheet with `I'll stay` or `I'll switch`, each marking it done with a way to undo it.
+A user SHALL be able to set a subscription's contract terms: the end of its fixed term, the notice, and for a phone the date its handset is paid off, from `user`. It SHALL be an `internal` acting tool at level `act`, logged with the user as actor and undoable (ACT-005), and SHALL settle the facts of SUB-013 and SUB-014 (TSK-005). Its `Compare offers` and `Phone paid off` todos SHALL show in its sheet, where they can be marked done.
 
 #### Scenario: SUB-016.a A later end, then Undo
 - **GIVEN** today is `2026-12-15` and the subscription and todo of SUB-013.a
 - **WHEN** a user sets the end of the fixed term to `2027-06-01`, and then presses `Undo`
 - **THEN** the todo due `2027-02-01` SHALL first be settled and no todo SHALL be open until `2027-04-02`, and after Undo the fact SHALL be `2027-02-01` again, and the action log SHALL hold both actions by the user
 
-#### Scenario: SUB-016.b I'll stay, in the sheet
+#### Scenario: SUB-016.b Compare offers, in the sheet
 - **GIVEN** the synthetic world, with the todo `Compare offers: Eneco, energy`
-- **WHEN** a user opens `Eneco` in Money and presses `I'll stay`
+- **WHEN** a user opens `Eneco` in Money and marks that todo done
 - **THEN** the todo SHALL be done with a way to undo it, and the sheet SHALL still show the Contract part
 
 ## MODIFIED Requirements
+
+### Requirement: SUB-003 Filed contracts join
+When a contract or a policy (SUB-011) whose counterparty matches an active subscription in the same area by IBAN or by name as SUB-002 compares them is filed, it SHALL be related to that subscription and set its terms, and an end date SHALL become its Renews on, from `paper`. A contract that matches no subscription SHALL create none, unless SUB-012 makes one.
+
+#### Scenario: SUB-003.a A policy joins its payments
+- **GIVEN** the yearly subscription `Example Insurance` in `Household`
+- **WHEN** a contract `Example Insurance, car policy 2026` from `Example Insurance` ending `2027-02-10` is filed in `Household`, and another contract from `Example Builder` is filed
+- **THEN** the subscription SHALL have Renews on `2027-02-10` from `paper` and the contract as related, and no subscription `Example Builder` SHALL exist
 
 ### Requirement: SUB-008 Comes back, on Money
 Money SHALL show for the areas in view what goes out every month on active subscriptions (others per month) and how many, with `How so?` listing each monthly share, largest first. `Comes back` SHALL give each one's counterparty, what it is, how often, next date, amount and the first tag that applies: `New`, `Went up`, `Cancel by <date>` when not monthly, `Fixed until <date>` for a contract's term ahead, else `Runs on monthly`. Its payments SHALL say how often. Currencies SHALL never be added up.

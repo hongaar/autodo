@@ -15,7 +15,7 @@ from autodo.core.assistant.tools import Effect
 from autodo.core.subscriptions import ACTIVE, CANCEL_BY, DISMISSED, MONTH, QUARTER, STOPPED, YEAR
 from autodo.ports.assistant import State
 from autodo.ports.todos import TodoState
-from autodo.subscriptions import CONTRACT_OF, DATES, DISMISS, STOP
+from autodo.subscriptions import CONTRACT_OF, DATES, DISMISS, STOP, TERMS
 from tests.fixtures.subscriptions import Subs, day, monthly, subscribed
 
 STREAMING = ("2026-09-18", "2026-10-18", "2026-11-18")
@@ -293,5 +293,6 @@ def test_only_internal_effects(subs: Subs) -> None:
         DISMISS,
         STOP,
         DATES,
+        TERMS,
     }
     assert {t.effect for t in tools} == {Effect.INTERNAL}
