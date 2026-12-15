@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finance/subscriptions Specification
+
+## Purpose
+
+What comes back: subscriptions and other plans paid every month, quarter or year, found in a bank account's payments by fixed rules with no model (P5). Filed contracts give their renewal dates; the dates of plans that are not monthly become deadlines with todos; a new plan gets one todo and a price rise one question. A user can say a plan is not one, has stopped, or set its dates, each logged and undoable (ACT-005). Money shows what goes out each month and lists the plans. Nothing reaches a bank, an account or a counterparty (P3): autodo cannot cancel anything.
+
+## Requirements
 
 ### Requirement: SUB-001 Subscriptions
 A subscription SHALL be an item of kind `subscription` in exactly one area: a counterparty, how often it is paid (`month`, `quarter` or `year`), its latest amount and currency in minor units, its first and latest payment, a state (`active`, `stopped` or `dismissed`), an optional Renews on and Cancel by date, each with where it came from (`paper` or `user`), and `about` links to the subjects it covers.
