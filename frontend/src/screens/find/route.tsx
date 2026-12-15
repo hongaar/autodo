@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { client, mocked } from "../../app/api";
 import { factKey, factValue } from "../../app/facts";
@@ -8,6 +8,7 @@ import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button, OpenLink } from "../../ui/Button";
+import { useFindField } from "../../ui/FindField";
 import { Opened } from "../../ui/Opened";
 import { Card, Sheet } from "../../ui/Sheet";
 import { PLACE_ICON, Related } from "../../ui/Side";
@@ -465,7 +466,18 @@ function Find() {
   const from = (location.state as { from?: string } | null)?.from ?? "/";
   // The field keeps what is typed itself and writes it to the address as it goes, so fast typing loses no key
   // while the address catches up.
-  const [q, setQ] = useState(params.get("q") ?? "");
+  // The frame's find field stays where it is and Find drives it (SRH-017); what it holds is `q`.
+  const {
+    text: q,
+    setText: setQ,
+    input: field,
+  } = useFindField({
+    change: (text) => change({ q: text, asked: null, open: null }),
+    submit: () => {
+      if (words >= 2) void ask(q);
+    },
+    clear: () => change({ q: null, asked: null, open: null }),
+  });
   const inParam = params.get("in");
   const place = isPlace(inParam) ? inParam : null;
   const asked = params.get("asked");
@@ -478,7 +490,6 @@ function Find() {
     void api.call("find.answer", { params: { conversation: asked } }).then(setAnswer);
   }, [asked]);
   const live = useLive(answer?.id === asked ? answer : undefined, reload);
-  const field = useRef<HTMLInputElement>(null);
 
   const change = useCallback(
     (next: Record<string, string | null>) => {
@@ -499,10 +510,13 @@ function Find() {
   );
 
   useEffect(() => {
+    const given = params.get("q") ?? "";
+    if (!q && given)
+      setQ(given); // back at Find's address, with the words it had
+    else if (q !== given) change({ q }); // typed on while Find was opening
     const input = field.current;
-    if (!input) return;
+    if (!input || document.activeElement === input) return;
     input.focus();
-    // Arriving from the find field of another screen: carry on typing after what is already there.
     input.setSelectionRange(input.value.length, input.value.length);
   }, []);
 
@@ -541,11 +555,14 @@ function Find() {
   useEffect(() => {
     if (open) return; // Escape closes what is opened in place first
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) navigate(from);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault(); // a search field would empty itself, and Find with it, on the way out
+      field.current?.blur(); // so that the next focus opens Find again
+      navigate(from);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [open, from, navigate]);
+  }, [open, from, navigate, field]);
 
   const ask = async (question: string) => {
     const text = question.trim();
@@ -594,47 +611,6 @@ function Find() {
           </Link>
         )}
       </div>
-      <form
-        role="search"
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (words >= 2) void ask(q);
-        }}
-      >
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        >
-          <circle cx="9" cy="9" r="5.5" />
-          <path d="M13.5 13.5 17 17" />
-        </svg>
-        <input
-          ref={field}
-          type="search"
-          className={styles.field}
-          aria-label={t("find.field")}
-          placeholder={t(place ? `find.placeholder.${place}` : "find.placeholder")}
-          autoComplete="off"
-          value={q}
-          onChange={(event) => change({ q: event.target.value, asked: null, open: null })}
-        />
-        {q && (
-          <button
-            type="button"
-            className={styles.clear}
-            onClick={() => change({ q: null, asked: null, open: null })}
-          >
-            {t("find.clear")}
-          </button>
-        )}
-      </form>
       {place && (
         <p className={styles.inPlace}>
           {t(`find.in.${place}`)}{" "}

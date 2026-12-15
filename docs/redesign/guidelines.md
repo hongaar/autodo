@@ -270,6 +270,7 @@ height; nothing jumps.
 | An area is picked | The paper changes colour gradually |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
+| Find opens or closes | The find field stays where it is; the page under it sinks away (0.15s) and the next one rises in (0.25s) |
 | Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
 | Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A press waits on the server | After 0.4s, a small scribble (the waiting mark's first three loops, half size) follows the busy button's words, until the press is done |

@@ -128,3 +128,17 @@ test("an answer folds its steps under How I found this, and asks on in the same 
   expect(await screen.findByText(/€ 1.648,90 in 2025/)).toBeInTheDocument();
   expect(screen.getByText("How much did I spend on energy this year?")).toBeInTheDocument();
 });
+
+spec(["SRH-017.b"], "the find field stays the same field, in its place, when Find opens", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail" />);
+  const field = await screen.findByRole("searchbox", { name: "Find in mail, or ask" });
+  await user.click(field);
+  expect(await screen.findByRole("heading", { name: "Recent chats" })).toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "Find or ask" })).toBe(field);
+  expect(field).toHaveFocus();
+  await user.type(field, "eneco");
+  expect(await screen.findByRole("heading", { name: "Mail" })).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(await screen.findByRole("searchbox", { name: "Find in mail, or ask" })).toHaveValue("");
+});
