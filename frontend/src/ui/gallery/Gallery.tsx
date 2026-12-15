@@ -8,6 +8,7 @@ import { Switch } from "../../screens/calendar/FeedSheet";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import { Later } from "../../screens/today/Later";
+import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Button, OpenLink } from "../Button";
 import { DoneLine } from "../Done";
@@ -275,6 +276,22 @@ function Pieces({ theme }: { theme: string }) {
       <div className={styles.line} data-gallery="swatches">
         {(["mint", "sky", "butter", "lilac"] as const).map((stock) => (
           <Swatch key={stock} stock={stock} />
+        ))}
+      </div>
+
+      <Label>Area marks, on the buttons that pick an area</Label>
+      <div className={styles.line} data-gallery="area-marks">
+        {(["mint", "sky", "butter", "lilac"] as const).map((stock) => (
+          <Button key={stock} kind="act">
+            <AreaMark stock={stock} />
+            {stock === "mint"
+              ? "Household"
+              : stock === "sky"
+                ? "Business"
+                : stock === "butter"
+                  ? "Garden"
+                  : "Club"}
+          </Button>
         ))}
       </div>
 

@@ -54,10 +54,10 @@ class Proposal(Model):
 
 
 class Ask(Model):
-    """What a question card asks about two things; the frontend writes the question in the page's
-    language (``today.ask.<kind>``)."""
+    """What a question card asks about two things, or which area the mail from ``one`` is for
+    (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``)."""
 
-    kind: Literal["belongs_with", "same"]
+    kind: Literal["belongs_with", "same", "area"]
     one: str
     other: str
 

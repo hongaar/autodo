@@ -289,3 +289,40 @@ spec(["LNG-002.e"], "the outlook names a VAT period and a known deadline in the 
   expect(screen.getByText(/for quarter 4 of 2026 on/)).toBeInTheDocument();
   expect(screen.queryByText(/2026-Q4/)).toBeNull();
 });
+
+const werf: WorldCard = {
+  id: "mailarea:41",
+  area: "household",
+  kind: "question",
+  title: "Invoice December, flex desk",
+  why: "The bill for a flex desk in December.",
+  due: null,
+  detailed: false,
+  detailLabel: null,
+  doneLabel: null,
+  answers: ["Business", "Household"],
+  asksArea: "Coworking De Werf",
+  stamp: "noted",
+  meta: "",
+  body: "",
+  facts: [],
+  steps: [],
+  go: null,
+  copy: [],
+  sources: [],
+};
+
+spec(["MTR-034.a"], "which area a mail is for, each answer with its area's colour", async () => {
+  resetTodayMock([werf]);
+  render(<TestApp at="/" />);
+  const card = cardOf(
+    await screen.findByRole("heading", { name: /Coworking De Werf/ }).then((h) => h.textContent ?? ""),
+  );
+  expect(within(card).getByRole("heading").textContent).toBe(
+    "Which area is the mail from “Coworking De Werf” for?",
+  );
+  const business = within(card).getByRole("button", { name: "Business" });
+  const household = within(card).getByRole("button", { name: "Household" });
+  expect(business.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("sky");
+  expect(household.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("mint");
+});

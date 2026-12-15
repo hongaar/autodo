@@ -86,6 +86,7 @@
   "today.opened.gone": "I can't find that any more. It may have been done already.",
   "today.ask.belongs_with": "Should “{one}” go with “{other}”?",
   "today.ask.same": "Are “{one}” and “{other}” the same?",
+  "today.ask.area": "Which area is the mail from “{one}” for?",
   "today.outlook.period.quarter": "quarter {quarter} of {year}",
   "today.outlook.period.year": "{year}",
   "today.outlook.key.contract.end_date": "Decide on renewal",

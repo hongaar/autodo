@@ -96,7 +96,9 @@ Replaces the Mail page and the mail parts of each area.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
   wrote a summary); its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
   how" opens the todo in the same sheet, with the subject as the way back); or, for a mail autodo was unsure
-  of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; or,
+  of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; for a
+  mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as
+  answers, its own last (another area moves it with its paper and todos, with Undo); or,
   for a mail without an open todo, under To do one line on why it has none with "Make a todo from this" as an
   underlined link (autodo writes the todo, moves the mail to Needs you and learns, with Undo); "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its

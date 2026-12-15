@@ -37,6 +37,8 @@ export interface WorldCard {
   steps: string[];
   go: string | null;
   copy: [string, string][];
+  /** Which area the mail from this sender is for (MTR-034): the answers are area names. */
+  asksArea?: string;
   /** The recipient of a drafted message, when the card has one. */
   draftTo?: string;
   sources: { place: Place; id: string; title: string }[];

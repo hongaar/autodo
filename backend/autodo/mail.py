@@ -83,6 +83,7 @@ from autodo.ports.mail import (
 from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.store import Facts
 from autodo.ports.todos import Todo
+from autodo.scopes import LOW_CONFIDENCE, UNKNOWN_SCOPE
 from autodo.tuning import Entry, Sorted
 
 if TYPE_CHECKING:
@@ -161,6 +162,15 @@ class MailView:
     @property
     def pending(self) -> list[Action]:
         return [a for a in self.actions if a.state is State.PROPOSED]
+
+
+@dataclass(frozen=True, slots=True)
+class AreaAnswer:
+    """Where a mail was before its area was answered, to undo the answer (MTR-035)."""
+
+    scope_id: int
+    placed_by: str
+    mark: str
 
 
 class ShelfRefused(ActionRefused):
@@ -1770,6 +1780,58 @@ class MailService:
         if found is not None and c is not None:
             self._propose_again(by, item_id, action_ids, found, c, "the mail moved to another area")
         return old
+
+    # ── which area is this mail for (MTR-034, MTR-035) ─────────────────────
+    def unsure_of_area(self, limit: int) -> list[tuple[MailRecord, Triage]]:
+        """Mail ``scope.assign`` left in its default area unsure that needs the person: triaged
+        ``action`` or ``document``, not backfilled (MTR-034). None with a single area."""
+        if len(self.instance.scopes.areas()) < 2:
+            return []
+        found: list[tuple[MailRecord, Triage]] = []
+        with self._session() as session:
+            for item_id in session.mails_unsure_of_area(
+                (LOW_CONFIDENCE, UNKNOWN_SCOPE), (tr.ACTION, tr.DOCUMENT), limit
+            ):
+                mail, triage = session.get_mail(item_id), session.triage(item_id)
+                if mail is not None and triage is not None:
+                    found.append((mail, triage))
+        return found
+
+    def answer_area(self, by: str, item_id: int, scope_id: int | None) -> AreaAnswer:
+        """Answer which area a mail is for: another area moves it with its papers and todos
+        (MTR-028), its own keeps it; ``None`` drops the question. Either way it is not asked
+        again, and the area remembers the answer (MTR-035)."""
+        item = self.instance.scopes.item(item_id)
+        if item.needs_review is None:
+            raise ActionRefused("this mail's area was answered already")
+        names = {a.id: a.name for a in self.instance.scopes.areas()}
+        if scope_id is not None and scope_id not in names:
+            raise ActionRefused("there is no such area")
+        was = AreaAnswer(item.scope_id, item.placed_by, item.needs_review)
+        to = item.scope_id if scope_id is None else scope_id
+        if to != item.scope_id:
+            self.move_area(by, item_id, to)
+        actor = f"user:{by}"
+        said = "dropped the question" if scope_id is None else f"answered {names[to]}"
+        with self._session() as session:
+            session.place_item(item_id, to, actor if scope_id is not None else item.placed_by, None)
+            session.add_episode(
+                to,
+                item_id,
+                f"question which area the mail “{item.title}” is for",
+                f"{by} {said}",
+                Outcome.IGNORED if scope_id is None else Outcome.ANSWERED,
+                self.instance.attribution(actor),
+            )
+        return was
+
+    def take_back_area(self, by: str, item_id: int, was: AreaAnswer) -> None:
+        """Undo an answer of :meth:`answer_area`: the mail, its papers and todos and the
+        question are back (MTR-035.a)."""
+        if self.instance.scopes.item(item_id).scope_id != was.scope_id:
+            self.move_area(by, item_id, was.scope_id, back=True)
+        with self._session() as session:
+            session.place_item(item_id, was.scope_id, was.placed_by, was.mark)
 
     def decide_all(self, by: str, item_id: int, approve: bool) -> int:
         """Approve or reject every pending proposal of a mail (MTR-008)."""

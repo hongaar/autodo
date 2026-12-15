@@ -11,6 +11,7 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
+import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
@@ -145,6 +146,7 @@ function MoveArea({
           <div className={styles.moveActions}>
             {others.map((a) => (
               <Button key={a.id} kind="act" onClick={() => void move(a.id, false)} data-move-to={a.name}>
+                <AreaMark stock={a.stock} />
                 {a.name}
               </Button>
             ))}
@@ -189,6 +191,7 @@ function OpenedMail({
     onMoved();
   };
   const todos = useSheetCards(changed);
+  const questions = useSheetCards(changed);
   if (error) {
     return (
       <Opened title={t("place.mail")} onClose={onClose}>
@@ -295,6 +298,13 @@ function OpenedMail({
         icon="check-circle"
         label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
         data-mail-todos
+      />
+      <SheetCards
+        cards={data.questions}
+        sheet={questions}
+        icon="question"
+        label={t("side.question")}
+        data-mail-area-question
       />
       {made && (
         <DoneLine
