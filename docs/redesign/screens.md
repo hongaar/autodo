@@ -328,7 +328,6 @@ screen.
 
 ## 11. The site, autodo.now
 ![Home](screens/site-home-wide.png) ![Home on a phone](screens/site-home-phone.png)
-![Install](screens/site-install-wide.png)
 
 The look and the wording of the public site (`site/`). What the site says about releases and how it is built
 follow the site's spec (WWW).
@@ -336,18 +335,21 @@ follow the site's spec (WWW).
 - The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, yellow for the one thing to do
   now. Night theme follows the visitor's system. No scripts: the Linux/Windows switch is two radio buttons,
   and one click on a command selects all of it.
-- The same voice: autodo speaks as "I" ("I read your mail", "Install me").
-- **Home**, top to bottom: the headline with a small Today report beside it (synthetic, with area edges); the
-  install command with the Linux/Windows switch; how it works in three steps; "Features" as cards with one ink
-  edge; "Planned" in dashed outlines, the same width; the newest release's notes from the changelog; an ink band
-  "What I will never do" with a Never stamp per line; the install command once more; the footer.
-- Features and Planned come from `site/features.toml`: a feature is under Features once the newest release on
-  either channel, a preview included, has it.
-- **Before the first stable release** (the `stable` tweak off): a dashed Preview note with "Try the preview"
-  takes the install command's place, in the hero and at the end.
-- **Install**: a short introduction on the left, then one sheet each for Linux, Windows (with WSL2 inside),
-  "Upgrade, roll back, remove" and "Check the download", with the commands the site has today.
-- **Changelog** and **Not found** follow the Install layout: an introduction on the left, one column of sheets.
+- The same voice: autodo speaks as "I", and tells itself as a short story, friendly and a little quirky, about one
+  made-up person, Alex.
+- **Home** is one page in chapters, top to bottom: "Once upon a pile of envelopes." with a contents page beside it;
+  chapters for Today, Mail, Papers, Money and Find or ask, each a short text beside a tilted screen (synthetic,
+  with area edges), alternating sides; an ink band "Four things I will never do" with a Never stamp per line;
+  "Who I talk to", every connector built today beside a Connections screen; "Moving in", the install command
+  with the Linux/Windows switch, the newest version and one line from its changelog, beside a terminal;
+  "To be continued", the planned features in dashed outlines; the appendix, every `autodo` command and how to
+  check the download; "Write the next chapter", a link to GitHub and how to contribute; the footer.
+- "To be continued" comes from `site/features.toml`: a feature leaves it once the newest release on either
+  channel, a preview included, has it. The changelog line is `[highlights]` there for that version, or else its
+  first "New" entry.
+- **Before the first stable release** (the `stable` tweak off): a dashed Preview note names the preview, and the
+  commands install it from the `next` channel.
+- **Changelog** and **Not found**: an introduction on the left, one column of sheets.
 - `scripts/site preview` shows the site locally and builds it again on every page load.
 
 ## What the prototype does not decide

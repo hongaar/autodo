@@ -32,6 +32,7 @@ from tools.site.inputs import (
     Section,
     load_changelog,
     load_features,
+    load_highlights,
     load_releases,
     newest,
 )
@@ -46,7 +47,6 @@ SIGNER = f"https://github.com/{REPO}/.github/workflows/release.yml@refs/heads/ma
 ISSUER = "https://token.actions.githubusercontent.com"
 PAGES = {
     "index.html": "index.html",
-    "install/index.html": "install.html",
     "changelog/index.html": "changelog.html",
     "404.html": "404.html",
 }
@@ -102,6 +102,7 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         releases = load_releases(inputs.releases)
         sections: list[Section] = load_changelog(inputs.changelog)
         features = load_features(inputs.sources / "features.toml")
+        highlights = load_highlights(inputs.sources / "features.toml")
     except InputError as exc:
         raise BuildError(str(exc)) from exc
     stable, nxt = newest(releases, "stable"), newest(releases, "next")
@@ -132,6 +133,11 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         "planned": [f for f in features if not f.shipped_in(newest_version)],
         "sections": [(s, md.render(s.body)) for s in sections],
         "windows_cmd": WINDOWS_CMD,
+        "highlight": (
+            md.renderInline(highlights.get(str(sections[0].version)) or sections[0].highlight or "")
+            if sections
+            else ""
+        ),
         **inputs.extra,
     }
     files: dict[str, bytes] = {}

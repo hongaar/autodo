@@ -3,7 +3,7 @@
 #
 # Installs, runs, upgrades, rolls back and removes the autodo container. It only drives the
 # container runtime (docker or podman), keeps one settings file, and acts only on containers and
-# volumes that carry its own label. https://autodo.now/install/
+# volumes that carry its own label. https://autodo.now/#install
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
 #   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
@@ -29,7 +29,7 @@ TTY=${AUTODO_TTY:-/dev/tty}
 LABEL=now.autodo.launcher
 STATE=$INSTANCE-state
 PRE=$INSTANCE-state-pre-
-INSTALL_PAGE=https://autodo.now/install/
+INSTALL_PAGE=https://autodo.now/#install
 # The release workflow's keyless signing identity (LCH-013); the same values as /install shows.
 SIGNER=https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main
 ISSUER=https://token.actions.githubusercontent.com

@@ -1,6 +1,6 @@
-# What I do, for the home page (WWW-002). `since` is the first release, a preview included, that has the
-# feature, or "planned". The site lists a feature under "Features" once the newest release on either channel
-# is at or above `since`; everything else goes under "Planned". Write as autodo, in one or two sentences.
+# What I do, for the story page (WWW-010). `since` is the first release, a preview included, that has the
+# feature, or "planned". A feature is under "To be continued" until the newest release on either channel
+# is at or above `since`. Write as autodo, in one or two sentences.
 
 [[feature]]
 title = "Mail"
@@ -51,3 +51,7 @@ since = "planned"
 title = "Two computers"
 text = "Run me on two computers over one encrypted folder, one writing at a time."
 since = "planned"
+
+# The one changelog line the install chapter picks for a release. Without one, it takes the first "New" line.
+[highlights]
+"1.0.0-rc.8" = "Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type."
