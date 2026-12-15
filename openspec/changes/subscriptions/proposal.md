@@ -12,9 +12,9 @@ last day to cancel. Issue #14.
 - Todos: a plan that is not monthly gets a deadline todo before its Cancel by date (else its Renews on date).
   Every subscription gets one todo when it is first found. Monthly plans get no other todos.
 - A price rise asks once on Today whether to keep it.
-- The accounts list becomes an account picker right above In and out (LED-022), so the link between an
-  account and its payments is plain; Comes back takes the top of the right column, and the line that autodo
-  can only look moves under the picker.
+- The accounts list becomes an account picker, a pill on the In and out heading (LED-022), so the link
+  between an account and its payments is plain; Comes back takes the top of the right column, and the line
+  that autodo can only look moves under the Money title.
 - `LED-024` (Money never pays) now also allows the subscription answers (Not a subscription, It has stopped,
   the dates, Undo). Money still never reaches a bank, and autodo never cancels anything.
 

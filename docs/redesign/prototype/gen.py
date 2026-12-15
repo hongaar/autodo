@@ -1249,34 +1249,33 @@ def sentences(px):
       </sc-for>
     </div>"""
 def accpicker(px):
-    """Which account's payments In and out shows: a picker right above them, every account with its balance (#14)."""
-    return f"""<div data-account-picker style="position: relative; display: flex; flex-direction: column; gap: 6px">
-      <button onClick="{{{{toggleAccs}}}}" aria-haspopup="listbox" aria-expanded="{{{{accOpen}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-left: 6px solid {{{{accStrip}}}}; border-radius: 16px; padding: 8px 14px; min-height: 56px; transition: background-color .4s">
-        <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-          <span style="font-weight: 600; font-size: {px}px">{{{{accName}}}}</span>
-          <span style="{M}; font-size: 11px">{{{{accSub}}}}</span>
-        </span>
-        <span style="flex: none; display: flex; align-items: center; gap: 10px"><span style="font-family: 'DM Mono', monospace; font-size: 14px">{{{{accBal}}}}</span>{ico(I_DOWN, 18)}</span>
+    """Which account's payments In and out shows: a pill control on the In and out line, not a card; its list
+    shows every account with its balance (#14)."""
+    return f"""<div data-account-picker style="position: relative">
+      <button onClick="{{{{toggleAccs}}}}" aria-haspopup="listbox" aria-expanded="{{{{accOpen}}}}" style="display: inline-flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px 6px 14px; min-height: 44px; box-sizing: border-box; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">
+        <span aria-hidden="true" style="width: 11px; height: 11px; border-radius: 3px; background: {{{{accDot}}}}"></span>{{{{accName}}}}<span style="font-family: 'DM Mono', monospace; font-weight: 400; font-size: 13px">{{{{accBal}}}}</span>{ico(I_DOWN, 16)}
       </button>
       <sc-if value="{{{{accOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div role="listbox" aria-label="Accounts" class="a-in" style="position: absolute; left: 0; right: 0; top: 60px; z-index: 6; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.18)">
+        <div role="listbox" aria-label="Accounts" class="a-in" style="position: absolute; right: 0; top: 52px; z-index: 6; width: 340px; max-width: calc(100vw - 40px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 24px rgba(0,0,0,.2)">
           <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="6">
-            <button class="h-row" role="option" aria-selected="{{{{a.on}}}}" onClick="{{{{a.pick}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{a.bg}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; border-radius: 12px; padding: 8px 12px; min-height: 52px">
-              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-                <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
-                <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
+            <button role="option" aria-selected="{{{{a.on}}}}" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{a.bg}}}}; color: {{{{ink}}}}; border: 0; border-radius: 12px; padding: 9px 10px; min-height: 48px; font-family: inherit">
+              <span aria-hidden="true" style="flex: none; width: 11px; height: 11px; border-radius: 3px; background: {{{{a.dot}}}}"></span>
+              <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0; flex-grow: 1">
+                <span style="font-weight: {{{{a.weight}}}}; font-size: 15px">{{{{a.name}}}}</span>
+                <span style="{M}; font-size: 10px">{{{{a.sub}}}}</span>
               </span>
-              <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px">{{{{a.bal}}}}</span>
+              <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 13px">{{{{a.bal}}}}</span>
             </button>
           </sc-for>
         </div>
       </sc-if>
-      <p style="margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p>
     </div>"""
 def moves(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 8px">
-      <div style="{M}; padding: 0 4px">In and out</div>
-      {accpicker(px)}
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-left: 4px">
+        <div style="{M}">In and out</div>
+        {accpicker(px)}
+      </div>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
           <div style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; transition: background-color .4s, outline-color .2s; display: flex; flex-direction: column">
@@ -1513,7 +1512,7 @@ yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0">
-    <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1>
+    <div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1><p style="margin: 0; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p></div>
   </div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 22px">
     {nostatement(16).replace("__PAPERS__", "Papers.dc.html")}
@@ -1553,7 +1552,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
       <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find in money, or ask</span>
       <input type="text" placeholder="Find in money, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
-    <h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Money</h1>
+    <div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Money</h1><p style="margin: 0; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p></div>
     {nostatement(17).replace("__PAPERS__", "PapersWide.dc.html")}
     <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     <div style="display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start">

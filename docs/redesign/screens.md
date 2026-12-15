@@ -152,7 +152,7 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
 - Up to four sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside,
   what you have all together. The business ones show only when Business is in view.
-- "In and out" has an account picker right above it: "All accounts" or one account, each with its balance; picking one narrows the payments. Under it: "I can only look. I can't pay or move money."
+- Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
 - "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card. A payment
   that could pay one paper says "Could be: <paper>" with Confirm (solid ink) and Not this on its row; with more,
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
