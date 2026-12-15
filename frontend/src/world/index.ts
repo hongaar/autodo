@@ -663,6 +663,7 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: false,
+      contract: null,
     },
     {
       id: "vodafone",
@@ -678,6 +679,13 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: false,
+      contract: {
+        kind: "phone",
+        fixedUntil: "2027-04-22",
+        notice: "1 month",
+        after: "monthly",
+        device: "2027-04-22",
+      },
     },
     {
       id: "spotify",
@@ -693,6 +701,7 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: true,
+      contract: null,
     },
     {
       id: "netflix",
@@ -709,6 +718,7 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: false,
+      contract: null,
     },
     {
       id: "allianz",
@@ -723,6 +733,7 @@ export const world: World = {
       renews: "2027-02-10",
       cancel: "2027-01-10",
       isNew: false,
+      contract: null,
     },
     {
       id: "adobe",
@@ -739,6 +750,7 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: false,
+      contract: null,
     },
     {
       id: "transip",
@@ -754,6 +766,51 @@ export const world: World = {
       renews: null,
       cancel: null,
       isNew: false,
+      contract: null,
+    },
+    {
+      id: "eneco",
+      account: "cur",
+      who: "Eneco",
+      every: "month",
+      paid: [
+        ["2026-09-08", 14210],
+        ["2026-10-08", 14210],
+        ["2026-11-06", 14210],
+      ],
+      about: [],
+      renews: null,
+      cancel: null,
+      isNew: false,
+      contract: {
+        kind: "energy",
+        fixedUntil: "2027-02-01",
+        notice: "30 days",
+        after: "monthly",
+        device: null,
+      },
+    },
+    {
+      id: "ziggo",
+      account: "cur",
+      who: "Ziggo",
+      every: "month",
+      paid: [
+        ["2026-09-20", 6150],
+        ["2026-10-20", 6150],
+        ["2026-11-20", 6150],
+      ],
+      about: [],
+      renews: null,
+      cancel: null,
+      isNew: false,
+      contract: {
+        kind: "internet",
+        fixedUntil: "2024-03-01",
+        notice: "1 month",
+        after: "monthly",
+        device: null,
+      },
     },
   ],
   receipt: [

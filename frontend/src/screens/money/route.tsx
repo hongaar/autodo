@@ -29,6 +29,7 @@ import {
   type PaymentRow,
   type Payments,
   type Plan,
+  type PlanContract,
   type PlanDetail,
   type Sentence,
 } from "./contract";
@@ -548,6 +549,15 @@ function LinkPaper({ payment, first, matches }: { payment: string; first: Choice
   );
 }
 
+/** The one tag of a subscription (SUB-008): New, Went up, Cancel by, Fixed until or Runs on monthly. */
+function planTag(p: Plan, t: ReturnType<typeof useT>, f: ReturnType<typeof useFormat>): string {
+  if (!p.tag) return "";
+  if (p.tag === "cancel_by" && p.cancel_by) return t("money.tag.cancel_by", { day: f.day(p.cancel_by) });
+  if (p.tag === "fixed_until" && p.fixed_until)
+    return t("money.tag.fixed_until", { day: f.day(p.fixed_until) });
+  return t(`money.tag.${p.tag}`);
+}
+
 /** What comes back (SUB-008): one row per subscription, with how often, the next date and one tag. */
 function ComesBack({
   plans,
@@ -577,15 +587,10 @@ function ComesBack({
                 </span>
                 <span className={styles.amount}>{f.amount(p.amount)}</span>
                 <span className={styles.meta}>
-                  {t(`money.every.${p.every}`)} · {t("money.next", { day: f.day(p.next) })}
+                  {t(`money.every.${p.every}`)}
+                  {p.next && ` · ${t("money.next", { day: f.day(p.next) })}`}
                 </span>
-                {p.tag && (
-                  <Tag>
-                    {p.tag === "cancel_by" && p.cancel_by
-                      ? t("money.tag.cancel_by", { day: f.day(p.cancel_by) })
-                      : t(`money.tag.${p.tag}`)}
-                  </Tag>
-                )}
+                {p.tag && <Tag>{planTag(p, t, f)}</Tag>}
               </button>
             </Card>
           </li>
@@ -691,7 +696,111 @@ function Dates({
   );
 }
 
-/** A subscription, opened (SUB-009): what it costs, in short, its question or todo, Dates, For, Payments,
+/** Where a contract's terms came from and which todos they bring (SUB-009, SUB-013, SUB-014). */
+function termsSaid(c: PlanContract, t: ReturnType<typeof useT>, f: ReturnType<typeof useFormat>): string {
+  const source = c.fixed_from === "user" ? t("money.contract.user") : t("money.contract.paper");
+  const todos = [
+    c.compare_on ? t("money.contract.todo.compare", { day: f.day(c.compare_on, true) }) : null,
+    c.paid_off_todo ? t("money.contract.todo.device") : null,
+  ].filter((x): x is string => x !== null);
+  return [source, ...(todos.length ? todos : [t("money.contract.todo.none")])].join(" ");
+}
+
+/** The contract behind a plan, with Change the contract (SUB-009, SUB-016). */
+function Contract({
+  terms,
+  ended,
+  onSave,
+}: {
+  terms: PlanContract;
+  ended: boolean;
+  onSave: (fixed: string, notice: string, device: string) => Promise<void>;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const [editing, setEditing] = useState(false);
+  const [fixed, setFixed] = useState(terms.fixed_until ?? "");
+  const [notice, setNotice] = useState(terms.notice ?? "");
+  const [device, setDevice] = useState(terms.device_paid_off ?? "");
+  const [busy, setBusy] = useState(false);
+  const fixedSaid = terms.fixed_until
+    ? ended
+      ? t("money.contract.ended", { day: f.day(terms.fixed_until, true) })
+      : f.day(terms.fixed_until, true)
+    : null;
+  const rows: [string, string | null][] = [
+    [t("money.contract.kind"), t(`money.contract.kind.${terms.kind}`)],
+    [t("money.contract.fixed"), fixedSaid],
+    [t("money.contract.notice"), terms.notice],
+    [t("money.contract.after"), terms.after_term ? t(`money.contract.after.${terms.after_term}`) : null],
+    [t("money.contract.device"), terms.device_paid_off ? f.day(terms.device_paid_off, true) : null],
+  ];
+  return (
+    <Section icon="file-text" label={t("money.contract")} data-plan-contract>
+      {!editing && (
+        <>
+          <dl className={styles.facts}>
+            {rows
+              .filter((r): r is [string, string] => r[1] !== null)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+          <p className={styles.note}>{termsSaid(terms, t, f)}</p>
+          <Button kind="plain" className={styles.cancel} onClick={() => setEditing(true)}>
+            {t("money.contract.change")}
+          </Button>
+        </>
+      )}
+      {editing && (
+        <form
+          className={styles.dateForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setBusy(true);
+            void onSave(fixed, notice, device).finally(() => {
+              setBusy(false);
+              setEditing(false);
+            });
+          }}
+        >
+          <label className={styles.dateField}>
+            <span>{t("money.contract.fixed")}</span>
+            <input type="date" value={fixed} onChange={(event) => setFixed(event.target.value)} />
+          </label>
+          <label className={styles.dateField}>
+            <span>{t("money.contract.notice")}</span>
+            <input
+              type="text"
+              maxLength={40}
+              value={notice}
+              onChange={(event) => setNotice(event.target.value)}
+            />
+          </label>
+          {terms.kind === "phone" && (
+            <label className={styles.dateField}>
+              <span>{t("money.contract.device")}</span>
+              <input type="date" value={device} onChange={(event) => setDevice(event.target.value)} />
+            </label>
+          )}
+          <div className={styles.decide}>
+            <Button type="submit" busy={busy}>
+              {t("money.dates.save")}
+            </Button>
+            <Button kind="plain" onClick={() => setEditing(false)}>
+              {t("action.cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+/** A subscription, opened (SUB-009): what it costs, in short, its question or todo, Contract or Dates, For, Payments,
  * Related, It has stopped and Not a subscription, and where I put it. */
 function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const t = useT();
@@ -736,9 +845,10 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
   const area = shell.areaById(row.area)?.name;
   const amount = f.amount(row.amount);
   const per = t(`money.per.${row.every}`);
-  const since = f.day(p.since, true);
-  const why =
-    row.tag === "went_up" && p.previous
+  const since = p.since ? f.day(p.since, true) : "";
+  const why = !p.since
+    ? t("money.plan.why.paper", { who: row.who, amount, per })
+    : row.tag === "went_up" && p.previous
       ? t("money.plan.why.up", { who: row.who, from: f.amount(p.previous), to: amount, per })
       : row.tag === "new"
         ? t("money.plan.why.new", { who: row.who, amount, per, since })
@@ -752,29 +862,47 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
       </p>
       {row.tag && (
         <p data-plan-tag>
-          <Tag>
-            {row.tag === "cancel_by" && row.cancel_by
-              ? t("money.tag.cancel_by", { day: f.day(row.cancel_by) })
-              : t(`money.tag.${row.tag}`)}
-          </Tag>
+          <Tag>{planTag(row, t, f)}</Tag>
         </p>
       )}
       <InShort>{why}</InShort>
       <SheetCards cards={p.asks} sheet={asks} icon="question" label={t("side.question")} data-plan-asks />
-      <Dates
-        key={`${p.dates.renews_on}-${p.dates.cancel_by}`}
-        plan={p}
-        onSave={(renews, cancel) =>
-          press(
-            () =>
-              api.call("money.plan_dates", {
-                params: { plan: id },
-                body: { renews_on: renews || null, cancel_by: cancel || null },
-              }),
-            { stamp: "saved", text: t("money.plan.line.dates") },
-          )
-        }
-      />
+      {p.contract ? (
+        <Contract
+          key={`${p.contract.fixed_until}-${p.contract.notice}-${p.contract.device_paid_off}`}
+          terms={p.contract}
+          ended={row.tag === "runs_on"}
+          onSave={(fixed, notice, device) =>
+            press(
+              () =>
+                api.call("money.plan_terms", {
+                  params: { plan: id },
+                  body: {
+                    fixed_until: fixed || null,
+                    notice: notice || null,
+                    device_paid_off: device || null,
+                  },
+                }),
+              { stamp: "saved", text: t("money.plan.line.terms") },
+            )
+          }
+        />
+      ) : (
+        <Dates
+          key={`${p.dates.renews_on}-${p.dates.cancel_by}`}
+          plan={p}
+          onSave={(renews, cancel) =>
+            press(
+              () =>
+                api.call("money.plan_dates", {
+                  params: { plan: id },
+                  body: { renews_on: renews || null, cancel_by: cancel || null },
+                }),
+              { stamp: "saved", text: t("money.plan.line.dates") },
+            )
+          }
+        />
+      )}
       {p.about.length > 0 && (
         <Section icon="user" label={t("money.plan.for")} data-plan-for>
           <Prose>{p.about.map((s) => s.name).join(", ")}</Prose>

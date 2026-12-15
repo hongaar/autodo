@@ -92,9 +92,9 @@ When a contract or a policy (SUB-011) whose counterparty matches an active subsc
 Money SHALL show for the areas in view what goes out every month on active subscriptions (others per month) and how many, with `How so?` listing each monthly share, largest first. `Comes back` SHALL give each one's counterparty, what it is, how often, next date, amount and the first tag that applies: `New`, `Went up`, `Cancel by <date>` when not monthly, `Fixed until <date>` for a contract's term ahead, else `Runs on monthly`. Its payments SHALL say how often. Currencies SHALL never be added up.
 
 #### Scenario: SUB-008.a The sentence and the list
-- **GIVEN** the synthetic world, with active subscriptions of `412.00`, `25.00`, `17.99` (new) and `13.99` (went up) `EUR` every month and `612.00` `EUR` every year in `Household`
+- **GIVEN** the synthetic world, with active subscriptions of `412.00`, `142.10`, `61.50`, `25.00`, `17.99` (new) and `13.99` (went up) `EUR` every month and `612.00` `EUR` every year in `Household`
 - **WHEN** a user opens Money with `Household` in view, and presses `How so?` on that sentence
-- **THEN** the sentence SHALL say `€ 519,98` and `5`, its rows SHALL list `€ 412,00` first and the yearly one as `€ 51,00`, and `Comes back` SHALL show the five with the tags `New` and `Went up`
+- **THEN** the sentence SHALL say `€ 723,58` and `7`, its rows SHALL list `€ 412,00` first and the yearly one as `€ 51,00`, and `Comes back` SHALL show the seven with the tags `New` and `Went up`
 
 #### Scenario: SUB-008.b Contract tags
 - **GIVEN** the synthetic world, with `Eneco` fixed until `1 Feb 2027` and `Ziggo` whose fixed term has ended
@@ -110,9 +110,9 @@ An opened subscription SHALL show, in order: name, amount, how often; In short; 
 - **THEN** the question SHALL be answered with a way to undo it, and the sheet SHALL show four payments with the newest marked as a rise
 
 #### Scenario: SUB-009.b A phone contract opened
-- **GIVEN** the synthetic world, with `Vodafone` whose contract is fixed until `22 Apr 2027` with its handset paid off the same day, for `Sam`
+- **GIVEN** the synthetic world, with `Vodafone` whose contract is fixed until `22 Apr 2027` with its handset paid off the same day, for `Noor`
 - **WHEN** a user opens `Vodafone` in Money
-- **THEN** the sheet SHALL show Contract with `Phone`, `22 Apr 2027` and `Phone paid off`, no Dates part, and `Sam` under For
+- **THEN** the sheet SHALL show Contract with `Phone`, `22 Apr 2027` and `Phone paid off`, no Dates part, and `Noor` under For
 
 ### Requirement: SUB-010 Money never cancels
 No call made for subscriptions SHALL reach a bank, an account, a counterparty or a comparison site, and no subscription tool SHALL have an external effect class.

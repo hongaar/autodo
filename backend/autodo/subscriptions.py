@@ -560,7 +560,7 @@ class SubscriptionService:
             session.add_subscription(old, call.at)
             created = True
         new = old
-        if "kind" in i and source == PAPER:
+        if i.get("kind") in KINDS:
             new = new.changed(kind=str(i["kind"]))
         if "fixed_until" in i:
             when = _day(i["fixed_until"])

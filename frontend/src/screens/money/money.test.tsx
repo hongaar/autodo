@@ -169,16 +169,16 @@ spec(
   },
 );
 
-spec(["SUB-008.a"], "what comes back: the sentence, How so and the list with its tags", async () => {
+spec(["SUB-008.a", "SUB-008.b"], "what comes back: the sentence, How so and the list with its tags", async () => {
   setWide(true);
   const user = userEvent.setup();
   render(<TestApp at="/money" />);
   await user.click(await screen.findByRole("button", { name: /Area/ }));
   await user.click(screen.getByRole("menuitemradio", { name: "Household" }));
-  const sentence = (await screen.findByText(/goes out every month on 5 things that come back/)).closest(
+  const sentence = (await screen.findByText(/goes out every month on 7 things that come back/)).closest(
     "[data-sentence]",
   ) as HTMLElement;
-  expect(within(sentence).getByText("€519.98")).toBeInTheDocument();
+  expect(within(sentence).getByText("€723.58")).toBeInTheDocument();
   await user.click(within(sentence).getByRole("button", { name: "How so?" }));
   const rows = within(sentence)
     .getAllByRole("listitem")
@@ -187,13 +187,45 @@ spec(["SUB-008.a"], "what comes back: the sentence, How so and the list with its
   expect(rows).toContain("Allianz€51.00");
   const list = document.querySelector("[data-comes-back]") as HTMLElement;
   expect(within(list).getByText("Comes back")).toBeInTheDocument();
-  expect(within(list).getAllByRole("button")).toHaveLength(5);
+  expect(within(list).getAllByRole("button")).toHaveLength(7);
   expect(within(list).getByRole("button", { name: /Spotify/ })).toHaveTextContent("New");
   expect(within(list).getByRole("button", { name: /Netflix/ })).toHaveTextContent("Went up");
   expect(within(list).getByRole("button", { name: /Allianz/ })).toHaveTextContent("Cancel by Jan 10");
   expect(within(list).getByRole("button", { name: /Vodafone/ })).toHaveTextContent(
     "every month · next Dec 14",
   );
+  expect(within(list).getByRole("button", { name: /Eneco/ })).toHaveTextContent("Fixed until Feb 1");
+  expect(within(list).getByRole("button", { name: /Ziggo/ })).toHaveTextContent("Runs on monthly");
+});
+
+spec(["SUB-009.b"], "a phone contract opened: Contract instead of Dates, and who it is for", async () => {
+  setWide(true);
+  render(<TestApp at="/money/plan-vodafone" />);
+  const opened = await screen.findByRole("region", { name: "Vodafone" });
+  const terms = within(opened).getByRole("region", { name: "Contract" });
+  expect(terms).toHaveTextContent("Phone");
+  expect(terms).toHaveTextContent("April 22, 2027");
+  expect(terms).toHaveTextContent("Phone paid off");
+  expect(within(opened).queryByRole("region", { name: "Dates" })).toBeNull();
+  expect(within(opened).getByRole("region", { name: "For" })).toHaveTextContent("Noor");
+});
+
+spec(["SUB-016.a"], "Change the contract: a later end, then Undo", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/plan-eneco" />);
+  const opened = await screen.findByRole("region", { name: "Eneco" });
+  const terms = within(opened).getByRole("region", { name: "Contract" });
+  expect(terms).toHaveTextContent("A todo to compare offers comes 60 days before February 1, 2027.");
+  await user.click(within(terms).getByRole("button", { name: "Change the contract" }));
+  const fixed = within(terms).getByLabelText("Fixed until");
+  await user.clear(fixed);
+  await user.type(fixed, "2028-02-01");
+  await user.click(within(terms).getByRole("button", { name: "Save" }));
+  expect(await within(opened).findByText("Contract changed.")).toBeInTheDocument();
+  expect(await within(opened).findByText("February 1, 2028")).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(opened).findByText("February 1, 2027")).toBeInTheDocument();
 });
 
 spec(["SUB-009.a"], "a subscription opened: its question, dates, payments with the rise marked", async () => {

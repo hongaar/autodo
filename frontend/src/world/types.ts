@@ -134,6 +134,18 @@ export interface WorldSubscription {
   cancel: string | null;
   /** True when it is new: its "New subscription" todo stays open. */
   isNew: boolean;
+  /** The contract behind it, as read in its paper (SUB-011). */
+  contract: WorldContract | null;
+}
+
+/** A contract's terms on its plan: what it is, its fixed term and what comes after. */
+export interface WorldContract {
+  kind: "energy" | "phone" | "internet";
+  fixedUntil: string;
+  notice: string;
+  after: "monthly" | "renews";
+  /** The day the phone in it is paid off, for a phone contract. */
+  device: string | null;
 }
 
 export interface WorldLine {

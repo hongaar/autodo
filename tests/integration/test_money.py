@@ -326,18 +326,70 @@ def test_the_sentence_and_the_list(client: TestClient) -> None:
     home = household_home(client)
 
     (sentence,) = [s for s in home.sentences if s.kind == "comes_back"]
-    assert (sentence.amount.minor, sentence.amount.currency) == (51998, "EUR")
-    assert len(sentence.behind) == 5
+    assert (sentence.amount.minor, sentence.amount.currency) == (72358, "EUR")
+    assert len(sentence.behind) == 7
     assert sentence.behind[0].amount.minor == 41200
     assert ("Allianz", 5100) in [(b.text, b.amount.minor) for b in sentence.behind]
     plans = {p.who: p for p in home.plans}
-    assert set(plans) == {"De Kleine Beer", "Vodafone", "Spotify", "Netflix", "Allianz"}
+    assert set(plans) == {
+        "De Kleine Beer",
+        "Vodafone",
+        "Spotify",
+        "Netflix",
+        "Allianz",
+        "Eneco",
+        "Ziggo",
+    }
     assert (plans["Spotify"].tag, plans["Netflix"].tag) == ("new", "went_up")
     assert plans["Allianz"].tag == "cancel_by" and plans["Allianz"].every == "year"
     assert str(plans["Allianz"].cancel_by) == "2027-01-10"
-    assert plans["Vodafone"].what == "Noor" and plans["Vodafone"].tag is None
+    assert plans["Vodafone"].what == "Phone plan"
     assert {r.every for r in home.payments.rows if r.who == "Vodafone"} == {"month"}
-    assert {r.every for r in home.payments.rows if r.who == "Eneco"} == {None}
+    assert {r.every for r in home.payments.rows if r.who == "Bakker Dakwerken"} == {None}
+
+
+@pytest.mark.spec("SUB-008.b")
+def test_contract_tags(client: TestClient) -> None:
+    plans = {p.who: p for p in household_home(client).plans}
+
+    assert (plans["Eneco"].tag, str(plans["Eneco"].fixed_until)) == ("fixed_until", "2027-02-01")
+    assert plans["Eneco"].what == "Energy"
+    assert plans["Ziggo"].tag == "runs_on"
+    assert plans["Ziggo"].what == "Internet and TV"
+
+
+@pytest.mark.spec("SUB-009.b")
+def test_a_phone_contract_opened(client: TestClient) -> None:
+    vodafone = next(p for p in household_home(client).plans if p.who == "Vodafone")
+
+    opened = contract.PlanDetail.model_validate(
+        client.get(f"/api/money/plans/{vodafone.id}").json()
+    )
+
+    terms = opened.contract
+    assert terms is not None and terms.kind == "phone"
+    assert (str(terms.fixed_until), str(terms.device_paid_off)) == ("2027-04-22", "2027-04-22")
+    assert terms.paid_off_todo is True and str(terms.compare_on) == "2027-04-22"
+    assert [a.name for a in opened.about] == ["Noor"]
+
+
+@pytest.mark.spec("SUB-016.b")
+def test_compare_offers_in_the_sheet(client: TestClient) -> None:
+    eneco = next(p for p in household_home(client).plans if p.who == "Eneco")
+    opened = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{eneco.id}").json())
+    (ask,) = opened.asks
+    assert ask.title == "Compare offers: Eneco, energy"
+
+    done = client.post(f"/api/today/cards/{ask.id}/done", headers={"Origin": ORIGIN})
+
+    assert done.status_code == 200, done.text
+    assert done.json()["done"] is True
+    again = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{eneco.id}").json())
+    assert again.asks == [] and again.contract is not None
+    undone = client.post(f"/api/today/cards/{ask.id}/undo", headers={"Origin": ORIGIN})
+    assert undone.status_code == 200, undone.text
+    back = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{eneco.id}").json())
+    assert [a.title for a in back.asks] == [ask.title]
 
 
 @pytest.mark.spec("SUB-009.a")

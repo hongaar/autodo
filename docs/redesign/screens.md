@@ -163,9 +163,13 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
   when Business is in view.
 - "Comes back" (top of the right column on a wide screen, under the sentences on a phone): one row per
   subscription found in the payments, with who, what it is, how often, the next date, the amount and at most one
-  tag: New, Went up, or Cancel by for a plan that is not monthly. Its payments in In and out say how often.
+  tag: New, Went up, Cancel by for a plan that is not monthly, "Fixed until <date>" for an energy, phone or
+  internet contract in its fixed term, else "Runs on monthly". "What it is" is the contract's kind (Energy,
+  Phone plan, Internet and TV). Its payments in In and out say how often.
 - An opened subscription shows the amount and how often, In short, its question or todo from Today (answered
-  right there), Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
+  right there, such as "Compare offers"), then Contract when a contract set its terms (Kind, Fixed until,
+  Notice, After that, Phone paid off, where they came from, which todos come, "Change the contract"), else
+  Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
   the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
   subscription" with "I can't cancel anything for you", and Where I put it. Each answer leaves a line with Undo.
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
