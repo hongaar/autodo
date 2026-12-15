@@ -1,8 +1,9 @@
 """Money in a few sentences: a read model over the ledger, reconciliation, VAT and net worth
 (ledger/accounts-ledger LED-016 to LED-020, redesign-money design D1).
 
-Nothing is stored and nothing is changed here: every figure is worked out on request from what the
-other services hold. No bank is called (P3, LED-021); amounts stay integer minor units (P10).
+Nothing is stored here: every figure is worked out on request from what the other services hold.
+The only changes Money makes go through reconciliation: which papers a payment pays (LED-025,
+LED-026). No bank is called (P3, LED-024); amounts stay integer minor units (P10).
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ if TYPE_CHECKING:
 
 PAGE = 50
 """Payments per page (LED-019)."""
+CHOICES = 20
+"""Papers offered under Link a paper (LED-026)."""
 CHANGE_DAYS = 30
 """Net worth's change is over this many days (design D4)."""
 
@@ -76,11 +79,20 @@ class Holder:
 
 
 @dataclass(frozen=True, slots=True)
+class Maybe:
+    """A paper proposed for a payment, by its pays link (REC-005)."""
+
+    link_id: int
+    document: Document
+
+
+@dataclass(frozen=True, slots=True)
 class Row:
     transaction: Transaction
     state: str
     matched: Document | None
     on_today: bool
+    maybe: tuple[Maybe, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +115,8 @@ class Opened:
     number: str
     papers: tuple[Paper, ...]
     folder: str | None
+    choices: tuple[Document, ...]
+    """The papers it may be linked to, when it pays none yet (LED-026)."""
 
 
 def due_day(period: Period, length: Length) -> date:
@@ -327,7 +341,7 @@ class MoneyView:
             documents = {
                 link.document: session.get_document(link.document)
                 for link in links
-                if link.state == CONFIRMED
+                if link.state in (CONFIRMED, PROPOSED)
             }
         asked = {q.item_id for q in self.instance.chat.questions() if q.item_id is not None}
         filing = self._filing()
@@ -345,7 +359,12 @@ class MoneyView:
                 state = NO_PAPER_NEEDED
             else:
                 state = NO_PAPER_YET
-            rows.append(Row(t, state, document, on_today))
+            maybe = tuple(
+                Maybe(link.id, found)
+                for link in mine
+                if link.state == PROPOSED and (found := documents.get(link.document)) is not None
+            )
+            rows.append(Row(t, state, document, on_today, maybe))
         return rows
 
     # ── a payment, opened (LED-020) ────────────────────────────────────────
@@ -368,7 +387,35 @@ class MoneyView:
             first = papers[0].document
             tree: Tree = self.instance.archive.tree(first.scope_id)
             folder = tree.path(first.folder_id)
-        return Opened(row, last_four(account.iban) if account else "", papers, folder)
+        choices = () if papers else self.choices(transaction)
+        return Opened(row, last_four(account.iban) if account else "", papers, folder, choices)
+
+    # ── link a paper (LED-026) ─────────────────────────────────────────────
+    def choices(self, transaction: Transaction, narrow: str = "") -> tuple[Document, ...]:
+        """Open invoices and receipts in its currency, any area: the same amount first, then the
+        closest date, narrowed by a part of the title."""
+        paid = self.instance.reconciliation.paid_by(transaction.item_id)
+        words = narrow.casefold().strip()
+        amount = abs(transaction.amount_minor)
+
+        def order(d: Document) -> tuple[int, int, int]:
+            days = abs((d.date - transaction.booked).days) if d.date else 10**6
+            return (d.amount_minor != amount, days, d.item_id)
+
+        found = [d for d in paid.choices if not words or words in d.title.casefold()]
+        return tuple(sorted(found, key=order)[:CHOICES])
 
 
-__all__ = ["MATCHER", "PAGE", "Figure", "Holder", "MoneyView", "Opened", "Page", "Row", "due_day"]
+__all__ = [
+    "CHOICES",
+    "MATCHER",
+    "PAGE",
+    "Figure",
+    "Holder",
+    "Maybe",
+    "MoneyView",
+    "Opened",
+    "Page",
+    "Row",
+    "due_day",
+]

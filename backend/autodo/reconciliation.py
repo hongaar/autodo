@@ -385,15 +385,53 @@ class ReconciliationService:
         self._proposed(link_id)
         self.instance.subjects.confirm(by, link_id)
 
-    def dismiss(self, by: str, link_id: int) -> None:
+    def unconfirm(self, by: str, link_id: int) -> None:
+        """Undo a user's Confirm: the match is proposed again (LED-025.c)."""
+        link, _ = self._proposed(link_id)
+        if (
+            link.state != CONFIRMED
+            or link.matcher is not None
+            or link.created_by.startswith("user:")
+        ):
+            raise ActionRefused("only a match a person confirmed can be taken back")
+        with self._session() as session:
+            session.set_link_state(link_id, PROPOSED)
+            session.add_event(
+                self.instance.attribution(f"user:{by}"),
+                "link",
+                "link.unconfirmed",
+                {"link": link_id, "type": PAYS},
+                str(link_id),
+            )
+
+    def dismiss(self, by: str, link_id: int) -> int | None:
+        """Not this: the proposed match goes and is never proposed again (REC-003); the id of the
+        action that undoes it."""
         link, scope_id = self._proposed(link_id)
         if link.state != PROPOSED:
             raise ActionRefused("only a proposed match can be dismissed")
-        self.instance.assistant.request(DISMISS, scope_id, {"link_id": link_id}, actor=f"user:{by}")
+        done = self.instance.assistant.request(
+            DISMISS, scope_id, {"link_id": link_id}, actor=f"user:{by}"
+        )
+        return done.action_id
+
+    def undismiss(self, by: str, action_id: int) -> None:
+        """Undo a user's Not this: the match is proposed again (LED-025.c)."""
+        assistant = self.instance.assistant
+        if assistant.action(action_id).tool != DISMISS:
+            raise ActionRefused("that is not a dismissed match")
+        assistant.undo(by, action_id)
 
     def link(self, by: str, transaction_id: int, document_id: int) -> int | None:
         """A user's own pays link, confirmed, across scopes too (REC-009)."""
         return self.instance.subjects.link(f"user:{by}", transaction_id, document_id, PAYS)
+
+    def unlink(self, by: str, link_id: int) -> None:
+        """Undo a user's own pays link (LED-026.b)."""
+        link, _ = self._proposed(link_id)
+        if not link.created_by.startswith("user:"):
+            raise ActionRefused("only a paper a person linked can be unlinked here")
+        self.instance.subjects.unlink(by, link_id)
 
     # ── what the pages show (REC-006) ───────────────────────────────────────
     def statuses(self, documents: Sequence[Document]) -> dict[int, Status]:

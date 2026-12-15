@@ -3758,20 +3758,18 @@
       },
       "text": "4d5facb6c00ee124"
     },
+    "LED-019.b": {
+      "tests": {
+        "tests/integration/test_money.py::test_a_proposed_paper_comes_with_the_row": "e4093d062b7988c6"
+      },
+      "text": "441b85a11e86e5d0"
+    },
     "LED-020.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
         "tests/integration/test_money.py::test_opened": "070e337c2174a1c8"
       },
       "text": "06020ccd31b71e26"
-    },
-    "LED-021.a": {
-      "tests": {
-        "frontend/src/screens/money/money.test.tsx::Money says it can only look": "8390e7eff6748af1",
-        "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_read_only": "969023f64a6b250d"
-      },
-      "text": "81631b589474425f"
     },
     "LED-022.a": {
       "tests": {
@@ -3791,6 +3789,54 @@
         "frontend/src/screens/money/money.test.tsx::a payment's question, answered on the payment": "0da20117c844071e"
       },
       "text": "f56339cf9056fe4b"
+    },
+    "LED-024.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
+        "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
+        "tests/integration/test_money.py::test_money_never_pays": "48f6ac2b9ab79853"
+      },
+      "text": "e6bb782c22451cee"
+    },
+    "LED-025.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Confirm on the row matches the payment, and Undo takes it back": "cddf29778d048f18",
+        "tests/e2e/whole/test_daily.py::test_confirm_and_not_this": "fd679badb1d5a83c",
+        "tests/integration/test_money.py::test_confirm": "f018fc2bdaab3bfa"
+      },
+      "text": "17f1b53e6201fccc"
+    },
+    "LED-025.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Not this in the sheet turns the paper down": "476a25a0965c9785",
+        "tests/e2e/whole/test_daily.py::test_confirm_and_not_this": "fd679badb1d5a83c",
+        "tests/integration/test_money.py::test_not_this": "435fd0787fab0265"
+      },
+      "text": "b17cc523362003ab"
+    },
+    "LED-025.c": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Confirm on the row matches the payment, and Undo takes it back": "cddf29778d048f18",
+        "tests/e2e/whole/test_daily.py::test_confirm_and_not_this": "fd679badb1d5a83c",
+        "tests/integration/test_money.py::test_undo": "f6d23d3826d34a0f"
+      },
+      "text": "eb1375f6c272bc37"
+    },
+    "LED-026.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Link a paper lists likely papers, narrows by name and links one": "fa6d1b0e208e9738",
+        "tests/e2e/whole/test_daily.py::test_link_a_paper": "9ebaf2f94b73712b",
+        "tests/integration/test_money.py::test_likely_papers_first": "86e2e2fe54b39a9a"
+      },
+      "text": "0ecc15216e2f36d3"
+    },
+    "LED-026.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Link a paper lists likely papers, narrows by name and links one": "fa6d1b0e208e9738",
+        "tests/e2e/whole/test_daily.py::test_link_a_paper": "9ebaf2f94b73712b",
+        "tests/integration/test_money.py::test_linked_with_undo": "c10faf2de7d3cc8e"
+      },
+      "text": "cb6f1483bc5c5b83"
     },
     "LLM-001.a": {
       "tests": {
@@ -5216,6 +5262,12 @@
         "tests/integration/test_reconciliation.py::test_a_paid_invoice_is_not_proposed_again": "4d836921cf7adac5"
       },
       "text": "1e2cf132172e19e3"
+    },
+    "REC-003.b": {
+      "tests": {
+        "tests/integration/test_money.py::test_not_this": "435fd0787fab0265"
+      },
+      "text": "09937cd365e0cbdc"
     },
     "REC-004.a": {
       "tests": {

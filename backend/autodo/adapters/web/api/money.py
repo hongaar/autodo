@@ -1,4 +1,5 @@
-"""Money's endpoints (LED-016 to LED-021): every one a ``GET``; nothing here changes anything."""
+"""Money's endpoints (LED-016 to LED-026). Money never pays (LED-024): the only changes are which
+papers a payment pays, through reconciliation (LED-025, LED-026), each with its undo."""
 
 from __future__ import annotations
 
@@ -8,23 +9,32 @@ from fastapi import APIRouter, Depends, Query
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
-from autodo.adapters.web.api.contracts import Money
+from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts._common import Link
 from autodo.adapters.web.api.contracts.money import (
     Account,
     BankSays,
     Behind,
+    Choice,
+    Choices,
+    LinkPaper,
+    Maybe,
     MoneyHome,
     PaidPaper,
     PaymentDetail,
     PaymentRow,
     Payments,
+    Pressed,
     Sentence,
+    Undo,
 )
 from autodo.adapters.web.api.today import asking_about
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
 from autodo.money import Figure, Holder, MoneyView, Page, Row
+from autodo.ports.archive import Document
+from autodo.reconciliation import ActionRefused
+from autodo.scopes import ActionRefused as LinkRefused
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -85,6 +95,36 @@ def _row(row: Row, areas: _deps.Areas) -> PaymentRow:
         amount=_money(t.amount_minor, t.currency),
         state=row.state,  # type: ignore[arg-type]
         on_today=row.on_today,
+        maybe=[
+            Maybe(
+                link=m.link_id,
+                paper=_paper(m.document),
+                day=m.document.date,
+                amount=_amount(m.document),
+                area=areas.area_of(m.document.scope_id),
+            )
+            for m in row.maybe
+        ],
+    )
+
+
+def _paper(document: Document) -> Link:
+    return Link(place="papers", id=str(document.item_id), title=document.title)
+
+
+def _amount(document: Document) -> Money | None:
+    if document.amount_minor is None or document.currency is None:
+        return None
+    return _money(document.amount_minor, document.currency)
+
+
+def _choice(document: Document, amount: int, areas: _deps.Areas) -> Choice:
+    return Choice(
+        paper=_paper(document),
+        day=document.date,
+        amount=_amount(document),
+        area=areas.area_of(document.scope_id),
+        same_amount=document.amount_minor == abs(amount),
     )
 
 
@@ -132,11 +172,86 @@ def payment(
         ),
         papers=[
             PaidPaper(
-                paper=Link(place="papers", id=str(p.document.item_id), title=p.document.title),
+                paper=_paper(p.document),
                 how="by_hand" if p.by_hand else "unique" if p.matcher == MATCHER else "other",
             )
             for p in opened.papers
         ],
         folder=opened.folder,
-        asks=asking_about(instance, payment),
+        asks=asking_about(instance, payment, pays=False),
+        choices=[_choice(d, t.amount_minor, areas) for d in opened.choices],
     )
+
+
+@router.get("/money/payments/{payment}/papers", response_model=Choices)
+def choices(
+    payment: int,
+    _user: _deps.User,
+    instance: Inst,
+    areas: _deps.AreaFilter,
+    narrow: Annotated[str, Query(max_length=200)] = "",
+) -> Choices:
+    """What Link a paper offers, narrowed by a part of the title (LED-026.a)."""
+    found = instance.ledger.transaction(payment)
+    if found is None:
+        raise ApiError(404, "not_found")
+    t = found[0]
+    view = MoneyView(instance)
+    return Choices(choices=[_choice(d, t.amount_minor, areas) for d in view.choices(t, narrow)])
+
+
+@router.post("/money/payments/{payment}/papers", response_model=Pressed)
+def link(payment: int, body: LinkPaper, user: _deps.User, instance: Inst) -> Pressed:
+    """Link a paper by hand, confirmed, with Undo (REC-009, LED-026.b)."""
+    if instance.ledger.transaction(payment) is None:
+        raise ApiError(404, "not_found")
+    try:
+        link_id = instance.reconciliation.link(user, payment, body.paper)
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    if link_id is None:
+        raise ApiError(409, "conflict")
+    return Pressed(undo=f"link:{link_id}")
+
+
+@router.post("/money/matches/{link}/confirm", response_model=Pressed)
+def confirm(link: int, user: _deps.User, instance: Inst) -> Pressed:
+    """Confirm a proposed paper (LED-025.a)."""
+    try:
+        instance.reconciliation.confirm(user, link)
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"confirm:{link}")
+
+
+@router.post("/money/matches/{link}/dismiss", response_model=Pressed)
+def dismiss(link: int, user: _deps.User, instance: Inst) -> Pressed:
+    """Not this: the proposed paper goes and is not proposed again (REC-003, LED-025.b)."""
+    try:
+        action = instance.reconciliation.dismiss(user, link)
+    except ActionRefused:
+        raise ApiError(409, "conflict") from None
+    if action is None:
+        raise ApiError(409, "conflict")
+    return Pressed(undo=f"dismiss:{action}")
+
+
+@router.post("/money/undo", response_model=Done)
+def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
+    """Take a press back: the proposal or the payment is as it was (LED-025.c, LED-026.b)."""
+    kind, _, key = body.undo.partition(":")
+    if not key.isdigit():
+        raise ApiError(422, "invalid", {"undo": "unknown"})
+    reconciliation = instance.reconciliation
+    try:
+        if kind == "confirm":
+            reconciliation.unconfirm(user, int(key))
+        elif kind == "dismiss":
+            reconciliation.undismiss(user, int(key))
+        elif kind == "link":
+            reconciliation.unlink(user, int(key))
+        else:
+            raise ApiError(422, "invalid", {"undo": "unknown"})
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Done()

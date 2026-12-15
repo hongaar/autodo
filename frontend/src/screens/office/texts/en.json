@@ -497,6 +497,7 @@
   "change.lease.taken_over": "{who} took over making changes from {machine}",
   "change.link.confirmed": "{who} confirmed that two items belong together",
   "change.link.rejected": "{who} said two items don't belong together",
+  "change.link.unconfirmed": "{who} took back that two items belong together",
   "change.login": "{who} logged in",
   "change.login.passkey": "{who} logged in with the passkey {label}",
   "change.logout": "{who} logged out",

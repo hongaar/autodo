@@ -84,6 +84,29 @@ export interface Cause {
   name: string;
 }
 
+/** A paper a payment may be linked to (LED-026). */
+export interface Choice {
+  paper: Link;
+  day: string | null;
+  amount: Money | null;
+  area: number | null;
+  same_amount: boolean;
+}
+
+export interface Choices {
+  choices: Choice[];
+}
+
+export interface ChoicesQuery {
+  /** A part of a paper's title. */
+  narrow?: string;
+}
+
+/** The answer of a change that returns nothing else. */
+export interface Done {
+  ok: true;
+}
+
 /** A card that opens another place instead of its own sheet (a mail to look at). */
 export interface GoesTo {
   place: "mail" | "papers" | "money";
@@ -95,6 +118,20 @@ export interface Link {
   place: "mail" | "papers" | "money";
   id: string;
   title: string;
+}
+
+export interface LinkPaper {
+  paper: number;
+}
+
+/** A paper proposed for a payment (REC-005), to confirm or turn down (LED-025). */
+export interface Maybe {
+  /** The proposed pays link. */
+  link: number;
+  paper: Link;
+  day: string | null;
+  amount: Money | null;
+  area: number | null;
 }
 
 /** An amount in integer minor units with its ISO 4217 currency (constitution: no floats). */
@@ -127,8 +164,10 @@ export interface PaymentDetail {
   papers: PaidPaper[];
   /** Where it was put: the folder of the first document it pays, in that document's area. */
   folder: string | null;
-  /** The questions on Today about it, as cards, answered right on the payment (LED-023.a). */
+  /** The questions on Today about it, as cards, answered right on the payment (LED-023.a). A proposed paper comes in ``row.maybe`` instead. */
   asks: Card[];
+  /** What Link a paper offers, when it pays no paper yet (LED-026). */
+  choices: Choice[];
 }
 
 export interface PaymentRow {
@@ -142,6 +181,8 @@ export interface PaymentRow {
   amount: Money;
   state: "matched" | "needs_you" | "no_paper_needed" | "no_paper_yet";
   on_today: boolean;
+  /** The papers proposed for it; the row offers Confirm and Not this when there is one. */
+  maybe: Maybe[];
 }
 
 /** Newest first, 50 at a time (LED-019). */
@@ -161,6 +202,12 @@ export interface PaymentsQuery {
   offset?: number;
 }
 
+/** What a press did, and how to undo it (LED-025, LED-026). */
+export interface Pressed {
+  /** Hand it to ``money.undo`` to take the press back. */
+  undo: string;
+}
+
 /** What a proposed action's card asks (BRF-018); the frontend writes the question in the page's language. */
 export interface Proposal {
   /** The kind of action's name code, e.g. ``make_card``. */
@@ -177,6 +224,10 @@ export interface Sentence {
   /** For ``worth``: the change over 30 days, when both days can be computed. */
   change: Money | null;
   behind: Behind[];
+}
+
+export interface Undo {
+  undo: string;
 }
 
 export interface Endpoints {
@@ -198,10 +249,45 @@ export interface Endpoints {
     body: undefined;
     answer: PaymentDetail;
   };
+  "money.choices": {
+    params: { payment: string | number };
+    query: ChoicesQuery;
+    body: undefined;
+    answer: Choices;
+  };
+  "money.link": {
+    params: { payment: string | number };
+    query: undefined;
+    body: LinkPaper;
+    answer: Pressed;
+  };
+  "money.confirm": {
+    params: { link: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Pressed;
+  };
+  "money.dismiss": {
+    params: { link: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Pressed;
+  };
+  "money.undo": {
+    params: undefined;
+    query: undefined;
+    body: Undo;
+    answer: Done;
+  };
 }
 
 export const endpoints = {
   "money.home": { method: "GET", path: "/money" },
   "money.payments": { method: "GET", path: "/money/payments" },
   "money.get": { method: "GET", path: "/money/payments/{payment}" },
+  "money.choices": { method: "GET", path: "/money/payments/{payment}/papers" },
+  "money.link": { method: "POST", path: "/money/payments/{payment}/papers" },
+  "money.confirm": { method: "POST", path: "/money/matches/{link}/confirm" },
+  "money.dismiss": { method: "POST", path: "/money/matches/{link}/dismiss" },
+  "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

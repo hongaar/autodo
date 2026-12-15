@@ -36,7 +36,9 @@ def _decimal(minor: int) -> str:
     return f"{Decimal(minor) / 100:.2f}"
 
 
-def _file(instance: Instance, login: str, scope_id: int, title: str, paper: dict[str, Any]) -> int:
+def file_paper(
+    instance: Instance, login: str, scope_id: int, title: str, paper: dict[str, Any]
+) -> int:
     """File a synthetic PDF as ``login`` through ``archive.file``; its item id."""
     source = instance.scopes.add_item(f"user:{login}", scope_id, "note", title, "user")
     data = pdf(title.replace("€", "EUR"))
@@ -78,7 +80,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     instance.scopes.set_modules(login, area_of["business"], ["vat"])
 
     papers = made(world, "papers")
-    _file(instance, login, area_of["business"], OWED["title"], OWED)
+    file_paper(instance, login, area_of["business"], OWED["title"], OWED)
 
     payments = made(world, "money")
     for account in world["accounts"]:
