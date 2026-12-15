@@ -108,7 +108,8 @@ Related, Where I put it, and "Change how this works".
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
-  layer in the highlighter yellow: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
+  layer in the highlighter yellow (at night a deeper mustard, so the pink line on it stays readable; on a
+  highlighter button it stays the highlighter): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
   ticked circle, Tomorrow alarm clock, Answer reply arrow, Change how this works graduation cap. Carets and
   arrows use the regular weight.
