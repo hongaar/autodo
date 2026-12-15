@@ -1,4 +1,10 @@
-## ADDED Requirements
+# documents/identity-documents Specification
+
+## Purpose
+
+Passports, ID cards and driving licences run out. autodo keeps the date each one runs out as a deadline, so a card comes on Today months before, and keeps the document number as a sensitive identifier that never reaches a model. A scan of a passport or ID card is read on this computer, from its machine-readable lines, and filed with its holder.
+
+## Requirements
 
 ### Requirement: IDD-001 ID paper keys
 The well-known keys (SBJ-002) for a passport, an ID card and a driving licence SHALL be registered at start: for each, `id_document.<paper>.expiry`, a `date` labelled `Renew passport`, `Renew ID card` or `Renew driving licence` with a deadline rule of 120 days, and `id_document.<paper>.number`, an `identifier` that is sensitive, identifies its subject and is redacted, where `<paper>` is `passport`, `id_card` or `driving_licence`.
