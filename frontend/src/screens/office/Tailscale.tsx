@@ -61,18 +61,18 @@ function TailscaleSheet({ onClose, onDone }: { onClose: () => void; onDone: () =
         <label>
           {t("connections.tailscale.new_key")}
           <input
+            className={styles.field}
+            name="key"
             type="password"
-            autoComplete="off"
+            autoComplete="new-password"
             value={key}
             onChange={(e) => setKey(e.target.value)}
             data-tailscale-key-input
           />
         </label>
-        <p>
-          <a href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">
-            {t("connections.tailscale.how")}
-          </a>
-        </p>
+        <a className={styles.pageLink} href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">
+          {t("connections.tailscale.how")}
+        </a>
         <div className={styles.links}>
           <Button kind="act" type="submit" disabled={!key.trim()}>
             {t("connections.tailscale.save")}
