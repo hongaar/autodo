@@ -1,0 +1,114 @@
+## ADDED Requirements
+
+### Requirement: SUB-011 The terms of a contract
+For a `contract` or `policy` paper, `document.extract_fields` (ARC-003) SHALL also return what the paper states of: its kind (`energy`, `phone`, `internet`, `insurance`, `other`), the notice, what follows the term (`monthly` or `renews`), the monthly amount, a phone's handset paid-off date, and the names it is for. Its end date is the end of the fixed term. A value that does not parse SHALL be dropped alone. A `policy` SHALL count as a contract of kind `insurance` (ARC-004, SUB-003, SUB-012).
+
+#### Scenario: SUB-011.a An energy contract's terms
+- **GIVEN** a fake model that answers type `contract`, kind `energy`, counterparty `Example Energy`, end date `2027-02-01`, notice `30 days`, after the term `monthly`, monthly amount `142.10` `EUR`, for `Home` and confidence `0.9`
+- **WHEN** a PDF is filed in `Household`
+- **THEN** the paper SHALL hold those terms, with the amount as `14210` `EUR`, and exactly one model request SHALL have been made
+
+#### Scenario: SUB-011.b A bad value is dropped alone
+- **GIVEN** a fake model that answers type `contract`, kind `phone`, handset paid off `soon` and monthly amount `25,0,0`
+- **WHEN** a PDF is filed
+- **THEN** the paper SHALL be a contract of kind `phone` with no handset date and no monthly amount, and SHALL NOT be marked `needs review`
+
+#### Scenario: SUB-011.c A policy counts as an insurance contract
+- **GIVEN** the yearly subscription `Example Insurance` in `Household`, and a fake model that answers type `policy`, counterparty `Example Insurance` and end date `2027-02-10`
+- **WHEN** the PDF is filed in `Household`
+- **THEN** the paper SHALL be of kind `insurance`, `Household` SHALL hold the fact `contract.end_date` `2027-02-10` sourced from it, and the subscription SHALL have Renews on `2027-02-10` from `paper` with the paper related
+
+### Requirement: SUB-012 A contract joins or makes its plan
+When a contract with a monthly amount is filed, it SHALL join the active subscription it matches as SUB-003 does. If none matches, an active monthly subscription SHALL be made in the paper's area from `paper`, named after the counterparty, with the monthly amount, no payments, and the contract related. When SUB-002 later finds a group whose counterparty, as it compares names, equals that subscription's, the group SHALL become that subscription and no second one SHALL be made.
+
+#### Scenario: SUB-012.a The paper comes first
+- **GIVEN** no subscriptions, and the energy contract of SUB-011.a
+- **WHEN** it is filed, and then a statement with three monthly payments of `-142.10` `EUR` to `EXAMPLE ENERGY` is imported
+- **THEN** after the filing one active subscription `Example Energy` of `142.10` `EUR` every `month` SHALL exist with the contract related and no payments, and after the import still exactly one, with three payments
+
+#### Scenario: SUB-012.b The payments come first
+- **GIVEN** the monthly subscription `Example Mobile` found in payments
+- **WHEN** a contract of kind `phone` from `Example Mobile` with a monthly amount is filed
+- **THEN** there SHALL still be one subscription `Example Mobile`, with the contract related and its terms
+
+### Requirement: SUB-013 Compare offers
+A subscription with a contract of kind `energy`, `phone` or `internet` SHALL be titled `<counterparty>, <kind>` and keep in its area the fact `contract.fixed_until` with the end of the fixed term while it is ahead: a `date` key (SBJ-002) with the deadline rule `Compare offers`, 60 days (TSK-003 to TSK-005). An `energy` one that runs on monthly after its term SHALL keep that fact a year after the term ended, moved a year on when its todo is done. No date SHALL come from a country's rules.
+
+#### Scenario: SUB-013.a Before the fixed term ends
+- **GIVEN** today is `2026-12-15`, `todo.create` at `act_with_undo` in `Household`, and the subscription and contract of SUB-012.a
+- **WHEN** the daily check runs
+- **THEN** exactly one todo `Compare offers: Example Energy, energy` due `2027-02-01` SHALL exist, and no todo `Decide on renewal` for that contract
+
+#### Scenario: SUB-013.b Energy that runs on, once a year
+- **GIVEN** today is `2027-02-20`, an energy subscription whose fixed term ended `2026-04-01` and runs on monthly, and its todo `Compare offers` due `2027-04-01`
+- **WHEN** a user marks the todo done and the daily check runs
+- **THEN** the fact `contract.fixed_until` SHALL be `2028-04-01` and no open todo `Compare offers` SHALL follow it up
+
+#### Scenario: SUB-013.c Internet that runs on gets none
+- **GIVEN** an internet subscription whose fixed term ended `2024-03-01` and runs on monthly
+- **WHEN** the daily check runs
+- **THEN** no fact `contract.fixed_until` SHALL exist for it, and no todo SHALL follow it up
+
+### Requirement: SUB-014 A phone that is paid off
+A subscription with a contract of kind `phone` and a date its handset is paid off SHALL keep the fact `contract.device_paid_off` with that date in its area while it is ahead, a `date` key with the deadline rule `Phone paid off, consider SIM-only`, 30 days.
+
+#### Scenario: SUB-014.a One todo before it is paid off
+- **GIVEN** today is `2027-03-25`, `todo.create` at `act_with_undo` in `Household`, and the subscription `Example Mobile, phone` with the handset paid off on `2027-04-22`
+- **WHEN** the daily check runs twice
+- **THEN** exactly one todo `Phone paid off, consider SIM-only: Example Mobile, phone` due `2027-04-22` SHALL exist
+
+### Requirement: SUB-015 Who a contract is for
+Each name a contract is for SHALL be matched to a subject in its area by name, ignoring case, when exactly one has it, and otherwise a new subject SHALL be made, as IDD-004 does. The paper and its subscription SHALL be linked `about` each, logged and undoable.
+
+#### Scenario: SUB-015.a A phone for Sam, energy for the house
+- **GIVEN** the subject `Sam` in `Household` and no subject `Home`
+- **WHEN** a phone contract for `sam` and the energy contract of SUB-011.a are filed in `Household`
+- **THEN** the phone's subscription SHALL be about `Sam`, a subject `Home` SHALL exist, the energy subscription and its paper SHALL be about `Home`, and the action log SHALL say why
+
+### Requirement: SUB-016 Change the contract
+A user SHALL be able to set a subscription's contract terms: the end of its fixed term, the notice, and for a phone the date its handset is paid off, from `user`. It SHALL be an `internal` acting tool at level `act`, logged with the user as actor and undoable (ACT-005), and SHALL settle the facts of SUB-013 and SUB-014 (TSK-005). The `Compare offers` todo SHALL be answered in the subscription's sheet with `I'll stay` or `I'll switch`, each marking it done with a way to undo it.
+
+#### Scenario: SUB-016.a A later end, then Undo
+- **GIVEN** today is `2026-12-15` and the subscription and todo of SUB-013.a
+- **WHEN** a user sets the end of the fixed term to `2027-06-01`, and then presses `Undo`
+- **THEN** the todo due `2027-02-01` SHALL first be settled and no todo SHALL be open until `2027-04-02`, and after Undo the fact SHALL be `2027-02-01` again, and the action log SHALL hold both actions by the user
+
+#### Scenario: SUB-016.b I'll stay, in the sheet
+- **GIVEN** the synthetic world, with the todo `Compare offers: Eneco, energy`
+- **WHEN** a user opens `Eneco` in Money and presses `I'll stay`
+- **THEN** the todo SHALL be done with a way to undo it, and the sheet SHALL still show the Contract part
+
+## MODIFIED Requirements
+
+### Requirement: SUB-008 Comes back, on Money
+Money SHALL show for the areas in view what goes out every month on active subscriptions (others per month) and how many, with `How so?` listing each monthly share, largest first. `Comes back` SHALL give each one's counterparty, what it is, how often, next date, amount and the first tag that applies: `New`, `Went up`, `Cancel by <date>` when not monthly, `Fixed until <date>` for a contract's term ahead, else `Runs on monthly`. Its payments SHALL say how often. Currencies SHALL never be added up.
+
+#### Scenario: SUB-008.a The sentence and the list
+- **GIVEN** the synthetic world, with active subscriptions of `412.00`, `25.00`, `17.99` (new) and `13.99` (went up) `EUR` every month and `612.00` `EUR` every year in `Household`
+- **WHEN** a user opens Money with `Household` in view, and presses `How so?` on that sentence
+- **THEN** the sentence SHALL say `€ 519,98` and `5`, its rows SHALL list `€ 412,00` first and the yearly one as `€ 51,00`, and `Comes back` SHALL show the five with the tags `New` and `Went up`
+
+#### Scenario: SUB-008.b Contract tags
+- **GIVEN** the synthetic world, with `Eneco` fixed until `1 Feb 2027` and `Ziggo` whose fixed term has ended
+- **WHEN** a user opens Money
+- **THEN** `Eneco` SHALL carry the tag `Fixed until 1 Feb` and `Ziggo` the tag `Runs on monthly`
+
+### Requirement: SUB-009 A subscription, opened
+An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, prices, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; `It has stopped` and `Not a subscription`, saying autodo cancels nothing; and where it was put.
+
+#### Scenario: SUB-009.a A rise answered in the sheet
+- **GIVEN** the synthetic world, with the rise of `Netflix` from `€ 11,99` to `€ 13,99` asked on Today
+- **WHEN** a user opens `Netflix` in Money and presses `Keep it`
+- **THEN** the question SHALL be answered with a way to undo it, and the sheet SHALL show four payments with the newest marked as a rise
+
+#### Scenario: SUB-009.b A phone contract opened
+- **GIVEN** the synthetic world, with `Vodafone` whose contract is fixed until `22 Apr 2027` with its handset paid off the same day, for `Sam`
+- **WHEN** a user opens `Vodafone` in Money
+- **THEN** the sheet SHALL show Contract with `Phone`, `22 Apr 2027` and `Phone paid off`, no Dates part, and `Sam` under For
+
+### Requirement: SUB-010 Money never cancels
+No call made for subscriptions SHALL reach a bank, an account, a counterparty or a comparison site, and no subscription tool SHALL have an external effect class.
+
+#### Scenario: SUB-010.a Only internal effects
+- **WHEN** the tools of the subscriptions module are listed and the contract of the Money screen is checked
+- **THEN** every subscription tool SHALL have the effect class `internal`, and every subscription endpoint that is not a `GET` SHALL be one of not a subscription, it has stopped, set the dates, change the contract and undo
