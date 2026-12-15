@@ -785,6 +785,17 @@ calendar_feed = Table(
 )
 Index("ux_calendar_feed_token", calendar_feed.c.token_hash, unique=True)
 
+calendar_publish = Table(
+    "calendar_publish",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("auth_key", Text, nullable=False),
+    Column("set_at", Text, nullable=False),
+    Column("set_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+"""The Tailscale key that publishes the public feed (CAL-010): one row, a write-only credential."""
+
 document = Table(
     "document",
     metadata,

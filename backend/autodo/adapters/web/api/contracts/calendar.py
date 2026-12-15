@@ -109,16 +109,23 @@ class Feed(Model):
     """Also for Proton or Google Calendar, through the feed-only listener (CAL-005)."""
     plain_titles: bool
     """Only "autodo" as the title in the public feed (CAL-007)."""
-    funnel: str
-    """The command that publishes the feed-only listener (CAL-008)."""
+    has_key: bool
+    """Whether a Tailscale auth key is stored; without one, turning it on asks for it (CAL-010)."""
+    public_host: str | None
+    """The ``ts.net`` name the public feed is on, once Tailscale is up (CAL-009)."""
+    public_problem: (
+        Literal["no_key", "key_refused", "funnel_not_allowed", "offline", "starting"] | None
+    )
+    """Why the public feed is not on the internet (CAL-011); ``None`` when it is, or is off."""
 
 
 class FeedUrl(Model):
     """A new link, shown once: only its hash is kept (CAL-001)."""
 
     url: str
-    public_url: str | None
-    """The same link for Proton or Google Calendar, when the public feed is on (CAL-005)."""
+    public_path: str | None
+    """The same link's path for Proton or Google Calendar, when the public feed is on (CAL-005).
+    The public URL is ``https://<feed.public_host><public_path>`` once Tailscale is up (CAL-009)."""
     feed: Feed
 
 
@@ -127,6 +134,8 @@ class FeedPublic(Model):
 
     public: bool
     plain_titles: bool = False
+    tailscale_key: str | None = None
+    """The Tailscale auth key, when none is stored yet (CAL-010); write-only."""
 
 
 ENDPOINTS = [

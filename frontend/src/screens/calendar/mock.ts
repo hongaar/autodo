@@ -15,8 +15,13 @@ const FEED: Feed = {
   areas: null,
   public: false,
   plain_titles: false,
-  funnel: "tailscale funnel --bg --https=8443 http://127.0.0.1:8445",
+  has_key: false,
+  public_host: null,
+  public_problem: null,
 };
+
+/** The made-up name Tailscale gives autodo once the public feed is up (CAL-009). */
+const HOST = "autodo.example-tailnet.ts.net";
 
 /** What was pressed in the mock: events changed, added or taken out, and actions to undo. */
 const state = {
@@ -257,23 +262,40 @@ export const mock: Mocks<Endpoints> = {
     return { ...feedUrls(), feed: state.feed };
   },
   "calendar.feed_off": () => {
-    state.feed = { ...state.feed, on: false, public: false };
+    state.feed = { ...state.feed, on: false, public: false, public_host: null };
     return state.feed;
   },
   "calendar.feed_public": ({ body }) => {
+    const hasKey = state.feed.has_key || !!body.tailscale_key;
     const turnedOn = body.public && !state.feed.public;
-    state.feed = { ...state.feed, on: true, public: body.public, plain_titles: body.plain_titles ?? false };
+    state.feed = {
+      ...state.feed,
+      on: true,
+      has_key: hasKey,
+      public: body.public,
+      plain_titles: body.plain_titles ?? false,
+      public_host: body.public ? HOST : null,
+    };
     if (turnedOn) return { ...feedUrls(), feed: state.feed };
-    return { url: "", public_url: null, feed: state.feed };
+    return { url: "", public_path: null, feed: state.feed };
   },
 };
 
+/** The Tailscale key on Connections (CAL-010): kept with the feed, so both screens agree. */
+export function tailscaleMock(key?: string | null): { set: boolean; host: string | null } {
+  if (key !== undefined) {
+    const has = !!key?.trim();
+    state.feed = { ...state.feed, has_key: has, public_host: has && state.feed.public ? HOST : null };
+  }
+  return { set: state.feed.has_key, host: state.feed.public_host };
+}
+
 /** A new link, at home and, with the public feed on, for Proton or Google Calendar (CAL-005). */
-function feedUrls(): { url: string; public_url: string | null } {
+function feedUrls(): { url: string; public_path: string | null } {
   const token = "k3Vx8NpTb4q7Rw2LmXc9";
   return {
     url: `https://autodo.home.example/calendar/${token}.ics`,
-    public_url: state.feed.public ? `https://autodo.home.example:8443/feed/${token}.ics` : null,
+    public_path: state.feed.public ? `/feed/${token}.ics` : null,
   };
 }
 
