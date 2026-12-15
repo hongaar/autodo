@@ -206,7 +206,8 @@
   padding: 16px 28px 20px;
 }
 
-.page[data-fill] .screen {
+.page[data-fill] .moving,
+.page[data-fill] [data-screen-change] {
   flex: 1 1 0;
   min-height: 0;
   display: flex;
@@ -356,4 +357,15 @@
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+/* The page under the find field, which leaves and comes in as a whole when Find opens or closes. */
+.moving {
+  min-width: 0;
+}
+
+/* The find field's strip keeps its place, on top of the page under it, while Find opens or closes (SRH-017). */
+.bar,
+.findTop {
+  view-transition-name: find-field;
 }
