@@ -13,7 +13,7 @@ class Component extends DCLogic {
         mail: { from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', attach: ['Renewal-2027.pdf, in Papers'], body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', [{ t: 'Sign in at ' }, { a: 'the parent portal', host: 'portal.dekleinebeer.example' }, { t: ' and go to Contracts.' }], { kv: ['From', '1 January 2027'] }, { kv: ['Days', 'Monday and Thursday'] }, 'Kind regards, Team De Kleine Beer'] }, copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
       werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
-        answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
+        areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
@@ -134,7 +134,7 @@ class Component extends DCLogic {
         tomorrowClick: () => { if (this._long) { this._long = false; return; } this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'); },
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
-        answers: (c.answers || []).map((label) => ({ label, pick: () => this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
+        answers: (c.answers || []).map((label) => ({ label, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
       };
     });
     // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).

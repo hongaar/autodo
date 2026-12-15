@@ -130,7 +130,7 @@ class Component extends DCLogic {
     const order = [open.whichArea.guess, home, ...['Household', 'Business'].filter((a) => a !== open.whichArea.guess && a !== home)];
     return {
       openReview: true, reviewOpen: !asked, reviewStays: false, reviewDone: !!asked, reviewQ: 'Which area is this mail for?', reviewWhy: open.whichArea.why, reviewSaid: asked || '',
-      reviewAnswers: order.map((a) => ({ label: a, pick: () => this.areaAnswer({ ...open, area: home }, a) })),
+      reviewAnswers: order.map((a) => ({ label: a, isArea: true, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[a], pick: () => this.areaAnswer({ ...open, area: home }, a) })),
       undoReview: () => this.undoArea(open)
     };
   }

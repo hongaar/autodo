@@ -66,6 +66,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 .later .pop{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}.later:hover .pop,.later>button:focus-visible+.pop{visibility:visible;opacity:1;transition:opacity .2s .7s,visibility 0s .7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
+SQ_ANS='<sc-if value="{{ans.isArea}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{ans.strong}}"></span></sc-if>'
 def btn(kind, click, label, extra=""):
     st={"ink":"background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
@@ -103,7 +104,7 @@ def cards(title_px, why_px, hover=False):
               </span>
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
-              {btn("hl","ans.pick","{{ans.label}}")}
+              {btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}
             </sc-for>
           </div>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -764,7 +765,7 @@ def reviewpart(panel):
           <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{reviewWhy}}}}</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <sc-for list="{{{{reviewAnswers}}}}" as="ra" hint-placeholder-count="3">
-              <button onClick="{{{{ra.pick}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{ra.label}}}}</button>
+              <button onClick="{{{{ra.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px"><sc-if value="{{{{ra.isArea}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{ra.strong}}}}"></span></sc-if>{{{{ra.label}}}}</button>
             </sc-for>
           </div>
         </sc-if>
