@@ -200,6 +200,7 @@ class AssistantService:
             self.declare(instance.reconciliation.module())
             self.declare(instance.net_worth.module())
             self.declare(instance.vat.module())
+            self.declare(instance.subscriptions.module())
             self.declare(instance.inbox.module())
             instance.tuning.register("mail.triage", instance.mail.sorter())
             instance.tuning.register("mail.extract_actions", instance.mail.todo_sorter())
@@ -207,6 +208,8 @@ class AssistantService:
             instance.ledger.listen(instance.reconciliation.after_import)
             instance.archive.listen(instance.reconciliation.after_filing)
             instance.archive.listen(instance.vat.after_filing)
+            instance.ledger.listen(instance.subscriptions.after_import)
+            instance.archive.listen(instance.subscriptions.after_filing)
         for module in instance.options.modules:
             self.declare(module)
 

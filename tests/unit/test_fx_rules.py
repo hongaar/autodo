@@ -85,7 +85,7 @@ def test_conversions_are_exact(
     multiply = Decimal(1) if target == "EUR" else target_rate
     with localcontext() as ctx:
         ctx.prec = 80
-        exact = Decimal(minor).scaleb(EXPONENTS[target] - EXPONENTS[source]) / divide * multiply
+        exact = Decimal(minor).scaleb(EXPONENTS[target] - EXPONENTS[source]) * multiply / divide
         off = abs(Decimal(done.minor) - exact)
         assert off <= Decimal("0.5")
         if off == Decimal("0.5"):
@@ -103,3 +103,10 @@ def test_a_tie_rounds_to_even() -> None:
     halfway = Rate("USD", DAY, Decimal("0.5"), "ECB", 1)
     assert convert(5, "EUR", "USD", DAY, {"USD": halfway}.get).minor == 2  # 2.5 → 2
     assert convert(7, "EUR", "USD", DAY, {"USD": halfway}.get).minor == 4  # 3.5 → 4
+
+
+@pytest.mark.spec("FX-006.b")
+def test_a_tie_between_two_rates_rounds_to_even() -> None:
+    same = Decimal("0.0014")
+    rates = {c: Rate(c, DAY, same, "ECB", 1) for c in ("BHD", "AED")}
+    assert convert(63725, "BHD", "AED", DAY, rates.get).minor == 6372  # 6372.5 → 6372

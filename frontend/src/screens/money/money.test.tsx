@@ -6,34 +6,55 @@ import { spec } from "../../test/spec";
 import { world } from "../../world";
 import { decimal } from "./route";
 
-spec(["LED-022.a"], "How so unfolds a figure, an account narrows the payments, a payment opens", async () => {
-  setWide(true);
-  const user = userEvent.setup();
-  render(<TestApp at="/money" />);
-  const toPay = (await screen.findByText(/is left to pay on your bills/)).closest(
-    "[data-sentence]",
-  ) as HTMLElement;
-  expect(within(toPay).getByText("€86.40")).toBeInTheDocument();
-  await user.click(within(toPay).getByRole("button", { name: "How so?" }));
-  expect(within(toPay).getByText("Tandartspraktijk Linde, bill 2026-1187")).toBeInTheDocument();
-  expect(within(toPay).getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
+spec(
+  ["LED-022.a"],
+  "How so unfolds a figure, the account picker narrows the payments, a payment opens",
+  async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    render(<TestApp at="/money" />);
+    const toPay = (await screen.findByText(/is left to pay on your bills/)).closest(
+      "[data-sentence]",
+    ) as HTMLElement;
+    expect(within(toPay).getByText("€86.40")).toBeInTheDocument();
+    await user.click(within(toPay).getByRole("button", { name: "How so?" }));
+    expect(within(toPay).getByText("Tandartspraktijk Linde, bill 2026-1187")).toBeInTheDocument();
+    expect(within(toPay).getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
 
-  await user.click(screen.getByRole("button", { name: /Account ending in 7702/ }));
-  expect(await screen.findByText("In and out, account ending in 7702")).toBeInTheDocument();
-  const moves = document.querySelector("[data-moves]") as HTMLElement;
-  const who = within(moves)
-    .getAllByRole("button")
-    .map((b) => b.querySelector("span")?.textContent);
-  expect(who).toEqual(["Studio Vos", "Kantoorhal"]);
+    const picker = screen.getByRole("button", { name: /Accounts: All accounts/ });
+    expect(picker).toHaveAttribute("aria-haspopup", "menu");
+    await user.click(picker);
+    const menu = screen.getByRole("menu", { name: "Accounts" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitemradio")
+        .map((b) => b.querySelector("span span")?.textContent),
+    ).toEqual([
+      "All accounts",
+      "Account ending in 4821",
+      "Account ending in 0937",
+      "Account ending in 7702",
+      "Account ending in 7710",
+    ]);
+    await user.click(within(menu).getByRole("menuitemradio", { name: /Account ending in 7702/ }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: /Accounts: Account ending in 7702/ })).toBeInTheDocument();
+    expect(await screen.findByText("In and out, account ending in 7702")).toBeInTheDocument();
+    const moves = document.querySelector("[data-moves]") as HTMLElement;
+    const who = within(moves)
+      .getAllByRole("button")
+      .map((b) => b.querySelector("span")?.textContent);
+    expect(who).toEqual(["Studio Vos", "Kantoorhal"]);
 
-  await user.click(within(moves).getByRole("button", { name: /Kantoorhal/ }));
-  const opened = await screen.findByRole("region", { name: "Kantoorhal" });
-  expect(within(opened).getByText("Matched")).toBeInTheDocument();
-  expect(within(opened).getByText("What the bank says")).toBeInTheDocument();
-  expect(within(opened).getByText("Card payment, order 48213")).toBeInTheDocument();
-  expect(within(opened).getByText("Where I put it")).toBeInTheDocument();
-  expect(document.querySelector("canvas, svg[role='img']")).toBeNull();
-});
+    await user.click(within(moves).getByRole("button", { name: /Kantoorhal/ }));
+    const opened = await screen.findByRole("region", { name: "Kantoorhal" });
+    expect(within(opened).getByText("Matched")).toBeInTheDocument();
+    expect(within(opened).getByText("What the bank says")).toBeInTheDocument();
+    expect(within(opened).getByText("Card payment, order 48213")).toBeInTheDocument();
+    expect(within(opened).getByText("Where I put it")).toBeInTheDocument();
+    expect(document.querySelector("canvas, svg[role='img']")).toBeNull();
+  },
+);
 
 spec(["LED-024.a"], "Money says it can only look", async () => {
   render(<TestApp at="/money" />);
@@ -46,7 +67,10 @@ test("the business figures only while Business is in view", async () => {
   expect(await screen.findByText(/is owed to you/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Area/ }));
   await user.click(screen.getByRole("menuitemradio", { name: "Household" }));
-  expect(await screen.findByText(/Account ending in 4821/)).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: /Accounts: All accounts/ })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /Accounts: All accounts/ }));
+  expect(screen.getByRole("menuitemradio", { name: /Account ending in 4821/ })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitemradio", { name: /Account ending in 7702/ })).toBeNull();
   expect(screen.queryByText(/is owed to you/)).toBeNull();
   expect(screen.queryByText(/VAT so far/)).toBeNull();
 });
@@ -144,3 +168,80 @@ spec(
     expect(await within(opened).findByRole("button", { name: "Link a paper" })).toBeInTheDocument();
   },
 );
+
+spec(["SUB-008.a"], "what comes back: the sentence, How so and the list with its tags", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: /Area/ }));
+  await user.click(screen.getByRole("menuitemradio", { name: "Household" }));
+  const sentence = (await screen.findByText(/goes out every month on 5 things that come back/)).closest(
+    "[data-sentence]",
+  ) as HTMLElement;
+  expect(within(sentence).getByText("€519.98")).toBeInTheDocument();
+  await user.click(within(sentence).getByRole("button", { name: "How so?" }));
+  const rows = within(sentence)
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
+  expect(rows[0]).toBe("De Kleine Beer€412.00");
+  expect(rows).toContain("Allianz€51.00");
+  const list = document.querySelector("[data-comes-back]") as HTMLElement;
+  expect(within(list).getByText("Comes back")).toBeInTheDocument();
+  expect(within(list).getAllByRole("button")).toHaveLength(5);
+  expect(within(list).getByRole("button", { name: /Spotify/ })).toHaveTextContent("New");
+  expect(within(list).getByRole("button", { name: /Netflix/ })).toHaveTextContent("Went up");
+  expect(within(list).getByRole("button", { name: /Allianz/ })).toHaveTextContent("Cancel by Jan 10");
+  expect(within(list).getByRole("button", { name: /Vodafone/ })).toHaveTextContent(
+    "every month · next Dec 14",
+  );
+});
+
+spec(["SUB-009.a"], "a subscription opened: its question, dates, payments with the rise marked", async () => {
+  setWide(true);
+  render(<TestApp at="/money/plan-netflix" />);
+  const opened = await screen.findByRole("region", { name: "Netflix" });
+  expect(within(opened).getByText("Netflix went up from €11.99 to €13.99 a month.")).toBeInTheDocument();
+  const question = await within(opened).findByRole("region", { name: "A question for you" });
+  expect(within(question).getByRole("button", { name: "Keep it" })).toBeInTheDocument();
+  const payments = within(opened).getByRole("region", { name: "Payments" });
+  const items = within(payments).getAllByRole("listitem");
+  expect(items).toHaveLength(4);
+  expect(items[0]).toHaveTextContent("Up");
+  expect(items[1]).not.toHaveTextContent("Up");
+  const dates = within(opened).getByRole("region", { name: "Dates" });
+  expect(dates).toHaveTextContent("A monthly plan gets no todo for these dates.");
+  expect(within(opened).getByText(/I can't cancel anything for you/)).toBeInTheDocument();
+});
+
+spec(["SUB-007.a"], "Not a subscription takes it out of Comes back, and Undo brings it back", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/plan-vodafone" />);
+  const opened = await screen.findByRole("region", { name: "Vodafone" });
+  await user.click(within(opened).getByRole("button", { name: "Not a subscription" }));
+  expect(
+    await within(opened).findByText("Vodafone is not a subscription. I won't suggest it again."),
+  ).toBeInTheDocument();
+  const list = document.querySelector("[data-comes-back]") as HTMLElement;
+  await within(list).findByText("Netflix");
+  expect(within(list).queryByText("Vodafone")).toBeNull();
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(list).findByText("Vodafone")).toBeInTheDocument();
+});
+
+spec(["SUB-007.c"], "Set the dates of a yearly plan", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/plan-allianz" />);
+  const opened = await screen.findByRole("region", { name: "Allianz" });
+  const dates = within(opened).getByRole("region", { name: "Dates" });
+  expect(dates).toHaveTextContent("A todo comes 30 days before Cancel by.");
+  await user.click(within(dates).getByRole("button", { name: "Set the dates" }));
+  const cancel = within(dates).getByLabelText("Cancel by");
+  await user.clear(cancel);
+  await user.type(cancel, "2027-01-05");
+  await user.click(within(dates).getByRole("button", { name: "Save" }));
+  expect(await within(opened).findByText("Dates saved.")).toBeInTheDocument();
+  expect(await within(opened).findByText("January 5, 2027")).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+});

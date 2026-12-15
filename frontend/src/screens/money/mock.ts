@@ -1,8 +1,19 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import type { Card } from "../today/contract";
 import { worldCard } from "../today/mock";
-import type { Behind, Choice, Endpoints, Maybe, PaymentRow, Payments, Sentence } from "./contract";
+import type {
+  Behind,
+  Choice,
+  Endpoints,
+  Maybe,
+  PaymentRow,
+  Payments,
+  Plan,
+  PlanDetail,
+  Sentence,
+} from "./contract";
 
 type WorldPayment = (typeof world.payments)[number];
 
@@ -101,7 +112,151 @@ function row(p: WorldPayment): PaymentRow {
     state: linked ? "matched" : p.id === ZIENS.id && maybe.length === 0 ? "no_paper_needed" : state(p),
     on_today: p.card !== null || maybe.length > 0,
     maybe,
+    every: null,
   };
+}
+
+// ── what comes back (SUB-008, SUB-009) ──────────────────────────────────────
+type WorldPlan = (typeof world.subscriptions)[number];
+
+/** The answers given in the mock: plans left out, and the dates set. */
+const plans: {
+  gone: Map<string, string>;
+  dates: Map<string, { renews: string | null; cancel: string | null }>;
+} = {
+  gone: new Map(),
+  dates: new Map(),
+};
+
+const MONTHS = { month: 1, quarter: 3, year: 12 } as const;
+
+function areaOfPlan(p: WorldPlan) {
+  return world.accounts.find((a) => a.id === p.account)?.area ?? "household";
+}
+
+function last(p: WorldPlan): [string, number] {
+  return p.paid.at(-1) ?? ["", 0];
+}
+
+function datesOf(p: WorldPlan) {
+  return plans.dates.get(p.id) ?? { renews: p.renews, cancel: p.cancel };
+}
+
+function nextDay(day: string, months: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+function wentUp(p: WorldPlan): number | null {
+  const before = p.paid.at(-2)?.[1];
+  const now = last(p)[1];
+  return before !== undefined && now * 100 > before * 105 ? before : null;
+}
+
+function planRow(p: WorldPlan): Plan {
+  const [day, amount] = last(p);
+  const dates = datesOf(p);
+  const tag = p.isNew
+    ? "new"
+    : wentUp(p) !== null
+      ? "went_up"
+      : p.every !== "month" && dates.cancel
+        ? "cancel_by"
+        : null;
+  return {
+    id: p.id,
+    area: areaId(areaOfPlan(p)),
+    who: p.who,
+    what: p.about.join(", ") || null,
+    every: p.every,
+    next: nextDay(day, MONTHS[p.every]),
+    amount: eur(amount),
+    tag,
+    cancel_by: dates.cancel,
+  };
+}
+
+function perMonth(p: WorldPlan): number {
+  const months = MONTHS[p.every];
+  return Math.floor((last(p)[1] + Math.floor(months / 2)) / months);
+}
+
+function plansIn(area: number | null | undefined): WorldPlan[] {
+  return world.subscriptions
+    .filter((p) => inArea(areaOfPlan(p), area) && !plans.gone.has(p.id))
+    .sort((a, b) => perMonth(b) - perMonth(a));
+}
+
+/** The question a rise asks on Today, as its card (SUB-006). */
+function riseCard(p: WorldPlan): Card | null {
+  const before = wentUp(p);
+  if (before === null) return null;
+  const amount = (minor: number) => `€ ${(minor / 100).toFixed(2).replace(".", ",")}`;
+  return {
+    id: `question:${p.id}`,
+    area: areaId(areaOfPlan(p)),
+    kind: "question",
+    problem: false,
+    title: `${p.who} went up from ${amount(before)} to ${amount(last(p)[1])} a ${p.every}. Keep it?`,
+    why: null,
+    due: null,
+    since: null,
+    open_label: null,
+    done_label: null,
+    answers: [
+      { id: "Keep it", label: "Keep it" },
+      { id: "I'll cancel it", label: "I'll cancel it" },
+    ],
+    stamp: "noted",
+    can_later: true,
+    can_drop: true,
+    goes_to: null,
+    fix: null,
+    cause: null,
+    proposal: null,
+    asks: null,
+  };
+}
+
+function planDetail(p: WorldPlan): PlanDetail {
+  const dates = datesOf(p);
+  const before = wentUp(p);
+  const account = world.accounts.find((a) => a.id === p.account);
+  const paid = [...p.paid].reverse().slice(0, 4);
+  const from = plans.dates.has(p.id) ? "user" : null;
+  const ask = riseCard(p);
+  return {
+    row: planRow(p),
+    since: p.paid[0]?.[0] ?? world.today,
+    account: account?.last4 ?? "",
+    previous: before === null ? null : eur(before),
+    asks: ask ? [ask] : [],
+    dates: {
+      renews_on: dates.renews,
+      renews_from: dates.renews ? (from ?? "user") : null,
+      cancel_by: dates.cancel,
+      cancel_from: dates.cancel ? (from ?? "user") : null,
+      todo: p.every !== "month" && Boolean(dates.renews || dates.cancel),
+    },
+    about: p.about.map((name) => ({ id: name, name })),
+    payments: paid.map(([day, amount], i) => {
+      const older = paid[i + 1]?.[1];
+      return {
+        id: `${p.id}-${day}`,
+        day,
+        amount: eur(-amount),
+        up: older !== undefined && amount * 100 > older * 105,
+      };
+    }),
+    papers: [],
+  };
+}
+
+function planOf(id: string | number): WorldPlan {
+  const found = world.subscriptions.find((p) => p.id === String(id));
+  if (!found) throw new Error(`the world has no subscription ${id}`);
+  return found;
 }
 
 const PAGE = 50;
@@ -162,6 +317,16 @@ export const mock: Mocks<Endpoints> = {
         },
       );
     }
+    const comes = plansIn(area);
+    if (comes.length > 0) {
+      sentences.splice(1, 0, {
+        kind: "comes_back",
+        amount: eur(comes.reduce((sum, p) => sum + perMonth(p), 0)),
+        due: null,
+        change: null,
+        behind: comes.map((p) => ({ text: p.who, amount: eur(perMonth(p)), link: null, account: null })),
+      });
+    }
     sentences.push({
       kind: "worth",
       amount: eur(worth),
@@ -181,7 +346,23 @@ export const mock: Mocks<Endpoints> = {
         on: world.today,
       })),
       payments: payments(area, null),
+      plans: plansIn(area).map(planRow),
     };
+  },
+  "money.plan": ({ params }) => planDetail(planOf(params.plan)),
+  "money.not_a_plan": ({ params }) => {
+    plans.gone.set(String(params.plan), "not");
+    return { undo: `plan:gone:${params.plan}` };
+  },
+  "money.plan_stopped": ({ params }) => {
+    plans.gone.set(String(params.plan), "stopped");
+    return { undo: `plan:gone:${params.plan}` };
+  },
+  "money.plan_dates": ({ params, body }) => {
+    const id = String(params.plan);
+    const before = plans.dates.get(id);
+    plans.dates.set(id, { renews: body.renews_on, cancel: body.cancel_by });
+    return { undo: before ? `plan:dates:${id}` : `plan:nodates:${id}` };
   },
   "money.payments": ({ query }) => payments(query?.area, query?.account, query?.offset ?? 0),
   "money.get": ({ params }) => {
@@ -229,6 +410,11 @@ export const mock: Mocks<Endpoints> = {
     }
     if (kind === "dismiss") pressed.gone.delete(Number(key));
     if (kind === "link") pressed.linked.delete(key);
+    if (kind === "plan") {
+      const [what = "", id = ""] = body.undo.split(":").slice(1);
+      if (what === "gone") plans.gone.delete(id);
+      else plans.dates.delete(id);
+    }
     return { ok: true as const };
   },
 };

@@ -65,6 +65,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `accounting/vat-reporting` | VAT | living | 7 (change `vat-return`) |
 | `finance/net-worth` | NW | living | 7 (change `net-worth`) |
 | `finance/fx-rates` | FX | living | 7 (change `fx-rates`) |
+| `finance/subscriptions` | SUB | living | #14 (change `subscriptions`) |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | living | 5b (ADR 0013) |
 | `site/website` | WWW | living | 5b (ADR 0013) |

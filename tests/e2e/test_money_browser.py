@@ -3,6 +3,8 @@ Needs the built frontend: `npm run build` in frontend/."""
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from playwright.sync_api import Browser, expect
 
@@ -19,10 +21,11 @@ def test_how_so_one_account_and_a_payment(app: App, browser: Browser) -> None:
     to_pay.get_by_role("button", name="How so?").click()
     expect(to_pay).to_contain_text("Tandartspraktijk Linde, bill 2026-1187")
 
-    page.get_by_role("button", name="Account ending in 7702").click()
+    page.get_by_role("button", name=re.compile("^Accounts: All accounts")).click()
+    page.get_by_role("menuitemradio", name=re.compile("Account ending in 7702")).click()
     moves = page.locator("[data-moves]")
-    expect(page.get_by_text("In and out, account ending in 7702")).to_be_visible()
-    expect(moves.get_by_role("button")).to_have_count(2)
+    expect(page.get_by_text("In and out, account ending in 7702")).to_be_attached()
+    expect(moves.get_by_role("button")).to_have_count(9)
     expect(moves).not_to_contain_text("Eneco")
 
     moves.get_by_role("button", name="Kantoorhal").click()

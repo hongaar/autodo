@@ -4162,21 +4162,21 @@
     },
     "LED-016.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
         "tests/integration/test_money.py::test_business_in_view": "e4bdfd44c4628e30"
       },
       "text": "91cfcbd8aece1b9c"
     },
     "LED-017.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
         "tests/integration/test_money.py::test_an_account_and_its_payments": "0d521797dd6e4b1e"
       },
       "text": "82f6d2c1adeb0cdf"
     },
     "LED-018.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
         "tests/integration/test_money.py::test_four_states": "4d4df42f1bc8feaf"
       },
       "text": "0c99ecb743b30b11"
@@ -4195,17 +4195,17 @@
     },
     "LED-020.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
         "tests/integration/test_money.py::test_opened": "070e337c2174a1c8"
       },
       "text": "06020ccd31b71e26"
     },
     "LED-022.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, an account narrows the payments, a payment opens": "58b925ae7dca9fcf",
-        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "c01349ae6a4ad778"
+        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "c95806bbd1b182e5",
+        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "82a855b6947fa88c"
       },
-      "text": "7836a3b7e18b070e"
+      "text": "83e46f1bfa6dfb5e"
     },
     "LED-023.a": {
       "tests": {
@@ -4223,9 +4223,9 @@
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "48f6ac2b9ab79853"
+        "tests/integration/test_money.py::test_money_never_pays": "14e1dafefdf95b4b"
       },
-      "text": "e6bb782c22451cee"
+      "text": "a4e47a0ce2a75236"
     },
     "LED-025.a": {
       "tests": {
@@ -7820,6 +7820,126 @@
         "tests/e2e/whole/test_office.py::test_a_folder_on_this_computer_needs_the_launcher": "89bccbd6fd5810dc"
       },
       "text": "f4aec51e8278cbed"
+    },
+    "SUB-001.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_a_subscription_about_a_person": "f134ed25238059e5"
+      },
+      "text": "0445fe3571a2fb02"
+    },
+    "SUB-002.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_three_monthly_payments": "39bbdfe13bcab2b4",
+        "tests/unit/test_subscription_rules.py::test_three_monthly_payments_by_iban": "b0dc55692078c7f9"
+      },
+      "text": "307b0fc35bca1acd"
+    },
+    "SUB-002.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_irregular_or_varying_payments_are_not_one": "c504a21475720acd",
+        "tests/unit/test_subscription_rules.py::test_irregular_or_varying_payments_are_not_one": "2423b578ad0ad46e"
+      },
+      "text": "4d16a90d0eb25274"
+    },
+    "SUB-002.c": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_yearly_after_two": "97400eb4245dd380",
+        "tests/unit/test_subscription_rules.py::test_yearly_after_two": "77b837dfdeeb72e3"
+      },
+      "text": "6a6e49938a3da1cd"
+    },
+    "SUB-002.d": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_found_again_changes_nothing": "112d3f9f47c8f376"
+      },
+      "text": "7a84546b7f86db29"
+    },
+    "SUB-003.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_a_policy_joins_its_payments": "e4fa0589332b0253"
+      },
+      "text": "5e7285694ae863b7"
+    },
+    "SUB-004.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_a_yearly_plan_gets_its_todo": "7083e0cee4d78c7e"
+      },
+      "text": "25e20940a45190c0"
+    },
+    "SUB-004.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_a_monthly_plan_gets_none": "8beb214ef55d68f1",
+        "tests/unit/test_subscription_rules.py::test_which_date_a_plan_keeps": "7521a3486b1564e8"
+      },
+      "text": "c57c441fac57c604"
+    },
+    "SUB-004.c": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_without_cancel_by_the_renewal": "c43a3f07925816b4"
+      },
+      "text": "cd5a941cf3ae8bf0"
+    },
+    "SUB-005.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_first_found_one_todo": "7925a3aa6e79b056"
+      },
+      "text": "9c41523631926f98"
+    },
+    "SUB-006.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_up_by_more_than_five_percent": "6d6726c26cb42913",
+        "tests/unit/test_subscription_rules.py::test_up_by_more_than_five_percent": "b62ce85390fe996b"
+      },
+      "text": "909549cadd4b6632"
+    },
+    "SUB-006.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_one_question_per_new_amount": "bdec3632742b7ad6"
+      },
+      "text": "a7aa7b7573d74c9c"
+    },
+    "SUB-007.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Not a subscription takes it out of Comes back, and Undo brings it back": "0d9b91df4e696f7f",
+        "tests/integration/test_subscriptions.py::test_not_a_subscription_then_undo": "60b9950bcb8f6501"
+      },
+      "text": "b174399ada5ed8bc"
+    },
+    "SUB-007.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_stopped_until_it_pays_again": "3801abdd3f165f31"
+      },
+      "text": "71e5faf824648965"
+    },
+    "SUB-007.c": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Set the dates of a yearly plan": "9a6b5a4c6493aabb",
+        "tests/integration/test_subscriptions.py::test_setting_the_dates_of_a_yearly_plan": "efce7d10e6b87b06"
+      },
+      "text": "0b4f441d358c4dfd"
+    },
+    "SUB-008.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::what comes back: the sentence, How so and the list with its tags": "e81dcf5e1552906c",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back": "e84835f52cf21238",
+        "tests/integration/test_money.py::test_the_sentence_and_the_list": "0266470c7cf0c762"
+      },
+      "text": "499be571f74bc609"
+    },
+    "SUB-009.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "b42710fc1140481f",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back": "e84835f52cf21238",
+        "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
+      },
+      "text": "ca21d1b1c59c4e0b"
+    },
+    "SUB-010.a": {
+      "tests": {
+        "tests/integration/test_money.py::test_money_never_pays": "14e1dafefdf95b4b",
+        "tests/integration/test_subscriptions.py::test_only_internal_effects": "ec9cc1d80923c926"
+      },
+      "text": "d7a27eacc8b30fc9"
     },
     "TDO-001.a": {
       "tests": {
