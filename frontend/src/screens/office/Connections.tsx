@@ -13,6 +13,7 @@ import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 import { OtherDataSheet, type ShareSheet, SharingRow, SharingSheet } from "./Sharing";
+import { TailscaleGroup } from "./Tailscale";
 
 /** The sheet that is open: adding a mailbox or its details, adding cloud storage or changing one, choosing
  * where the backup goes, or one of the AI sheets. */
@@ -275,6 +276,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
               />
             )}
           </Group>
+          {c.tailscale && <TailscaleGroup tailscale={c.tailscale} onChange={reload} />}
           <p className={styles.foot}>{t("connections.foot")}</p>
         </>
       )}

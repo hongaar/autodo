@@ -22,6 +22,7 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 from starlette.routing import Route
 
+from autodo.adapters.net.tailscale import TailscalePublisher
 from autodo.settings.calendar import PUBLIC_PORT_DEFAULT, PUBLIC_PORT_SETTING
 
 if TYPE_CHECKING:
@@ -94,15 +95,31 @@ def feed_app(instance: Instance, base: Callable[[Request], str] | None = None) -
 
 
 class PublicFeedListener:
-    """Runs the feed-only listener while any user's public feed is on (CAL-005.a, CAL-005.b)."""
+    """Runs the feed-only listener while any user's public feed is on (CAL-005.a, CAL-005.b).
 
-    def __init__(self, instance: Instance, host: str) -> None:
+    It binds the container's loopback only, and Tailscale publishes it with Funnel (CAL-009).
+    """
+
+    def __init__(
+        self,
+        instance: Instance,
+        host: str = "127.0.0.1",
+        publisher: TailscalePublisher | None = None,
+    ) -> None:
         self.instance = instance
         self.host = host
+        self.publisher = publisher or TailscalePublisher(instance.paths.root / "tailscale")
+        self.publisher.on_change = self._audit
+        instance.calendar.published = self.publisher.state
         self._server: uvicorn.Server | None = None
         self._thread: threading.Thread | None = None
         self._port: int | None = None
+        self._key: str | None = None
+        self._publishing: threading.Thread | None = None
         self._lock = threading.Lock()
+
+    def _audit(self, code: str, host: str | None) -> None:
+        self.instance.record("system", "calendar", code, {"host": host or ""})
 
     def port(self) -> int:
         with self.instance.store.session() as session:
@@ -117,17 +134,41 @@ class PublicFeedListener:
         return self._server is not None
 
     def sync(self) -> None:
-        """Start, restart on another port, or stop, as the public feeds now ask."""
+        """Start, restart on another port or key, or stop, as the public feeds now ask."""
         with self._lock:
             want = self.instance.unlocked and self.instance.calendar.any_public()
             port = self.port() if want else None
+            key = self.instance.calendar.tailscale_key() if want else None
             if self._server is not None and port != self._port:
                 self._stop()
             if port is not None and self._server is None:
                 self._start(port)
+            if port is not None and key is not None:
+                if key != self._key or not self.publisher.running:
+                    self._key = key
+                    self._publish(key, port)
+            elif self._key is not None or self.publisher.running:
+                self._key = None
+                self.publisher.stop()
+
+    def _publish(self, key: str, port: int) -> None:
+        """Bring Tailscale up in the background: an answer to the switch doesn't wait for it."""
+        thread = threading.Thread(
+            target=self.publisher.start, args=(key, port), name="public-feed-tailscale", daemon=True
+        )
+        thread.start()
+        self._publishing = thread
+
+    def wait(self, timeout: float = 30) -> None:
+        """Until Tailscale is up or failed (tests and shutdown)."""
+        if self._publishing is not None:
+            self._publishing.join(timeout)
 
     def stop(self) -> None:
         with self._lock:
+            self.wait()
+            self.publisher.stop()
+            self._key = None
             self._stop()
 
     def _start(self, port: int) -> None:

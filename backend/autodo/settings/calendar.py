@@ -8,8 +8,6 @@ from autodo.settings.backings import Stored
 
 PUBLIC_PORT_SETTING = "calendar.public_port"
 PUBLIC_PORT_DEFAULT = 8445
-FUNNEL_PORT = 8443
-"""The internet-facing port Tailscale Funnel serves the feed on (CAL-008)."""
 
 SETTINGS = [
     Entry(
@@ -19,7 +17,8 @@ SETTINGS = [
             PUBLIC_PORT_DEFAULT,
             "Calendar",
             "Port of the public calendar feed",
-            "Where the feed for Proton or Google Calendar listens, inside the container.",
+            "Where the feed for Proton or Google Calendar listens inside the container;"
+            " Tailscale publishes it.",
             low=1024,
             high=65535,
         ),

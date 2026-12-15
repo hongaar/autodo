@@ -90,21 +90,27 @@ export interface Feed {
   public: boolean;
   /** Only "autodo" as the title in the public feed (CAL-007). */
   plain_titles: boolean;
-  /** The command that publishes the feed-only listener (CAL-008). */
-  funnel: string;
+  /** Whether a Tailscale auth key is stored; without one, turning it on asks for it (CAL-010). */
+  has_key: boolean;
+  /** The ``ts.net`` name the public feed is on, once Tailscale is up (CAL-009). */
+  public_host: string | null;
+  /** Why the public feed is not on the internet (CAL-011); ``None`` when it is, or is off. */
+  public_problem: "no_key" | "key_refused" | "funnel_not_allowed" | "offline" | "starting" | null;
 }
 
 /** Turn the public feed on or off, and its plain titles (CAL-005, CAL-007). */
 export interface FeedPublic {
   public: boolean;
   plain_titles?: boolean;
+  /** The Tailscale auth key, when none is stored yet (CAL-010); write-only. */
+  tailscale_key?: string | null;
 }
 
 /** A new link, shown once: only its hash is kept (CAL-001). */
 export interface FeedUrl {
   url: string;
-  /** The same link for Proton or Google Calendar, when the public feed is on (CAL-005). */
-  public_url: string | null;
+  /** The same link's path for Proton or Google Calendar, when the public feed is on (CAL-005). The public URL is ``https://<feed.public_host><public_path>`` once Tailscale is up (CAL-009). */
+  public_path: string | null;
   feed: Feed;
 }
 

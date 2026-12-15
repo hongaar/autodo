@@ -87,7 +87,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
     )
     instance.on_unlock(scheduler.wake)
     instance.on_unlock(instance.sharing.start)  # the lease loop (SHR-002, design D5)
-    public_feed = PublicFeedListener(instance, LISTEN)
+    public_feed = PublicFeedListener(instance)
     instance.on_unlock(public_feed.sync)  # the feed-only listener (CAL-005)
     instance.calendar.on_public_change(public_feed.sync)
     gateway = layout.gateway()

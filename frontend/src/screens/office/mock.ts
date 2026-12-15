@@ -3,6 +3,7 @@ import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } f
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import { tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
@@ -608,6 +609,12 @@ function mockLimit() {
   return limit === null || limit === undefined || limit === "" ? null : eur(Math.round(Number(limit) * 100));
 }
 
+/** The Tailscale row on Connections, once a key is kept (CAL-010). */
+function tailscaleRow() {
+  const { set, host } = tailscaleMock();
+  return set ? { set_at: at("2026-12-14", "20:15"), host, state: "fine" as const } : null;
+}
+
 export const mock: Mocks<Endpoints> = {
   "office.home": () => ({
     did: { since_yesterday: 38, put_back: 0 },
@@ -804,6 +811,7 @@ export const mock: Mocks<Endpoints> = {
           papers: papersRow(),
           sharing: null,
         },
+    tailscale: tailscaleRow(),
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -941,6 +949,10 @@ export const mock: Mocks<Endpoints> = {
   "office.check": () => ({ state: "fine" }),
   "office.remove": () => ok,
   "office.backup": () => ok,
+  "office.tailscale_key": ({ body }) => {
+    tailscaleMock(body.key);
+    return ok;
+  },
   "office.privacy": () => ({
     spent: eur(312),
     limit: mockLimit(),

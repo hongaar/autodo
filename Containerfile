@@ -18,6 +18,10 @@ FROM docker.io/library/node@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0ca
 # ghcr.io/astral-sh/uv:0.13.10
 FROM ghcr.io/astral-sh/uv@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
+# Tailscale's own image, for its two programs only (change calendar-feed-tailscale D4).
+# docker.io/tailscale/tailscale:v1.106.6
+FROM docker.io/tailscale/tailscale@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45 AS tailscale
+
 FROM base AS dev
 ARG UID=1000
 
@@ -159,6 +163,9 @@ RUN python -c "import urllib.request as u; u.urlretrieve('https://proton.me/down
  && echo "${PROTON_DRIVE_CLI_SHA256}  /tmp/proton-drive" | sha256sum -c - \
  && install -m 0755 /tmp/proton-drive /usr/local/bin/proton-drive \
  && rm /tmp/proton-drive
+
+# Tailscale publishes the public calendar feed while it is on (CAL-009, constitution P1).
+COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /usr/local/bin/
 
 # A new named volume copies this directory's owner and mode, so /state starts out private to the app user.
 RUN groupadd --system --gid 10001 autodo \
