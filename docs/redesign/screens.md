@@ -167,7 +167,8 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
 Replaces Search, quick jump, the chat panel, Conversations and the Assistant page's chat.
 
-- One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. A word
+- One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. The
+  field stays where it is, under the bar on a phone and on top of the page on a wide screen. A word
   finds; two or more words also offer "Ask me this as a question" with a yellow Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.

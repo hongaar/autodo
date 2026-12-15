@@ -1,7 +1,15 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation, useMatches } from "react-router";
-import { FindField } from "../ui/FindField";
+import { Link, Outlet, useLocation, useMatches, useSearchParams } from "react-router";
+import { FindField, FindFieldProvider } from "../ui/FindField";
 import { useWide } from "../ui/useWide";
 import { useT } from "./i18n";
 import { AreaSwitch, YourMenu } from "./Menus";
@@ -76,28 +84,67 @@ export function TopNote({ children }: { children: ReactNode }) {
 
 /**
  * A screen fades in when you go to another place or section (guidelines §4 Motion); opening an item inside the
- * same place (a card, a mail) does not move the page under it.
+ * same place (a card, a mail) does not move the page under it. Opening or leaving Find moves the page as a whole
+ * instead (`Moving`), so then the screen itself keeps still.
  */
-function Screen({ children }: { children: ReactNode }) {
+function Screen({ children, moving = false }: { children: ReactNode; moving?: boolean }) {
   const { pathname } = useLocation();
   const route = useMatches().at(-1)?.handle as ScreenRoute | undefined;
   const office = pathname.match(/^\/(office|settings)(\/[^/]+)?/)?.[0];
   // An item opened in a screen changes the address below its first part (/gallery/vos, /mail/12): same screen.
   const key = route?.place ?? office ?? `/${pathname.split("/")[1] ?? ""}`;
   return (
-    <div key={key} className={styles.screen} data-screen-change>
+    <div key={key} className={moving ? undefined : styles.screen} data-screen-change>
       {children}
     </div>
   );
 }
 
+/** Whether this render opens or leaves Find. */
+function useFindMove(finding: boolean): boolean {
+  const last = useRef(finding);
+  const moving = last.current !== finding;
+  useEffect(() => {
+    last.current = finding;
+  });
+  return moving;
+}
+
+/**
+ * The page under the find field (SRH-017). Opening or leaving Find, the page you were on leaves and the next one
+ * comes in, while the field stays where it is: it is outside this boundary. Without view transitions in the
+ * browser, or when the page is to keep still, the change is instant.
+ */
+function Moving({ finding, children }: { finding: boolean; children: ReactNode }) {
+  const moving = useFindMove(finding) && typeof document !== "undefined" && "startViewTransition" in document;
+  return (
+    <ViewTransition default="none" update={moving ? "find-move" : "none"}>
+      <div className={styles.moving}>
+        <Screen moving={moving}>{children}</Screen>
+      </div>
+    </ViewTransition>
+  );
+}
+
 /** The daily app's frame (UIX-025): a bottom bar on a phone, the rail on a wide screen. */
 export function Shell() {
+  return (
+    <FindFieldProvider>
+      <Frame />
+    </FindFieldProvider>
+  );
+}
+
+function Frame() {
   const wide = useWide();
   const matches = useMatches();
   const route = matches.at(-1)?.handle as ScreenRoute | undefined;
   const place = route?.place;
-  const findIn = place === "mail" || place === "papers" || place === "money" ? place : undefined;
+  const finding = route?.path === "/find";
+  const [params] = useSearchParams();
+  // In Find, the field names the place Find looks in, until "Everywhere" is pressed.
+  const scope = finding ? params.get("in") : place;
+  const findIn = scope === "mail" || scope === "papers" || scope === "money" ? scope : undefined;
   const [note, setNote] = useState<HTMLDivElement | null>(null);
   if (route?.chrome === "plain")
     return (
@@ -117,17 +164,15 @@ export function Shell() {
           </div>
         </aside>
         <div className={styles.page}>
-          {route?.path !== "/find" && (
-            <div className={styles.findTop}>
-              <FindField place={findIn} />
-              <div ref={setNote} className={styles.topNote} />
-            </div>
-          )}
+          <div className={styles.findTop}>
+            <FindField place={findIn} finding={finding} />
+            <div ref={setNote} className={styles.topNote} />
+          </div>
           <main className={styles.main}>
             <TopNoteContext.Provider value={note}>
-              <Screen>
+              <Moving finding={finding}>
                 <Outlet />
-              </Screen>
+              </Moving>
             </TopNoteContext.Provider>
           </main>
         </div>
@@ -141,13 +186,13 @@ export function Shell() {
         <YourMenu wide={false} />
       </header>
       <main className={styles.main}>
-        <Screen>
+        <Moving finding={finding}>
           <Outlet />
-        </Screen>
+        </Moving>
       </main>
       <footer className={styles.bar}>
         <Places current={place} wide={false} />
-        {route?.path !== "/find" && <FindField place={findIn} />}
+        <FindField place={findIn} finding={finding} />
       </footer>
     </div>
   );
