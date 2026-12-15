@@ -578,6 +578,9 @@ function Motion() {
 
 /** Pointer and keyboard states forced on, and the text size, for as long as the page is open. */
 function useLook(size: Size): void {
+  // The shell puts the user's stored look back each time it loads (at the start, and on a live update), so the
+  // forced size goes on again after every load.
+  const { version } = useShell();
   useEffect(() => {
     // A constructed sheet, since the page's policy refuses inline styles.
     if (typeof CSSStyleSheet === "undefined" || !("replaceSync" in CSSStyleSheet.prototype)) return;
@@ -597,7 +600,7 @@ function useLook(size: Size): void {
       if (before === undefined) delete root.text;
       else root.text = before;
     };
-  }, [size]);
+  }, [size, version]);
 }
 
 /**
