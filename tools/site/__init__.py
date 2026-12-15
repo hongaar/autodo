@@ -26,6 +26,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markdown_it import MarkdownIt
 
 from tools.site.check import CSP, check_css, check_policy, check_structure
+from tools.site.docs import APP_SOURCES, app_links, check_links, load_docs, site_links
 from tools.site.inputs import (
     InputError,
     Release,
@@ -64,6 +65,8 @@ class Inputs:
     releases: Path | None = None
     launcher: Path = Path("launcher")
     extra: dict[str, object] = field(default_factory=dict[str, object])
+    #: Folders whose links to ``autodo.now/docs/...`` must name an article and anchor (WWW-012).
+    app: tuple[Path, ...] = ()
 
 
 def _markdown() -> MarkdownIt:
@@ -103,6 +106,7 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         sections: list[Section] = load_changelog(inputs.changelog)
         features = load_features(inputs.sources / "features.toml")
         highlights = load_highlights(inputs.sources / "features.toml")
+        articles = load_docs(inputs.sources / "docs")
     except InputError as exc:
         raise BuildError(str(exc)) from exc
     stable, nxt = newest(releases, "stable"), newest(releases, "next")
@@ -133,6 +137,7 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         "planned": [f for f in features if not f.shipped_in(newest_version)],
         "sections": [(s, md.render(s.body)) for s in sections],
         "windows_cmd": WINDOWS_CMD,
+        "articles": articles,
         "highlight": (
             md.renderInline(highlights.get(str(sections[0].version)) or sections[0].highlight or "")
             if sections
@@ -144,6 +149,13 @@ def render(inputs: Inputs) -> dict[str, bytes]:
     for out, template in PAGES.items():
         html = env.get_template(template).render(context, page=out)
         files[out] = html.encode()
+    if articles:
+        files["docs/index.html"] = (
+            env.get_template("docs.html").render(context, page="docs/index.html").encode()
+        )
+    for article in articles:
+        html = env.get_template("article.html").render(context, page=article.path, article=article)
+        files[article.path] = html.encode()
 
     static = inputs.sources / "static"
     for path in sorted(p for p in static.rglob("*") if p.is_file()):
@@ -160,9 +172,10 @@ def render(inputs: Inputs) -> dict[str, bytes]:
     files[".nojekyll"] = b""
 
     problems = check_css("site.css", css)
-    for page in PAGES:
+    for page in sorted(n for n in files if n.endswith(".html")):
         html = files[page].decode()
         problems += check_policy(page, html) + check_structure(page, html)
+    problems += check_links(files, site_links(files) + app_links(inputs.app))
     if problems:
         raise BuildError("the site breaks its own rules:\n  " + "\n  ".join(problems))
     return files
@@ -231,7 +244,9 @@ def preview(port: int, inputs: Inputs, state: str | None = None) -> None:
             except InputError as exc:
                 raise BuildError(str(exc)) from exc
             records = sample_releases(sections, state, Path(tmp) / "records")
-            inputs = Inputs(inputs.sources, inputs.changelog, records, inputs.launcher)
+            inputs = Inputs(
+                inputs.sources, inputs.changelog, records, inputs.launcher, app=inputs.app
+            )
         build(out, inputs)
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -278,8 +293,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.add_argument("--changelog", type=Path, default=Path("CHANGELOG.md"))
         p.add_argument("--sources", type=Path, default=Path("site"))
         p.add_argument("--launcher", type=Path, default=Path("launcher"))
+        p.add_argument(
+            "--app",
+            type=Path,
+            nargs="*",
+            default=[p for p in APP_SOURCES if p.is_dir()],
+            help="folders whose links to autodo.now/docs are checked (default: the app's)",
+        )
     args = parser.parse_args(argv)
-    inputs = Inputs(args.sources, args.changelog, args.releases, args.launcher)
+    inputs = Inputs(args.sources, args.changelog, args.releases, args.launcher, app=tuple(args.app))
     try:
         if args.command == "build":
             build(args.out, inputs)

@@ -41,7 +41,7 @@ def check_storage(layout: ContainerLayout) -> None:
         raise StorageError(
             f"{state} is not a mounted volume, so its data would be lost with the container. "
             f"Mount a named volume there, for example `-v autodo-state:{state}` "
-            f"({RUN_COMMAND}; see docs/runbooks/container.md)."
+            f"({RUN_COMMAND}; see https://autodo.now/docs/getting-started#by-hand)."
         )
     worktree = find_git_worktree(state.resolve())
     if worktree is not None:

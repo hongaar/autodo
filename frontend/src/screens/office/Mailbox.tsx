@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { ApiError } from "../../app/api";
+import { DOCS, docsLink } from "../../app/docs";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -293,7 +294,12 @@ function Certificate({
             host: box.host,
           })}
         </p>
-        <p>{t("certificate.after")}</p>
+        <p>
+          {t("certificate.after")}{" "}
+          <a href={DOCS.mailCertificate} {...docsLink} data-docs>
+            {t("docs.how")}
+          </a>
+        </p>
         <Group>
           <Row
             testId="fingerprint"

@@ -14,9 +14,11 @@ import pytest
 from tests.fixtures.html import attr, maybe, one, parse, select, text, texts
 from tests.fixtures.synthetic.site import CHANGELOG, record, write_launcher, write_records
 from tools.site import SIGNER, BuildError, Inputs, main, render
+from tools.site.docs import APP_SOURCES, app_links
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "site"
+APP = tuple(ROOT / p for p in APP_SOURCES)
 
 
 def _inputs(
@@ -68,6 +70,8 @@ def test_every_page_and_file_is_written(tmp_path: Path) -> None:
         "fonts/dm-mono-400.woff2",
         "fonts/dm-mono-500.woff2",
         "favicon.svg",
+        "docs/index.html",
+        "docs/calendar-feed/index.html",
     ):
         assert (out / name).is_file(), name
     for name in ("releases.json", "SHA256SUMS", ".nojekyll"):
@@ -481,7 +485,7 @@ def test_the_built_site_is_clean(tmp_path: Path) -> None:
 
     files = render(_standard(tmp_path))
     pages = [n for n in files if n.endswith(".html")]
-    assert len(pages) == 3
+    assert len(pages) == 4 + len(list((SOURCES / "docs").glob("*.md")))
     for name in pages:
         html = _page(files, name)
         soup = parse(html)
@@ -541,7 +545,124 @@ def test_structure_of_every_page(tmp_path: Path) -> None:
         first = soup.find_all(["a", "button", "input", "select", "textarea"])[0]
         assert first["href"] == "#main" and one(html, "main")["id"] == "main"
         nav = {attr(a, "href") for a in select(one(html, "nav"), "a")}
-        assert {"/", "/#install", "/changelog/"} <= nav, name
+        assert {"/", "/#install", "/docs/", "/changelog/"} <= nav, name
+
+
+# ── WWW-012 docs, WWW-013 links to them ──────────────────────────────────────
+FIRST = "# First\n\nThe first one, in short.\n\n## Begin here\n\nText.\n"
+SECOND = (
+    "# Second\n\nThe second one, in short.\n\n## Make the key {#key}\n\nSteps.\n\n"
+    "## What the warnings mean\n\n### `Refused` key\n\nMore.\n"
+)
+
+
+def _docs(tmp: Path, articles: dict[str, str], order: list[str] | None = None) -> Path:
+    sources = tmp / "site"
+    shutil.copytree(SOURCES, sources)
+    shutil.rmtree(sources / "docs")
+    (sources / "docs").mkdir()
+    listed = ", ".join(f'"{s}"' for s in (order if order is not None else list(articles)))
+    (sources / "docs" / "docs.toml").write_text(f"articles = [{listed}]\n", encoding="utf-8")
+    for slug, body in articles.items():
+        (sources / "docs" / f"{slug}.md").write_text(body, encoding="utf-8")
+    return sources
+
+
+@pytest.mark.spec("WWW-012.a")
+def test_docs_index_and_articles(tmp_path: Path) -> None:
+    sources = _docs(tmp_path, {"first": FIRST, "second": SECOND})
+    files = render(_inputs(tmp_path, record("1.0.0", "stable"), sources=sources))
+    index = _page(files, "docs/index.html")
+    items = select(index, "[data-article]")
+    assert [attr(i, "data-article") for i in items] == ["first", "second"]
+    assert [text(one(i, "h2")) for i in items] == ["First", "Second"]
+    assert texts(index, "[data-summary]") == [
+        "The first one, in short.",
+        "The second one, in short.",
+    ]
+    assert [attr(one(i, "a"), "href") for i in items] == ["/docs/first/", "/docs/second/"]
+    page = _page(files, "docs/second/index.html")
+    assert text(one(page, "h1")) == "Second"
+    assert [attr(h, "id") for h in select(page, "[data-article] h2, [data-article] h3")] == [
+        "key",
+        "what-the-warnings-mean",
+        "refused-key",
+    ]
+    steps = {attr(a, "href") for a in select(page, "[data-docs-nav] a")}
+    assert {"/docs/first/", "/docs/second/", "#key", "#what-the-warnings-mean"} <= steps
+    assert "{#key}" not in page
+
+
+@pytest.mark.spec("WWW-012.a")
+def test_the_real_docs_build() -> None:
+    files = render(Inputs(sources=SOURCES, changelog=None, app=APP))
+    assert "docs/calendar-feed/index.html" in files
+    assert 'id="tailscale-key"' in _page(files, "docs/calendar-feed/index.html")
+
+
+@pytest.mark.spec("WWW-012.b")
+@pytest.mark.parametrize(
+    ("articles", "order", "named"),
+    [
+        ({"first": FIRST}, ["first", "gone"], "lists 'gone', but docs/gone.md doesn't exist"),
+        ({"first": FIRST, "stray": FIRST}, ["first"], "doesn't list stray"),
+        ({"first": "No title here.\n"}, None, "docs/first.md: the first line must be '# Title'"),
+        ({"first": FIRST + "\n## Begin here\n"}, None, "two headings have the id 'begin-here'"),
+    ],
+)
+def test_docs_that_dont_add_up(
+    tmp_path: Path, articles: dict[str, str], order: list[str] | None, named: str
+) -> None:
+    sources = _docs(tmp_path, articles, order)
+    out = tmp_path / "out"
+    with pytest.raises(BuildError, match=re.escape(named)):
+        from tools.site import build
+
+        build(out, _inputs(tmp_path, record("1.0.0", "stable"), sources=sources))
+    assert not out.exists()
+
+
+@pytest.mark.spec("WWW-012.c")
+def test_an_article_loads_nothing(tmp_path: Path) -> None:
+    body = FIRST + "\nA <script>alert(1)</script> and ![x](https://example.com/x.png).\n"
+    sources = _docs(tmp_path, {"first": body})
+    page = _page(
+        render(_inputs(tmp_path, record("1.0.0", "stable"), sources=sources)),
+        "docs/first/index.html",
+    )
+    assert "&lt;script&gt;" in page
+    assert not parse(page).find_all(["script", "img"])
+
+
+@pytest.mark.spec("WWW-013.a")
+def test_links_from_the_app_are_checked(tmp_path: Path) -> None:
+    sources = _docs(tmp_path, {"first": FIRST, "second": SECOND})
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "sheet.tsx").write_text(
+        'const KEY = "https://autodo.now/docs/second#key";\n'
+        'const BAD = "https://autodo.now/docs/second#nope";\n',
+        encoding="utf-8",
+    )
+    (app / "texts.json").write_text('{"x": "See autodo.now/docs/missing"}\n', encoding="utf-8")
+    inputs = _inputs(tmp_path, record("1.0.0", "stable"), sources=sources)
+    with pytest.raises(BuildError) as failed:
+        render(
+            Inputs(inputs.sources, inputs.changelog, inputs.releases, inputs.launcher, app=(app,))
+        )
+    message = str(failed.value)
+    assert (
+        "sheet.tsx:2: links to autodo.now/docs/second#nope, but that article has no #nope"
+        in message
+    )
+    assert "texts.json:1: links to autodo.now/docs/missing, but there is no such article" in message
+    assert "sheet.tsx:1" not in message
+
+
+@pytest.mark.spec("WWW-013.a")
+def test_the_apps_own_links_are_fine() -> None:
+    assert app_links(APP), "the app links to the docs somewhere"
+    render(Inputs(sources=SOURCES, changelog=None, app=APP))
 
 
 # ── WWW-009 deploy workflow ───────────────────────────────────────────────────

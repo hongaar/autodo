@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { DOCS } from "../../app/docs";
 import { LanguageContext, useT } from "../../app/i18n";
 import { useClock } from "../../app/shell-state";
 import { Button } from "../../ui/Button";
@@ -8,8 +9,6 @@ import { api } from "./api";
 import styles from "./Calendar.module.css";
 import type { Feed } from "./contract";
 
-/** The article on autodo.now that says how to make the Tailscale key and allow Funnel (CAL-012). */
-export const FEED_DOCS = "https://autodo.now/docs/calendar-feed";
 /** How long the sheet waits for Tailscale to come up after the switch, asking every two seconds. */
 const POLL_MS = 2000;
 const POLL_TRIES = 45;
@@ -193,7 +192,7 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
               >
                 <p className={styles.small}>
                   {t("calendar.feed.key_lead")}{" "}
-                  <a href={`${FEED_DOCS}#tailscale-key`} target="_blank" rel="noopener noreferrer">
+                  <a href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">
                     {t("calendar.feed.key_how")}
                   </a>
                 </p>
@@ -230,7 +229,7 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
                 {!publicUrl && !waiting && feed.public_problem && (
                   <p role="alert" className={styles.small} data-feed-problem={feed.public_problem}>
                     {t(`calendar.feed.problem.${feed.public_problem}`)}{" "}
-                    <a href={FEED_DOCS} target="_blank" rel="noopener noreferrer">
+                    <a href={DOCS.tailscaleKey} target="_blank" rel="noopener noreferrer">
                       {t("calendar.feed.key_how")}
                     </a>
                   </p>

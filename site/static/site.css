@@ -377,3 +377,38 @@ mark, .tale em {
   .cli tr { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 }
 .cli td code { white-space: nowrap; }
+
+/* Docs: the list of articles beside one article on a sheet */
+.docs-list { list-style: none; padding: 0; margin: 0; }
+.docs-list h2 { font-size: 30px; }
+.docs-list h2 a { text-decoration: none; }
+.docs-list h2 a:hover { text-decoration: underline; }
+.docs-list p { font-size: 18px; line-height: 1.45; }
+.docs-nav .toc { list-style: none; padding: 0; gap: 10px; font-size: 18px; }
+.docs-nav .toc a { text-decoration: none; }
+.docs-nav .toc a:hover, .docs-nav .toc a[aria-current="page"] { text-decoration: underline; }
+.docs-nav a[aria-current="page"] { font-weight: 600; }
+.steps-toc { list-style: none; padding: 8px 0 4px 14px; border-left: 2px solid var(--ink); display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
+.doc { gap: 16px; }
+.doc h1 { font-size: clamp(40px, 5vw, 60px); }
+.doc > h1 + p { font-size: 21px; line-height: 1.45; }
+.doc p, .doc li { font-size: 18px; line-height: 1.5; }
+.doc h2 { padding-top: 24px; margin-top: 8px; border-top: 2px solid var(--ink); scroll-margin-top: 16px; }
+.doc h3 { scroll-margin-top: 16px; }
+.doc ol, .doc ul { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
+.doc li > ul, .doc li > ol { padding-top: 8px; }
+.doc table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.4; }
+.doc th { text-align: left; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 12px 8px 0; border-bottom: 2px solid var(--ink); }
+.doc td { vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.doc tr:last-child td { border-bottom: 0; }
+.doc pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; padding: 16px 18px; border-radius: 18px; }
+.doc blockquote { margin: 0; border-left: 6px solid var(--highlighter); padding: 4px 0 4px 16px; }
+.doc :target { border-left: 6px solid var(--highlighter); padding-left: 12px; margin-left: -18px; }
+@media (max-width: 720px) {
+  .docs-list h2 { font-size: 24px; }
+  .doc p, .doc li { font-size: 17px; }
+  .doc table, .doc tbody, .doc tr, .doc td { display: block; }
+  .doc thead { display: none; }
+  .doc td { border: 0; padding: 0 0 4px; }
+  .doc tr { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+}
