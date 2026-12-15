@@ -27,7 +27,7 @@ from autodo.adapters.web.api.contracts.mail import (
     MoveArea,
     MovedArea,
 )
-from autodo.adapters.web.api.today import todos_following
+from autodo.adapters.web.api.today import cards, todos_following
 from autodo.core.mail import triage as tr
 from autodo.instance import Instance
 from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
@@ -104,6 +104,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
         todos=todos_following(instance, found.mail.item_id),
+        questions=cards(instance, [f"mailarea:{found.mail.item_id}"]),
         asks_kind=found.card is not None and found.card_id is None,
         body=blocks(view),
         webmail=webmail(view, instance),

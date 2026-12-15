@@ -5,6 +5,7 @@ class Component extends DCLogic {
       { id: 'beer', tab: 'Needs you', area: 'Household', from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', card: 'Sign the daycare renewal', todos: [{ title: 'Sign the daycare renewal', why: 'Due Friday. Sign it in the parent portal.', facts: 'From     1 Jan 2027\nNotice   1 month', steps: ['Open the parent portal.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' }], attach: ['Renewal-2027.pdf, in Papers'], filed: 'Household, Daycare. It is from De Kleine Beer and has a contract attached.', body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', 'Kind regards, Team De Kleine Beer'] },
       { id: 'linde', tab: 'Needs you', area: 'Household', from: 'Tandartspraktijk Linde', date: '8 Dec', subject: 'Reminder: bill of 12 November', short: 'A reminder for the bill of € 86,40. It is due today.', card: 'Pay the dentist', todos: [{ title: 'The dentist bill is due today', why: 'Due today, € 86,40. Pay it from your own bank app.', facts: 'Amount     € 86,40\nReference  2026-11-0412', steps: ['Open your bank app.', 'Transfer € 86,40 to NL00 FAKE 0123 4567 89, reference 2026-11-0412.', "Come back and tell me. I'll match the payment."], go: '', done: "I've paid it", stamp: 'Paid', said: 'Dentist bill paid.' }], attach: ['Bill-2026-1187.pdf, in Papers'], filed: 'Household, Health. It is a bill from a care provider.', body: ['Dear Alex,', 'Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.', 'Tandartspraktijk Linde'] },
       { id: 'vos', tab: 'Needs you', area: 'Business', from: 'Studio Vos', date: '7 Dec', subject: 'Question about invoice 2026-031', short: 'They ask whether the hours for November can be split over two projects.', card: 'Answer Studio Vos', todos: [{ title: 'Split the November hours on invoice 2026-031', why: 'Two lines on the invoice: website and campaign.', facts: 'Invoice  2026-031\nMonth    November', steps: ['Open invoice 2026-031 in your invoicing app.', 'Split the hours over two lines: website and campaign.', 'Send them the new invoice.'], go: '', done: "I've split it", stamp: 'Done', said: 'Invoice split.' }, { title: 'Answer Studio Vos', why: 'Tell Sam the split invoice is coming.', facts: 'Client   Studio Vos\nContact  Sam', steps: ['Tell Sam the new invoice is on its way.'], go: '', done: "I've answered", stamp: 'Done', said: 'Studio Vos answered.' }], attach: [], filed: 'Business, Clients, Studio Vos. It is a question from a client, so it stays with you.', body: ['Hi Alex,', 'For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.', 'Thanks, Sam'] },
+      { id: 'werf', tab: 'Needs you', area: 'Household', from: 'Coworking De Werf', date: '11 Dec', subject: 'Invoice December, flex desk', short: 'The bill for a flex desk in December, € 145,00. It is due on 24 December.', card: 'Pay Coworking De Werf', todos: [{ title: 'Pay Coworking De Werf', why: 'Due 24 December, € 145,00. Pay it from your own bank app.', facts: 'Amount     € 145,00\nReference  W-2612', steps: ['Open your bank app.', 'Transfer € 145,00 to NL00 FAKE 0987 6543 21, reference W-2612.', "Come back and tell me. I'll match the payment."], go: '', done: "I've paid it", stamp: 'Paid', said: 'Desk rent paid.' }], attach: ['Invoice-W-2612.pdf, in Papers'], whichArea: { guess: 'Business', why: 'A desk at a coworking place could be for your business. I could not tell from the mail, so I kept it in Household, where your mailbox goes.' }, filed: 'Household, Bills. I was not sure which area it is for.', body: ['Hi Alex,', 'Here is the invoice for your flex desk in December. Please pay € 145,00 before 24 December.', { kv: ['Invoice', 'W-2612'] }, { kv: ['Period', 'December 2026'] }, 'See you at De Werf!'] },
       { id: 'fiets', tab: 'Needs you', area: 'Household', from: 'Fietsenmaker Oost', date: '10 Dec', subject: 'Your bike is ready', short: 'Your bike is ready to be picked up. The repair cost € 48,50.', review: 'It could be a bill to pay or just a notice. I could not tell from the mail.', attach: [], filed: 'Household. I was not sure where it goes, so I kept it with you.', body: ['Hi Alex,', 'Your bike is ready. You can pick it up from Tuesday, between 9 and 18. The repair came to € 48,50, which you can pay in the shop.', 'Fietsenmaker Oost'] },
       { id: 'parcel', tab: 'For reading', area: 'Household', from: 'Webshop Noord', date: '9 Dec', subject: 'Your parcel is on its way', short: '', attach: [], filed: 'Household, Shopping. A shipping notice, nothing to do.', body: [{ h: 'Your parcel was dispatched' }, 'Hi Alex, your order left our warehouse today.', { kv: ['Arriving', 'Tuesday 15 December'] }, { kv: ['Order', '4031-7720'] }, { kv: ['Deliver to', 'Alex, Utrecht'] }, { li: 'Desk lamp, black' }, { li: 'Cable clips, 10 pieces' }, [{ t: 'You can ' }, { a: 'track your parcel', host: 'webshop-noord.example' }, { t: ' at any time.' }], [{ a: 'Your orders', host: 'webshop-noord.example' }, { t: ' · ' }, { a: 'Your account', host: 'webshop-noord.example' }]] },
       { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', make: { title: 'Pick up early on Friday', why: 'Group 5 is free from 12:00 on Friday.', facts: 'When   Friday, 12:00\nWho    group 5', steps: ['Arrange who picks up at 12:00 on Friday.'], go: '', done: 'Arranged', stamp: 'Done', said: 'Friday pick-up arranged.' }, body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
@@ -21,7 +22,8 @@ class Component extends DCLogic {
   moved(m) {
     const s = this.cur();
     const to = (s.mailMoved || {})[m.id];
-    const mv = to ? { ...m, area: to, filed: to + '. You moved it here, so I put mail like it here too.' } : m;
+    const kept = m.whichArea && (s.areaAsked || {})[m.id] && !to;
+    const mv = to ? { ...m, area: to, filed: to + '. You moved it here, so I put mail like it here too.' } : kept ? { ...m, filed: m.area + '. You said it goes here, so I put mail like it here too.' } : m;
     return (s.made || {})[m.id] && !m.todos ? { ...mv, todos: [this.made(m)], card: this.made(m).title, tab: 'Needs you' } : mv;
   }
   // A todo made from a mail without one (#376): autodo writes it from the mail.
@@ -44,6 +46,21 @@ class Component extends DCLogic {
     const tdone = { ...s.tdone }; delete tdone[s.madeNote.id + ':0'];
     this.put({ made, tdone, madeNote: null });
   }
+  // Which area is this mail for (#29): asked when scope.assign was unsure; the answer moves it, or keeps it.
+  areaAnswer(m, to) {
+    const s = this.cur();
+    const mailMoved = { ...(s.mailMoved || {}) };
+    const along = [m.attach.length ? (m.attach.length === 1 ? 'its paper' : 'its papers') : '', m.card ? 'its todo' : ''].filter(Boolean).join(' and ');
+    if (to !== m.area) mailMoved[m.id] = to;
+    const said = to !== m.area ? 'Moved to ' + to + (along ? ', with ' + along : '') + '. Mail like it goes there next time.' : 'Kept in ' + to + '. Mail like it stays there next time.';
+    this.put({ mailMoved, areaAsked: { ...(s.areaAsked || {}), [m.id]: said } });
+  }
+  undoArea(m) {
+    const s = this.cur();
+    const mailMoved = { ...(s.mailMoved || {}) }; delete mailMoved[m.id];
+    const areaAsked = { ...(s.areaAsked || {}) }; delete areaAsked[m.id];
+    this.put({ mailMoved, areaAsked });
+  }
   mailMove(to) {
     const s = this.cur();
     const m = this.moved(this.mails().find((x) => x.id === s.open));
@@ -58,7 +75,7 @@ class Component extends DCLogic {
     delete mailMoved[s.mailMovedNote.id];
     this.put({ mailMoved, mailMovedNote: null });
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, madeNote: null, td: null })); }
@@ -107,6 +124,16 @@ class Component extends DCLogic {
     const segs = typeof b === 'string' ? [seg({ t: b })] : Array.isArray(b) ? b.map(seg) : b.li ? [seg({ t: b.li })] : [];
     return { isP: kind === 'p', isH: kind === 'h', isLi: kind === 'li', isKv: kind === 'kv', segs, head: b.h || '', key: b.kv ? b.kv[0] : '', value: b.kv ? b.kv[1] : '' };
   }
+  areaVals(open, s) {
+    const asked = (s.areaAsked || {})[open.id];
+    const home = this.mails().find((x) => x.id === open.id).area;
+    const order = [open.whichArea.guess, home, ...['Household', 'Business'].filter((a) => a !== open.whichArea.guess && a !== home)];
+    return {
+      openReview: true, reviewOpen: !asked, reviewStays: false, reviewDone: !!asked, reviewQ: 'Which area is this mail for?', reviewWhy: open.whichArea.why, reviewSaid: asked || '',
+      reviewAnswers: order.map((a) => ({ label: a, isArea: true, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[a], pick: () => this.areaAnswer({ ...open, area: home }, a) })),
+      undoReview: () => this.undoArea(open)
+    };
+  }
   renderVals() {
     const night = this.props.nightShift ?? false;
     const webmail = this.props.webmail ?? 'Proton Mail';
@@ -149,10 +176,12 @@ class Component extends DCLogic {
       openCanMake: !!(open && !open.todos && !open.review), makeIdle: !!open && s.making !== open.id, makeBusy: !!open && s.making === open.id, makeTodo: () => open && this.makeTodo(open),
       makeWhy: open && open.tab === 'Needs you' ? 'I found nothing to do in this mail.' : 'No todo: I read it as nothing to do.',
       hasMadeNote: !!open && !!s.madeNote && s.madeNote.id === open.id, madeNote: s.madeNote ? s.madeNote.text : '', undoMake: () => this.undoMake(),
-      openReview: !!(open && open.review), reviewOpen: !!(open && open.review && !s.reviewed[open.id]), reviewDone: !!(open && s.reviewed[open.id]), reviewWhy: open ? (open.review || '') : '', reviewQ: 'Which kind of mail is this?',
+      ...(open && open.whichArea ? this.areaVals(open, s) : {
+      openReview: !!(open && open.review), reviewOpen: !!(open && open.review && !s.reviewed[open.id]), reviewStays: !!(open && open.review && !s.reviewed[open.id]), reviewDone: !!(open && s.reviewed[open.id]), reviewWhy: open ? (open.review || '') : '', reviewQ: 'Which kind of mail is this?',
       reviewSaid: open && s.reviewed[open.id] ? s.reviewed[open.id].said : '',
       reviewAnswers: open && open.review ? [['Something to do', 'Needs you', 'Something to do. I made it a todo: pay Fietsenmaker Oost in the shop.'], ['For reading', 'For reading', 'For reading. I moved it there, and I will put mail like it there too.'], ['Nothing, put it away', 'Put away', 'Put away. Mail like this goes away by itself next time.']].map(([label, tab, said]) => ({ label, pick: () => this.put({ reviewed: { ...s.reviewed, [open.id]: { tab, said } } }) })) : [],
       undoReview: () => { if (!open) return; const reviewed = { ...s.reviewed }; delete reviewed[open.id]; this.put({ reviewed }); },
+      }),
       line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
       withRows: open ? this.withRows(open, webmail) : [], hasWith: !!open,
       ...this.todoVals(open, s),

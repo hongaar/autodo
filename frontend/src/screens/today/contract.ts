@@ -16,9 +16,9 @@ export interface AreaQuery {
   area?: number | null;
 }
 
-/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same";
+  kind: "belongs_with" | "same" | "area";
   one: string;
   other: string;
 }

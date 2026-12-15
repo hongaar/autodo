@@ -2,7 +2,8 @@ import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { proposalText } from "../../app/sentence";
-import { useClock } from "../../app/shell-state";
+import { useClock, useShell } from "../../app/shell-state";
+import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { Card as Sheet } from "../../ui/Sheet";
@@ -94,13 +95,21 @@ export function CardView({
   const why = useWhy()(card, today);
   const title = useTitle()(card);
   const late = !card.problem && card.due !== null && card.due <= today;
+  const shell = useShell();
+  /** Which area a mail is for (MTR-034): each answer is an area, with its colour. */
+  const markOf = (answer: string) =>
+    card.asks?.kind === "area" ? shell.areaById(Number(answer))?.stock : undefined;
   let step: React.ReactNode;
   if (card.kind === "question" && card.answers.length > 0) {
-    step = card.answers.map((a) => (
-      <Button key={a.id} kind="act" disabled={busy} onClick={() => presses.answer(card, a.id)}>
-        {a.label ?? t(`answer.${a.id}`)}
-      </Button>
-    ));
+    step = card.answers.map((a) => {
+      const mark = markOf(a.id);
+      return (
+        <Button key={a.id} kind="act" disabled={busy} onClick={() => presses.answer(card, a.id)}>
+          {mark && <AreaMark stock={mark} />}
+          {a.label ?? t(`answer.${a.id}`)}
+        </Button>
+      );
+    });
   } else if (card.kind === "question") {
     step = <OpenLink to="/find">{t("today.ask")}</OpenLink>;
   } else if (card.problem) {

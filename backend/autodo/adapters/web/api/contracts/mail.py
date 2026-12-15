@@ -56,6 +56,8 @@ class MailDetail(Model):
     """The gist; ``None`` when triage gave none (MTR-022.b)."""
     todos: list[Card]
     """The cards of the open todos that follow it up, shown on the mail (MTR-030.a)."""
+    questions: list[Card]
+    """Its question card on Today, answered on the mail: which area it is for (MTR-035)."""
     asks_kind: bool
     """Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b)."""
     body: list[Block]
