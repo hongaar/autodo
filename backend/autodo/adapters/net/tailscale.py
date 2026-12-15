@@ -29,8 +29,14 @@ from autodo.calendar_feed import Published
 
 log = logging.getLogger(__name__)
 
-HOSTS = ("controlplane.tailscale.com", "login.tailscale.com", ".tailscale.com")
-"""Tailscale's coordination server and, by suffix, its relays: the only hosts it may reach."""
+HOSTS = (
+    "controlplane.tailscale.com",
+    "login.tailscale.com",
+    ".tailscale.com",
+    "acme-v02.api.letsencrypt.org",
+)
+"""Tailscale's coordination server, by suffix its relays, and Let's Encrypt for Funnel's
+certificate: the only hosts it may reach."""
 HOSTNAME = "autodo"
 FUNNEL_PORT = 443
 STARTUP_SECONDS = 20.0

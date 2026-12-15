@@ -1298,9 +1298,9 @@
     },
     "CAL-009.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "e8adcb17efa66d98"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "47aa6e007cc33ad2"
       },
-      "text": "d7a2e61384d08fa9"
+      "text": "1a148888422dd190"
     },
     "CAL-010.a": {
       "tests": {
