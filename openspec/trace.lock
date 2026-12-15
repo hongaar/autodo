@@ -972,14 +972,22 @@
     },
     "BRF-011.d": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "636cc8adb3c0983a",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "44d05ae9eda96efa",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "b25d41040b85beb5",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
-      "text": "11f510b1b474d30f"
+      "text": "344aca4c4289e7a1"
+    },
+    "BRF-011.e": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "b77dbf7dadb19cc7",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
+      },
+      "text": "9395123c558934b3"
     },
     "BRF-012.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "8da2fa412c79cfaa",
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
         "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "d3c98097f95766de",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
@@ -989,7 +997,7 @@
     "BRF-012.b": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "8da2fa412c79cfaa",
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
       },
@@ -1069,33 +1077,6 @@
       },
       "text": "d819308c61205ae2"
     },
-    "BRF-017.a": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "452a8c9773d1b1d4",
-        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
-      },
-      "text": "0d65fb6f925a7b9a"
-    },
-    "BRF-017.b": {
-      "tests": {
-        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "5a600ebd3aede25a",
-        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
-      },
-      "text": "65382e76dd4e3be0"
-    },
-    "BRF-017.c": {
-      "tests": {
-        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
-      },
-      "text": "6df8dcb8fdd0d362"
-    },
-    "BRF-017.d": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits under change how this works": "3f50322cd0f483b7",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "636cc8adb3c0983a"
-      },
-      "text": "19362bbf759f8c01"
-    },
     "BRF-018.a": {
       "tests": {
         "tests/e2e/whole/test_dutch.py::test_a_proposal_in_dutch": "79c5e463f4221618",
@@ -1128,6 +1109,33 @@
         "tests/integration/web_api/test_calendar_api.py::test_no_events_today": "84bee58ee949370a"
       },
       "text": "59dda4dc1ab89289"
+    },
+    "BRF-021.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::improve this: never for this area, and back": "ab83279c1428abf0",
+        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
+      },
+      "text": "1c2e9b4f899836f0"
+    },
+    "BRF-021.b": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "82d77ed77e212652",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
+      },
+      "text": "cda7ec92484d5032"
+    },
+    "BRF-021.c": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
+      },
+      "text": "0c6e1f44203ccc46"
+    },
+    "BRF-021.d": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "b77dbf7dadb19cc7",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
+      },
+      "text": "822a1d0b5652ef56"
     },
     "CAL-001.a": {
       "tests": {
@@ -5321,6 +5329,12 @@
       },
       "text": "f5a395cd5a9ef6e6"
     },
+    "MTR-025.b": {
+      "tests": {
+        "tests/integration/test_mail_todos.py::test_undoing_the_dismissal_puts_the_example_back": "d38b9e628c476f2a"
+      },
+      "text": "b76daa5376331227"
+    },
     "MTR-026.a": {
       "tests": {
         "tests/integration/web_api/test_mail_api.py::test_opened_in_proton_mail": "2bfa2ad9813ff513"
@@ -5401,6 +5415,26 @@
         "tests/integration/test_event_sources.py::test_the_eval_set_covers_events": "ac020ab8dbd23c2a"
       },
       "text": "79a8cc8a0ddefc04"
+    },
+    "MTR-033.a": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::make a todo from a mail for reading, and undo it": "10eaa64041664b3f",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_for_reading": "093b36eea7458581"
+      },
+      "text": "9f221648b5165a8c"
+    },
+    "MTR-033.b": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::make a todo from a mail for reading, and undo it": "10eaa64041664b3f",
+        "tests/integration/web_api/test_mail_api.py::test_undo_a_todo_made_from_a_mail": "358bef099c7dad39"
+      },
+      "text": "d2d51490b2e3dcf1"
+    },
+    "MTR-033.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_no_todo_made_from_a_mail_with_an_open_todo": "dae62464e8d87a00"
+      },
+      "text": "69844be26f66f6d6"
     },
     "NW-001.a": {
       "tests": {
