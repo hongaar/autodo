@@ -60,7 +60,7 @@
 }
 
 .field:focus-visible {
-  outline: 3px solid var(--highlighter);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 

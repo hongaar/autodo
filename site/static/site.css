@@ -27,6 +27,8 @@
   --ink: #1f2dba;
   --highlighter: #fff04d;
   --highlighter-ink: #1f2dba;
+  --act: #4fd98c;
+  --act-ink: #1f2dba;
   --stamp: #c2271d;
   --band: #1f2dba;
   --band-text: #ffdde4;
@@ -46,6 +48,9 @@
     --band: #ffdde4;
     --band-text: #121750;
     --band-stamp: #c2271d;
+    --highlighter: #3b45c4;
+    --highlighter-ink: #fff04d;
+    --act-ink: #121750;
   }
 }
 @media (max-width: 720px) {
@@ -123,8 +128,8 @@ code { font-size: 0.88em; }
   min-height: 46px;
   padding: 0 18px;
   border-radius: 12px;
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
+  background: var(--act);
+  color: var(--act-ink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -148,10 +153,11 @@ pre code { font-size: inherit; }
 .pitch { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .pitch > .install, .pitch > .note { margin-top: 8px; max-width: 600px; }
 h1 { font-size: clamp(46px, 7vw, 84px); line-height: 0.98; letter-spacing: -0.03em; }
-mark {
-  background: var(--highlighter);
+/* The highlighter: a marker stroke over the lower part of the words, so it never covers the line above. */
+mark, .tale em {
+  background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 85% / 100% 62%;
   color: var(--highlighter-ink);
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 0 10px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -178,7 +184,7 @@ mark {
 .mini .mono { font-size: 11px; }
 .edge-mint { border-left-color: var(--edge-mint); }
 .edge-sky { border-left-color: var(--edge-sky); }
-.chip { align-self: flex-start; background: var(--highlighter); color: var(--highlighter-ink); border-radius: 10px; padding: 6px 12px; font-weight: 600; margin-top: 4px; }
+.chip { align-self: flex-start; background: var(--act); color: var(--act-ink); border-radius: 10px; padding: 6px 12px; font-weight: 600; margin-top: 4px; }
 .report .small { font-size: 15px; padding-top: 4px; }
 
 /* The install command: a Linux/Windows switch made of radio buttons, no script */
@@ -289,7 +295,7 @@ mark {
 .tale p { font-size: 19px; line-height: 1.5; }
 .tale .kicker { font-size: 12px; }
 .tale h2 { padding-bottom: 6px; }
-.tale em { font-style: normal; background: var(--highlighter); color: var(--highlighter-ink); border-radius: 6px; padding: 0 4px; }
+.tale em { font-style: normal; padding: 0 4px; }
 
 .screen {
   margin: 0;

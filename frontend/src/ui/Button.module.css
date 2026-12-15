@@ -32,9 +32,9 @@
 
 .act {
   padding: 0 20px;
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
-  --icon-tone: var(--highlighter);
+  background: var(--act);
+  color: var(--act-ink);
+  --icon-tone: var(--act-tone);
 }
 
 .open {
@@ -81,7 +81,7 @@
   }
 
   .act:hover:not(:disabled) {
-    background: var(--highlighter-hover);
+    background: var(--act-hover);
   }
 
   .plain:hover:not(:disabled) {

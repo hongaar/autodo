@@ -101,7 +101,7 @@ class Component extends DCLogic {
     const canSave = res.errors.length === 0 && nNext > 0;
     const go = (view) => () => this.put({ view, text: null, saved: false, flip: s.flip + 1 });
     return {
-      bg, ink, soft, stamp, hlText: '#1F2DBA', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
+      bg, ink, soft, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: '#4FD98C', actText: night ? '#121750' : '#1F2DBA', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       isAll: s.view === 'all', isText: s.view === 'text',
       goText: go('text'), goTable: go('all'),
       q: s.q, typeQ: (e) => this.put({ q: e.target.value }), hasQ: !!s.q, clearQ: () => this.put({ q: '' }),
@@ -115,7 +115,7 @@ class Component extends DCLogic {
       hasErrors: res.errors.length > 0, errors: res.errors.map((e) => ({ where: 'Line ' + e.n, line: e.line, why: e.why })),
       errorHead: res.errors.length === 1 ? 'I cannot save this yet. One line is wrong:' : 'I cannot save this yet. ' + res.errors.length + ' lines are wrong:',
       isClean: res.errors.length === 0 && nNext === 0 && !s.saved, isReady: canSave, readyLine: nNext === 1 ? 'One setting changes. Nothing is applied until you save.' : nNext + ' settings change. Nothing is applied until you save.',
-      saved: s.saved, saveBg: canSave ? '#FFF04D' : 'transparent', saveFg: canSave ? '#1F2DBA' : ink, saveBorder: canSave ? '2px solid #FFF04D' : '2px dashed ' + ink, saveOp: canSave ? 1 : 0.55, cantSave: !canSave,
+      saved: s.saved, saveBg: canSave ? '#4FD98C' : 'transparent', saveFg: canSave ? (night ? '#121750' : '#1F2DBA') : ink, saveBorder: canSave ? '2px solid #4FD98C' : '2px dashed ' + ink, saveOp: canSave ? 1 : 0.55, cantSave: !canSave,
       save: () => { if (!canSave) return; const v = { ...s.v }; Object.entries(res.next).forEach(([k, val]) => { const d = defs.find((x) => x.key === k); if (val === d.def) delete v[k]; else v[k] = val; }); this.put({ v, text: null, saved: true, draft: {} }); },
       edited: s.text !== null && s.text !== base, discard: () => this.put({ text: null })
     };

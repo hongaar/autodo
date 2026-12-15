@@ -107,7 +107,7 @@ class Component extends DCLogic {
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
-      paper, sheet, ink, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: '#4FD98C', actText: night ? '#121750' : '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
       accounts: accs.map((a) => ({ strip: (s.area === 'Everything' && a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : 'transparent'), name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, ring: s.acc === a.id ? ink : 'transparent', pick: () => this.put({ acc: s.acc === a.id ? null : a.id, flip: s.flip + 1 }) })),
       movesTitle: s.acc ? 'In and out, ' + accName(s.acc).toLowerCase() : 'In and out', hasAcc: !!s.acc, clearAcc: () => this.put({ acc: null, flip: s.flip + 1 }),

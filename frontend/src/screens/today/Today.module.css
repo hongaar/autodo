@@ -187,9 +187,9 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 16px;
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
-  --icon-tone: var(--highlighter);
+  background: var(--act);
+  color: var(--act-ink);
+  --icon-tone: var(--act-tone);
   border: 0;
   border-radius: var(--radius-control);
   font-family: var(--display);
@@ -629,8 +629,8 @@
 }
 
 .keepButton {
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
+  background: var(--act);
+  color: var(--act-ink);
   border: 0;
 }
 

@@ -59,7 +59,7 @@ Colour says what a button does, so you can tell before you press:
 
 | On the card | What it does |
 |---|---|
-| **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
+| **Green** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
 | **Ink** button ("Payment details →", "Show me how →") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
 | The done words with a tick ("✓ It's done") | On a todo card, next to the ink button: finishes it without opening it. The card gets its stamp and leaves |
 | "Tomorrow" with an alarm clock, beside the done words | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "In three days" and "Next week" in a small panel under it. Passing over it shows nothing |
@@ -74,8 +74,8 @@ is happening, "Checking…"), takes no second press, and after 0.4s a small scri
 three loops of the waiting mark in the button's own ink. On an ink button it takes the arrow's place. A quick press
 never shows it. No spinner.
 
-Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
-full screen: the done button there is yellow. A todo card opens first and offers its done words second, as
+Green always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
+full screen: the done button there is green. A todo card opens first and offers its done words second, as
 plain text.
 
 ### A card, opened
@@ -84,7 +84,7 @@ plain text.
   the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
   panel with a 2px ink outline and 26px corners, so it never blends into the report. Its kind, area and title
   sit at the top, beside the close button. Its done bar is a tray in the paper colour with 18px corners; done
-  and "Tomorrow" are both yellow with their icon, and keep their natural width. The opened card gets an ink
+  and "Tomorrow" are both green with their icon, and keep their natural width. The opened card gets an ink
   outline on the report.
 
 The full card, top to bottom (one way to build every side sheet, see "Side sheets" below):
@@ -109,7 +109,7 @@ Related, Where I put it, and "Change how this works".
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
   layer in the highlighter yellow (at night a deeper mustard, so the pink line on it stays readable; on a
-  highlighter button it stays the highlighter): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
+  green button a pale green): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
   ticked circle, Tomorrow alarm clock, Answer reply arrow, Change how this works graduation cap. Carets and
   arrows use the regular weight.
@@ -121,7 +121,7 @@ Related, Where I put it, and "Change how this works".
   "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
   sit on the paper the same way, and a payment's question on the payment.
 - A payment's possible papers come after its question, under "Could it be?" (paper file icon): each in its own
-  box with its title, its date, amount and area in small mono, then Confirm (yellow) and Not this. A row in
+  box with its title, its date, amount and area in small mono, then Confirm (green) and Not this. A row in
   Money with exactly one possible paper carries the same two buttons; a press leaves the stamped line with
   Undo. "Link a paper" (paperclip) opens the open bills and receipts as boxes, the same amount first and
   marked, with a field to narrow by name.
@@ -206,13 +206,17 @@ The app looks like a note written in blue ink on coloured paper, marked with a h
 | `sheet` | `#FFF6F7` | Cards and inputs on paper |
 | `ink` | `#1F2DBA` | All text, primary buttons, the bottom bar |
 | `ink-deep` | `#0E1670` | Hover and pressed ink |
-| `highlighter` | `#FFF04D` | The state headline, and buttons that act right away (done, answers) |
+| `highlighter` | `#FFF04D` | The state headline and the few words that matter, as a marker stroke |
+| `act` | `#4FD98C` | Buttons that act right away (done, answers), with ink text |
 | `stamp` | `#C2271D` | Overdue, errors, destructive actions, and stamps. Nothing else |
 
 - **Ink is the text colour.** There is no black and no grey. Quiet text is ink at a smaller size or lighter
   weight, never a paler colour that fails contrast.
 - **Highlighter means "this is it".** One highlighted phrase per screen (the state headline, or "Where to do
-  it"), plus the buttons that act. Nothing else is yellow.
+  it"), plus small tags such as "Maybe". It is a marker stroke over the lower part of the words, so on a
+  headline of two lines it never covers the line above. Buttons are never highlighter: a button that acts is
+  green, so a highlight never looks pressable. On butter paper, where yellow vanishes, the highlighter is pink
+  (`#FFB8C8`).
 - **Paper stock per area.** The background changes with the area filter. Pink is the brand: it is the paper when
   no area is chosen, and areas use the other stocks.
 
@@ -227,7 +231,8 @@ The app looks like a note written in blue ink on coloured paper, marked with a h
   The user picks a stock per area. Ink must reach 4.5:1 on every stock; `sheet` is the stock mixed 75% with
   white.
 - **Night shift (dark theme).** The colours swap: paper becomes deep ink (`#121750`), text becomes pink
-  paper (`#FFDDE4`), sheets are `#1C2370`, the highlighter stays yellow with ink text on it. Area stocks
+  paper (`#FFDDE4`), sheets are `#1C2370`, the highlighter is a periwinkle stroke (`#3B45C4`) with
+  yellow words on it, and green buttons carry deep-ink words (`#121750`). Area stocks
   become a tinted top edge, not a full background.
 
 ### Type
@@ -291,7 +296,7 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 |---|---|
 | A link, a plain (underlined) button, Undo | Fades to 80%, which keeps ink readable on every stock (4.5:1) |
 | An ink button | Turns `ink-deep`, and its arrow leans 3px forward |
-| A yellow button | A step deeper yellow (`#FFE81A`) |
+| A green button | A step deeper green (`#3FCB7D`) |
 | A pill or folder tab that is not chosen | Fills with `sheet` |
 | A place in the rail that is not current | A light wash of the rail's text colour |
 | A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open |

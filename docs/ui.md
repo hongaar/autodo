@@ -24,7 +24,7 @@ section 3; the requirements are LNG-008 to LNG-010.
 - **Exact numbers, dates and names.** Never "some", "a few" or "soon".
 - **Sentences where something is reported**, labels only for navigation and buttons. Every sentence has a
   capital and a full stop.
-- **Buttons say what happens**: "Open the contract", "Put it back". Yellow acts, ink with an arrow opens.
+- **Buttons say what happens**: "Open the contract", "Put it back". Green acts, ink with an arrow opens.
 - No exclamation marks, no emoji, no praise for doing your admin, no guilt for not doing it, no blame.
 - **No machine words on the daily screens** (Today, Mail, Papers, Money, Find or ask, first run): no proposal,
   autonomy, model, task, scope, workload, redaction or token. The Back office may use the plain labels of the
@@ -193,9 +193,9 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 
 **Design rules.**
 1. Colour, type and spacing come from the tokens in `frontend/src/ui/tokens.css` only: ink on paper, the
-   highlighter for the one thing to do, the stamp for what can't wait. Night shift turns paper into deep ink.
+   highlighter for the one thing that matters, green for a button that acts, the stamp for what can't wait. Night shift turns paper into deep ink.
 2. Fraunces for headlines and titles, DM Mono for labels and amounts, both served by the instance.
-3. One yellow (primary) button per sheet. Undo is a done line under the card, not a dialog.
+3. One green (primary) button per sheet. Undo is a done line under the card, not a dialog.
 4. Every screen works with the keyboard, and respects reduced motion and "Things move when they change: off"
    (`data-motion="off"`). Waits that change what is on the page go through `after()` in `ui/motion.ts`, so they
    are instant when the page keeps still; timings follow guidelines §4 Motion.
@@ -209,14 +209,14 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | Component | Use |
 |---|---|
 | `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas |
-| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
+| `Button`, `OpenLink` | Green (does it), ink (goes on), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
 | `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen with its meta and title beside the close button; `reading` widens the sheet for a mail or paper |
 | `Section`, `InShort`, `Related`, `MailText` (`ui/Side.tsx`) | The parts of a side sheet: a section with its icon and label above its box; autodo's summary on yellow; the rows of related things (› inside the app, ↗ outside; a row with `onOpen` opens its item in place, as the sources under an answer in Find do); a mail's own text in its frame, with `fold` for "Show the whole mail" (guidelines "Side sheets") |
 | `SheetCards`, `useSheetCards` (`screens/today/SheetCards.tsx`) | Today cards inside another place's sheet: a mail's or a paper's todos, a payment's question. A press goes through Today and leaves a line with Undo; a todo opens in the same sheet with a way back |
-| `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow (`--icon-tone`: a deeper mustard at night, the highlighter again on a highlighter button) |
+| `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow (`--icon-tone`: a deeper mustard at night, a pale green on a green button) |
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion). `BusyMark` is its first three loops at half size, for a busy button |

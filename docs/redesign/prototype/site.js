@@ -9,7 +9,7 @@ class Component extends DCLogic {
       : { Linux: 'curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next', Windows: '& ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next' };
     const needs = { Linux: 'Needs Docker or Podman.', Windows: 'Needs WSL 3.0.5 or later. No Docker Desktop, no administrator rights.' };
     return {
-      paper, sheet, ink, stamp, band: night ? '#FFDDE4' : '#1F2DBA', bandText: night ? '#121750' : '#FFDDE4', bandStamp: night ? '#C2271D' : '#FF9A90',
+      paper, sheet, ink, stamp, hl: night ? '#3B45C4' : '#FFF04D', hlText: night ? '#FFF04D' : '#1F2DBA', act: '#4FD98C', actText: night ? '#121750' : '#1F2DBA', band: night ? '#FFDDE4' : '#1F2DBA', bandText: night ? '#121750' : '#FFDDE4', bandStamp: night ? '#C2271D' : '#FF9A90',
       cmd: cmds[s.os], termCmd: cmds.Linux, version: stable ? '1.0.0' : '1.0.0-rc.8', needs: needs[s.os], stable, preview: !stable,
       oses: ['Linux', 'Windows'].map((label) => ({ label, on: s.os === label, bg: s.os === label ? ink : 'transparent', fg: s.os === label ? paper : ink, pick: () => this.put({ os: label }) })),
       coming: [['Areas', 'Household, business, a club: describe each in your own words and I keep their context and rules apart.'], ['Deadlines and a calendar feed', 'Tax dates, renewals and payment terms in one list, in the calendar you already use.'], ['The books', 'The ledger and the Dutch VAT return, ready for your accountant.'], ['Two computers', 'Run me on two computers over one encrypted folder, one writing at a time.']].map(([title, text]) => ({ title, text })),
