@@ -12,6 +12,7 @@ import { Link, Outlet, useLocation, useMatches, useSearchParams } from "react-ro
 import { FindField, FindFieldProvider } from "../ui/FindField";
 import { useWide } from "../ui/useWide";
 import { useT } from "./i18n";
+import { ScreenTopic, type Topic } from "./live";
 import { AreaSwitch, YourMenu } from "./Menus";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
@@ -132,9 +133,22 @@ function Moving({ finding, children }: { finding: boolean; children: ReactNode }
 export function Shell() {
   return (
     <FindFieldProvider>
-      <Frame />
+      <WithTopic>
+        <Frame />
+      </WithTopic>
     </FindFieldProvider>
   );
+}
+
+/** What makes the answers of the screen on show stale (UIX-032): its place, Settings, or the Back office. */
+function WithTopic({ children }: { children: ReactNode }) {
+  const route = useMatches().at(-1)?.handle as ScreenRoute | undefined;
+  const { pathname } = useLocation();
+  const topic: Topic | undefined =
+    route?.path === "/find"
+      ? undefined
+      : (route?.place ?? (pathname.startsWith("/settings") ? "settings" : "office"));
+  return <ScreenTopic.Provider value={topic}>{children}</ScreenTopic.Provider>;
 }
 
 function Frame() {

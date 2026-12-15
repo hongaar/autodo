@@ -22,8 +22,9 @@ from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web.api import _errors as api_errors
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
-from autodo.core.health import HealthReport
+from autodo.core.health import HealthReport, Status
 from autodo.instance import Instance, Locked
+from autodo.notices import OFFICE, TODAY, write_topics
 from autodo.ports.hostservices import HostProbe
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,8 @@ HEALTH_MAX_AGE = timedelta(minutes=5)
 SLOW_REQUEST_S = 1.0
 """A request that takes this long or longer is logged with its time."""
 COOKIE = "__Host-autodo_session"
+TAB_HEADER = "X-Autodo-Tab"
+"""The app tab a request comes from, so its own change is not echoed back to it (API-009.c)."""
 UNCLAIMED_PATHS = (
     "/setup",
     "/healthz",
@@ -84,10 +87,19 @@ class WebContext:
     """Finds services on this computer for the presets (CON-013); tests use a fake."""
     built: Path = HERE / "built"
     """Where ``npm run build`` writes the app; tests point it at a fake build."""
+    keep_alive_s: float = 15.0
+    """How often the event stream says it is still there while nothing changes (API-008.c)."""
 
     @property
     def clock(self) -> Callable[[], datetime]:
         return self.instance.clock
+
+
+def _problems(report: HealthReport | None) -> frozenset[tuple[str, str]]:
+    """The checks that do not pass, with how they fail."""
+    if report is None:
+        return frozenset()
+    return frozenset((r.name, r.status.value) for r in report.results if r.status is not Status.OK)
 
 
 def _path_in(path: str, prefixes: tuple[str, ...]) -> bool:
@@ -129,7 +141,10 @@ class Web:
 
     def _check(self, health: Callable[[], HealthReport]) -> HealthReport:
         report = health()
+        before = self.latest_health[0] if self.latest_health else None
         self.latest_health[:] = [report]
+        if _problems(report) != _problems(before):
+            self.instance.notices.announce((TODAY, OFFICE))  # API-009.a
         return report
 
     def _check_in_background(self, health: Callable[[], HealthReport]) -> None:
@@ -204,6 +219,19 @@ def create_web_app(context: WebContext) -> FastAPI:
         ):
             return api_errors.answer(423, "read_only")
         return await call_next(request)
+
+    @app.middleware("http")
+    async def announce(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
+        """A successful change through the API tells the other tabs what went stale (API-009.c)."""
+        response = await call_next(request)
+        path = request.url.path
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and path.startswith("/api/")
+            and response.status_code < 400
+        ):
+            instance.notices.announce(write_topics(path), request.headers.get(TAB_HEADER))
+        return response
 
     app.mount("/api", api.build(web))
     if runtime is not None:

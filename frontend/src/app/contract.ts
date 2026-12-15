@@ -57,10 +57,17 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "shell.events": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: undefined;
+  };
 }
 
 export const endpoints = {
   "shell.get": { method: "GET", path: "/shell" },
   "shell.area": { method: "PUT", path: "/shell/area" },
   "shell.logout": { method: "POST", path: "/shell/logout" },
+  "shell.events": { method: "GET", path: "/shell/events" },
 } as const;
