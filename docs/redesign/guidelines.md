@@ -74,8 +74,9 @@ is happening, "Checking…"), takes no second press, and after 0.4s a small scri
 three loops of the waiting mark in the button's own ink. On an edged button it takes the arrow's place. A quick press
 never shows it. No spinner.
 
-Solid ink always acts, an ink edge always opens, and an arrow always means a page. The same holds inside a sheet or a
-full screen: the done button there is solid ink. A todo card opens first and offers its done words second, as
+Solid ink always acts, an ink edge always opens, and an arrow always means a page. A step forward in a flow
+(Log in, Go on, Next) is solid ink with an arrow. The same holds inside a sheet or a full screen: the done
+button there is solid ink. A todo card opens first and offers its done words second, as
 plain text.
 
 ### A card, opened

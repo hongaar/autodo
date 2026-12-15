@@ -4,10 +4,11 @@ import styles from "./Button.module.css";
 import { BusyMark } from "./Waiting";
 
 /**
- * The three kinds of button (screens.md, rules on every screen): solid ink acts right here and now, an ink
- * edge with an arrow opens something, plain underlined text is secondary. A button says what happens.
+ * The kinds of button (screens.md, rules on every screen): solid ink acts right here and now, an ink edge with
+ * an arrow opens something, plain underlined text is secondary. A step forward in a flow (Log in, Go on, Next) is
+ * solid ink with an arrow. A button says what happens.
  */
-export type ButtonKind = "act" | "open" | "plain";
+export type ButtonKind = "act" | "go" | "open" | "plain";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: ButtonKind;
@@ -77,7 +78,7 @@ export function Button({
       {...rest}
     >
       {children}
-      {busy ? <BusyMark /> : kind === "open" && <Arrow />}
+      {busy ? <BusyMark /> : (kind === "open" || kind === "go") && <Arrow />}
     </button>
   );
 }

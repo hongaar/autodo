@@ -140,7 +140,7 @@ export function Setup() {
           <p className={styles.big}>{t("setup.token.line")}</p>
           <Field name="token" label={t("setup.token.field")} value={value("token")} onChange={set("token")} />
           {alert}
-          <Button kind="open" type="submit" busy={busy === "form"}>
+          <Button kind="go" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -211,7 +211,7 @@ export function Setup() {
             onChange={setLanguage}
           />
           {alert}
-          <Button kind="open" type="submit" busy={busy === "form"}>
+          <Button kind="go" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -255,7 +255,7 @@ export function Setup() {
             autoComplete="new-password"
           />
           {alert}
-          <Button kind="open" type="submit" busy={busy === "form"}>
+          <Button kind="go" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -388,7 +388,7 @@ export function Setup() {
             type="password"
           />
           {alert}
-          <Button kind="open" type="submit" busy={busy === "form"}>
+          <Button kind="go" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>

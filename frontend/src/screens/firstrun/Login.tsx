@@ -131,7 +131,7 @@ export function Login() {
             </p>
           )}
           <div className={styles.row}>
-            <Button kind="open" onClick={() => void withPasskey()} busy={busy}>
+            <Button kind="go" onClick={() => void withPasskey()} busy={busy}>
               {t("login.passkey.submit")}
             </Button>
           </div>
@@ -163,7 +163,7 @@ export function Login() {
           error={error}
         />
         <div className={styles.row}>
-          <Button kind="open" type="submit" busy={busy}>
+          <Button kind="go" type="submit" busy={busy}>
             {t("login.submit")}
           </Button>
           <Link to="/recovery">{t("login.forgot")}</Link>
@@ -234,7 +234,7 @@ export function Recovery() {
           type="password"
           error={error}
         />
-        <Button kind="open" type="submit" busy={saving}>
+        <Button kind="go" type="submit" busy={saving}>
           {t("recovery.submit")}
         </Button>
       </form>

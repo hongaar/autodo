@@ -37,6 +37,11 @@
   --icon-tone: var(--solid-tone);
 }
 
+.go {
+  background: var(--ink);
+  color: var(--solid-text, var(--sheet));
+}
+
 .open {
   background: var(--sheet);
   color: var(--ink);
@@ -82,11 +87,13 @@
     background: var(--paper);
   }
 
-  .open:hover .arrow {
+  .open:hover .arrow,
+  .go:hover .arrow {
     transform: translateX(3px);
   }
 
-  .act:hover:not(:disabled) {
+  .act:hover:not(:disabled),
+  .go:hover:not(:disabled) {
     background: var(--ink-deep);
   }
 

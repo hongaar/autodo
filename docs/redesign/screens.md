@@ -13,8 +13,9 @@ These came out of the owner's feedback and apply everywhere.
 
 - **One voice.** autodo is "I", the person is "you". Never "me" for the person, never autodo in the third
   person. Also in settings, choices and button-like pills ("I always ask first", "I call you Alex").
-- **Three kinds of button.** Solid ink acts right here and now. Ink-edged with an arrow opens something. Plain
-  underlined text is secondary. A button says what happens.
+- **Three kinds of button.** Solid ink acts right here and now; with an arrow it is a step forward in a flow
+  (Log in, Next). Ink-edged with an arrow opens something. Plain underlined text is secondary. A button says
+  what happens.
 - **Done things get a stamp and an Undo.** The item folds away or is struck through, a small red stamp says
   what happened ("Filed", "Put back", "Connected"), and one press undoes it.
 - **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a

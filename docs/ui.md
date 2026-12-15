@@ -209,7 +209,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | Component | Use |
 |---|---|
 | `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas |
-| `Button`, `OpenLink` | Solid ink (does it), ink-edged (goes on), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
+| `Button`, `OpenLink` | Solid ink (does it), solid ink with an arrow (`go`: a step forward in a flow, such as Log in or Next), ink-edged (opens something), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
