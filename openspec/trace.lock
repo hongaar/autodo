@@ -1233,7 +1233,7 @@
     },
     "CAL-005.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_turned_on": "c19d0cd3823ae911"
+        "tests/integration/web_api/test_public_feed.py::test_turned_on": "333a05541936c52d"
       },
       "text": "e72abac81daa56f3"
     },
@@ -1245,7 +1245,7 @@
     },
     "CAL-005.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_a_new_link_kills_the_old_one": "26593f625c8c9fed"
+        "tests/integration/web_api/test_public_feed.py::test_a_new_link_kills_the_old_one": "96665bdd1c044485"
       },
       "text": "d50f73c434aa66dd"
     },
@@ -1269,11 +1269,49 @@
       },
       "text": "22e00b2cb28f34cd"
     },
-    "CAL-008.a": {
+    "CAL-009.a": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_its_command": "d85667a9702f583c"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_up_with_the_switch": "e399d7b3e95d5c5f"
       },
-      "text": "cc0c554913c73dcb"
+      "text": "054ca5e27940060c"
+    },
+    "CAL-009.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "82688dcbc3e08325"
+      },
+      "text": "d8dcc6316d40eb52"
+    },
+    "CAL-009.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "e8adcb17efa66d98"
+      },
+      "text": "d7a2e61384d08fa9"
+    },
+    "CAL-010.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_key_is_asked_when_turning_it_on": "f2ee81c0fbbb8a15",
+        "tests/integration/web_api/test_public_feed.py::test_the_key_is_asked_once": "e167c3eb751ddeae"
+      },
+      "text": "c5860eda73d14ab2"
+    },
+    "CAL-010.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_the_key_is_never_shown": "3c03a775515ebf11"
+      },
+      "text": "e414b7a2ee1f5fa8"
+    },
+    "CAL-011.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_health_says_funnel_is_not_allowed": "1b87dadfee680591",
+        "tests/unit/test_calendar_feed_health.py::test_calendar_feed_rule": "6a7fa51e8d6ae403"
+      },
+      "text": "8fa482895d4ec1c9"
+    },
+    "CAL-012.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "c0cdc98398c82390"
+      },
+      "text": "d55284e9e9ce6f9b"
     },
     "CFG-007.a": {
       "tests": {
@@ -2125,6 +2163,12 @@
         "tests/integration/web_api/test_connections.py::test_declared_hosts_are_listed": "d925d4559ed71d9d"
       },
       "text": "7c36886a8b68e3db"
+    },
+    "CON-002.d": {
+      "tests": {
+        "tests/contract/test_egress_suffix.py::test_a_declared_suffix": "854d04947fbf61b8"
+      },
+      "text": "50f5bdc630663ad9"
     },
     "CON-003.a": {
       "tests": {

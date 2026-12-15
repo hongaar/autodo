@@ -223,6 +223,7 @@ class Instance:
         self._unlock_listeners: list[Callable[[], None]] = [
             lambda: self.llm.register_keys(),
             lambda: self.mail.register_secrets(),
+            lambda: self.calendar.register_secrets(),
         ]
 
     # ── state ───────────────────────────────────────────────────────────────

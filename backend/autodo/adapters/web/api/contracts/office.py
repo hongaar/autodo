@@ -381,12 +381,29 @@ class Storage(Model):
     sharing: Sharing | None
 
 
+class Tailscale(Model):
+    """The Tailscale key that publishes the public calendar feed (CAL-010), when one is stored."""
+
+    set_at: datetime
+    host: str | None
+    """The ``ts.net`` name while the public feed is on the internet (CAL-009)."""
+    state: State
+
+
+class TailscaleKey(Model):
+    """A new Tailscale key for the public calendar feed (CAL-010), or ``None`` to remove it."""
+
+    key: str | None
+
+
 class Connections(Model):
     mailboxes: list[Mailbox]
     banks: list[Bank]
     ai: AiState
     services: list[AiService]
     storage: Storage
+    tailscale: Tailscale | None
+    """The calendar feed's Tailscale key; ``None`` until someone pastes one (CAL-010)."""
 
 
 class NewMailbox(Model):
@@ -1000,6 +1017,9 @@ ENDPOINTS = [
     ),
     Endpoint("office.remove", "DELETE", "/office/connections/{connection}", Done),
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
+    Endpoint(
+        "office.tailscale_key", "PUT", "/office/connections/tailscale", Done, body=TailscaleKey
+    ),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
     Endpoint("office.installation", "GET", "/office/installation", Installation),
     Endpoint("office.health", "GET", "/office/installation/health", InstallationHealth),

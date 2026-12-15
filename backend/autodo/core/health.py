@@ -52,6 +52,13 @@ ENGLISH = {
     "lease.reader_of": (
         "this instance is read-only while {user} makes changes on {machine}, last heartbeat {at}"
     ),
+    "feed.off": "no calendar feed is on the internet",
+    "feed.up": "the calendar feed for Proton or Google Calendar is on the internet at {host}",
+    "feed.starting": "the calendar feed for Proton or Google Calendar is being put on the internet",
+    "feed.no_key": "the calendar feed for Proton or Google Calendar is on without a Tailscale key",
+    "feed.key_refused": "Tailscale refused the key of the calendar feed",
+    "feed.funnel_not_allowed": "Tailscale doesn't allow Funnel for the calendar feed's device",
+    "feed.offline": "the calendar feed for Proton or Google Calendar can't reach Tailscale",
     "crashed": "the check itself failed: {error}",
 }
 """What each finding says, in English for the command line and the logs. The app writes its own
@@ -66,6 +73,8 @@ FIXES = {
     "space.runs_out": "the database and sync fail when it runs out",
     "mail.see": "see the mail connection under Connections in the Back office",
     "storage.check": "check the volume, or the cloud storage connection",
+    "feed.key": "paste a new Tailscale key under Connections in the Back office",
+    "feed.docs": "see https://autodo.now/docs/calendar-feed",
     "bug": "report this as a bug",
 }
 """What to do about a finding, by code, in English; the app has its own words for each."""
@@ -178,6 +187,24 @@ def cloud_storage(
         # The failed sync is the cause; its message and fix are shown with the job (HLT-013).
         return CheckResult(name, Status.FAIL, (said, Said("sync.failed")))
     return CheckResult(name, Status.FAIL, (said,), (fix,))
+
+
+FEED_DOCS = "https://autodo.now/docs/calendar-feed"
+"""The article that says how to set up the Tailscale key and Funnel (CAL-012)."""
+
+
+def calendar_feed(public: bool, host: str | None, problem: str | None) -> CheckResult:
+    """The public calendar feed: warn while it is on but not on the internet (CAL-011)."""
+    name = "calendar-feed"
+    if not public:
+        return CheckResult(name, Status.OK, (Said("feed.off"),))
+    if host is not None:
+        return CheckResult(name, Status.OK, (Said("feed.up", {"host": host}),))
+    if problem == "starting":
+        return CheckResult(name, Status.OK, (Said("feed.starting"),))
+    code = problem if problem in ("no_key", "key_refused", "funnel_not_allowed") else "offline"
+    fixes = ("feed.key", "feed.docs") if code in ("no_key", "key_refused") else ("feed.docs",)
+    return CheckResult(name, Status.WARN, (Said(f"feed.{code}"),), fixes)
 
 
 def sync_failed(histories: Mapping[str, JobHistory]) -> bool:

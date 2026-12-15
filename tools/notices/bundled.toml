@@ -12,6 +12,15 @@ url = "https://github.com/ProtonDriveApps/sdk"
 text = "proton-drive-sdk-MIT.txt"
 
 [[bundled]]
+name = "Tailscale"
+version = "1.106.6"
+version_from = ["Containerfile", "# docker.io/tailscale/tailscale:v"]
+licence = "BSD-3-Clause"
+where = "the runtime image, /usr/local/bin/tailscale and /usr/local/bin/tailscaled"
+url = "https://github.com/tailscale/tailscale"
+text = "tailscale-BSD-3-Clause.txt"
+
+[[bundled]]
 name = "SQLCipher (community edition)"
 version = "4.20.0"
 licence = "BSD-3-Clause"

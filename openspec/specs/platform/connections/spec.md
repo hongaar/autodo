@@ -23,7 +23,7 @@ An AI service SHALL hold a name, kind (`openai_compatible`, `anthropic` or `open
 - **THEN** it SHALL be refused and nothing SHALL be stored
 
 ### Requirement: CON-002 Each connection declares its host
-A connection SHALL talk only to the host of its base URL. Every request the connection's client makes to any other host, including a redirect target, SHALL be refused before any byte is sent to that host.
+A connection SHALL talk only to the host of its base URL, or to the hosts and host suffixes it declares. Every request the connection's client makes to any other host, including a redirect target, SHALL be refused before any byte is sent to that host.
 
 #### Scenario: CON-002.a Another host is refused
 - **GIVEN** a connection declaring `llm.example.com`
@@ -39,6 +39,11 @@ A connection SHALL talk only to the host of its base URL. Every request the conn
 - **GIVEN** connections declaring `llm.example.com` and `host.containers.internal`
 - **WHEN** the connections are listed
 - **THEN** each SHALL name its host
+
+#### Scenario: CON-002.d A declared suffix
+- **GIVEN** a connection declaring the suffix `.relay.example.com`
+- **WHEN** its proxy is asked for `derp3.relay.example.com` and for `relay.example.com.other.example.net`
+- **THEN** the first SHALL be tunnelled and the second refused
 
 ### Requirement: CON-003 Credentials are write-only
 A credential (a model connection's API key, a mail connection's password) SHALL be stored only in the vault-encrypted database. After it is saved, no API answer, log line, audit entry, egress log entry, job run message or error message SHALL contain it. Changing a connection without giving a credential SHALL keep the stored credential.

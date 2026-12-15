@@ -70,6 +70,7 @@ class HealthService:
             ("jobs", lambda: health.jobs(instance.histories())),
             ("mail", self._mail),
             ("disk-space", self._disk_space),
+            ("calendar-feed", self._calendar_feed),
         ]
         results: list[CheckResult] = []
         took: list[str] = []
@@ -93,6 +94,15 @@ class HealthService:
             if mail.here(c)
         ]
         return health.mail(mailboxes, instance.clock())
+
+    def _calendar_feed(self) -> CheckResult:
+        """The public calendar feed on the internet (CAL-011)."""
+        calendar = self.instance.calendar
+        public = calendar.any_public()
+        if public and not calendar.has_tailscale_key():
+            return health.calendar_feed(True, None, "no_key")
+        published = calendar.published()
+        return health.calendar_feed(public, published.host, published.problem)
 
     def _cloud(self) -> CheckResult:
         instance = self.instance

@@ -192,6 +192,8 @@ export interface Connections {
   ai: AiState;
   services: AiService[];
   storage: Storage;
+  /** The calendar feed's Tailscale key; ``None`` until someone pastes one (CAL-010). */
+  tailscale: Tailscale | null;
 }
 
 export interface ConnectionsState {
@@ -762,6 +764,19 @@ export interface Switch {
   on: boolean;
 }
 
+/** The Tailscale key that publishes the public calendar feed (CAL-010), when one is stored. */
+export interface Tailscale {
+  set_at: string;
+  /** The ``ts.net`` name while the public feed is on the internet (CAL-009). */
+  host: string | null;
+  state: "fine" | "needs_you";
+}
+
+/** A new Tailscale key for the public calendar feed (CAL-010), or ``None`` to remove it. */
+export interface TailscaleKey {
+  key: string | null;
+}
+
 /** Taking over from a computer not seen for the time to live, after being told (SHR-006). */
 export interface TakeOver {
   confirm?: boolean;
@@ -1164,6 +1179,12 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "office.tailscale_key": {
+    params: undefined;
+    query: undefined;
+    body: TailscaleKey;
+    answer: Done;
+  };
   "office.privacy": {
     params: undefined;
     query: undefined;
@@ -1382,6 +1403,7 @@ export const endpoints = {
   "office.bring_in_older": { method: "POST", path: "/office/connections/{connection}/older" },
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
   "office.backup": { method: "POST", path: "/office/connections/backup" },
+  "office.tailscale_key": { method: "PUT", path: "/office/connections/tailscale" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
   "office.installation": { method: "GET", path: "/office/installation" },
   "office.health": { method: "GET", path: "/office/installation/health" },

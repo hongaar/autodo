@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.12 (2026-12-15, change `public-calendar-feed`).** These principles override any spec, design, task
+**Version 1.13 (2026-12-15, change `calendar-feed-tailscale`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -11,7 +11,9 @@ opt-in setting per instance, over HTTPS with a per-user login. The UI is never e
 exception is a user's own calendar feed: a user may turn on a separate listener that answers nothing but a
 read-only `GET` of that user's feed at an unguessable URL, so that a calendar service can fetch it. It is off by
 default, serves no page, API or file of the app, and the user is told before turning it on which data the
-calendar service will hold. There is no hosted autodo backend. Outbound traffic goes only to the hosts that the configured connections
+calendar service will hold. To publish it, autodo may run Tailscale's own program while a public feed is on.
+That program reaches Tailscale's coordination server and relays through autodo's host-checking proxy, and may
+also send UDP to those relays, which that proxy can't check. There is no hosted autodo backend. Outbound traffic goes only to the hosts that the configured connections
 declare: LLM providers, cloud storage, mail and API sources. Each adapter declares its hosts, and its HTTP
 client refuses every other host, also for a helper program it runs. Anything autodo stores outside the
 instance's own state (its cloud storage) is encrypted by the app vault first, except the vault header, which
