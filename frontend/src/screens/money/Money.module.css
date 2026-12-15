@@ -3,26 +3,47 @@
 }
 
 .list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   max-width: 640px;
 }
 
+/* Wide: what comes back at the top of the right column, beside the sentences and In and out (#14). */
 @media (min-width: 900px) {
   .list {
     display: grid;
-    grid-template-columns: minmax(0, 520px) minmax(240px, 320px);
-    column-gap: 40px;
+    grid-template-columns: minmax(0, 520px) minmax(240px, 340px);
+    gap: 24px 40px;
     align-items: start;
-    max-width: 900px;
+    max-width: 920px;
   }
 
   .list > * {
     grid-column: 1;
   }
 
-  .list > .accountsPart {
+  .list > .comesBack {
     grid-column: 2;
     grid-row: 2 / span 2;
   }
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.top h1 {
+  margin-bottom: 0;
+}
+
+.moves,
+.comesBack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .sentences {
@@ -76,7 +97,6 @@
   font-size: 15px;
 }
 
-.accounts,
 .rows {
   list-style: none;
   margin: 0;
@@ -85,7 +105,6 @@
   gap: 8px;
 }
 
-.account,
 .row {
   padding: 0;
 }
@@ -132,15 +151,141 @@
 }
 
 .look {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 0;
+  font-size: 15px;
 }
 
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* The account picker: an outlined pill, not a card, so it never reads as one of the payments below it. */
+.picker {
+  position: relative;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 12px 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.pill:hover,
+.pill[aria-expanded="true"] {
+  background: var(--sheet);
+}
+
+.pillAmount {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.accountMenu {
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
+  gap: 2px;
+}
+
+.accountItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accountItem:hover,
+.accountItem[aria-checked="true"] {
+  background: var(--paper);
+}
+
+.accountItem[aria-checked="true"] .who {
+  font-weight: 700;
+}
+
+.accountItem .who {
+  font-weight: 500;
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.accountItem .amount {
+  flex: none;
+  font-size: 13px;
+}
+
+.what {
+  font-weight: 400;
+}
+
+.per {
+  font-family: var(--display);
+  font-size: 17px;
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.dateForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dateField {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.dateField input {
+  min-height: var(--control);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
+.planEnd {
+  margin: 0 0 20px;
 }
 
 .big {
@@ -167,29 +312,6 @@
 
 .facts dd {
   margin: 0;
-}
-
-/* An account: its name small and its meta in mono capitals, the balance at the right (prototype money-wide). */
-.account .press {
-  align-items: center;
-  padding: 10px 14px 10px 18px;
-}
-
-.account .who {
-  font-size: 16px;
-}
-
-.account .amount {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  font-size: 14px;
-}
-
-.account .meta {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* Before any bank statement: one sentence and the way to give me one. */

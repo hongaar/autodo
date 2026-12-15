@@ -1,11 +1,13 @@
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useCallback, useContext, useId, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { client } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
+import { Popup, useMenu } from "../../app/Menus";
 import { placePath } from "../../app/places";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
+import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
@@ -26,6 +28,8 @@ import {
   type Maybe,
   type PaymentRow,
   type Payments,
+  type Plan,
+  type PlanDetail,
   type Sentence,
 } from "./contract";
 import styles from "./Money.module.css";
@@ -65,6 +69,7 @@ function useFormat() {
 
 function sentenceText(s: Sentence, t: ReturnType<typeof useT>, f: ReturnType<typeof useFormat>): string {
   if (s.kind === "vat") return t("money.vat", { day: s.due ? f.day(s.due, true) : "" });
+  if (s.kind === "comes_back") return t("money.comes_back", { count: s.behind.length });
   if (s.kind === "worth") {
     if (!s.change) return t("money.worth");
     if (s.change.minor === 0) return t("money.worth.same");
@@ -122,7 +127,9 @@ function accountName(a: Account | undefined, t: ReturnType<typeof useT>): string
   return a.kind === "holding" && a.name ? a.name : t("money.account", { number: a.number ?? "" });
 }
 
-function Accounts({
+/** Which account In and out shows: a pill on its heading line, not a card, with every account and its
+ * balance in its list (LED-022). */
+export function AccountPicker({
   accounts,
   chosen,
   onChoose,
@@ -133,41 +140,77 @@ function Accounts({
 }) {
   const t = useT();
   const f = useFormat();
+  const shell = useShell();
+  const { open, setOpen, button, menu, close } = useMenu();
+  const id = useId();
+  const banks = accounts.filter((a) => a.kind === "bank");
+  const current = banks.find((a) => a.id === chosen);
+  const total = (list: Account[]) => {
+    const [first] = list;
+    if (!first?.balance) return null;
+    const same = list.filter((a) => a.balance?.currency === first.balance?.currency);
+    return {
+      minor: same.reduce((sum, a) => sum + (a.balance?.minor ?? 0), 0),
+      currency: first.balance.currency,
+    };
+  };
+  const stock = (a: Account | undefined) => (a ? (shell.areaById(a.area)?.stock ?? "pink") : "pink");
+  const shown = current ? current.balance : total(banks);
+  if (banks.length === 0) return null;
+  const choices: (Account | undefined)[] = [undefined, ...banks];
   return (
-    <section aria-labelledby="money-accounts" className={styles.accountsPart}>
-      <span id="money-accounts">
-        <Label>{t("money.accounts")}</Label>
-      </span>
-      {accounts.length === 0 && <Prose>{t("money.accounts.none")}</Prose>}
-      <ul className={styles.accounts}>
-        {accounts.map((a) => {
-          const on = chosen === a.id;
-          return (
-            <li key={a.id}>
-              <Card area={a.area} current={on} className={styles.account}>
-                <button
-                  type="button"
-                  className={styles.press}
-                  aria-pressed={on}
-                  disabled={a.kind !== "bank"}
-                  onClick={() => onChoose(on ? null : a.id)}
-                  data-account={a.id}
-                >
-                  <span className={styles.who}>{accountName(a, t)}</span>
-                  <span className={styles.amount}>
-                    {a.balance ? f.amount(a.balance) : t("money.no_balance")}
+    <div className={styles.picker} data-account-picker>
+      <button
+        type="button"
+        ref={button}
+        className={styles.pill}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={`${t("money.accounts")}: ${current ? accountName(current, t) : t("money.all_accounts")}${shown ? `, ${f.amount(shown)}` : ""}`}
+        onClick={() => setOpen(!open)}
+      >
+        <AreaMark stock={stock(current)} />
+        <span>{current ? accountName(current, t) : t("money.all_accounts")}</span>
+        {shown && <span className={styles.pillAmount}>{f.amount(shown)}</span>}
+        <Icon name="caret-down" size={16} />
+      </button>
+      {open && (
+        <Popup id={id} label={t("money.accounts")} menu={menu} className={styles.accountMenu}>
+          {choices.map((a) => {
+            const on = (a?.id ?? null) === chosen;
+            const balance = a ? a.balance : total(banks);
+            return (
+              <button
+                key={a?.id ?? "all"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={on}
+                className={styles.accountItem}
+                data-account={a?.id ?? "all"}
+                onClick={() => {
+                  onChoose(a?.id ?? null);
+                  close();
+                }}
+              >
+                <AreaMark stock={stock(a)} />
+                <span className={styles.accountText}>
+                  <span className={styles.who}>{a ? accountName(a, t) : t("money.all_accounts")}</span>
+                  <span className={styles.small}>
+                    {a
+                      ? a.on
+                        ? t("money.on_day", { day: f.day(a.on) })
+                        : t("money.no_balance")
+                      : t("money.accounts.count", { count: banks.length })}
                   </span>
-                  {a.on && <span className={styles.meta}>{t("money.on_day", { day: f.day(a.on) })}</span>}
-                </button>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
-      <p className={styles.look} data-only-look>
-        {t("money.only_look")}
-      </p>
-    </section>
+                </span>
+                <span className={styles.amount}>{balance ? f.amount(balance) : ""}</span>
+              </button>
+            );
+          })}
+        </Popup>
+      )}
+    </div>
   );
 }
 
@@ -318,6 +361,7 @@ function Row({
           </span>
           <span className={styles.meta}>
             {f.day(row.day)} · {rowWhat(row, t)}
+            {row.every && ` · ${t(`money.every.${row.every}`)}`}
           </span>
           {row.on_today && <Tag>{t("money.on_today")}</Tag>}
         </button>
@@ -346,7 +390,7 @@ function InAndOut({
   accounts,
   open,
   onOpen,
-  onAll,
+  onChoose,
   matches,
 }: {
   first: Payments;
@@ -355,7 +399,7 @@ function InAndOut({
   accounts: Account[];
   open: string | undefined;
   onOpen: (id: string) => void;
-  onAll: () => void;
+  onChoose: (id: string | null) => void;
   matches: Matches;
 }) {
   const t = useT();
@@ -380,16 +424,15 @@ function InAndOut({
       : t("money.in_and_out.account", { number: chosen.number ?? "" })
     : t("money.in_and_out");
   return (
-    <section aria-labelledby="money-moves">
+    <section aria-labelledby="money-moves" className={styles.moves}>
       <div className={styles.head}>
         <span id="money-moves">
-          <Label>{title}</Label>
+          <Label>
+            <span aria-hidden="true">{t("money.in_and_out")}</span>
+            <span className="visually-hidden">{title}</span>
+          </Label>
         </span>
-        {account && (
-          <Button kind="plain" onClick={onAll}>
-            {t("money.all_accounts")}
-          </Button>
-        )}
+        <AccountPicker accounts={accounts} chosen={account} onChoose={onChoose} />
       </div>
       {rows.length === 0 && start && <Prose>{t("money.none")}</Prose>}
       <ul className={styles.rows} data-moves>
@@ -505,6 +548,299 @@ function LinkPaper({ payment, first, matches }: { payment: string; first: Choice
   );
 }
 
+/** What comes back (SUB-008): one row per subscription, with how often, the next date and one tag. */
+function ComesBack({
+  plans,
+  open,
+  onOpen,
+}: {
+  plans: Plan[];
+  open: string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const t = useT();
+  const f = useFormat();
+  return (
+    <section aria-labelledby="money-comes-back" className={styles.comesBack} data-comes-back>
+      <span id="money-comes-back">
+        <Label>{t("money.comes_back.title")}</Label>
+      </span>
+      {plans.length === 0 && <Prose>{t("money.comes_back.none")}</Prose>}
+      <ul className={styles.rows}>
+        {plans.map((p) => (
+          <li key={p.id}>
+            <Card area={p.area} current={open === p.id} className={styles.row}>
+              <button type="button" className={styles.press} onClick={() => onOpen(p.id)} data-plan={p.id}>
+                <span className={styles.who}>
+                  {p.who}
+                  {p.what && <span className={styles.what}> {p.what}</span>}
+                </span>
+                <span className={styles.amount}>{f.amount(p.amount)}</span>
+                <span className={styles.meta}>
+                  {t(`money.every.${p.every}`)} · {t("money.next", { day: f.day(p.next) })}
+                </span>
+                {p.tag && (
+                  <Tag>
+                    {p.tag === "cancel_by" && p.cancel_by
+                      ? t("money.tag.cancel_by", { day: f.day(p.cancel_by) })
+                      : t(`money.tag.${p.tag}`)}
+                  </Tag>
+                )}
+              </button>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What a press on a subscription left: a stamped line with Undo (SUB-007). */
+interface PlanLine {
+  stamp: StampWord;
+  text: string;
+  undo: string;
+}
+
+function datesSaid(p: PlanDetail, t: ReturnType<typeof useT>): string {
+  const d = p.dates;
+  const from = d.renews_from ?? d.cancel_from;
+  const source = !from
+    ? t("money.dates.unknown")
+    : from === "paper"
+      ? t("money.dates.paper")
+      : t("money.dates.user");
+  const note =
+    p.row.every === "month"
+      ? t("money.dates.monthly")
+      : d.cancel_by
+        ? t("money.dates.todo.cancel")
+        : d.renews_on
+          ? t("money.dates.todo.renew")
+          : t("money.dates.todo.set");
+  return `${source} ${note}`;
+}
+
+/** Renews on and Cancel by, with where they came from and Set the dates (SUB-009, SUB-007.c). */
+function Dates({
+  plan,
+  onSave,
+}: {
+  plan: PlanDetail;
+  onSave: (renews: string, cancel: string) => Promise<void>;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const [editing, setEditing] = useState(false);
+  const [renews, setRenews] = useState(plan.dates.renews_on ?? "");
+  const [cancel, setCancel] = useState(plan.dates.cancel_by ?? "");
+  const [busy, setBusy] = useState(false);
+  const rows: [string, string | null][] = [
+    [t("money.dates.renews"), plan.dates.renews_on],
+    [t("money.dates.cancel"), plan.dates.cancel_by],
+  ];
+  return (
+    <Section icon="calendar-blank" label={t("money.dates")} data-plan-dates>
+      {!editing && (
+        <>
+          <dl className={styles.facts}>
+            {rows.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v ? f.day(v, true) : t("money.dates.not_known")}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.note}>{datesSaid(plan, t)}</p>
+          <Button kind="plain" className={styles.cancel} onClick={() => setEditing(true)}>
+            {t("money.dates.set")}
+          </Button>
+        </>
+      )}
+      {editing && (
+        <form
+          className={styles.dateForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setBusy(true);
+            void onSave(renews, cancel).finally(() => {
+              setBusy(false);
+              setEditing(false);
+            });
+          }}
+        >
+          <label className={styles.dateField}>
+            <span>{t("money.dates.renews")}</span>
+            <input type="date" value={renews} onChange={(event) => setRenews(event.target.value)} />
+          </label>
+          <label className={styles.dateField}>
+            <span>{t("money.dates.cancel")}</span>
+            <input type="date" value={cancel} onChange={(event) => setCancel(event.target.value)} />
+          </label>
+          <div className={styles.decide}>
+            <Button type="submit" busy={busy}>
+              {t("money.dates.save")}
+            </Button>
+            <Button kind="plain" onClick={() => setEditing(false)}>
+              {t("action.cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Section>
+  );
+}
+
+/** A subscription, opened (SUB-009): what it costs, in short, its question or todo, Dates, For, Payments,
+ * Related, It has stopped and Not a subscription, and where I put it. */
+function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const shell = useShell();
+  const [round, setRound] = useState(0);
+  const [line, setLine] = useState<PlanLine>();
+  const [failed, setFailed] = useState(false);
+  const found = useAnswer(() => api.call("money.plan", { params: { plan: id } }), [id, round]);
+  const asks = useSheetCards(found.reload);
+  const p = found.data;
+  const press = async (call: () => Promise<{ undo: string }>, said: Omit<PlanLine, "undo">) => {
+    setFailed(false);
+    try {
+      const done = await call();
+      setLine({ ...said, undo: done.undo });
+      setRound((n) => n + 1);
+      onChanged();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const undo = async () => {
+    if (!line) return;
+    try {
+      await api.call("money.undo", { body: { undo: line.undo } });
+      setLine(undefined);
+      setRound((n) => n + 1);
+      onChanged();
+    } catch {
+      setFailed(true);
+    }
+  };
+  if (!p) {
+    return (
+      <Opened title={found.error ? t("money.plan.not_found") : t("money.loading")} onClose={onClose}>
+        {found.error ? null : <Waiting />}
+      </Opened>
+    );
+  }
+  const row = p.row;
+  const area = shell.areaById(row.area)?.name;
+  const amount = f.amount(row.amount);
+  const per = t(`money.per.${row.every}`);
+  const since = f.day(p.since, true);
+  const why =
+    row.tag === "went_up" && p.previous
+      ? t("money.plan.why.up", { who: row.who, from: f.amount(p.previous), to: amount, per })
+      : row.tag === "new"
+        ? t("money.plan.why.new", { who: row.who, amount, per, since })
+        : t("money.plan.why", { who: row.who, amount, per, since, number: p.account });
+  const opened = asks.openedCard(row.who, onClose);
+  if (opened) return opened;
+  return (
+    <Opened title={row.who} onClose={onClose}>
+      <p className={styles.big}>
+        {amount} <span className={styles.per}>{per}</span>
+      </p>
+      {row.tag && (
+        <p data-plan-tag>
+          <Tag>
+            {row.tag === "cancel_by" && row.cancel_by
+              ? t("money.tag.cancel_by", { day: f.day(row.cancel_by) })
+              : t(`money.tag.${row.tag}`)}
+          </Tag>
+        </p>
+      )}
+      <InShort>{why}</InShort>
+      <SheetCards cards={p.asks} sheet={asks} icon="question" label={t("side.question")} data-plan-asks />
+      <Dates
+        key={`${p.dates.renews_on}-${p.dates.cancel_by}`}
+        plan={p}
+        onSave={(renews, cancel) =>
+          press(
+            () =>
+              api.call("money.plan_dates", {
+                params: { plan: id },
+                body: { renews_on: renews || null, cancel_by: cancel || null },
+              }),
+            { stamp: "saved", text: t("money.plan.line.dates") },
+          )
+        }
+      />
+      {p.about.length > 0 && (
+        <Section icon="user" label={t("money.plan.for")} data-plan-for>
+          <Prose>{p.about.map((s) => s.name).join(", ")}</Prose>
+        </Section>
+      )}
+      <Section icon="coins" label={t("money.plan.payments")} data-plan-payments>
+        <ul className={styles.behind}>
+          {p.payments.map((x) => (
+            <li key={x.id}>
+              <span>
+                {f.day(x.day, true)}
+                {x.up && <Tag>{t("money.plan.up")}</Tag>}
+              </span>
+              <span className={styles.amount}>{f.amount(x.amount, true)}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Related
+        items={p.papers.map((paper) => ({
+          key: paper.id,
+          icon: "file-text" as const,
+          label: paper.title,
+          where: t("place.papers"),
+          to: placePath("papers", paper.id),
+        }))}
+      />
+      {line ? (
+        <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />
+      ) : (
+        <div className={styles.planEnd} data-plan-say>
+          <div className={styles.decide}>
+            <Button
+              kind="plain"
+              onClick={() =>
+                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
+                  stamp: "noted",
+                  text: t("money.plan.line.stopped", { who: row.who }),
+                })
+              }
+            >
+              {t("money.plan.stopped")}
+            </Button>
+            <Button
+              kind="plain"
+              onClick={() =>
+                void press(() => api.call("money.not_a_plan", { params: { plan: id } }), {
+                  stamp: "noted",
+                  text: t("money.plan.line.not_one", { who: row.who }),
+                })
+              }
+            >
+              {t("money.plan.not_one")}
+            </Button>
+          </div>
+          <p className={styles.note}>{t("money.plan.cannot_cancel")}</p>
+        </div>
+      )}
+      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
+      <Section icon="folder-simple" label={t("money.where")} data-plan-where>
+        <Prose>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</Prose>
+      </Section>
+    </Opened>
+  );
+}
+
 function Payment({ id, onClose, matches }: { id: string; onClose: () => void; matches: Matches }) {
   const t = useT();
   const f = useFormat();
@@ -586,12 +922,17 @@ function Payment({ id, onClose, matches }: { id: string; onClose: () => void; ma
   );
 }
 
-/** Money (screens.md 6): sentences, accounts, in and out, a payment opened. No charts (LED-022). */
+const PLAN = "plan-";
+
+/** Money (screens.md 6): sentences, what comes back, in and out with its account picker, a payment or a
+ * subscription opened. No charts (LED-022). */
 function Money() {
   const t = useT();
   const shell = useShell();
   const navigate = useNavigate();
-  const { payment } = useParams();
+  const { payment: opened } = useParams();
+  const plan = opened?.startsWith(PLAN) ? opened.slice(PLAN.length) : undefined;
+  const payment = plan ? undefined : opened;
   const [account, setAccount] = useState<string | null>(null);
   const [seen, setSeen] = useState(shell.area);
   if (seen !== shell.area) {
@@ -605,7 +946,12 @@ function Money() {
   return (
     <div className={styles.money}>
       <div className={styles.list}>
-        <Title>{t("money.title")}</Title>
+        <div className={styles.top}>
+          <Title>{t("money.title")}</Title>
+          <p className={styles.look} data-only-look>
+            {t("money.only_look")}
+          </p>
+        </div>
         {!data && (home.error ? <Prose>{t("money.failed")}</Prose> : <Waiting line={t("money.loading")} />)}
         {data && data.accounts.length === 0 && data.payments.rows.length === 0 && (
           <Sheet className={styles.empty} data-no-statement>
@@ -621,7 +967,7 @@ function Money() {
                 <Line key={s.kind} sentence={s} accounts={data.accounts} />
               ))}
             </Sheet>
-            <Accounts accounts={data.accounts} chosen={account} onChoose={setAccount} />
+            <ComesBack plans={data.plans} open={plan} onOpen={(id) => navigate(`/money/${PLAN}${id}`)} />
             <InAndOut
               key={`${shell.area}-${account}`}
               first={data.payments}
@@ -630,13 +976,14 @@ function Money() {
               accounts={data.accounts}
               open={payment}
               onOpen={(id) => navigate(`/money/${id}`)}
-              onAll={() => setAccount(null)}
+              onChoose={setAccount}
               matches={matches}
             />
           </>
         )}
       </div>
       {payment && <Payment key={payment} id={payment} onClose={close} matches={matches} />}
+      {plan && <PlanSheet key={plan} id={plan} onClose={close} onChanged={home.reload} />}
     </div>
   );
 }

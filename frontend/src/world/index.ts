@@ -659,7 +659,7 @@ export const world: World = {
         ["2026-11-02", 41200],
         ["2026-12-01", 41200],
       ],
-      about: ["De Kleine Beer"],
+      about: [],
       renews: null,
       cancel: null,
       isNew: false,

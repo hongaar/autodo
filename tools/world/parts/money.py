@@ -102,6 +102,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     file_paper(instance, login, area_of["business"], OWED["title"], OWED)
 
     payments = made(world, "money")
+    paid_days = [day for s in world.get("subscriptions", []) for day, _ in s["paid"]]
+    first_paid = min((d for d in paid_days if d < START), default=None)
     for account in world["accounts"]:
         mine = sorted(
             (p for p in world["payments"] if p["account"] == account["id"]),
@@ -135,7 +137,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         )
         iban = fake_iban(int(account["last4"]))
         opening = account["balance"] - sum(_minor(e.amount) for e in entries)
-        if earlier:
+        if first_paid is not None:
+            # Every account gets the earlier statement, so a balance a month ago is known for all.
             _import(
                 instance,
                 login,
@@ -143,7 +146,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
                 Statement(
                     iban=iban,
                     id=f"W-{account['id']}-earlier",
-                    start=earlier[0].booked,
+                    start=first_paid,
                     end=_day_before(START),
                     opening=_decimal(opening - sum(_minor(e.amount) for e in earlier)),
                     entries=earlier,
