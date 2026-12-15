@@ -77,18 +77,26 @@ class Component extends DCLogic {
       // People and things (SBJ-006): "Same as…" puts two together, "Move to" changes the area; both undo here.
       const people0 = [
         { id: 'k1', title: 'Eneco', type: 'org', kind: 'Energy supplier', area: 'Household', meta: '3 papers · 12 mails · 12 payments', detail: ['Sends a bill around the 1st of each month. It is paid by direct debit around the 8th.', 'The contract runs until 31 December 2026.'] },
-        { id: 'k2', title: 'Noor', type: 'person', kind: 'Your daughter', area: 'Household', meta: '2 papers · 9 mails', detail: ['Goes to De Regenboog, group 6. Mail from the school is about her.', 'Swimming lessons are on Wednesday.'] },
+        { id: 'k2', title: 'Noor', type: 'person', kind: 'Your daughter', area: 'Household', meta: '3 papers · 9 mails', detail: ['Goes to De Regenboog, group 6. Mail from the school is about her.', 'Swimming lessons are on Wednesday.'] },
         { id: 'k2b', title: 'Noor', type: 'person', kind: 'Person', area: 'Household', meta: '1 mail', dup: 'k2', detail: ['Named in a mail from the swimming club.'] },
         { id: 'k3', title: 'Studio Vos', type: 'org', kind: 'Client', area: 'Business', meta: '4 invoices · 7 mails · 4 payments', detail: ['Pays invoices within about 20 days.', 'Invoices to them carry 21% VAT.'] }
       ];
       const into = (p) => F('m:' + p.id), areaOf = (p) => F('a:' + p.id) || p.area;
+      // ID papers on a person (#16): the date each runs out, and its number, masked. A card comes on Today 4 months ahead.
+      const SAME = 'Two names for one person or thing? Put them together: everything I know about both stays, and both names keep working. You can undo it in the list.';
+      const DOCS = [['passport', 'Passport'], ['id_card', 'ID card'], ['licence', 'Driving licence']];
+      const ids0 = { k2: { passport: { date: '2027-04-02', end: '14' }, id_card: { date: '2031-06-09', end: '' } } };
+      const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const longDate = (iso) => { const [y, m, d] = iso.split('-'); return +d + ' ' + MONTHS[+m - 1] + ' ' + y; };
+      const idOf = (p, doc) => F('id:' + p.id + ':' + doc) || (ids0[p.id] || {})[doc] || null;
+      const idLines = (p) => DOCS.map(([doc, name]) => { const d = idOf(p, doc); return d && d.date ? name + ' runs out on ' + longDate(d.date) + '.' : ''; }).filter(Boolean);
       const name = (id) => people0.find((p) => p.id === id).title;
       const merge = (p, t) => () => this.put({ sheet: null, f: { ...this.cur().f, ['m:' + p.id]: t } });
       const people = people0.map((p) => {
         const gone = into(p), also = people0.filter((q) => into(q) === p.id).map((q) => q.title);
         if (gone) return { id: p.id, title: p.title, line: 'Now one with ' + name(gone) + '. Everything I knew is there.', strike: 'line-through', op: 0.6, stampText: 'Put together', links: [B('Undo', () => setF('m:' + p.id, null))] };
         const dupOpen = p.dup && !into(people0.find((q) => q.id === p.dup)) && !F('nd:' + p.id);
-        return { ...p, line: p.kind + ' · ' + areaOf(p) + (also.length ? ' · also called ' + also.join(', ') : ''),
+        return { ...p, detail: [...idLines(p), ...(p.detail || [])], line: p.kind + ' · ' + areaOf(p) + (also.length ? ' · also called ' + also.join(', ') : ''),
           ...(F('a:' + p.id) ? { stampText: 'Moved' } : {}),
           ...(dupOpen ? { status: 'Maybe the same as ' + name(p.dup), actLabel: 'Same as ' + name(p.dup), act: merge(p, p.dup) } : {}),
           links: [more(p.id, 'What I know'), B('Change', open('p:' + p.id)), ...(dupOpen ? [B('Not the same', () => setF('nd:' + p.id, true))] : [])] };
@@ -119,14 +127,37 @@ class Component extends DCLogic {
       };
       const tabs = { 'People and things': people, Rules: rules0, Facts: facts0 };
       const sheetFor = (key) => {
+        if (key.startsWith('id:')) {
+          const [, pid, doc] = key.split(':'), p = people0.find((x) => x.id === pid), name = DOCS.find((d) => d[0] === doc)[1];
+          const was = idOf(p, doc) || { date: '', end: '' }, draft = (k) => F('d:' + k);
+          const date = draft('iddate') ?? was.date, num = (draft('idnum') ?? '').replace(/[\s-]/g, '');
+          const back = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, 'd:iddate': undefined, 'd:idnum': undefined } });
+          const save = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, ['id:' + pid + ':' + doc]: { date, end: num ? num.slice(-2) : was.end }, ['idsaved:' + pid + ':' + doc]: true, 'd:iddate': undefined, 'd:idnum': undefined } });
+          return { title: name + ' of ' + p.title,
+            lines: ['I put a card on Today 4 months before it runs out. Renewing can take weeks' + (doc === 'licence' ? '.' : ', and many countries want ID that is still valid for months after you travel.')],
+            fields: [
+              { label: 'Runs out on', hint: '', type: 'date', value: date, edit: (e) => setF('d:iddate', e.target.value) },
+              { label: 'Number (you can leave this empty)', hint: was.end ? '•••••• ' + was.end : '', type: 'text', value: draft('idnum') ?? '', edit: (e) => setF('d:idnum', e.target.value) }
+            ],
+            foot: 'The number never goes to an AI. I use it to put a scan of this ' + name.toLowerCase() + ' with ' + p.title + ', and I hide it wherever it shows up in mail or papers I ask an AI about.',
+            buttons: [{ label: 'Save', primary: true, go: save }, { label: 'Cancel', go: back }] };
+        }
         if (key.startsWith('p:')) {
           const p = people0.find((x) => 'p:' + x.id === key), here = areaOf(p);
           const others = people0.filter((q) => q.id !== p.id && q.type === p.type && !into(q) && areaOf(q) === here);
+          const hasIds = DOCS.some(([doc]) => idOf(p, doc)) || !!F('addid:' + p.id);
           return { title: 'Change ' + p.title,
-            lines: ['Two names for one person or thing? Put them together: everything I know about both stays, and both names keep working. You can undo it in the list.'],
+            lines: [],
             groups: [
-              { name: 'The same as', rows: others.map((q) => R({ id: 'sa-' + q.id, title: q.title, line: q.kind, actLabel: 'Same as ' + q.title, act: merge(p, q.id) })) },
-              { name: 'Area', rows: AREAS.map((a) => R({ id: 'ar-' + a, title: a, ...(a === here ? { status: 'Here' } : { actLabel: 'Move here', act: () => this.put({ sheet: null, f: { ...this.cur().f, ['a:' + p.id]: a } }) }) })) }
+              // No behaviour hangs on a kind's name (P11): a subject with ID papers lists them; any other offers to add one.
+              ...(!hasIds ? [] : [{ name: 'ID papers', rows: DOCS.map(([doc, name]) => { const d = idOf(p, doc), shown = F('show:' + p.id + ':' + doc);
+                return R({ id: 'id-' + doc, title: name,
+                  line: d && d.date ? 'Runs out on ' + longDate(d.date) + (d.end ? ' · number ' + (shown ? 'XN00000' + d.end.padStart(2, '0') : '•••••• ' + d.end) : '') : "I don't know this one yet",
+                  ...(F('idsaved:' + p.id + ':' + doc) ? { stampText: 'Saved' } : {}),
+                  links: [B(d ? 'Change' : 'Add', open('id:' + p.id + ':' + doc)), ...(d && d.end ? [B(shown ? 'Hide number' : 'Show number', () => setF('show:' + p.id + ':' + doc, !shown))] : [])] }); }) }]),
+              { name: 'The same as', rows: [R({ id: 'same-line', line: SAME }), ...others.map((q) => R({ id: 'sa-' + q.id, title: q.title, line: q.kind, actLabel: 'Same as ' + q.title, act: merge(p, q.id) }))] },
+              { name: 'Area', rows: AREAS.map((a) => R({ id: 'ar-' + a, title: a, ...(a === here ? { status: 'Here' } : { actLabel: 'Move here', act: () => this.put({ sheet: null, f: { ...this.cur().f, ['a:' + p.id]: a } }) }) })) },
+              ...(hasIds ? [] : [{ name: 'ID papers', rows: [R({ id: 'id-add', line: 'Passport, ID card or driving licence: I put a card on Today before one runs out.', links: [B('Add one', () => setF('addid:' + p.id, true))] })] }])
             ],
             foot: 'Moving takes what I know about ' + p.title + ' along. Papers and mail about them stay where they are.', buttons: [] };
         }

@@ -67,6 +67,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 .later .pop{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}.later:hover .pop,.later>button:focus-visible+.pop{visibility:visible;opacity:1;transition:opacity .2s .7s,visibility 0s .7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
+SQ_ANS='<sc-if value="{{ans.isArea}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{ans.strong}}"></span></sc-if>'
 def btn(kind, click, label, extra=""):
     st={"ink":"background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
@@ -104,7 +105,7 @@ def cards(title_px, why_px, hover=False):
               </span>
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
-              {btn("hl","ans.pick","{{ans.label}}")}
+              {btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}
             </sc-for>
           </div>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -165,10 +166,6 @@ GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
           </sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">This todo</div>
-            {btn("line","dropOpen","<span>This isn't for me</span>","align-self: flex-start")}
-          </div>
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
@@ -253,7 +250,10 @@ def views(a, ha, b, hb):
     return f'<sc-if value="{{{{{a}}}}}" hint-placeholder-val="{{{{true}}}}">{ha}</sc-if><sc-if value="{{{{{b}}}}}" hint-placeholder-val="{{{{false}}}}">{hb}</sc-if>'
 def detail(panel_bg, drop=True, head=True):
     """An opened todo (BRF-012): what to do, then the mail it came from, what goes with it, what I read (#323)."""
-    tail = (f'<div><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px">{ico(I_LEARN, 20)}Change how this works</button></div>' + CHANGE)
+    link = "background: transparent; color: {{ink}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px"
+    tail = (f'<div style="display: flex; gap: 4px 20px; flex-wrap: wrap; align-items: center">'
+            f'<sc-if value="{{{{changeMore}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="{link}">{ico(I_LEARN, 20)}Improve this</button></sc-if>'
+            f'<button onClick="{{{{dropOpen}}}}" style="{link}">{{{{dropLabel}}}}</button></div>' + CHANGE)
     top = H_TODO if head else ""
     return f'''{top}
         {inshort("openWhy")}
@@ -504,7 +504,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("Change how this works", {"open": "daycare", "change": True}),
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("Improve this", {"open": "daycare", "change": True}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
          ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"})]
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
@@ -743,6 +743,20 @@ def todopart(panel):
           </div>
         </sc-for>
       </div>"""
+def makepart(panel):
+    """A mail without a todo: one quiet line to make one from it, so autodo learns mail like it gets one (#376)."""
+    return f"""<div data-make-todo style="display: flex; flex-direction: column; gap: 4px">
+        {sec(I_TODO, "To do")}
+        <sc-if value="{{{{makeIdle}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div style="display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: 15px; line-height: 1.35">
+            <span>{{{{makeWhy}}}}</span>
+            <button onClick="{{{{makeTodo}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Make a todo from this</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{{{makeBusy}}}}" hint-placeholder-val="{{{{false}}}}">
+          <span class="a-in" style="font-size: 15px; line-height: 1.35; padding: 8px 0">Writing the todo from this mail…</span>
+        </sc-if>
+      </div>"""
 def reviewpart(panel):
     """The question of a mail autodo isn't sure of, answered on the mail itself (#309)."""
     return f"""<div data-review style="display: flex; flex-direction: column; gap: 8px">
@@ -753,7 +767,7 @@ def reviewpart(panel):
           <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{reviewWhy}}}}</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <sc-for list="{{{{reviewAnswers}}}}" as="ra" hint-placeholder-count="3">
-              <button onClick="{{{{ra.pick}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{ra.label}}}}</button>
+              <button onClick="{{{{ra.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px"><sc-if value="{{{{ra.isArea}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{ra.strong}}}}"></span></sc-if>{{{{ra.label}}}}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -772,6 +786,12 @@ def mailbody(panel, today, head=True):
       </sc-if>
       <sc-if value="{{{{openHasTodos}}}}" hint-placeholder-val="{{{{true}}}}">
       {todopart(panel)}
+      </sc-if>
+      <sc-if value="{{{{hasMadeNote}}}}" hint-placeholder-val="{{{{false}}}}">
+      {doneline("Noted", "madeNote", "undoMake")}
+      </sc-if>
+      <sc-if value="{{{{openCanMake}}}}" hint-placeholder-val="{{{{false}}}}">
+      {makepart(panel)}
       </sc-if>
       <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
       {reviewpart(panel)}
@@ -832,7 +852,7 @@ def mailbar():
       <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">I put it away when its todos are done.</span>
       </sc-if>
-      <sc-if value="{{{{reviewOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+      <sc-if value="{{{{reviewStays}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">It stays here until you answer.</span>
       </sc-if>
       </sc-if>"""
@@ -907,6 +927,9 @@ MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","Non
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with a question", {"open": "fiets"}),
+        ("Which area is this mail for", {"open": "werf"}),
+        ("Make a todo from a mail", {"open": "smit", "tab": "Put away"}),
+        ("Don't make todos like this", {"open": "vos", "td": 0, "change": True}),
         ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True})]
 board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
 board("MailWide", "Mail, wide", "Mail", mwide, 1280, 860, mailjs, MPROPS, MAIL)

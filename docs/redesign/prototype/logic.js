@@ -12,6 +12,8 @@ class Component extends DCLogic {
         steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: [],
         mail: { from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', attach: ['Renewal-2027.pdf, in Papers'], body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', [{ t: 'Sign in at ' }, { a: 'the parent portal', host: 'portal.dekleinebeer.example' }, { t: ' and go to Contracts.' }], { kv: ['From', '1 January 2027'] }, { kv: ['Days', 'Monday and Thursday'] }, 'Kind regards, Team De Kleine Beer'] }, copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
+      werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
+        areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
@@ -24,13 +26,16 @@ class Component extends DCLogic {
       spotify: { id: 'spotify', area: 'Household', kind: 'task', due: 4, title: 'New subscription: Spotify. Keep it?', why: '€ 17,99 every month since October. Cancel it with Spotify if you don\u2019t want it.',
         steps: ['Want to keep it? Press I keep it, and I stop asking.', 'Not wanted? Cancel it in your Spotify account, under Manage your plan.', "I'll see when the payments stop."], go: '', sources: ['3 payments to Spotify on the current account, since 3 Oct'], copy: [],
         meta: 'Subscription · Household', body: 'I saw this one for the first time: three payments of € 17,99, a month apart. I can only look; I never cancel anything.', facts: 'Amount   € 17,99 a month\nSince    3 Oct 2026\nNext     3 Jan', done: 'I keep it', stamp: 'Kept', said: 'Spotify stays in Comes back.' },
+      passport: { id: 'passport', area: 'Household', kind: 'task', due: 108, title: 'Renew passport: Noor', why: "It runs out on 2 April 2027. Renewing takes a few weeks.",
+        steps: ['Make an appointment with your municipality.', 'Take a recent passport photo and the old passport along.', "Add a scan of the new one to Papers, or tell me its date. I'll close this card."], go: '', sources: ['Passport Noor, scan of 11 Dec, in Papers'], copy: [],
+        meta: 'Passport · Household', body: "Many countries want a passport that is valid for 3 to 6 months after you travel, so I put this card here 4 months ahead.", facts: 'Runs out  2 Apr 2027\nFor       Noor', done: "I've renewed it", stamp: 'Done', said: 'Passport renewal noted.' },
       car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
         steps: ['Pick a day in the last week of January.', 'Book on garagesmit.example or call 010 555 01 42.', "Tell me the date and I'll put it in the outlook."], go: 'Open garagesmit.example', sources: ['Inspection report 2026, in Papers', 'Reminder letter from RDW, 1 Dec, in Papers'], copy: [],
         meta: 'Car · Household', body: 'Last year you went to Garage Smit. They have slots in the last week of January.', facts: 'Expires  14 Feb 2027\nLast     Garage Smit, € 59', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'bakker'], 'Clouding over': ['daycare', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
@@ -136,7 +141,7 @@ class Component extends DCLogic {
         tomorrowClick: () => { if (this._long) { this._long = false; return; } this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'); },
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
-        answers: (c.answers || []).map((label) => ({ label, pick: () => this.remove(c.id, 'Noted', label + ". I'll remember that for Bakker Dakwerken.") }))
+        answers: (c.answers || []).map((label) => ({ label, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
       };
     });
     // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).
@@ -189,7 +194,8 @@ class Component extends DCLogic {
       rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleOp: (s.rule || '').trim() ? 1 : 0.5,
       saveRule: () => { const r = (s.rule || '').trim(); if (r) this.note('rule', 'From now on, for todos like this: ' + r, { rule: '' }, {}); },
       changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
-      dropOpen: () => open && this.remove(open.id, 'Dropped', "Dropped. I won't bring this one up again.")
+      changeMore: open ? !!open.sender : false, dropLabel: open && open.sender ? "Don't make todos like this" : "This isn't for me",
+      dropOpen: () => open && this.remove(open.id, 'Dropped', open.sender ? 'Dropped. Mail like this gets no todo next time.' : "Dropped. I won't bring this one up again.")
     };
   }
 }

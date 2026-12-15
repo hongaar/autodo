@@ -63,8 +63,8 @@ Technical details.
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A card on Today: a thing to do, with when and where |
 | snooze | Tomorrow; holding it gives In three days and Next week |
-| dismiss | This isn't for me |
-| tuning | Change how this works |
+| dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
+| tuning | Improve this |
 | undo | Undo right after; Put it back on the receipt |
 | action log, audit | The receipt (from Put away), What I did (Back office) |
 | trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |
@@ -228,6 +228,7 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 | `FindField` | The find field, scoped to the place it sits in |
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
+| `AreaMark` | A small rounded square in an area's colour, beside the area's name on a button that picks an area (Move, "Which area is the mail for?") |
 | `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list and on the phone's menu button, `small` (32 px) next to your name in the rail |
 
 **Four copies of one design, kept in sync.** How the app looks and moves lives in four places, and a change to

@@ -1,0 +1,21 @@
+.mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.mark[data-area-mark="pink"] {
+  background: var(--edge-pink);
+}
+.mark[data-area-mark="mint"] {
+  background: var(--edge-mint);
+}
+.mark[data-area-mark="sky"] {
+  background: var(--edge-sky);
+}
+.mark[data-area-mark="butter"] {
+  background: var(--edge-butter);
+}
+.mark[data-area-mark="lilac"] {
+  background: var(--edge-lilac);
+}

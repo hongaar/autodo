@@ -33,8 +33,9 @@
   "action.put_back": "Put it back",
   "action.show_them": "Show them",
   "reply.show_me_how": "Show me how",
+  "reply.no_todos_like_this": "Don't make todos like this",
   "reply.not_for_me": "This isn't for me",
-  "action.change_how": "Change how this works",
+  "action.change_how": "Improve this",
   "action.copy": "Copy",
   "action.copied": "Copied",
   "action.close": "Close",
@@ -134,6 +135,7 @@
   "kind.net_worth_record_valuation": "writing down values",
   "kind.scope_set_charter": "describing areas",
   "kind.subject_create": "adding people and things",
+  "kind.id_paper_store": "noting ID papers that run out",
   "kind.subject_merge": "merging people and things",
   "kind.subject_move_scope": "moving people and things",
   "kind.todo_done": "marking cards done",
@@ -172,6 +174,7 @@
   "proposal.match_payment.paper": "Match a paper to its payments?",
   "proposal.scope_set_charter": "Describe this area as “{charter}”?",
   "proposal.subject_create": "Add {name}?",
+  "proposal.id_paper_store": "Note when the ID paper of {name} runs out?",
   "proposal.subject_merge": "Merge {name} into {into}?",
   "proposal.subject_move_scope": "Move {name} to {area}?",
   "proposal.make_card": "Make a card for “{title}”?",
@@ -208,6 +211,5 @@
   "side.webmail": "Open in {name}",
   "side.answer": "Answer in your mail app",
   "action.three_days": "In three days",
-  "side.change": "Change how this works",
-  "side.this_todo": "This todo"
+  "side.change": "Improve this"
 }

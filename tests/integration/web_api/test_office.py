@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.state import CloudSettings
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
+from autodo.adapters.web.api.contracts.today import Today
 from autodo.adapters.web.app import create_web_app
 from autodo.core import health as health_rules
 from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
@@ -44,6 +45,7 @@ from tests.fixtures.sharing import connect_google
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
+from tests.fixtures.synthetic.identity import number
 from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
 PLACES = Module(
@@ -1057,3 +1059,67 @@ def test_picking_a_paper(site: Site, app: TestClient) -> None:
     assert {"id": business, "name": "Business", "stock": "lilac"} in shell
     pink = put(app, f"/api/office/areas/{business}/paper", {"stock": "pink"})
     assert pink.status_code == 422
+
+
+# ── ID papers (CFG-040, CFG-041); numbers are made at runtime ────────────────────────────
+
+
+def id_papers(app: TestClient, subject: int) -> dict[str, dict[str, object]]:
+    answer = app.get(f"/api/office/know/subjects/{subject}/papers")
+    assert answer.status_code == 200
+    return {p["paper"]: p for p in answer.json()["papers"]}
+
+
+def store_passport(site: Site, subject: int, expiry: str, made: str) -> None:
+    assert site.instance.id_papers.save("alex", subject, "passport", expiry, made) is not None
+
+
+@pytest.mark.spec("CFG-040.a")
+def test_the_list_masked(site: Site, app: TestClient) -> None:
+    noor = person(site, household(site), "Noor")
+    made = number(1)
+    store_passport(site, noor, "2027-04-02", made)
+    rows = id_papers(app, noor)
+    assert rows["passport"] == {"paper": "passport", "expiry": "2027-04-02", "last": made[-2:]}
+    assert made not in str(rows)
+    for other in ("id_card", "driving_licence"):
+        assert (rows[other]["expiry"], rows[other]["last"]) == (None, None)
+
+
+@pytest.mark.spec("CFG-040.b")
+def test_show_number(site: Site, app: TestClient) -> None:
+    noor = person(site, household(site), "Noor")
+    made = number(2)
+    store_passport(site, noor, "2027-04-02", made)
+    shown = app.get(f"/api/office/know/subjects/{noor}/papers/passport/number")
+    assert shown.json() == {"number": made}
+    with site.instance.store.session() as session:
+        events = session.list_events(0, 20)
+    [read] = [e for e in events if e.code == "fact.read_sensitive"]
+    assert read.actor == "user:alex" and made not in str(read.facts)
+
+
+@pytest.mark.spec("CFG-040.c")
+def test_a_thing_without_id_papers(site: Site, app: TestClient) -> None:
+    eneco = person(site, household(site), "Eneco", "organisation")
+    assert id_papers(app, eneco) == {}
+    assert app.get(f"/api/office/know/subjects/{eneco}/papers/passport/number").status_code >= 400
+
+
+@pytest.mark.spec("CFG-041.a")
+def test_adding_a_passport(site: Site, app: TestClient) -> None:
+    site.clock.now = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
+    home = household(site)
+    site.instance.assistant.set_level("alex", home, "todo.create", "act_with_undo")
+    noor = person(site, home, "Noor")
+    made = number(3)
+    saved = post(
+        app,
+        f"/api/office/know/subjects/{noor}/papers/passport",
+        {"expiry": "2027-04-02", "number": made},
+    )
+    assert saved.status_code == 200 and saved.json()["action"]
+    row = id_papers(app, noor)["passport"]
+    assert (row["expiry"], row["last"]) == ("2027-04-02", made[-2:])
+    today = Today.model_validate(app.get("/api/today").json())
+    assert "Renew passport: Noor" in [c.title for c in today.cards]

@@ -11,7 +11,7 @@ class Component extends DCLogic {
       { g: 'Papers', title: 'De Kleine Beer, renewal 2027', short: 'The daycare contract for 2027: two days a week, € 9,12 per hour, one month notice.', sub: 'From 1 Jan 2027 · Contracts, Daycare', hay: 'kleine beer daycare renewal contract noor' },
       { g: 'Papers', title: 'Invoice 2026-029 to Studio Vos', short: 'Your invoice of € 1.210,00. Paid on 9 December.', sub: '€ 1.210,00 · paid 9 Dec', hay: 'studio vos invoice' },
       { g: 'Papers', title: 'Invoice 2026-031 to Studio Vos', short: 'Your invoice of € 2.420,00, sent on 1 December. Due on 31 December, not paid yet.', sub: '€ 2.420,00 · due 31 Dec', hay: 'studio vos invoice' },
-      { g: 'Papers', title: 'Passport Noor', short: "Noor's passport. It runs out on 18 April 2027.", sub: 'Runs out 18 Apr 2027 · Letters', hay: 'noor passport' },
+      { g: 'Papers', title: 'Passport Noor', short: "Noor's passport. It runs out on 2 April 2027.", sub: 'Runs out 2 Apr 2027 · Personal', hay: 'noor passport' },
       { g: 'Money', title: 'Eneco, − € 142,10', short: 'Direct debit for the November bill. Matched to the bill in Papers.', sub: '8 Dec · Current account · Bill for November', hay: 'eneco energy' },
       { g: 'Money', title: 'Eneco, − € 139,80', short: 'Direct debit for the October bill. Matched to the bill in Papers.', sub: '8 Nov · Current account · Bill for October', hay: 'eneco energy' },
       { g: 'Money', title: 'Studio Vos, + € 1.210,00', short: 'Payment for invoice 2026-029. Matched to the invoice in Papers.', sub: '9 Dec · Business account · Invoice 2026-029', hay: 'studio vos invoice' },
@@ -19,7 +19,7 @@ class Component extends DCLogic {
       { g: 'People and things', title: 'Eneco', sub: 'Energy supplier · Household', hay: 'eneco energy', facts: [['Customer number', '55 20 183'], ['Contract', 'Until 31 Dec 2026'], ['Usually', 'About € 147 a month'], ['With me', '11 bills, 11 payments, 14 mails']] },
       { g: 'People and things', title: 'Studio Vos', sub: 'Client · Business', hay: 'studio vos client invoice', facts: [['Contact', 'Sam, by mail'], ['This year', '3 invoices, € 4.840,00'], ['Open', 'Invoice 2026-031, due 31 Dec'], ['Pays', 'Usually within 3 weeks']] },
       { g: 'People and things', title: 'De Kleine Beer', sub: 'Daycare · Household', hay: 'kleine beer daycare noor', facts: [['For', 'Noor'], ['Contract', '2 days a week, until 31 Dec 2026'], ['Usually', '€ 412,00 a month'], ['Open', 'Renewal 2027, to sign']] },
-      { g: 'People and things', title: 'Noor', sub: 'Family · Household', hay: 'noor child passport school daycare', facts: [['Passport', 'Runs out 18 Apr 2027'], ['School', 'De Regenboog, group 5'], ['Daycare', 'De Kleine Beer'], ['With me', '31 papers, 48 mails']] },
+      { g: 'People and things', title: 'Noor', sub: 'Family · Household', hay: 'noor child passport school daycare', facts: [['Passport', 'Runs out 2 Apr 2027'], ['ID card', 'Runs out 9 Jun 2031'], ['School', 'De Regenboog, group 5'], ['Daycare', 'De Kleine Beer'], ['With me', '31 papers, 48 mails']] },
       { g: 'People and things', title: 'The car', sub: 'Thing · Household', hay: 'car inspection garage smit', facts: [['Inspection', 'Runs out 14 Feb 2027'], ['Garage', 'Garage Smit'], ['Insurance', 'Until 1 Jun 2027']] }
     ];
   }
@@ -32,7 +32,7 @@ class Component extends DCLogic {
       'And last year?': { figure: '€ 1.648,90', text: 'in 2025, over 12 Eneco bills. December was the highest, € 171,20.', sources: [['Papers', 'Eneco, contract 2026'], ['Papers', 'Eneco, bill for October']],
         steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2025”: 12 found', 'Added up the 12 bills'],
         thinking: 'This follows the question about energy, so “last year” means energy in 2025. All 12 bills are there.' },
-      "When does Noor's passport run out?": { figure: '18 April 2027.', text: 'Renewing takes about a week at the municipality, and you need a new photo. I will put a card on Today in March.', sources: [['Papers', 'Passport Noor']],
+      "When does Noor's passport run out?": { figure: '2 April 2027.', text: 'Renewing takes a few weeks at the municipality, and you need a new photo. There is a card for it on Today.', sources: [['Papers', 'Passport Noor']],
         steps: ['Hid names before asking your AI', 'Searched papers for “passport”: 1 found', 'Read Passport Noor'],
         thinking: '' },
       'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Papers', 'Invoice 2026-031 to Studio Vos'], ['Money', 'Studio Vos, + € 1.210,00'], ['Mail', 'Studio Vos: Question about invoice 2026-031']],

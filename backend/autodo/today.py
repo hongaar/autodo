@@ -29,7 +29,7 @@ from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
 from autodo.core.tuning import address
 from autodo.find import sender_name
-from autodo.mail import SWEEP_JOB
+from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
 from autodo.ports.todos import TodoState
@@ -135,7 +135,7 @@ class Opened:
 
 @dataclass(frozen=True, slots=True)
 class Choices:
-    """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+    """What ``Improve this`` offers on a todo's card (BRF-021)."""
 
     from_mail: bool
     sender: str | None
@@ -146,7 +146,7 @@ class Choices:
 
 MODE, MUTE, HOW, FORGET = "mode", "mute", "how", "forget"
 CHANGES = (MODE, MUTE, HOW, FORGET)
-"""The choices of BRF-017, and ``forget`` to take back a line it added."""
+"""The choices of BRF-021, and ``forget`` to take back a line it added."""
 
 
 Health = Callable[[bool], HealthReport | None]
@@ -166,6 +166,11 @@ FIXED_IN_CONNECTIONS = (
 
 def _no_health(_fresh: bool) -> HealthReport | None:
     return None
+
+
+def _was(was: AreaAnswer) -> dict[str, Any]:
+    """What undoes an answer of which area a mail is for (MTR-035)."""
+    return {"area": was.scope_id, "placed_by": was.placed_by, "mark": was.mark}
 
 
 class TodayService:
@@ -212,6 +217,7 @@ class TodayService:
         found += self._link_cards(view)
         found += self._subject_cards(view)
         found += self._mail_cards(view)
+        found += self._area_cards(view)
         kept = [
             card
             for scope_id, card in found
@@ -349,6 +355,33 @@ class TodayService:
                         answers=(Answer(YES), Answer(NO)),
                         stamp="noted",
                         asks=rules.Ask("same", s.name, other.name),
+                    ),
+                )
+            )
+        return found
+
+    def _area_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        """Which area is this mail for (MTR-034): every area an answer, the mail's own last."""
+        instance = self.instance
+        areas = instance.scopes.areas()
+        found: list[tuple[int | None, Card]] = []
+        for mail, triage in instance.mail.unsure_of_area(MAIL_REVIEW):
+            ordered = [a for a in areas if a.id != mail.scope_id]
+            ordered += [a for a in areas if a.id == mail.scope_id]
+            found.append(
+                (
+                    mail.scope_id,
+                    Card(
+                        f"mailarea:{mail.item_id}",
+                        "question",
+                        view.area_of(mail.scope_id),
+                        mail.subject or mail.sender,
+                        triage.gist,
+                        None,
+                        triage.triaged_at or mail.sent_at or instance.clock(),
+                        answers=tuple(Answer(str(a.id), a.name) for a in ordered),
+                        stamp="noted",
+                        asks=rules.Ask("area", sender_name(mail.sender), ""),
                     ),
                 )
             )
@@ -693,7 +726,7 @@ class TodayService:
         return True
 
     def choices(self, card: Card) -> Choices | None:
-        """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+        """What ``Improve this`` offers on a todo's card (BRF-021)."""
         todo_id = card.details.get("todo")
         if not isinstance(todo_id, int):
             return None
@@ -706,7 +739,7 @@ class TodayService:
         )
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
-        """One choice of ``Change how this works`` (BRF-017); answers the change that undoes it."""
+        """One choice of ``Improve this`` (BRF-021); answers the change that undoes it."""
         if what not in CHANGES:
             raise PressRefused("there is no such choice")
         card = self.card(card_id)
@@ -792,6 +825,9 @@ class TodayService:
             self._answer_link(user, int(key), answer == YES)
         elif kind == "subject":
             self._answer_subject(user, int(key), answer == YES)
+        elif kind == "mailarea":
+            was = instance.mail.answer_area(user, int(key), int(answer))
+            self._remember(user, card_id, ANSWER, answer=answer, **_was(was))
         else:
             raise PressRefused("this card has no answers")
 
@@ -860,6 +896,9 @@ class TodayService:
         elif kind == "question":
             self.instance.chat.dismiss(user, int(key))
             self._remember(user, card_id, DROP)
+        elif kind == "mailarea":
+            was = self.instance.mail.answer_area(user, int(key), None)
+            self._remember(user, card_id, DROP, **_was(was))
         elif kind in ("action", "link", "subject"):
             self.answer(user, card_id, NO)
         else:
@@ -888,6 +927,14 @@ class TodayService:
                 session.set_link_state(int(key), PROPOSED)
         elif kind == "subject" and press.press != LATER:
             self._undo_subject(user, int(key), press.data)
+        elif kind == "mailarea" and press.press != LATER:
+            instance.mail.take_back_area(
+                user,
+                int(key),
+                AreaAnswer(
+                    int(press.data["area"]), str(press.data["placed_by"]), str(press.data["mark"])
+                ),
+            )
         with instance.store.session() as session:
             session.remove_card_press(card_id)
             session.add_event(

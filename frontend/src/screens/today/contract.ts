@@ -16,9 +16,9 @@ export interface AreaQuery {
   area?: number | null;
 }
 
-/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same";
+  kind: "belongs_with" | "same" | "area";
   one: string;
   other: string;
 }
@@ -77,7 +77,7 @@ export interface CardDetail {
   mail: FromMail | null;
   /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
   writes_how: boolean;
-  /** What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards. */
+  /** What ``Improve this`` offers on the card (BRF-021); ``None`` for other cards. */
   choices: Choices | null;
 }
 
@@ -106,7 +106,7 @@ export interface Changed {
   choices: Choices;
 }
 
-/** ``Change how this works`` on a todo's card (BRF-017). */
+/** ``Improve this`` on a todo's card (BRF-021). */
 export interface Choices {
   from_mail: boolean;
   /** The address of the mail it was made from, for ``No more todos from``. */

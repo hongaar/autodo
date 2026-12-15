@@ -307,12 +307,18 @@ The app SHALL have a Mail place: one sentence with the counts, the three folders
 ### Requirement: MTR-025 Todo corrections become examples
 An example of `mail.extract_actions` SHALL carry the mail's sender (its `from` address), its subject and the
 titles of its todos that stand. Dismissing a todo from mail as `Not something to do`, `Wrong details` or
-without a reason, or editing its title (TDO-005), SHALL store the example of its mail (TUN-004).
+without a reason, or editing its title (TDO-005), SHALL store the example of its mail (TUN-004). Undoing such a
+dismissal SHALL store the example of what stands for its mail again.
 
 #### Scenario: MTR-025.a A dismissed todo becomes an example
 - **GIVEN** the todo `Check the new terms` made from a mail from `news@example.org` with the subject `Our terms are changing` in `Household`
 - **WHEN** `alex` dismisses it as `Not something to do`, and the todos of a later action mail from `news@example.org` are extracted
 - **THEN** `Household` SHALL have an example of `mail.extract_actions` with `news@example.org`, `Our terms are changing` and `None`, and the later request SHALL carry it
+
+#### Scenario: MTR-025.b Undoing the dismissal puts the example back
+- **GIVEN** that dismissed todo and its example with `None`
+- **WHEN** `alex` presses Undo on its line
+- **THEN** the todo SHALL be open again, and the example of its mail SHALL hold `Check the new terms`
 
 ### Requirement: MTR-026 Opening a mail at its web mail
 When a mail's connection has a web mail (CON-022), the Mail API SHALL give the name of that web mail and the address that opens the mail there: for `Proton Mail` from the mail's Proton id, for `Gmail` from its Message-ID and the connection's user. Without a web mail, or without the id it needs, it SHALL give none.
@@ -398,3 +404,51 @@ An opened mail SHALL show every open todo that follows it up, each with `Show me
 #### Scenario: MTR-032.b The eval set covers events
 - **WHEN** a developer runs the harness for `mail.extract_actions`
 - **THEN** its eval set SHALL hold at least 10 synthetic event cases, among them one with no event and one cancellation
+
+### Requirement: MTR-033 Make a todo from a mail
+An opened mail without an open todo SHALL offer `Make a todo from this`. It SHALL ask `mail.extract_actions`
+with a fixed sentence that a todo is wanted, whatever MTR-016's choices, and make its first todo (else one titled
+with the subject) with the user as actor. The mail SHALL become `action` (MTR-008) and an example
+with that todo, and SHALL not be read for todos again. Undo SHALL remove the
+todo, restore the category and re-store what stands. A mail with an open todo SHALL refuse it.
+
+#### Scenario: MTR-033.a A todo from a mail for reading
+- **GIVEN** the mail `Free slots in January` from `garage@example.com` in `Household`, sorted `fyi` without a todo, `Todos from mail` in `Household` at `Never`, and a fake model that extracts `Book the car inspection`
+- **WHEN** `alex` opens the mail and presses `Make a todo from this`
+- **THEN** the `mail.extract_actions` request SHALL carry the sentence that a todo is wanted, the mail SHALL be followed up by the open todo `Book the car inspection` made by `alex`, the mail SHALL be `action` under `Needs you`, recorded as a correction, and `Household` SHALL have an example of `mail.extract_actions` with `garage@example.com`, `Free slots in January` and `Book the car inspection`
+
+#### Scenario: MTR-033.b Undo
+- **GIVEN** that todo, made from the mail
+- **WHEN** `alex` presses Undo on its line
+- **THEN** the mail SHALL have no open todo, SHALL be `fyi` under `For reading` again, its example SHALL hold `None`, and it SHALL offer `Make a todo from this` again
+
+#### Scenario: MTR-033.c Not for a mail with an open todo
+- **GIVEN** the mail `Renewal 2027` followed up by the open todo `Sign the daycare renewal`
+- **WHEN** a user opens the mail, and the Mail API is asked to make a todo from it
+- **THEN** the mail SHALL NOT offer `Make a todo from this`, and the Mail API SHALL refuse with no new todo
+
+### Requirement: MTR-034 Which area is this mail for
+When `scope.assign` left a mail in its connection's default area unsure (SCP-007.c), the mail is triaged `action` or `document`, it did not come in with a backfill, and there is more than one area, Today SHALL show a question card that asks which area the mail from its sender is for, with the mail's one line as why and every area as an answer, the area it sits in last, each with its area's colour.
+
+#### Scenario: MTR-034.a Asked on Today
+- **GIVEN** the areas `Household` and `Example BV`, a connection with default area `Household`, and a fake model that places the next mail in `Example BV` with confidence `0.4` and triages it `action` with confidence `0.9`
+- **WHEN** `mail-sweep` imports the mail from `Coworking De Werf <billing@example.com>`
+- **THEN** the mail SHALL be in `Household`, and Today SHALL show a question card about `Coworking De Werf` in `Household` with the answers `Example BV` and `Household`, in that order
+
+#### Scenario: MTR-034.b Not asked
+- **GIVEN** the setting of MTR-034.a
+- **WHEN** a mail is placed with confidence `0.9`, a mail is triaged `fyi`, a mail comes in with a backfill, or the instance has only `Household`
+- **THEN** no question card SHALL ask which area it is for
+
+### Requirement: MTR-035 Answering which area a mail is for
+An answer of another area SHALL move the mail with its papers and open todos (MTR-028) as the user's placement, and an answer of its own area SHALL keep it there. An answer and `This isn't for me` SHALL clear the mark, so it is not asked again, and record an episode in the area. Undo SHALL put everything back. The opened mail SHALL show the same card (MTR-030).
+
+#### Scenario: MTR-035.a Answered with another area, and undone
+- **GIVEN** the question of MTR-034.a, with the mail's attachment filed as a paper and a todo following it up
+- **WHEN** `alex` answers `Example BV`, and then presses Undo
+- **THEN** the mail, its paper and its todo SHALL first be in `Example BV`, the card SHALL be gone and `Example BV` SHALL have an episode naming the answer; after Undo all three SHALL be in `Household` and the card SHALL be back
+
+#### Scenario: MTR-035.b Kept, dropped, and shown on the mail
+- **GIVEN** two mails asked about as in MTR-034.a
+- **WHEN** the Mail API opens the first, `alex` answers `Household` for it, and drops the question of the second with `This isn't for me`
+- **THEN** the opened mail SHALL have held the card, both mails SHALL stay in `Household`, and neither SHALL be asked about again

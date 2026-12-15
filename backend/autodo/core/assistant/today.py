@@ -51,7 +51,8 @@ class Ask:
     """What a question card asks about two things (LNG-002.e): the frontend writes the question in
     the person's language from these."""
 
-    kind: Literal["belongs_with", "same"]
+    kind: Literal["belongs_with", "same", "area"]
+    """``area``: which area the mail from ``one`` is for (MTR-034)."""
     one: str
     other: str
 

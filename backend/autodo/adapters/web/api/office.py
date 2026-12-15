@@ -35,6 +35,7 @@ from autodo.adapters.web.api.contracts.office import (
     CertificateTrust,
     Change,
     ChangeKnown,
+    ChangePaper,
     Changes,
     CharterView,
     Checked,
@@ -56,6 +57,8 @@ from autodo.adapters.web.api.contracts.office import (
     Health,
     Home,
     How,
+    IdPaper,
+    IdPapers,
     Installation,
     InstallationHealth,
     InstallationState,
@@ -87,6 +90,7 @@ from autodo.adapters.web.api.contracts.office import (
     OtherData,
     OtherDataList,
     PaperChoice,
+    PaperNumber,
     Papers,
     PapersChoice,
     PasskeyOptions,
@@ -649,7 +653,7 @@ def subject_id(line: str) -> int:
         raise ApiError(404, "not_found") from None
 
 
-def _subject_refused(exc: ActionRefused) -> ApiError:
+def _subject_refused(exc: ActionRefused | Refused) -> ApiError:
     return ApiError(422, "invalid", {"subject": str(exc)})
 
 
@@ -704,6 +708,44 @@ def same_again(subject: str, body: SameAs, user: _deps.User, instance: Inst) -> 
     except ActionRefused as exc:
         raise _subject_refused(exc) from None
     return Done()
+
+
+@router.get("/know/subjects/{subject}/papers", response_model=IdPapers)
+def id_papers(subject: str, _user: _deps.User, instance: Inst) -> IdPapers:
+    """A person's or thing's ID papers, numbers masked (CFG-040)."""
+    try:
+        found = instance.id_papers.papers(subject_id(subject))
+    except Refused as exc:
+        raise _subject_refused(exc) from None
+    return IdPapers(
+        papers=[
+            IdPaper(paper=p.paper, expiry=p.expiry, last=p.last)  # pyright: ignore[reportArgumentType]
+            for p in found
+        ]
+    )
+
+
+@router.get("/know/subjects/{subject}/papers/{paper}/number", response_model=PaperNumber)
+def paper_number(subject: str, paper: str, user: _deps.User, instance: Inst) -> PaperNumber:
+    """Show number: the whole number, and the read is audited (CFG-040.b)."""
+    try:
+        return PaperNumber(number=instance.id_papers.number(user, subject_id(subject), paper))
+    except Refused as exc:
+        raise _subject_refused(exc) from None
+
+
+@router.post("/know/subjects/{subject}/papers/{paper}", response_model=Undoable)
+def change_paper(
+    subject: str, paper: str, body: ChangePaper, user: _deps.User, instance: Inst
+) -> Undoable:
+    """Change or Add on an ID paper: its date and, optionally, its number (CFG-041)."""
+    try:
+        action = instance.id_papers.save(
+            user, subject_id(subject), paper, body.expiry.isoformat(), body.number or ""
+        )
+    except Refused as exc:
+        raise _subject_refused(exc) from None
+    return Undoable(action=str(action))
 
 
 # ── Connections (CFG-011) ────────────────────────────────────────────────────────

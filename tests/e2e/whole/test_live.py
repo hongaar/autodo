@@ -47,7 +47,7 @@ def test_an_open_sheet_stays(world: World) -> None:
         has=page.get_by_role("heading", name=title, exact=True)
     ).get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name=title)
-    opened.get_by_role("button", name="Change how this works").click()
+    opened.get_by_role("button", name="Improve this").click()
     field = opened.get_by_role("textbox")
     field.fill("Only for the synthetic school")
     with page.expect_request(

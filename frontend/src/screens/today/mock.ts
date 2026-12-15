@@ -37,7 +37,10 @@ function card(c: WorldCard): Card {
     since: null,
     open_label: c.detailLabel,
     done_label: c.doneLabel,
-    answers: c.answers.map((label) => ({ id: label.toLowerCase(), label })),
+    answers: c.answers.map((label) => ({
+      id: c.asksArea ? String(world.areas.find((a) => a.name === label)?.id) : label.toLowerCase(),
+      label,
+    })),
     stamp: c.stamp,
     can_later: !problem,
     can_drop: !problem,
@@ -45,11 +48,11 @@ function card(c: WorldCard): Card {
     fix: problem ? "connections" : null,
     cause: null,
     proposal: null,
-    asks: null,
+    asks: c.asksArea ? { kind: "area", one: c.asksArea, other: "" } : null,
   };
 }
 
-/** The address of the mail a card was made from, for "No more todos from" (BRF-017). */
+/** The address of the mail a card was made from, for "No more todos from" (BRF-021). */
 function senderOf(c: WorldCard): string | null {
   return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }

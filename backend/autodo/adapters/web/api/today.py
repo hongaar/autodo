@@ -213,7 +213,7 @@ def how(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> Wrote:
 
 @router.post("/today/cards/{card}/change", response_model=Changed)
 def change(card: str, choice: Change, user: _deps.User, instance: Inst) -> Changed:
-    """One choice of ``Change how this works`` (BRF-016)."""
+    """One choice of ``Improve this`` (BRF-021)."""
     try:
         what, value = instance.today.change(user, card, choice.what, choice.value)
         found = instance.today.choices(instance.today.card(card))

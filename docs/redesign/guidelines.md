@@ -98,20 +98,22 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
 3. **The mail it came from.** For a todo from a mail: the mail itself, its sender, date and subject on top,
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
-5. "Change how this works", with a graduation cap: it unfolds the choices on the card itself (see "Change this
-   from where you are"), first "This isn't for me" (autodo was wrong; it drops the card and learns).
+5. "Improve this", with a graduation cap: it unfolds the choices on the card itself (see "Change this from
+   where you are"). Beside it, never inside it, the card's drop: "Don't make todos like this" on a todo from a
+   mail (autodo was wrong; it drops the card and learns), "This isn't for me" on any other card. A card with
+   nothing to improve shows only the drop.
 6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, a payment) is built from the same parts, in the same order where
 they apply: In short, the todos or the question, how to do it, the thing itself (the mail's text, the paper),
-Related, Where I put it, and "Change how this works".
+Related, Where I put it, and "Improve this".
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
   layer in the highlighter yellow (at night a deeper mustard, so the pink line on it stays readable): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
-  ticked circle, Tomorrow alarm clock, Answer reply arrow, Change how this works graduation cap. Carets and
+  ticked circle, Tomorrow alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
   arrows use the regular weight.
 - Boxes per kind: In short on soft yellow; How to do it in a 2px ink outline; the mail's own text in a thin
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
@@ -371,12 +373,16 @@ a wrong value is refused in a line under the sentence, which says what was kept.
   line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
   and the text always round-trip.
 
-**Change this from where you are.** An opened todo card that came from a mail has "Change how this works",
-which unfolds the choices right there, each recorded at once with a line and Undo:
+**Change this from where you are.** An opened todo card that came from a mail has "Improve this", which unfolds
+the choices right there, each recorded at once with a line and Undo:
 - which mail becomes a todo: "Only when clear", "Every request", "Never";
 - "Mail from <sender> needs no todo";
 - "How I do this": a sentence, kept as a rule of the card's area and used for the next such todo;
 - "All settings behind this", the full view filtered to them.
+
+An opened mail without an open todo works the other way round: under To do, one quiet line says why it has no
+todo, with "Make a todo from this" as an underlined link (no icon: the label has it). autodo writes the todo
+from the mail, moves the mail to Needs you, and learns that mail like it gets a todo; a line offers Undo.
 
 Other cards link to the Back office.
 

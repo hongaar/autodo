@@ -351,6 +351,7 @@ export function resetOfficeMock(): void {
   facts.splice(0, facts.length, ...start.facts);
   subjects.splice(0, subjects.length, ...start.subjects);
   subjectActions.clear();
+  idPapers = idStart();
 }
 
 /** Alex has no passkey yet, for the offer of CFG-031.a. */
@@ -567,6 +568,23 @@ const subjects: Subject[] = [
 const subjectActions = new Map<string, () => void>();
 const knowStart = structuredClone({ rules, facts, subjects });
 
+type PaperKind = "passport" | "id_card" | "driving_licence";
+/** A made-up document number, built when the mock loads rather than written out (privacy rule). */
+const madeUpNumber = (seed: number) =>
+  ["N", "X", String.fromCharCode(70 + seed), String.fromCharCode(80 + seed)].join("") +
+  String(1234 + seed * 1111);
+/** ID papers known per subject: the date each runs out and its number (CFG-040). */
+const idStart = (): Record<
+  string,
+  Partial<Record<PaperKind, { expiry: string; number: string | null }>>
+> => ({
+  noor: {
+    passport: { expiry: "2027-04-02", number: madeUpNumber(1) },
+    id_card: { expiry: "2031-06-09", number: madeUpNumber(2) },
+  },
+});
+let idPapers = idStart();
+
 const ok = { ok: true } as const;
 
 /** How many things each area holds in Alex's world; a new area holds none. */
@@ -706,6 +724,35 @@ export const mock: Mocks<Endpoints> = {
     subjectActions.get(String(params.action))?.();
     subjectActions.delete(String(params.action));
     return ok;
+  },
+  "office.id_papers": ({ params }) => {
+    const known = idPapers[String(params.subject)] ?? {};
+    const kinds: PaperKind[] = ["passport", "id_card", "driving_licence"];
+    if (Object.keys(known).length === 0) return { papers: [] };
+    const papers = kinds.map((paper) => {
+      const got = known[paper];
+      return { paper, expiry: got?.expiry ?? null, last: got?.number?.slice(-2) ?? null };
+    });
+    return { papers };
+  },
+  "office.paper_number": ({ params }) => {
+    const got = idPapers[String(params.subject)]?.[params.paper as PaperKind];
+    if (!got?.number) throw new ApiError(404, "not_found");
+    return { number: got.number };
+  },
+  "office.change_paper": ({ params, body }) => {
+    const id = String(params.subject);
+    idPapers[id] = idPapers[id] ?? {};
+    const known = idPapers[id];
+    const paper = params.paper as PaperKind;
+    const was = known[paper];
+    known[paper] = { expiry: body.expiry, number: body.number ?? was?.number ?? null };
+    const action = `a${subjectActions.size + 1}`;
+    subjectActions.set(action, () => {
+      if (was) known[paper] = was;
+      else delete known[paper];
+    });
+    return { action };
   },
   "office.not_same": ({ params }) => {
     const found = subjects.find((x) => x.id === params.subject);

@@ -49,6 +49,8 @@ class Triaged:
     """Subject → the gist ``mail.triage`` answers (MTR-020); others get none."""
     places: dict[str, int] = field(default_factory=dict[str, int])
     """Subject → scope id that ``scope.assign`` answers; others stay in the default scope."""
+    sure: dict[str, float] = field(default_factory=dict[str, float])
+    """Subject → the confidence ``scope.assign`` answers with; others ``0.9``."""
     triage_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     todos: dict[str, tuple[list[tuple[str, str]], float]] = field(
         default_factory=dict[str, tuple[list[tuple[str, str]], float]]
@@ -83,7 +85,10 @@ class Triaged:
         if request.workload == "scope.assign":
             found = re.search(r"^Subject: (.*)$", data["item"], re.M)
             subject = found[1] if found else ""
-            return {"scope_id": self.places.get(subject, data["default_scope"]), "confidence": 0.9}
+            return {
+                "scope_id": self.places.get(subject, data["default_scope"]),
+                "confidence": self.sure.get(subject, 0.9),
+            }
         if request.workload == "mail.extract_actions":
             self.extract_requests.append(data)
             subject = data["mail"]["subject"]

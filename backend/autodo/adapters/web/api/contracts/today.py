@@ -54,10 +54,10 @@ class Proposal(Model):
 
 
 class Ask(Model):
-    """What a question card asks about two things; the frontend writes the question in the page's
-    language (``today.ask.<kind>``)."""
+    """What a question card asks about two things, or which area the mail from ``one`` is for
+    (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``)."""
 
-    kind: Literal["belongs_with", "same"]
+    kind: Literal["belongs_with", "same", "area"]
     one: str
     other: str
 
@@ -119,7 +119,7 @@ ChangeWhat = Literal["mode", "mute", "how", "forget"]
 
 
 class Choices(Model):
-    """``Change how this works`` on a todo's card (BRF-017)."""
+    """``Improve this`` on a todo's card (BRF-021)."""
 
     from_mail: bool
     sender: str | None
@@ -161,7 +161,7 @@ class CardDetail(Model):
     writes_how: bool
     """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
     choices: Choices | None
-    """What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards."""
+    """What ``Improve this`` offers on the card (BRF-021); ``None`` for other cards."""
 
 
 class Wrote(Model):

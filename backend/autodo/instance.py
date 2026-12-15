@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from autodo.events import EventService
     from autodo.find import FindService
     from autodo.fx_rates import FxRateService
+    from autodo.id_papers import IdPaperService
     from autodo.inbox import InboxService
     from autodo.ledger import LedgerService
     from autodo.llm import LlmService
@@ -785,6 +786,12 @@ class Instance:
         from autodo.subjects import SubjectService
 
         return SubjectService(self)
+
+    @service
+    def id_papers(self) -> IdPaperService:
+        from autodo.id_papers import IdPaperService
+
+        return IdPaperService(self)
 
     @service
     def search(self) -> SearchService:

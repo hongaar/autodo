@@ -33,8 +33,9 @@
   "action.put_back": "Terugzetten",
   "action.show_them": "Laat zien",
   "reply.show_me_how": "Laat zien hoe",
+  "reply.no_todos_like_this": "Maak geen todo's zoals deze",
   "reply.not_for_me": "Dit is niet voor mij",
-  "action.change_how": "Verander hoe dit werkt",
+  "action.change_how": "Verbeter dit",
   "action.copy": "Kopiëren",
   "action.copied": "Gekopieerd",
   "action.close": "Sluiten",
@@ -134,6 +135,7 @@
   "kind.net_worth_record_valuation": "waardes noteren",
   "kind.scope_set_charter": "gebieden beschrijven",
   "kind.subject_create": "mensen en dingen toevoegen",
+  "kind.id_paper_store": "verlopende identiteitsbewijzen noteren",
   "kind.subject_merge": "mensen en dingen samenvoegen",
   "kind.subject_move_scope": "mensen en dingen verplaatsen",
   "kind.todo_done": "kaarten afvinken",
@@ -172,6 +174,7 @@
   "proposal.match_payment.paper": "Een papier aan de betalingen koppelen?",
   "proposal.scope_set_charter": "Dit gebied beschrijven als “{charter}”?",
   "proposal.subject_create": "{name} toevoegen?",
+  "proposal.id_paper_store": "Noteren wanneer het identiteitsbewijs van {name} verloopt?",
   "proposal.subject_merge": "{name} samenvoegen met {into}?",
   "proposal.subject_move_scope": "{name} naar {area} verplaatsen?",
   "proposal.make_card": "Een kaart maken voor “{title}”?",
@@ -208,6 +211,5 @@
   "side.webmail": "Open in {name}",
   "side.answer": "Beantwoord in je mailapp",
   "action.three_days": "Over drie dagen",
-  "side.change": "Verander hoe dit werkt",
-  "side.this_todo": "Deze todo"
+  "side.change": "Verbeter dit"
 }

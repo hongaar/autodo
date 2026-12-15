@@ -143,7 +143,7 @@ spec(
     }
     expect(within(opened).getByRole("link", { name: /Tandartspraktijk Linde/ })).toBeInTheDocument();
     expect(within(opened).getByRole("button", { name: "I've paid it" })).toBeInTheDocument();
-    expect(within(opened).getByRole("button", { name: "Change how this works" })).toBeInTheDocument();
+    expect(within(opened).getByRole("button", { name: "Improve this" })).toBeInTheDocument();
     expect(within(opened).getByRole("region", { name: "In short" })).toBeInTheDocument();
     const how = within(opened).getByRole("heading", { name: "How to do it" });
     const related = within(opened).getByRole("region", { name: "Related" });
@@ -192,26 +192,49 @@ spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {
   expect(within(mail).getByText(/Kind regards/)).toBeInTheDocument();
 });
 
-spec(["BRF-017.d"], "this isn't for me sits under change how this works", async () => {
-  resetTodayMock(only("dentist"));
-  render(<TestApp at="/card/dentist" />);
+spec(["BRF-011.d"], "this isn't for me sits beside improve this", async () => {
+  const plants: WorldCard = {
+    ...fog,
+    id: "plants",
+    area: "household",
+    kind: "task",
+    title: "Water the plants",
+    why: "",
+    doneLabel: "It's done",
+    stamp: "done",
+    sources: [],
+  };
+  resetTodayMock([plants]);
+  render(<TestApp at="/card/plants" />);
   const user = userEvent.setup();
-  const opened = await screen.findByRole("region", { name: "The dentist bill is due today" });
-  expect(within(opened).queryByRole("button", { name: "This isn't for me" })).toBeNull();
-  await user.click(within(opened).getByRole("button", { name: "Change how this works" }));
-  const change = opened.querySelector("[data-change]") as HTMLElement;
-  const drop = within(change).getByRole("button", { name: "This isn't for me" });
-  expect(within(change).getAllByRole("button")[0]).toBe(drop);
-  await user.click(drop);
+  const opened = await screen.findByRole("region", { name: "Water the plants" });
+  const improve = opened.querySelector("[data-improve]") as HTMLElement;
+  expect(within(improve).getByRole("button", { name: "Improve this" })).toBeInTheDocument();
+  expect(within(opened).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
+  await user.click(within(improve).getByRole("button", { name: "This isn't for me" }));
   expect(await screen.findByText("Dropped. I won't bring this one up again.")).toBeInTheDocument();
 });
 
-spec(["BRF-017.a"], "change how this works: never for this area, and back", async () => {
+spec(["BRF-011.e", "BRF-021.d"], "don't make todos like this, beside improve this", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();
   const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
-  await user.click(within(opened).getByRole("button", { name: "Change how this works" }));
+  const improve = opened.querySelector("[data-improve]") as HTMLElement;
+  expect(within(opened).queryByRole("button", { name: "This isn't for me" })).toBeNull();
+  await user.click(within(improve).getByRole("button", { name: "Improve this" }));
+  const change = opened.querySelector("[data-change]") as HTMLElement;
+  expect(within(change).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
+  await user.click(within(improve).getByRole("button", { name: "Don't make todos like this" }));
+  expect(await screen.findByText("Dropped. Mail like this gets no todo next time.")).toBeInTheDocument();
+});
+
+spec(["BRF-021.a"], "improve this: never for this area, and back", async () => {
+  resetTodayMock(only("daycare"));
+  render(<TestApp at="/card/daycare" />);
+  const user = userEvent.setup();
+  const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
   const never = within(opened).getByRole("radio", { name: "Never" });
   await user.click(never);
   await waitFor(() => expect(never).toHaveAttribute("aria-checked", "true"));
@@ -265,4 +288,41 @@ spec(["LNG-002.e"], "the outlook names a VAT period and a known deadline in the 
   expect(await screen.findByText(/Decide on renewal for/)).toBeInTheDocument();
   expect(screen.getByText(/for quarter 4 of 2026 on/)).toBeInTheDocument();
   expect(screen.queryByText(/2026-Q4/)).toBeNull();
+});
+
+const werf: WorldCard = {
+  id: "mailarea:41",
+  area: "household",
+  kind: "question",
+  title: "Invoice December, flex desk",
+  why: "The bill for a flex desk in December.",
+  due: null,
+  detailed: false,
+  detailLabel: null,
+  doneLabel: null,
+  answers: ["Business", "Household"],
+  asksArea: "Coworking De Werf",
+  stamp: "noted",
+  meta: "",
+  body: "",
+  facts: [],
+  steps: [],
+  go: null,
+  copy: [],
+  sources: [],
+};
+
+spec(["MTR-034.a"], "which area a mail is for, each answer with its area's colour", async () => {
+  resetTodayMock([werf]);
+  render(<TestApp at="/" />);
+  const card = cardOf(
+    await screen.findByRole("heading", { name: /Coworking De Werf/ }).then((h) => h.textContent ?? ""),
+  );
+  expect(within(card).getByRole("heading").textContent).toBe(
+    "Which area is the mail from “Coworking De Werf” for?",
+  );
+  const business = within(card).getByRole("button", { name: "Business" });
+  const household = within(card).getByRole("button", { name: "Household" });
+  expect(business.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("sky");
+  expect(household.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("mint");
 });

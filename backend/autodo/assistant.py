@@ -185,11 +185,14 @@ class AssistantService:
             self.register(tool)
         for tool in instance.search.core_tools():
             self.register(tool)
+        for tool in instance.id_papers.core_tools():
+            self.register(tool)
         if instance.options.builtin_modules:
             self.declare(instance.mail.module())
             self.declare(instance.todos.module())
             self.declare(instance.events.module())
             self.declare(instance.archive.module())
+            self.declare(instance.id_papers.module())
             self.declare(instance.ledger.module())
             self.declare(instance.reconciliation.module())
             self.declare(instance.net_worth.module())

@@ -282,10 +282,10 @@ export function Today() {
         undo: true,
       }),
   };
-  const drop = (card: Card) =>
+  const drop = (card: Card, fromMail: boolean) =>
     void press(card, () => api.call("today.not_for_me", { params: { card: card.id }, query }), {
       stamp: "done",
-      text: t("today.line.dropped"),
+      text: t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
       undo: true,
     });
   const undo = async (line: Line) => {
