@@ -1243,7 +1243,7 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
           ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
-          ("A paper you can remove", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A paper added", {"added": 2}),
+          ("A paper you can remove", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
           ("Inbox folder files that need a look", {"problems": True}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
@@ -1983,6 +1983,7 @@ fwide=fwide[:i]+fwide[j:]
 fjs, fjsw = findjs.replace("__WIDE__", "no"), findjs.replace("__WIDE__", "yes")
 ASK = "How much did I spend on energy this year?"
 ON = "And last year?"
+WAR = "Is the dishwasher still under warranty?"
 def turn(q, phase="done", shown=4, how=False, think=False):
     return {"q": q, "phase": phase, "shown": shown, "how": how, "think": think}
 FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}),
@@ -1992,6 +1993,7 @@ FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}),
         ("A follow-up", {"q": ASK, "asked": ASK, "turns": [turn(ASK), turn(ON, shown=3, how=True)]}),
         ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"}),
         ("A source opened beside the chat", {"q": ASK, "asked": ASK, "turns": [turn(ASK)], "open": "PapersEneco, bill for November"}),
+        ("A warranty question", {"q": WAR, "asked": WAR, "turns": [turn(WAR)]}),
         ("All chats", {"all": True})]
 board("Find", "Find or ask", "Find or ask", fphone, 390, 844, fjs, RPROPS, FIND)
 board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RPROPS, FIND)
@@ -2257,6 +2259,8 @@ SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I kn
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
         ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"})]
+KNOW = [("What I know", {"sec": "know"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
+        ("Changing a warranty", {"sec": "know", "sheet": "w:k14"}), ("A warranty that ended", {"sec": "know", "sheet": "p:k15"})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
@@ -2270,7 +2274,7 @@ board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280
 for sec, name in SECTIONS:
     if sec != "may":
         board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
-              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else [(name, {"sec": sec})])
+              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else KNOW if sec == "know" else [(name, {"sec": sec})])
 
 # ---------------------------------------------------------------- Your profile: a page of its own, plain, opened from your menu (UIX-027, CFG-032)
 def profile_page(wide):
