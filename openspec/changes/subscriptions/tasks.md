@@ -11,6 +11,7 @@
 - [ ] 2.8 Money API: list, sheet, answers; contract and LED-024 check (SUB-008.a, SUB-009.a, SUB-010.a, LED-024.a)
 ## 3. Frontend
 - [ ] 3.1 Money: the sentence, Comes back, payment rows (e2e SUB-008.a)
+- [ ] 3.1b Money: the account picker above In and out, accounts list gone (e2e LED-022.a)
 - [ ] 3.2 The subscription sheet with its answers and dates (e2e SUB-009.a)
 - [ ] 3.3 Gallery rows; docs/redesign/screens.md and docs/ui.md
 ## 4. Prototype

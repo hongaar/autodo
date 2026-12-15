@@ -17,7 +17,7 @@ def ico(name, size=16):
 I_CHECK='check-circle'; I_CLOCK='alarm'; I_MAIL='envelope-simple'; I_PAPER='file-text'; I_SHORT='sparkle'
 I_HOW='signpost'; I_WITH='paperclip'; I_READ='eye'; I_TODO='check-circle'; I_ASK='question'; I_FOLDER='folder-simple'
 I_REPLY='arrow-bend-up-left'; I_NEXT='caret-right'; I_TEXT='article'; I_MONEY='coins'; I_GO='arrow-right'; I_LEARN='graduation-cap'
-I_CAL='calendar-blank'; I_ABOUT='user'
+I_CAL='calendar-blank'; I_ABOUT='user'; I_DOWN='caret-down'
 def sec(icon, text):
     """A section's label: always above its box, an icon and the words, the same everywhere (#323)."""
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
@@ -1248,28 +1248,35 @@ def sentences(px):
         </div>
       </sc-for>
     </div>"""
-def accounts(px):
-    return f"""<div style="display: flex; flex-direction: column; gap: 8px">
-      <div style="{M}; padding: 0 4px">Accounts</div>
-      <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="5">
-        <button class="h-row" onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
-          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-            <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
-            <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
-          </span>
-          <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px">{{{{a.bal}}}}</span>
-        </button>
-      </sc-for>
-      <p style="margin: 0; padding: 4px; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p>
+def accpicker(px):
+    """Which account's payments In and out shows: a picker right above them, every account with its balance (#14)."""
+    return f"""<div data-account-picker style="position: relative; display: flex; flex-direction: column; gap: 6px">
+      <button onClick="{{{{toggleAccs}}}}" aria-haspopup="listbox" aria-expanded="{{{{accOpen}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-left: 6px solid {{{{accStrip}}}}; border-radius: 16px; padding: 8px 14px; min-height: 56px; transition: background-color .4s">
+        <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+          <span style="font-weight: 600; font-size: {px}px">{{{{accName}}}}</span>
+          <span style="{M}; font-size: 11px">{{{{accSub}}}}</span>
+        </span>
+        <span style="flex: none; display: flex; align-items: center; gap: 10px"><span style="font-family: 'DM Mono', monospace; font-size: 14px">{{{{accBal}}}}</span>{ico(I_DOWN, 18)}</span>
+      </button>
+      <sc-if value="{{{{accOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div role="listbox" aria-label="Accounts" class="a-in" style="position: absolute; left: 0; right: 0; top: 60px; z-index: 6; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.18)">
+          <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="6">
+            <button class="h-row" role="option" aria-selected="{{{{a.on}}}}" onClick="{{{{a.pick}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{a.bg}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; border-radius: 12px; padding: 8px 12px; min-height: 52px">
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
+                <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
+              </span>
+              <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px">{{{{a.bal}}}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <p style="margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p>
     </div>"""
 def moves(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; min-height: 32px">
-        <div style="{M}">{{{{movesTitle}}}}</div>
-        <sc-if value="{{{{hasAcc}}}}" hint-placeholder-val="{{{{false}}}}">
-          <button onClick="{{{{clearAcc}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 32px; font-size: 15px; text-decoration: underline">All accounts</button>
-        </sc-if>
-      </div>
+      <div style="{M}; padding: 0 4px">In and out</div>
+      {accpicker(px)}
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
           <div style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; transition: background-color .4s, outline-color .2s; display: flex; flex-direction: column">
@@ -1512,7 +1519,6 @@ yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {nostatement(16).replace("__PAPERS__", "Papers.dc.html")}
     <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     {sentences(16)}
-    {accounts(16)}
     {subslist(16)}
     {moves(16)}
     </sc-if>
@@ -1556,7 +1562,6 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
         {moves(17)}
       </div>
       <div style="flex: 1 1 260px; max-width: 340px; display: flex; flex-direction: column; gap: 24px">
-        {accounts(16)}
         {subslist(16)}
       </div>
     </div>
@@ -1579,7 +1584,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "vodafone", "dating": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "vodafone", "dating": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 

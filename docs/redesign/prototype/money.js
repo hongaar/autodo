@@ -108,7 +108,7 @@ class Component extends DCLogic {
     if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
     this.put({ decided });
   }
-  cur() { return { area: 'Everything', line: null, acc: null, open: null, sub: null, said: {}, dates: {}, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, accOpen: false, open: null, sub: null, said: {}, dates: {}, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, closing: false })); }
@@ -163,8 +163,10 @@ class Component extends DCLogic {
       isEmpty: !!s.empty, hasMoney: !s.empty,
       paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
-      accounts: accs.map((a) => ({ strip: (s.area === 'Everything' && a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : 'transparent'), name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, ring: s.acc === a.id ? ink : 'transparent', pick: () => this.put({ acc: s.acc === a.id ? null : a.id, flip: s.flip + 1 }) })),
-      movesTitle: s.acc ? 'In and out, ' + accName(s.acc).toLowerCase() : 'In and out', hasAcc: !!s.acc, clearAcc: () => this.put({ acc: null, flip: s.flip + 1 }),
+      accounts: [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }, ...accs].map((a) => ({ strip: (s.area === 'Everything' && a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : 'transparent'), name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, flip: s.flip + 1 }) })),
+      accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen }),
+      accName: s.acc ? accName(s.acc) : 'All accounts', accSub: s.acc ? this.accounts().find((a) => a.id === s.acc).sub : accs.length + ' accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
+      accStrip: s.acc && s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : 'transparent',
       moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '' }),
         hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
         hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
