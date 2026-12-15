@@ -49,6 +49,7 @@ from autodo.core.scheduler import (
     SWEEP_JOB,
 )
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
+from autodo.notices import TOPICS, Notices, job_topics
 from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory
 from autodo.ports.lease import Lease, PermanentLease
@@ -209,6 +210,8 @@ class Instance:
         self.options = options or Options()
         self.lockout = Lockout(self.paths.lockout_file, clock)
         self.sessions = Sessions(clock)
+        self.notices = Notices()
+        """Which views went stale, for the app's event stream (API-008, API-009)."""
         self._permanent = PermanentLease()
         self._lock = threading.RLock()
         self._service_lock = threading.RLock()
@@ -321,6 +324,7 @@ class Instance:
             self.paths.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             staged.replace(self.paths.db)
             self._store = SqliteStore.open(self.paths.db, keys.db, reconcile=dev_loop())
+        self.notices.announce(TOPICS)  # API-009.d
 
     def attach(self, keys: Keys) -> None:
         """Open the database with ``keys``; the first unlock after a start (VLT-002.a)."""
@@ -339,6 +343,7 @@ class Instance:
                 log.exception("an unlock listener failed")
 
     def close(self) -> None:
+        self.notices.end_all()
         with self._lock:
             if self._store is not None:
                 self._store.close()
@@ -427,6 +432,7 @@ class Instance:
 
     def logout(self, token: str, user: str) -> None:
         self.sessions.end(token)
+        self.notices.end_session(token)
         self.record(f"user:{user}", "logout", "logout", subject=user)
 
     # ── users (USR-001 to USR-003) ──────────────────────────────────────────
@@ -920,7 +926,10 @@ class Instance:
             lambda name: job_lock(self.paths.locks, name),
             self.clock,
         )
-        return runner.run(job, guarded, started_by)
+        try:
+            return runner.run(job, guarded, started_by)
+        finally:
+            self.notices.announce(job_topics(job))  # API-009.b
 
     def _header_changed(self, header: Header) -> None:
         if self._keys is None:

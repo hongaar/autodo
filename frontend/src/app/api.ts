@@ -43,6 +43,12 @@ export class ApiError extends Error {
 }
 
 /** Pages that are shown before anyone is logged in (CFG-020, CFG-021): a 401 there is their own answer. */
+/** This tab, so the stream does not echo the tab's own changes back to it (API-009.c). */
+export const TAB: string =
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2);
+
 export const OPEN_PAGES = /^\/(setup|login|recovery|tls)\/?$/;
 
 let mocking = import.meta.env.VITE_MOCK === "1";
@@ -77,6 +83,7 @@ async function request(method: string, url: string, body: object | undefined, fi
     : body === undefined
       ? { Accept: "application/json" }
       : { "Content-Type": "application/json" };
+  if (method !== "GET") headers["X-Autodo-Tab"] = TAB;
   const response = await fetch(`/api${url}`, {
     method,
     credentials: "same-origin",

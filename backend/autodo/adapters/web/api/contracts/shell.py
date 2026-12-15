@@ -45,4 +45,5 @@ ENDPOINTS = [
     Endpoint("shell.get", "GET", "/shell", Shell),
     Endpoint("shell.area", "PUT", "/shell/area", Done, body=AreaChoice),
     Endpoint("shell.logout", "POST", "/shell/logout", Done),
+    Endpoint("shell.events", "GET", "/shell/events", None),
 ]

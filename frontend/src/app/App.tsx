@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { createBrowserRouter, createMemoryRouter, type RouteObject, RouterProvider } from "react-router";
 import { LanguageContext, pageLanguage } from "./i18n";
+import { LiveProvider } from "./live";
 import { screenRoutes } from "./routes";
 import { Shell } from "./Shell";
 import { ShellProvider, useShell } from "./shell-state";
@@ -25,11 +26,13 @@ function WithLanguage({ children }: { children: ReactNode }) {
 export function App() {
   const [router] = useState(() => createBrowserRouter(routeObjects()));
   return (
-    <ShellProvider>
-      <WithLanguage>
-        <RouterProvider router={router} />
-      </WithLanguage>
-    </ShellProvider>
+    <LiveProvider>
+      <ShellProvider>
+        <WithLanguage>
+          <RouterProvider router={router} />
+        </WithLanguage>
+      </ShellProvider>
+    </LiveProvider>
   );
 }
 

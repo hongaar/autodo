@@ -191,6 +191,11 @@ area's stock (mint, sky, butter or lilac; pink for All areas), every list is nar
 remembered. In All areas each card and row has its area's left edge, named for screen readers. Things open in a
 full sheet on a phone and a side sheet on a wide screen; Escape closes it and focus returns.
 
+**Live updates.** Each tab keeps one event stream open (`app/live.tsx`, `GET /api/shell/events`). An event names
+only the views that went stale; the screen's topic (its place, `settings`, or `office`) comes from the route, and
+every `useAnswer` on the screen fetches again quietly when it is named: the answer on show stays, `loading` stays
+false, and an open sheet keeps what is typed in it. Load through `useAnswer` and a screen is live with no more work.
+
 **Design rules.**
 1. Colour, type and spacing come from the tokens in `frontend/src/ui/tokens.css` only: ink on paper, the
    highlighter for the one thing to do, the stamp for what can't wait. Night shift turns paper into deep ink.
