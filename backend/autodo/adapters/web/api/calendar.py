@@ -136,10 +136,13 @@ def _feed(instance: Instance, user: str) -> Feed:
     status = instance.calendar.status(user)
     has_key = instance.calendar.has_tailscale_key()
     published = instance.calendar.published()
-    live = instance.calendar.any_public()
+    paused = instance.calendar.paused()
+    live = instance.calendar.any_public() and not paused
     problem = None
     if status.public:
         problem = "no_key" if not has_key else (None if published.host else published.problem)
+        if paused and has_key:
+            problem = "paused"
     return Feed(
         on=status.on,
         last_fetch_at=status.last_fetch_at,

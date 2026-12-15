@@ -1,4 +1,4 @@
-"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012, BRF-020.b, UIX-025.d)."""
+"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012, BRF-020.b, UIX-025.d, CAL-013)."""
 
 from __future__ import annotations
 
@@ -143,6 +143,26 @@ def test_the_key_is_asked_when_turning_it_on(world: World) -> None:
     asked.get_by_role("button", name="Turn it on").click()
     expect(public).to_have_attribute("data-on", "true")
     assert calendar.status("alex").public and calendar.has_tailscale_key()
+
+
+@pytest.mark.spec("CAL-013.a", "CAL-013.b")
+def test_paused_from_connections(world: World) -> None:
+    calendar = world.instance.calendar
+    calendar.new_url("alex")
+    calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
+    calendar.set_public("alex", True, False)
+    page = world.open("/office/connections")
+    row = page.locator("[data-row=tailscale]")
+    row.get_by_role("switch", name="Pause").click()
+    expect(row).to_contain_text("Paused: your public calendar feed is off the internet.")
+    assert calendar.paused()
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Calendar app link").click()
+    expect(page.locator("[data-feed-paused]")).to_contain_text("Paused in Connections.")
+    page = world.open("/office/connections")
+    page.locator("[data-row=tailscale]").get_by_role("switch", name="Turn on again").click()
+    expect(page.locator("[data-row=tailscale]")).not_to_contain_text("Paused")
+    assert not calendar.paused() and calendar.status("alex").public
 
 
 @pytest.mark.spec("EVT-012.a")

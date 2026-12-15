@@ -114,6 +114,23 @@ class CalendarService:
             session.add_event(at, "calendar", code, subject=user)
         self._public_changed()
 
+    # ── paused from Connections (CAL-013) ────────────────────────────────────
+    def paused(self) -> bool:
+        """Whether the public feed is off the internet for everyone, links and key kept."""
+        with self._session() as session:
+            return session.public_feed_paused()
+
+    def set_paused(self, user: str, paused: bool) -> None:
+        """Pause the public feed for everyone, or turn it on again with the same links; audited."""
+        at = self.instance.attribution(f"user:{user}")
+        with self._session() as session:
+            if session.public_feed_paused() == paused:
+                return
+            session.set_public_feed_paused(paused)
+            code = "calendar.paused" if paused else "calendar.resumed"
+            session.add_event(at, "calendar", code, subject=user)
+        self._public_changed()
+
     def register_secrets(self) -> None:
         self.tailscale_key()
 

@@ -8,11 +8,22 @@ import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
 
 /** The Tailscale key that publishes the public calendar feed (CAL-010): shown once a key is kept,
- * changed or removed from its sheet, never shown back. */
+ * changed or removed from its sheet, never shown back. Its switch pauses the feed for everyone,
+ * keeping the key and every link (CAL-013). */
 export function TailscaleGroup({ tailscale, onChange }: { tailscale: Tailscale; onChange: () => void }) {
   const t = useT();
   const f = useFormat();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const switchPaused = async (paused: boolean) => {
+    setBusy(true);
+    try {
+      await api.call("office.tailscale_paused", { body: { paused } });
+      onChange();
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <Group name={t("connections.tailscale")}>
@@ -20,14 +31,31 @@ export function TailscaleGroup({ tailscale, onChange }: { tailscale: Tailscale; 
           testId="tailscale"
           title={t("connections.tailscale.title")}
           line={
-            tailscale.host
-              ? t("connections.tailscale.up", { host: tailscale.host })
-              : t("connections.tailscale.line")
+            tailscale.paused
+              ? t("connections.tailscale.paused")
+              : tailscale.host
+                ? t("connections.tailscale.up", { host: tailscale.host })
+                : t("connections.tailscale.line")
           }
           meta={t("connections.tailscale.set", { day: f.day(tailscale.set_at) })}
           state={tailscale.state}
-          stateText={t(`connections.${tailscale.state}`)}
-          links={<TextButton onClick={() => setOpen(true)}>{t("connections.change")}</TextButton>}
+          stateText={
+            tailscale.paused ? t("connections.tailscale.paused_state") : t(`connections.${tailscale.state}`)
+          }
+          links={
+            <>
+              <TextButton
+                role="switch"
+                aria-checked={!tailscale.paused}
+                busy={busy}
+                onClick={() => void switchPaused(!tailscale.paused)}
+                data-tailscale-pause
+              >
+                {t(tailscale.paused ? "connections.tailscale.resume" : "connections.tailscale.pause")}
+              </TextButton>
+              <TextButton onClick={() => setOpen(true)}>{t("connections.change")}</TextButton>
+            </>
+          }
         />
       </Group>
       {open && (

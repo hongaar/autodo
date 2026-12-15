@@ -94,8 +94,8 @@ export interface Feed {
   has_key: boolean;
   /** The ``ts.net`` name the public feed is on, once Tailscale is up (CAL-009). */
   public_host: string | null;
-  /** Why the public feed is not on the internet (CAL-011); ``None`` when it is, or is off. */
-  public_problem: "no_key" | "key_refused" | "funnel_not_allowed" | "offline" | "starting" | null;
+  /** Why the public feed is not on the internet (CAL-011), or ``paused`` from Connections (CAL-013); ``None`` when it is, or is off. */
+  public_problem: "no_key" | "key_refused" | "funnel_not_allowed" | "offline" | "starting" | "paused" | null;
 }
 
 /** Turn the public feed on or off, and its plain titles (CAL-005, CAL-007). */

@@ -89,5 +89,6 @@
   "calendar.feed.problem.no_key": "There's no Tailscale key yet. Turn the switch off and on to paste one.",
   "calendar.feed.problem.key_refused": "Tailscale refused the key. Paste a new one in Connections.",
   "calendar.feed.problem.funnel_not_allowed": "Tailscale doesn't allow Funnel for this key's tag yet.",
-  "calendar.feed.problem.offline": "I can't reach Tailscale right now. I keep trying while the switch is on."
+  "calendar.feed.problem.offline": "I can't reach Tailscale right now. I keep trying while the switch is on.",
+  "calendar.feed.problem.paused": "Paused in Connections. Your link stays the same and works again once it is turned back on there."
 }

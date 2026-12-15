@@ -49,6 +49,9 @@ You need a free Tailscale account. In the Tailscale admin console:
 I keep the key locked and never show it again. Change or remove it in the Back office under **Connections**,
 **Calendar feed**. Removing it takes the link off the internet.
 
+To take the link off the internet for a while, press **Pause** there. Everyone's link stays the same and works
+again once you press **Turn on again**.
+
 ## What the warnings mean {#warnings}
 
 | I say | What to do |
@@ -56,4 +59,5 @@ I keep the key locked and never show it again. Change or remove it in the Back o
 | There's no Tailscale key yet | Turn **Also for Proton or Google Calendar** off and on, and paste a key. |
 | Tailscale refused the key | The key was removed or ran out. [Make a new one](#tailscale-key) and paste it under **Connections**. |
 | Tailscale doesn't allow Funnel for this key's tag yet | Allow Funnel for `tag:autodo` in your tailnet policy, and turn on HTTPS Certificates (steps 2 and 3 above). |
+| Paused in Connections | Press **Turn on again** under **Connections**, **Calendar feed**, when you want the link back. |
 | I can't reach Tailscale right now | Check this computer's internet. I keep trying while the switch is on. |
