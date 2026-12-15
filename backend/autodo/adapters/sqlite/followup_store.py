@@ -389,6 +389,24 @@ class FollowupStoreMixin:
             is not None
         )
 
+    def tailscale_key(self) -> str | None:
+        """The Tailscale auth key of CAL-010, or ``None``."""
+        found = self.c.execute(select(t.calendar_publish.c.auth_key)).scalar_one_or_none()
+        return None if found is None else str(found)
+
+    def tailscale_key_set_at(self) -> datetime | None:
+        found = self.c.execute(select(t.calendar_publish.c.set_at)).scalar_one_or_none()
+        return None if found is None else datetime.fromisoformat(str(found))
+
+    def set_tailscale_key(self, key: str | None, by: Attribution) -> None:
+        self.c.execute(delete(t.calendar_publish))
+        if key is not None:
+            self.c.execute(
+                t.calendar_publish.insert().values(
+                    id=1, auth_key=key, set_at=_ts(by.at), set_by=by.actor
+                )
+            )
+
     def set_calendar_scopes(self, user: str, scope_ids: str | None) -> None:
         self.c.execute(
             update(t.calendar_feed)

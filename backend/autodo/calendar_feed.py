@@ -18,6 +18,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from autodo.adapters.calendar.ics_feed import IcsFeed
+from autodo.core import redaction
 from autodo.ports.calendar import CalendarEntry, CalendarSink
 from autodo.ports.events import EventState
 from autodo.ports.todos import TodoState
@@ -34,6 +35,21 @@ PLAIN_TITLE = "autodo"
 
 class FeedRefused(Exception):
     """A feed change a user may not make. The message is user-facing."""
+
+
+class KeyNeeded(FeedRefused):
+    """The public feed needs a Tailscale auth key first (CAL-010)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Published:
+    """How the public feed is published by Tailscale (CAL-009, CAL-011)."""
+
+    host: str | None = None
+    """The device's ``ts.net`` name once Funnel is up, e.g. ``autodo.example-tailnet.ts.net``."""
+    problem: str | None = None
+    """Why it is not up: ``no_key``, ``key_refused``, ``funnel_not_allowed``, ``offline``,
+    ``starting``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +74,8 @@ class CalendarService:
         self.instance = instance
         self.sink: CalendarSink = sink or IcsFeed()
         self._changed: list[Callable[[], None]] = []
+        self.published: Callable[[], Published] = lambda: Published(problem="offline")
+        """Set by the runtime to the Tailscale publisher's state (CAL-009)."""
 
     def on_public_change(self, listener: Callable[[], None]) -> None:
         """Called when a public feed may have been turned on or off; the listener follows."""
@@ -71,6 +89,33 @@ class CalendarService:
         """Whether any user's public feed is on, so the feed-only listener runs (CAL-005.b)."""
         with self._session() as session:
             return session.any_public_calendar_feed()
+
+    # ── the Tailscale key (CAL-010) ─────────────────────────────────────────
+    def has_tailscale_key(self) -> bool:
+        return self.tailscale_key() is not None
+
+    def tailscale_key(self) -> str | None:
+        """The stored key, for the publisher only: never in an answer, log or audit (CAL-010.b)."""
+        with self._session() as session:
+            key = session.tailscale_key()
+        if key is not None:
+            redaction.register(key)
+        return key
+
+    def set_tailscale_key(self, user: str, key: str | None) -> None:
+        """Store, replace or remove the key; audited without the key (CAL-010)."""
+        key = key.strip() if key else None
+        if key:
+            redaction.register(key)
+        at = self.instance.attribution(f"user:{user}")
+        with self._session() as session:
+            session.set_tailscale_key(key or None, at)
+            code = "calendar.key_set" if key else "calendar.key_removed"
+            session.add_event(at, "calendar", code, subject=user)
+        self._public_changed()
+
+    def register_secrets(self) -> None:
+        self.tailscale_key()
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -119,10 +164,15 @@ class CalendarService:
         self._public_changed()
 
     def set_public(self, user: str, public: bool, plain_titles: bool) -> None:
-        """Turn the public feed on or off, and its plain titles; audited (CAL-005, CAL-007)."""
+        """Turn the public feed on or off, and its plain titles; audited (CAL-005, CAL-007).
+
+        Turning it on needs a Tailscale key (CAL-010): :class:`KeyNeeded` without one.
+        """
         old = self.status(user)
         if not old.on:
             raise FeedRefused("turn the calendar feed on first")
+        if public and not old.public and not self.has_tailscale_key():
+            raise KeyNeeded("paste a Tailscale auth key first")
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
             session.set_calendar_public(user, public, plain_titles)

@@ -118,6 +118,8 @@ from autodo.adapters.web.api.contracts.office import (
     Subject,
     SubjectRef,
     Switch,
+    Tailscale,
+    TailscaleKey,
     TakeOver,
     TidyChange,
     Tidying,
@@ -818,6 +820,23 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             papers=papers_row(instance),
             sharing=sharing_row(instance),
         ),
+        tailscale=tailscale_row(instance),
+    )
+
+
+def tailscale_row(instance: Instance) -> Tailscale | None:
+    """The calendar feed's Tailscale key in Connections (CAL-010); never the key itself."""
+    with instance.store.session() as session:
+        set_at = session.tailscale_key_set_at()
+    if set_at is None:
+        return None
+    published = instance.calendar.published()
+    public = instance.calendar.any_public()
+    failed = public and published.problem not in (None, "starting")
+    return Tailscale(
+        set_at=set_at,
+        host=published.host if public else None,
+        state="needs_you" if failed else "fine",
     )
 
 
@@ -1158,6 +1177,13 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
         cloud.start(body.driver, user)
     except CloudRefused:
         raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.put("/connections/tailscale", response_model=Done)
+def tailscale_key(body: TailscaleKey, user: _deps.User, instance: Inst) -> Done:
+    """Change or remove the Tailscale key that publishes the public feed (CAL-010)."""
+    instance.calendar.set_tailscale_key(user, body.key)
     return Done()
 
 

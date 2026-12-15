@@ -40,7 +40,13 @@ class Allowlist:
         self.owner = owner
 
     def allows(self, host: str) -> bool:
-        return host.lower().rstrip(".") in self.hosts
+        """A declared host, or one under a declared suffix (CON-002.d)."""
+        name = host.lower().rstrip(".")
+        if name in self.hosts:
+            return True
+        return any(
+            h.startswith(".") and name.endswith(h) and len(name) > len(h) for h in self.hosts
+        )
 
     def check(self, host: str) -> None:
         if not self.allows(host):
@@ -151,6 +157,8 @@ class ConnectProxy:
                 return
             thread = threading.Thread(target=self._handle, args=(client,), daemon=True)
             thread.start()
+            # A long-lived proxy (the calendar feed's Tailscale) keeps only the live threads.
+            self._threads = [t for t in self._threads if t.is_alive()]
             self._threads.append(thread)
 
     def _refuse(self, client: socket.socket, status: str, host: str) -> None:

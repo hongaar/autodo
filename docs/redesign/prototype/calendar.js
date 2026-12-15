@@ -34,7 +34,7 @@ class Component extends DCLogic {
       { id: 'vat', area: 'Business', date: '2027-01-31', title: 'VAT return, fourth quarter', kind: 'VAT', why: '€ 1.284,00 is set aside for it. That covers it.', src: 'VAT this quarter', srcWhere: 'Money' }
     ];
   }
-  cur() { return { area: 'Everything', week: 0, picker: false, month: 0, open: null, closing: false, said: {}, notes: [], feed: false, feedOn: false, plainTitles: false, copied: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', week: 0, picker: false, month: 0, open: null, closing: false, said: {}, notes: [], feed: false, feedOn: false, plainTitles: false, copied: null, hasKey: false, askKey: false, key: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
@@ -161,11 +161,14 @@ class Component extends DCLogic {
       dueIsVat: !!(due && due.kind === 'VAT'),
       // In your own calendar app (CAL-001): the feed, and the public feed for Proton and Google Calendar.
       openFeed: () => this.put({ feed: true, open: null, closing: false }),
-      feedOn: s.feedOn, feedOff: !s.feedOn, toggleFeed: () => this.put({ feedOn: !s.feedOn }),
+      feedOn: s.feedOn, feedOff: !s.feedOn && !s.askKey, askKey: s.askKey,
+      toggleFeed: () => s.feedOn ? this.put({ feedOn: false }) : s.hasKey ? this.put({ feedOn: true }) : this.put({ askKey: !s.askKey }),
+      keyValue: s.key, typeKey: (e) => this.put({ key: e.target.value }), keyDisabled: !s.key.trim(),
+      saveKey: () => { if (s.key.trim()) this.put({ hasKey: true, askKey: false, feedOn: true, key: '' }); }, cancelKey: () => this.put({ askKey: false, key: '' }),
       feedSwitchBg: s.feedOn ? ink : 'transparent', feedKnob: s.feedOn ? '22px' : '2px', feedKnobBg: s.feedOn ? paper : ink,
       plainTitles: s.plainTitles, togglePlain: () => this.put({ plainTitles: !s.plainTitles }),
       plainSwitchBg: s.plainTitles ? ink : 'transparent', plainKnob: s.plainTitles ? '22px' : '2px', plainKnobBg: s.plainTitles ? paper : ink,
-      homeUrl: 'https://autodo.home.example/feed/' + token + '.ics', publicUrl: 'https://nas.tail1234.ts.net:8443/feed/' + token + '.ics',
+      homeUrl: 'https://autodo.home.example/feed/' + token + '.ics', publicUrl: 'https://autodo.tail1234.ts.net/feed/' + token + '.ics',
       copyHome: () => this.put({ copied: 'home' }), copyPublic: () => this.put({ copied: 'public' }), newUrl: () => this.put({ copied: 'new' }),
       homeCopy: s.copied === 'home' ? 'Copied' : 'Copy', publicCopy: s.copied === 'public' ? 'Copied' : 'Copy', isNewUrl: s.copied === 'new'
     };
