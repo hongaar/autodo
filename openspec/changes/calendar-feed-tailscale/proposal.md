@@ -20,8 +20,10 @@ itself, from inside the container.
 - **The public URL** comes from Tailscale: `https://autodo.<tailnet>.ts.net/feed/<token>.ics`.
 - **Health.** A check `calendar-feed` warns when a public feed is on but Funnel is not up: no key, an expired
   key, Funnel not allowed in the tailnet's policy, or no connection to Tailscale.
-- **Runbook.** The one-time steps in the Tailscale admin console: a tagged auth key, and Funnel allowed for that
-  tag. The `tailscale funnel` command and the `-p 8445` publish are gone.
+- **Docs, not a runbook.** The one-time steps in the Tailscale admin console (a tagged auth key, and Funnel
+  allowed for that tag) go in a user article, `https://autodo.now/docs/calendar-feed`, on the docs site of #385.
+  The key step and the health check link straight to it. `docs/runbooks/calendar-feed.md` goes. The
+  `tailscale funnel` command and the `-p 8445` publish are gone.
 - **Constitution P1** (version 1.13) gains one sentence after the calendar-feed exception, word for word:
   > To publish it, autodo may run Tailscale's own program while a public feed is on. That program reaches
   > Tailscale's coordination server and relays through autodo's host-checking proxy, and may also send UDP to

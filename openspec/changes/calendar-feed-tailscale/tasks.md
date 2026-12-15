@@ -6,7 +6,7 @@
 - [ ] 2.2 Binaries in the Containerfile, pinned by version and SHA-256
 - [ ] 2.3 Host suffixes in `Allowlist`; the Tailscale runner started and stopped with the listener; the listener on 127.0.0.1
 - [ ] 2.4 The key as a credential, Connections entry, the health check `calendar-feed`
-- [ ] 2.5 UI: the key step when the switch is turned on; no command shown; gallery; runbook
+- [ ] 2.5 UI: the key step when the switch is turned on; no command shown; gallery; the docs article (#385) instead of the runbook
 
 ## 3. Finish
 - [ ] 3.1 Run `uv run python -m tools.gate`, and every gate must pass

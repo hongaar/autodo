@@ -2,7 +2,7 @@
 
 ### Requirement: CAL-008 How to publish it
 **Reason**: autodo publishes the listener itself (CAL-009); no command is run or shown.
-**Migration**: none; CAL-012 says where to paste the public URL.
+**Migration**: none; CAL-012 says where to paste the public URL, and the docs article replaces the runbook.
 
 ## ADDED Requirements
 
@@ -24,7 +24,7 @@ While any user has the public feed on and a Tailscale auth key is stored, autodo
 - **THEN** it SHALL get autodo's host-checking proxy as `HTTPS_PROXY`, relays only (`TS_DEBUG_ALWAYS_USE_DERP`), and `--no-logs-no-support`, and that proxy SHALL refuse every host but Tailscale's coordination server and relays
 
 ### Requirement: CAL-010 The key when it is needed
-When a user turns on the public feed and no Tailscale auth key is stored, the Calendar SHALL ask for one before turning it on, and say where to make it. The key SHALL be a write-only credential (CON-003), shown in Connections as "Tailscale (calendar feed)", where it can be changed or removed. Without a key, the public feed SHALL stay off.
+When a user turns on the public feed and no Tailscale auth key is stored, the Calendar SHALL ask for one before turning it on, with a link to the article `https://autodo.now/docs/calendar-feed#tailscale-key` that says how to make it. The key SHALL be a write-only credential (CON-003), shown in Connections as "Tailscale (calendar feed)", where it can be changed or removed. Without a key, the public feed SHALL stay off.
 
 #### Scenario: CAL-010.a Asked once
 - **GIVEN** no key is stored
@@ -42,10 +42,10 @@ A health check `calendar-feed` SHALL warn while any public feed is on but Funnel
 #### Scenario: CAL-011.a Funnel not allowed
 - **GIVEN** a public feed is on and the fake Tailscale reports that Funnel is not allowed for this device
 - **WHEN** the health checks run
-- **THEN** `calendar-feed` SHALL warn that Funnel is not allowed, and link to the runbook
+- **THEN** `calendar-feed` SHALL warn that Funnel is not allowed, and link to the article `https://autodo.now/docs/calendar-feed`
 
 ### Requirement: CAL-012 Where to paste the public URL
-The runbook `docs/runbooks/calendar-feed.md` SHALL give the one-time steps in the Tailscale admin console: an auth key tagged `tag:autodo`, and Funnel allowed for that tag. Next to the switch, the Calendar SHALL show the public URL and say where to paste it in Proton Calendar and Google Calendar, with no command to run.
+The article `https://autodo.now/docs/calendar-feed` on the docs site (#385) SHALL give the one-time steps in the Tailscale admin console, written for users: an auth key tagged `tag:autodo`, and Funnel allowed for that tag. Next to the switch, the Calendar SHALL show the public URL and say where to paste it in Proton Calendar and Google Calendar, with no command to run.
 
 #### Scenario: CAL-012.a Where to paste it
 - **GIVEN** `alex` just turned the public feed on

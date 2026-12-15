@@ -1599,7 +1599,7 @@ def feedblock(px):
           </sc-if>
           <sc-if value="{{{{askKey}}}}" hint-placeholder-val="{{{{false}}}}">
             <div class="a-in" style="display: flex; flex-direction: column; gap: 10px">
-              <p style="margin: 0; font-size: 14px; line-height: 1.4">Their servers can't reach your home, so I put the link on the internet with Tailscale. Paste a Tailscale auth key once: make a reusable key with the tag tag:autodo in the Tailscale admin console, and allow Funnel for that tag. The runbook shows how.</p>
+              <p style="margin: 0; font-size: 14px; line-height: 1.4">Their servers can't reach your home, so I put the link on the internet with Tailscale. Paste a Tailscale auth key once: make a reusable key with the tag tag:autodo in the Tailscale admin console, and allow Funnel for that tag. <a href="https://autodo.now/docs/calendar-feed#tailscale-key" style="color: {{{{ink}}}}; text-decoration: underline; text-underline-offset: 3px">How to make the key</a></p>
               <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Tailscale auth key
                 <input type="password" value="{{{{keyValue}}}}" onInput="{{{{typeKey}}}}" placeholder="tskey-auth-…" style="font: inherit; font-family: 'DM Mono', monospace; font-size: 14px; padding: 10px 12px; min-height: 46px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: {{{{ink}}}}; box-sizing: border-box"/>
               </label>
