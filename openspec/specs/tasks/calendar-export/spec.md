@@ -114,7 +114,7 @@ While any user has the public feed on and a Tailscale auth key is stored, autodo
 
 #### Scenario: CAL-009.c Only through the proxy
 - **WHEN** Tailscale is started
-- **THEN** it SHALL get autodo's host-checking proxy as `HTTPS_PROXY`, relays only (`TS_DEBUG_ALWAYS_USE_DERP`), and `--no-logs-no-support`, and that proxy SHALL refuse every host but Tailscale's coordination server and relays
+- **THEN** it SHALL get autodo's host-checking proxy as `HTTPS_PROXY`, relays only (`TS_DEBUG_ALWAYS_USE_DERP`), and `--no-logs-no-support`, and that proxy SHALL refuse every host but Tailscale's coordination server and relays and `acme-v02.api.letsencrypt.org`
 
 ### Requirement: CAL-010 The key when it is needed
 When a user turns on the public feed and no Tailscale auth key is stored, the Calendar SHALL ask for one before turning it on, with a link to the article `https://autodo.now/docs/calendar-feed#tailscale-key` that says how to make it. The key SHALL be a write-only credential (CON-003), shown in Connections as "Tailscale (calendar feed)", where it can be changed or removed. Without a key, the public feed SHALL stay off.

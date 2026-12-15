@@ -307,6 +307,7 @@ def test_tailscale_only_through_the_proxy(
     for name in (
         "controlplane.tailscale.com",
         "derp3.tailscale.com",
+        "acme-v02.api.letsencrypt.org",
         "example.com",
         "llm.example.com",
     ):
@@ -315,9 +316,14 @@ def test_tailscale_only_through_the_proxy(
             said[name] = sock.recv(100)
     assert said["controlplane.tailscale.com"].startswith(b"HTTP/1.1 200")
     assert said["derp3.tailscale.com"].startswith(b"HTTP/1.1 200")
+    assert said["acme-v02.api.letsencrypt.org"].startswith(b"HTTP/1.1 200")
     assert said["example.com"].startswith(b"HTTP/1.1 403")
     assert said["llm.example.com"].startswith(b"HTTP/1.1 403")
-    assert reached == [("controlplane.tailscale.com", 443), ("derp3.tailscale.com", 443)]
+    assert reached == [
+        ("controlplane.tailscale.com", 443),
+        ("derp3.tailscale.com", 443),
+        ("acme-v02.api.letsencrypt.org", 443),
+    ]
 
 
 @pytest.mark.spec("CAL-010.a")
