@@ -1,5 +1,5 @@
 #!/bin/sh
-# autodo installer (capability platform/launcher, LCH-001). https://autodo.now/install/
+# autodo installer (capability platform/launcher, LCH-001). https://autodo.now/#install
 #
 #   curl -fsSL https://autodo.now/install.sh | sh
 #   curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next --port 8443 --lan
@@ -13,7 +13,7 @@ SITE=${AUTODO_SITE:-https://autodo.now}
 BIN_DIR=${AUTODO_BIN_DIR:-$HOME/.local/bin}
 INSTANCE=${AUTODO_INSTANCE:-autodo}
 SETTINGS=${XDG_CONFIG_HOME:-$HOME/.config}/autodo/$INSTANCE.env
-INSTALL_PAGE=https://autodo.now/install/
+INSTALL_PAGE=https://autodo.now/#install
 WORK=
 
 die() {

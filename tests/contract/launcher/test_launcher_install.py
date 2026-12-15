@@ -70,7 +70,7 @@ def test_no_container_runtime(sh_host: Host) -> None:
     result = host.install_script()
     assert result.returncode != 0
     assert "needs docker or podman" in result.stderr
-    assert "https://autodo.now/install/" in result.stderr
+    assert "https://autodo.now/#install" in result.stderr
     assert not (host.home / ".local" / "bin").exists()
 
 

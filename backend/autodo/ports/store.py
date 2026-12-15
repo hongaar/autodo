@@ -132,6 +132,7 @@ CHANGE_CODES = frozenset(
         "lease.taken_over",
         "link.confirmed",
         "link.rejected",
+        "link.unconfirmed",
         "login",
         "login.passkey",
         "logout",

@@ -17,14 +17,72 @@ class Component extends DCLogic {
       { id: 'transip', area: 'Business', acc: 'biz', who: 'Transip', date: '8 Dec', amt: -9.68, state: 'matched', what: 'Invoice December', why: 'Their invoice for December. Same amount.', paper: 'Transip, invoice December, in Papers', says: 'Card payment, hosting', filed: 'Business, Costs, Software.' },
       { id: 'ns', area: 'Business', acc: 'biz', who: 'NS', date: '8 Dec', amt: -27.4, state: 'matched', what: 'Ticket to a client', why: 'The ticket in your NS mail of the same day.', paper: 'NS, ticket 8 Dec, in Papers', says: 'Card payment, e-ticket', filed: 'Business, Costs, Travel.' },
       { id: 'bakker', area: null, acc: 'cur', who: 'Bakker Dakwerken', date: '7 Dec', amt: -240, state: 'needs', what: 'Home or business?', why: 'A gutter repair, invoice 1182, paid from the current account. It is not in any books yet.', card: '€240 to Bakker Dakwerken', says: 'Gutter repair, invoice 1182', filed: 'Not put anywhere yet. It waits for your answer.' },
+      { id: 'linde', area: 'Household', acc: 'cur', who: 'Tandartspraktijk Linde', date: '7 Dec', amt: -86.4, state: 'maybe', what: '', why: 'One bill has the same amount and a date close by, but the bank only says "Linde". Is it this one?', says: 'Payment 3391', filed: 'Household. It goes with its bill once you say so.', maybe: ['p3391'] },
+      { id: 'parkeren', area: 'Household', acc: 'cur', who: 'Gemeente Utrecht', date: '6 Dec', amt: -45, state: 'maybe', what: '', why: 'Two papers have this amount and a date close by. Which one did this pay?', says: 'Parking permit', filed: 'Household. It goes with its paper once you say which.', maybe: ['p-permit', 'p-fine'] },
+      { id: 'coolblue', area: 'Business', acc: 'biz', who: 'Coolblue', date: '5 Dec', amt: -349, state: 'nopaper', what: 'No paper yet', why: 'No paper yet. Your business books need one for this payment. If you have it, link it.', says: 'Order 7718823', filed: 'Business. No folder yet.' },
       { id: 'groen', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: 'Groceries', why: 'No paper needed. Groceries do not need a receipt.', says: 'Card payment', filed: 'Household, Groceries.' },
       { id: 'salary', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
-  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, answered: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  papers() {
+    return [
+      { id: 'p3391', title: 'Tandartspraktijk Linde, invoice 3391', short: 'Invoice 3391', amt: 86.4, date: '1 Dec', area: 'Household' },
+      { id: 'p-permit', title: 'Gemeente Utrecht, parking permit 2027', short: 'Parking permit 2027', amt: 45, date: '28 Nov', area: 'Household' },
+      { id: 'p-fine', title: 'Gemeente Utrecht, parking fine 4410', short: 'Parking fine 4410', amt: 45, date: '2 Dec', area: 'Household' },
+      { id: 'p-cool', title: 'Coolblue, invoice 7718823', short: 'Invoice 7718823', amt: 349, date: '4 Dec', area: 'Business' },
+      { id: 'p-horn', title: 'Hornbach, receipt 5521', short: 'Receipt 5521', amt: 47.95, date: '30 Nov', area: 'Household' },
+      { id: 'p-adobe', title: 'Adobe, invoice December', short: 'Invoice December', amt: 72.6, date: '1 Dec', area: 'Business' },
+      { id: 'p-beer', title: 'De Kleine Beer, December', short: 'December', amt: 412, date: '1 Dec', area: 'Household' }
+    ];
+  }
+  /** What a press made of a payment: { kind: 'confirmed'|'linked', paper } or { kind: 'dismissed', papers }. */
+  fate(m, s) {
+    const d = s.decided[m.id];
+    if (!d) return { state: m.state, what: m.what, paper: m.paper, maybe: m.maybe || [] };
+    const p = this.papers().find((x) => x.id === d.paper);
+    if (d.kind === 'confirmed' || d.kind === 'linked') return { state: 'matched', what: p.short, paper: p.title + ', in Papers', maybe: [] };
+    const left = (m.maybe || []).filter((id) => !d.gone.includes(id));
+    return { state: left.length ? 'maybe' : 'nopaper', what: left.length ? '' : 'No paper yet', paper: null, maybe: left };
+  }
+  decide(m, kind, paper) {
+    const s = this.cur();
+    const before = s.decided[m.id];
+    const gone = kind === 'dismissed' ? [...((before && before.gone) || []), paper] : [];
+    const said = { confirmed: 'Matched with ', linked: 'Linked to ', dismissed: 'Not ' }[kind] + this.papers().find((x) => x.id === paper).title + '.';
+    this.put({ decided: { ...s.decided, [m.id]: { kind, paper, gone, said, prev: before || null } }, linking: false, filter: '' });
+  }
+  undo(m) {
+    const s = this.cur();
+    const d = s.decided[m.id];
+    const decided = { ...s.decided };
+    if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
+    this.put({ decided });
+  }
+  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  /** The opened payment's matches: Could it be? with Confirm and Not this, and Link a paper with its picker (#246). */
+  sheetVals(open, s, eur) {
+    if (!open) return { openWhy: '', hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
+    const f = this.fate(open, s);
+    const d = s.decided[open.id];
+    const meta = (p) => p.date + ' · ' + eur(p.amt) + ' · ' + p.area;
+    const maybeRows = f.maybe.map((id) => this.papers().find((x) => x.id === id)).map((p) => ({ title: p.title, meta: meta(p), confirm: () => this.decide(open, 'confirmed', p.id), not: () => this.decide(open, 'dismissed', p.id) }));
+    const amt = Math.abs(open.amt), q = (s.filter || '').toLowerCase();
+    const picks = this.papers().filter((p) => !f.maybe.includes(p.id) && !Object.values(s.decided).some((x) => x.kind !== 'dismissed' && x.paper === p.id) && (!q || p.title.toLowerCase().includes(q)));
+    picks.sort((a, b) => (b.amt === amt) - (a.amt === amt));
+    const why = f.state === 'matched' && d ? 'Matched with ' + this.papers().find((x) => x.id === d.paper).title + ', because you said so.' : f.state === 'nopaper' && open.state === 'maybe' ? 'No paper yet. None of the papers I thought of was it. If you have it, link it.' : open.why;
+    return {
+      openWhy: why,
+      hasMaybe: maybeRows.length > 0, maybeRows,
+      sheetDone: !!d, sheetWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', sheetSaid: d ? d.said : '', undoSheet: () => this.undo(open),
+      canLink: f.state !== 'matched' && f.state !== 'needs' && !s.linking, linking: !!s.linking && f.state !== 'matched',
+      startLink: () => this.put({ linking: true, filter: '' }), stopLink: () => this.put({ linking: false, filter: '' }),
+      filter: s.filter || '', setFilter: (e) => this.put({ filter: e.target.value }),
+      pickRows: picks.map((p) => ({ title: p.title, meta: meta(p), same: p.amt === amt, pick: () => this.decide(open, 'linked', p.id) })), pickEmpty: picks.length === 0
+    };
+  }
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
@@ -53,18 +111,21 @@ class Component extends DCLogic {
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
       accounts: accs.map((a) => ({ strip: (s.area === 'Everything' && a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : 'transparent'), name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, ring: s.acc === a.id ? ink : 'transparent', pick: () => this.put({ acc: s.acc === a.id ? null : a.id, flip: s.flip + 1 }) })),
       movesTitle: s.acc ? 'In and out, ' + accName(s.acc).toLowerCase() : 'In and out', hasAcc: !!s.acc, clearAcc: () => this.put({ acc: null, flip: s.flip + 1 }),
-      moves: moves.map((m) => ({ strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: m.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs', matched: m.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, closing: false }) })),
+      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, closing: false, linking: false, filter: '' }),
+        hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
+        hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
       movesEmpty: moves.length === 0, listCls: s.flip % 2 ? 'a-in' : 'a-in2',
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, acc: null, line: null }) })),
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeMove: () => this.close(),
       openWho: open ? open.who : '', openAmt: open ? eur(open.amt, true) : '', openMeta: open ? open.date + ' · ' + accName(open.acc) + (open.area ? ' · ' + open.area : '') : '',
       line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
-      withRows: open && open.paper ? [{ label: open.paper.replace(/, in Papers$/, ''), where: 'Papers', paper: true, mail: false, money: false, reply: false, plain: false, out: false, inside: true }] : [], hasWith: !!(open && open.paper),
+      withRows: open && this.fate(open, s).paper ? [{ label: this.fate(open, s).paper.replace(/, in Papers$/, ''), where: 'Papers', paper: true, mail: false, money: false, reply: false, plain: false, out: false, inside: true }] : [], hasWith: !!(open && this.fate(open, s).paper),
       openReview: !!(open && open.state === 'needs'), reviewQ: open ? open.what : '', reviewWhy: open && open.state === 'needs' ? 'I could not tell from the payment. Your answer puts it in the right books.' : '',
       reviewOpen: !!(open && open.state === 'needs' && !s.answered[open.id]), reviewDone: !!(open && s.answered[open.id]), reviewSaid: open && s.answered[open.id] ? s.answered[open.id] : '',
       reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
       undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
-      openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed' }[open.state] : '', openWhy: open ? open.why : '',
+      ...this.sheetVals(open, s, eur),
+      openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
       openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
       openFiled: open ? open.filed : ''

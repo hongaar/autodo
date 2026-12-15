@@ -4,18 +4,16 @@ class Component extends DCLogic {
   renderVals() {
     const night = this.props.nightShift ?? false, stable = this.props.stable ?? true, s = this.cur();
     const paper = night ? '#121750' : '#FFDDE4', sheet = night ? '#1C2370' : '#FFF6F7', ink = night ? '#FFDDE4' : '#1F2DBA', stamp = night ? '#FF9A90' : '#C2271D';
-    const cmds = { Linux: 'curl -fsSL https://autodo.now/install.sh | sh', Windows: 'irm https://autodo.now/install.ps1 | iex' };
+    const cmds = stable
+      ? { Linux: 'curl -fsSL https://autodo.now/install.sh | sh', Windows: 'irm https://autodo.now/install.ps1 | iex' }
+      : { Linux: 'curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next', Windows: '& ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next' };
     const needs = { Linux: 'Needs Docker or Podman.', Windows: 'Needs WSL 3.0.5 or later. No Docker Desktop, no administrator rights.' };
     return {
       paper, sheet, ink, stamp, band: night ? '#FFDDE4' : '#1F2DBA', bandText: night ? '#121750' : '#FFDDE4', bandStamp: night ? '#C2271D' : '#FF9A90',
-      cmd: cmds[s.os], needs: needs[s.os], stable, preview: !stable,
-      doesLabel: 'Features', comingLabel: 'Planned',
+      cmd: cmds[s.os], termCmd: cmds.Linux, version: stable ? '1.0.0' : '1.0.0-rc.8', needs: needs[s.os], stable, preview: !stable,
       oses: ['Linux', 'Windows'].map((label) => ({ label, on: s.os === label, bg: s.os === label ? ink : 'transparent', fg: s.os === label ? paper : ink, pick: () => this.put({ os: label }) })),
-      words: [['All clear', 'Nothing needs you.'], ['Mostly clear', 'A few things, none urgent.'], ['Clouding over', 'Something is due soon.'], ['Rain today', 'Something is due today or late.'], ['Foggy', "I can't see everything: a mailbox or model is down."]].map(([w, t], i) => ({ w, t, line: i ? '1px solid ' + ink : '0' })),
-      does: [['Mail', 'I read your mailbox and file what doesn\'t need you. Bills, appointments and requests become cards with one next step. I never send or delete on my own.'], ['Find or ask', 'Ask about your admin in plain words. I answer, name my sources, and show exactly what I did and why.'], ['Papers', 'Drop in letters, contracts and receipts. I file them and find them again when you ask.'], ['Money', 'Bank exports in, and what came in and went out in a few sentences. I can only look.'], ['Your choice of AI', 'A model on your own computer or a hosted one, as you like. Account and ID numbers are removed before anything leaves your computer.'], ['A copy in your own cloud', 'An encrypted copy in your own Google Drive or Proton Drive, every 15 minutes, and a printed recovery sheet.']].map(([title, text]) => ({ title, text })),
       coming: [['Areas', 'Household, business, a club: describe each in your own words and I keep their context and rules apart.'], ['Deadlines and a calendar feed', 'Tax dates, renewals and payment terms in one list, in the calendar you already use.'], ['The books', 'The ledger and the Dutch VAT return, ready for your accountant.'], ['Two computers', 'Run me on two computers over one encrypted folder, one writing at a time.']].map(([title, text]) => ({ title, text })),
       nevers: ['move money. I read bank exports. I can\'t pay, transfer or trade.', 'tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.', 'send your account or ID numbers to a cloud model. They are removed first, always.', 'put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.'].map((text) => ({ text })),
-      steps: [['Install me on your computer.', 'One command starts me in a container. There is no account to make and no cloud service behind me.'], ['Connect what you already use.', 'Your mailbox, a folder of papers, an AI model of your choice. Everything is set up in the browser.'], ['Let me work, and stay in charge.', 'I sort, file and suggest. What I do is on a receipt and can be put back. Nothing that can\'t be undone happens without your yes.']].map(([title, text], i) => ({ n: String(i + 1), title, text })),
       isLinux: s.os === 'Linux', isWindows: s.os === 'Windows'
     };
   }

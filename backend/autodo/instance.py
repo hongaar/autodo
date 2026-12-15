@@ -384,9 +384,12 @@ class Instance:
         self.record(f"user:{name}", "login", "login", subject=name)
         return self.sessions.start(name)
 
-    def login_passkey(self, origin: str, credential: dict[str, Any], prf: str) -> tuple[str, str]:
+    def login_passkey(
+        self, origin: str, credential: dict[str, Any], prf: str
+    ) -> tuple[str, str, Callable[[], None]]:
         """Log in with a passkey (USR-004.d): check it, unwrap its slot, start a session.
-        Return the user and the session token."""
+        Return the user, the session token, and the noting of the passkey's use (CFG-032) for the
+        caller to run after answering: with cloud storage it waits for the lease, a network trip."""
         from autodo.passkeys import PasskeyFailedFor, PasskeyLoginFailed
 
         try:
@@ -405,8 +408,12 @@ class Instance:
             self.lockout.fail(key)
             raise LoginFailed from None
         self.attach(keys)
-        if self.holds_lease():
-            self.vault.update_passkey(slot.id, count, self.clock().isoformat())
+        used = self.clock().isoformat()
+
+        def note_use() -> None:
+            if self.holds_lease():
+                self.vault.update_passkey(slot.id, count, used)
+
         if self.cloud.connected():
             self.sharing.note_user(slot.user)
         self.record(
@@ -416,7 +423,7 @@ class Instance:
             {"label": slot.label},
             slot.user,
         )
-        return slot.user, self.sessions.start(slot.user)
+        return slot.user, self.sessions.start(slot.user), note_use
 
     def logout(self, token: str, user: str) -> None:
         self.sessions.end(token)

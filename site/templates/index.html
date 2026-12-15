@@ -1,17 +1,44 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}autodo: your admin, handled, on your own computer{% endblock %}
+{% block title %}autodo: a short story about your admin{% endblock %}
 {% block main %}
     <div class="wrap">
-      <section class="hero">
+      <section class="hero" aria-labelledby="top">
         <div class="pitch">
-          <p class="kicker">Your admin, on your own computer</p>
-          <h1>Your admin, <mark>handled.</mark></h1>
-          <p class="lede">I'm autodo. I read your mail, file your papers and keep an eye on your money. Every morning I tell you in one sentence how things stand, and what needs you.</p>
-          <p class="lede">I run on your own computer. Your data stays there unless you say otherwise.</p>
-{{ m.start("top") }}
+          <p class="kicker">A short story about admin</p>
+          <h1 id="top">Once upon a pile of <mark>envelopes.</mark></h1>
+          <p class="lede">This is the story of a kitchen table, a stack of mail nobody wanted to open, and me. I'm autodo.
+            I read the mail, file the papers and keep an eye on the money, so you get your evenings back.</p>
+          <p class="lede">I live on your own computer. No account to make, no cloud of mine, nobody reading along.</p>
+          <p class="actions"><a class="button" href="#chapter-1">Start reading</a> <a href="#install">Skip to the happy ending: install me&nbsp;→</a></p>
         </div>
-        <figure class="report" data-report>
+        <div class="contents sheet" data-contents>
+          <p class="kicker">Contents</p>
+          <ol>
+            <li><a href="#chapter-1"><span>Seven in the morning</span><span class="dots" aria-hidden="true"></span><span class="mono">1</span></a></li>
+            <li><a href="#chapter-2"><span>The mail I read for you</span><span class="dots" aria-hidden="true"></span><span class="mono">2</span></a></li>
+            <li><a href="#chapter-3"><span>The shoebox</span><span class="dots" aria-hidden="true"></span><span class="mono">3</span></a></li>
+            <li><a href="#chapter-4"><span>Where the money went</span><span class="dots" aria-hidden="true"></span><span class="mono">4</span></a></li>
+            <li><a href="#chapter-5"><span>You can just ask</span><span class="dots" aria-hidden="true"></span><span class="mono">5</span></a></li>
+            <li><a href="#never"><span>Four things I won't do</span><span class="dots" aria-hidden="true"></span><span class="mono">✕</span></a></li>
+            <li><a href="#connectors"><span>Who I talk to</span><span class="dots" aria-hidden="true"></span><span class="mono">6</span></a></li>
+            <li><a href="#install"><span>Moving in</span><span class="dots" aria-hidden="true"></span><span class="mono">7</span></a></li>
+            <li><a href="#commands"><span>The small print</span><span class="dots" aria-hidden="true"></span><span class="mono">A</span></a></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="chapter" aria-labelledby="chapter-1" data-chapter="today">
+        <div class="tale">
+          <p class="kicker">Chapter one</p>
+          <h2 id="chapter-1">Seven in the morning.</h2>
+          <p>Alex is making coffee. I've been up since six, reading. By the time the kettle clicks, I have one sentence
+            ready: how things stand, and what needs Alex today.</p>
+          <p>Not forty unread mails. <em>Two things.</em> A dentist's bill that's due, and a client with a question.</p>
+          <p>The rest I've put away, and I say so: what I filed, what I matched, what I wasn't sure about. Everything I
+            do goes on a receipt, and everything on it can be put back. I'm tidy, not bossy.</p>
+        </div>
+        <figure class="screen" data-mock="today">
           <figcaption class="mono">Today, Wed 9 Dec <span class="sr">(an example, with made-up names)</span></figcaption>
           <p class="weather">Mostly clear, Alex.</p>
           <p>Two things need you today. The rest is put away.</p>
@@ -31,61 +58,265 @@
         </figure>
       </section>
 
-      <section class="block" aria-labelledby="how">
-        <h2 id="how" class="kicker">How it works</h2>
-        <ol class="grid3 steps" data-steps>
-          <li class="sheet" data-step><span class="n" aria-hidden="true">1</span><strong>Install me on your computer.</strong> One command starts me in a container. There is no account to make and no cloud service behind me.</li>
-          <li class="sheet" data-step><span class="n" aria-hidden="true">2</span><strong>Connect what you already use.</strong> Your mailbox, a folder of papers, an AI model of your choice. Everything is set up in the browser.</li>
-          <li class="sheet" data-step><span class="n" aria-hidden="true">3</span><strong>Let me work, and stay in charge.</strong> I sort, file and suggest. What I do is on a receipt and can be put back. Nothing that can't be undone happens without your yes.</li>
-        </ol>
+      <section class="chapter flip" aria-labelledby="chapter-2" data-chapter="mail">
+        <div class="tale">
+          <p class="kicker">Chapter two</p>
+          <h2 id="chapter-2">The mail I read so you don't have to.</h2>
+          <p>Most mail wants nothing from you. A newsletter, a parcel on its way, the fourth reminder about a webinar.
+            I read it, file it in the right place and get out of the way.</p>
+          <p>The mail that <em>does</em> want something becomes a card with one next step: pay this, sign that,
+            answer them. I explain how, in plain steps taken from the mail itself.</p>
+          <p>Then I wait for you. I never send a mail, and never delete one, on my own.</p>
+        </div>
+        <figure class="screen" data-mock="mail">
+          <figcaption class="mono">Mail <span class="sr">(an example, with made-up names)</span></figcaption>
+          <ul class="rows">
+            <li><span><strong>De Kleine Beer</strong> Contract 2027</span><span class="stamp">Todo</span></li>
+            <li><span><strong>NS</strong> Travel summary November</span><span class="mono">Filed</span></li>
+            <li><span><strong>Eneco</strong> Your bill for November</span><span class="mono">Filed</span></li>
+            <li><span><strong>Webinar Weekly</strong> Last chance!!</span><span class="mono">Put away</span></li>
+          </ul>
+          <div class="mini edge-mint card">
+            <span class="mono">Todo · from a mail of 2 Dec</span>
+            <strong>Sign the daycare renewal</strong>
+            <span>Same days and hours, only the dates changed. Sign by 11 December.</span>
+            <ol class="howto">
+              <li>Open the parent portal.</li>
+              <li>Go to Contracts, then Renewal 2027.</li>
+              <li>Sign with the code they text you.</li>
+            </ol>
+            <span class="chip">I've signed it</span>
+          </div>
+        </figure>
       </section>
 
-      <section class="block" aria-labelledby="features">
-{% if features %}
-        <p class="kicker">Features</p>
-        <h2 id="features">I do the filing. You get the two things that need you.</h2>
-        <ul class="grid3 cards" data-features="features">
-{% for f in features %}
-          <li class="sheet edged" data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
-{% endfor %}
-        </ul>
-{% else %}
-        <h2 id="features">What I'll do</h2>
-{% endif %}
-{% if planned %}
-        <h3 class="kicker" id="planned">Planned</h3>
-        <ul class="grid3 cards" data-features="planned">
-{% for f in planned %}
-          <li class="dashed" data-feature="{{ f.title }}"><h4>{{ f.title }}</h4><p>{{ f.text }}</p></li>
-{% endfor %}
-        </ul>
-{% endif %}
-{% if sections %}
-{% set latest, notes = sections[0] %}
-        <h3 class="kicker" id="latest">Latest release</h3>
-        <article class="sheet release" data-latest="{{ latest.version }}">
-          <p class="release-head"><span class="version">{{ latest.version }}</span>{% if latest.date %} <time class="mono" datetime="{{ latest.date }}">{{ latest.date }}</time>{% endif %}{% if latest.version.prerelease %} {{ m.stamp("Preview") }}{% endif %}</p>
-          <div class="notes">{{ notes | safe }}</div>
-          <p><a href="/changelog/#{{ latest.anchor }}">Every release in the changelog&nbsp;→</a></p>
-        </article>
-{% endif %}
+      <section class="chapter" aria-labelledby="chapter-3" data-chapter="papers">
+        <div class="tale">
+          <p class="kicker">Chapter three</p>
+          <h2 id="chapter-3">The shoebox.</h2>
+          <p>Every home has one. The shoebox, the drawer, the folder called "Misc&nbsp;2019". Somewhere in there is the
+            one paper you need, and it knows you're looking.</p>
+          <p>Drop letters, scans, contracts and receipts in, and I read them, give them a proper name and file them
+            where you would look. When you need one again, ask, and I'll find it.</p>
+          <p>Prefer ordinary files? I keep a readable copy in a folder or cloud storage of your choice. The shoebox can
+            retire.</p>
+        </div>
+        <figure class="screen" data-mock="papers">
+          <figcaption class="mono">Papers · Household <span class="sr">(an example, with made-up names)</span></figcaption>
+          <p class="folders"><span class="pill on">Contracts</span> <span class="pill">Bills</span> <span class="pill">Tax</span> <span class="pill">School</span> <span class="pill">Receipts</span></p>
+          <div class="paper">
+            <span class="mono">De Kleine Beer · 2 Dec</span>
+            <strong>Contract 2027</strong>
+            <span class="big">2 days a week</span>
+            <dl>
+              <dt>From</dt><dd>1 Jan 2027</dd>
+              <dt>Price</dt><dd>€ 9,12 per hour</dd>
+              <dt>Notice</dt><dd>1 month</dd>
+            </dl>
+            <span class="small">Filed in Household, Contracts, Daycare. It replaces the contract for 2026 once it's signed.</span>
+          </div>
+        </figure>
+      </section>
+
+      <section class="chapter flip" aria-labelledby="chapter-4" data-chapter="money">
+        <div class="tale">
+          <p class="kicker">Chapter four</p>
+          <h2 id="chapter-4">Where the money went.</h2>
+          <p>Give me your bank's exports and I'll tell you what came in and what went out, in a few sentences instead
+            of a spreadsheet with forty columns.</p>
+          <p>I match payments to bills and receipts, so a paid bill quietly leaves your list, and a receipt finds its
+            payment without you hunting for it.</p>
+          <p>One thing I can't do with money is move it. Not even a little. I can only look.</p>
+        </div>
+        <figure class="screen" data-mock="money">
+          <figcaption class="mono">Money · December <span class="sr">(an example, with made-up names)</span></figcaption>
+          <p class="said">€ 2.950 came in and € 1.360 went out. Energy was € 142, as usual. One payment needs you.</p>
+          <ul class="rows">
+            <li><span><strong>Studio Vos</strong> Invoice 2026-029</span><span class="amount">+ € 1.210,00</span></li>
+            <li><span><strong>Eneco</strong> Bill for November</span><span class="amount">− € 142,10</span></li>
+            <li><span><strong>Kantoorhal</strong> Receipt 48213</span><span class="amount">− € 64,90</span></li>
+          </ul>
+          <div class="mini edge-sky">
+            <span class="mono">Payment · 7 Dec</span>
+            <strong>€ 240 to Bakker Dakwerken</strong>
+            <span>A gutter repair. Home or business?</span>
+            <span class="chip">Home</span>
+          </div>
+        </figure>
+      </section>
+
+      <section class="chapter" aria-labelledby="chapter-5" data-chapter="ask">
+        <div class="tale">
+          <p class="kicker">Chapter five</p>
+          <h2 id="chapter-5">You can just ask.</h2>
+          <p>It's eleven at night and Alex wonders: how much did we spend on energy this year? When does Noor's
+            passport run out? Did that client ever pay?</p>
+          <p>Ask me in plain words. I answer, say where I found it, and show each step I took, so you never have to
+            take my word for it.</p>
+          <p>Before anything goes to an AI model, I hide names and account numbers. The model gets the question, not
+            your life story.</p>
+        </div>
+        <figure class="screen" data-mock="ask">
+          <figcaption class="mono">Find or ask <span class="sr">(an example, with made-up names)</span></figcaption>
+          <p class="bubble">How much did I spend on energy this year?</p>
+          <ul class="steps-done mono">
+            <li>Hid names before asking your AI</li>
+            <li>Searched papers: 11 bills found</li>
+            <li>Added up the 11 bills</li>
+          </ul>
+          <p class="answer"><strong>€ 1.612,40</strong> so far in 2026, over 11 Eneco bills. About € 9 a month more than last year.</p>
+          <p class="sources"><span class="pill">Papers · Eneco, November</span> <span class="pill">Money · Eneco, − € 142,10</span></p>
+        </figure>
       </section>
     </div>
 
     <section class="band" aria-labelledby="never">
       <div class="wrap">
-        <h2 id="never">What I will never do</h2>
+        <p class="kicker">An interlude</p>
+        <h2 id="never">Four things I will never do.</h2>
         <ul class="nevers">
-          <li><span class="stamp">Never</span> <span>I never move money. I read bank exports. I can't pay, transfer or trade.</span></li>
-          <li><span class="stamp">Never</span> <span>I never tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.</span></li>
-          <li><span class="stamp">Never</span> <span>I never send your account or ID numbers to a cloud model. They are removed first, always.</span></li>
-          <li><span class="stamp">Never</span> <span>I never put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never move money. I read bank exports. I can't pay, transfer or trade.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never send your account or ID numbers to a cloud model. They are removed first, always.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.</span></li>
         </ul>
       </div>
     </section>
 
-    <section class="wrap closing" aria-labelledby="start">
-      <h2 id="start">All clear starts here.</h2>
-{{ m.start("end") }}
-    </section>
+    <div class="wrap">
+      <section class="chapter flip" aria-labelledby="connectors" data-chapter="connectors">
+        <div class="tale">
+          <p class="kicker">Chapter six</p>
+          <h2 id="connectors">Who I talk to.</h2>
+          <p>I'm not much of a talker, but I do know a few people. You introduce us once, in the browser, and I take
+            it from there.</p>
+          <p>Your <strong>mailbox</strong>: Proton Mail through Proton Bridge, Gmail, or any other IMAP server.</p>
+          <p>An <strong>AI model</strong> of your choice: Ollama or LM Studio on your own computer, or OpenRouter,
+            Anthropic or OpenAI online. One model does all my thinking.</p>
+          <p><strong>Cloud storage</strong> for an encrypted copy of everything, every fifteen minutes: Google Drive or
+            Proton Drive. Plus a printed recovery sheet, for the day a laptop falls in the bath.</p>
+          <p>Your <strong>bank</strong>, the polite way: statement files (CAMT.053 or MT940) that you download and drop
+            in. And a <strong>folder</strong> on your computer for papers that don't come by mail.</p>
+        </div>
+        <figure class="screen" data-mock="connections">
+          <figcaption class="mono">Connections <span class="sr">(an example)</span></figcaption>
+          <dl class="links-list">
+            <dt class="mono">Mail</dt>
+            <dd><span>Proton Bridge</span><span>Gmail</span><span>Any IMAP server</span></dd>
+            <dt class="mono">AI model</dt>
+            <dd><span>Ollama</span><span>LM Studio</span><span>OpenRouter</span><span>Anthropic</span><span>OpenAI</span></dd>
+            <dt class="mono">Cloud storage</dt>
+            <dd><span>Google Drive</span><span>Proton Drive</span></dd>
+            <dt class="mono">Bank</dt>
+            <dd><span>CAMT.053 files</span><span>MT940 files</span></dd>
+            <dt class="mono">This computer</dt>
+            <dd><span>Inbox folder</span><span>Papers folder</span></dd>
+          </dl>
+        </figure>
+      </section>
+
+      <section class="chapter" aria-labelledby="install" data-chapter="install">
+        <div class="tale">
+          <p class="kicker">Chapter seven</p>
+          <h2 id="install">Moving in.</h2>
+          <p>Moving in takes one command. I bring my own container and need very little furniture: Docker or Podman on
+            Linux, or just WSL on Windows. No account, no administrator rights, no cloud service behind me.</p>
+          <p>Then open me in your browser, and I'll walk you through the rest. Four questions, and the first morning
+            report is on its way.</p>
+{{ m.start("story") }}
+{% if sections %}
+{% set latest, notes = sections[0] %}
+          <div class="newest" data-latest="{{ latest.version }}">
+            <p>The newest me is <strong>{{ latest.version }}</strong>{% if latest.date %}, from <time datetime="{{ latest.date }}">{{ latest.date }}</time>{% endif %}{% if latest.version.prerelease %} {{ m.stamp("Preview") }}{% endif %}. My favourite bit:</p>
+            <blockquote data-highlight>{{ highlight | safe }}</blockquote>
+            <p><a href="/changelog/#{{ latest.anchor }}">Everything else that changed, in the changelog&nbsp;→</a></p>
+          </div>
+{% endif %}
+        </div>
+        <figure class="screen term" data-mock="terminal">
+          <figcaption class="mono">Terminal <span class="sr">(an example)</span></figcaption>
+          <pre><code>{% if launcher and (stable or next) %}<span class="prompt">$</span> {{ install_cmd if stable else install_cmd ~ " -s -- --channel next" }}
+Installing autodo {{ (stable or next).version }} with podman…
+Signature verified.
+autodo is running: https://localhost:8443/
+(your one-time setup token)
+Open the URL, enter the setup token,
+and follow the wizard.{% elif stable or next %}<span class="prompt">$</span> docker run -d --name autodo … {{ image }}:{{ "stable" if stable else "next" }}
+<span class="prompt">$</span> docker logs autodo
+(your one-time setup token)
+Open https://localhost:8443/ and follow the wizard.{% else %}<span class="prompt">$</span> git clone https://github.com/{{ repo }}
+Building me yourself, as the README says.
+Then open https://localhost:8443/ and follow the wizard.{% endif %}</code></pre>
+        </figure>
+      </section>
+
+{% if planned %}
+      <section class="block" aria-labelledby="planned">
+        <p class="kicker">To be continued</p>
+        <h2 id="planned">The next chapters, still being written.</h2>
+        <ul class="grid3 cards" data-features="planned">
+{% for f in planned %}
+          <li class="dashed" data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
+{% endfor %}
+        </ul>
+      </section>
+{% endif %}
+
+      <section class="block appendix" aria-labelledby="commands" data-commands>
+        <p class="kicker">Appendix</p>
+        <h2 id="commands">The small print: every command.</h2>
+        <p class="lede">Once I've moved in, the <code>autodo</code> command looks after me. Here is all of it, nothing
+          hidden in a footnote.</p>
+        <div class="sheet">
+          <table class="cli">
+            <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>autodo install</code></td><td>Pulls me, checks my signature and starts me. Options: <code>--channel stable|next</code>, <code>--port N</code>, <code>--lan</code> to be reachable from other devices at home, <code>--papers DIR</code> for the readable copy of your papers, <code>--skip-signature-check</code>.</td></tr>
+              <tr><td><code>autodo status</code></td><td>Which version runs, on which channel, whether I'm healthy, and my address.</td></tr>
+              <tr><td><code>autodo open</code></td><td>Opens me in your browser.</td></tr>
+              <tr><td><code>autodo token</code></td><td>Prints the one-time setup token again.</td></tr>
+              <tr><td><code>autodo logs [-f]</code></td><td>Shows my log; <code>-f</code> keeps following it.</td></tr>
+              <tr><td><code>autodo start</code> · <code>autodo stop</code></td><td>Starts me, or lets me rest. Your data stays where it is.</td></tr>
+              <tr><td><code>autodo upgrade --check</code></td><td>Says whether there's a newer me, and links to what changed.</td></tr>
+              <tr><td><code>autodo upgrade</code></td><td>Copies your data first, then upgrades. If it fails, I roll back by myself.</td></tr>
+              <tr><td><code>autodo rollback</code></td><td>Back to the version before the last upgrade, with the data from then.</td></tr>
+              <tr><td><code>autodo papers DIR|--none</code></td><td>Keeps the readable copy of your papers in a folder, or stops.</td></tr>
+              <tr><td><code>autodo uninstall [--purge]</code></td><td>Removes me and keeps your data. <code>--purge</code> removes your data too.</td></tr>
+              <tr><td><code>autodo self-update</code></td><td>Updates this <code>autodo</code> command itself.</td></tr>
+              <tr><td><code>autodo help</code></td><td>All of the above, in the terminal.</td></tr>
+            </tbody>
+          </table>
+          <p class="small">I never upgrade myself: you decide when. The launcher talks only to Docker or Podman and only
+            touches what it made. Set <code>AUTODO_RUNTIME</code> to pick one, or <code>AUTODO_INSTANCE</code> to run a
+            second, separate me.</p>
+        </div>
+
+        <div class="sheet" data-verify>
+          <h3 id="verify">Check the download</h3>
+{% if launcher %}
+          <p>The install scripts and the <code>autodo</code> command are listed in <a href="/SHA256SUMS">SHA256SUMS</a>:</p>
+          <pre><code>curl -fsSLO {{ site_url }}/install.sh
+curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre>
+          <p>On Windows, in PowerShell:</p>
+          <pre><code>irm {{ site_url }}/autodo.ps1 -OutFile autodo.ps1
+(Get-FileHash autodo.ps1 -Algorithm SHA256).Hash.ToLower()
+(irm {{ site_url }}/SHA256SUMS) -split "`n" | Select-String 'autodo.ps1'</code></pre>
+{% endif %}
+{% set release = stable or next %}
+          <p>Every image is signed in the open by the release workflow with <a href="https://docs.sigstore.dev/cosign/">cosign</a>.
+            With cosign installed, <code>autodo install</code> and <code>autodo upgrade</code> check it themselves. To check by hand:</p>
+          <pre><code>cosign verify {{ image }}@{{ release.digest if release else "sha256:&lt;digest from releases.json&gt;" }} \
+  --certificate-identity {{ signer }} \
+  --certificate-oidc-issuer {{ issuer }}</code></pre>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="contribute">
+        <p class="kicker">The end (for now)</p>
+        <h2 id="contribute">Write the next chapter.</h2>
+        <p class="lede">I'm open source, built in the open, under the AGPL. Found a bug, a typo, or a better joke than
+          mine? Pull up a chair.</p>
+        <p class="actions"><a class="button" href="https://github.com/{{ repo }}">autodo on GitHub</a> <a href="https://github.com/{{ repo }}/blob/main/CONTRIBUTING.md">How to contribute&nbsp;→</a></p>
+      </section>
+    </div>
 {% endblock %}

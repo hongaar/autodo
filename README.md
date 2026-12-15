@@ -29,7 +29,7 @@ curl -fsSL https://autodo.now/install.sh | sh
 This installs the `autodo` launcher to `~/.local/bin`, pulls the newest stable image by its digest and starts it.
 Then `autodo open`, enter the setup token it printed, and follow the wizard. The launcher also does `status`,
 `logs`, `token` (prints the setup token again), `start`, `stop`, `upgrade [--check]`, `rollback`,
-`uninstall [--purge]` and `self-update`; see [autodo.now/install](https://autodo.now/install/). Until the first release is published, build the image yourself:
+`uninstall [--purge]` and `self-update`; see [autodo.now](https://autodo.now/#install). Until the first release is published, build the image yourself:
 
 ## Container
 The production image runs everything in one container: the dashboard, the scheduled jobs, the app vault and its

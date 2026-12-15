@@ -96,7 +96,7 @@ def test_no_wslc(ps_host: Host) -> None:
     assert result.returncode != 0
     assert "WSL 3.0.5 or later" in result.stderr
     assert "wslc" in result.stderr
-    assert "https://autodo.now/install/#windows" in result.stderr
+    assert "https://autodo.now/#windows" in result.stderr
     assert not host.bin_dir.exists()
 
 

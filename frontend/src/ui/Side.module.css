@@ -5,9 +5,10 @@
   flex: none;
 }
 
-/* The light layer of a duotone icon is the highlighter yellow, in day and night. */
+/* The light layer of a duotone icon: the highlighter yellow by day, a deeper mustard at night, so the light
+   ink line on top of it stays readable (#366). */
 .tone {
-  fill: var(--highlighter);
+  fill: var(--icon-tone);
   opacity: 1;
 }
 

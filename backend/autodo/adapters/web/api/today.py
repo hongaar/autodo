@@ -26,6 +26,7 @@ from autodo.adapters.web.api.contracts.today import (
 )
 from autodo.adapters.web.app import Web
 from autodo.core.assistant.today import Card as Found
+from autodo.core.reconciliation import PAYS
 from autodo.instance import Instance
 from autodo.scopes import ActionRefused
 from autodo.today import CardGone, Health, PressRefused, Report
@@ -139,14 +140,15 @@ def todos_following(instance: Instance, item_id: int) -> list[Card]:
     )
 
 
-def asking_about(instance: Instance, item_id: int) -> list[Card]:
-    """The question cards on Today about an item: a question, or a match to confirm (LED-023.a)."""
+def asking_about(instance: Instance, item_id: int, *, pays: bool = True) -> list[Card]:
+    """The question cards on Today about an item: a question, or a match to confirm (LED-023.a).
+    ``pays=False`` leaves out proposed pays links, which a payment shows as its own (LED-025)."""
     ids = [f"question:{q.id}" for q in instance.chat.questions() if q.item_id == item_id]
     with instance.store.session() as session:
         ids += [
             f"link:{link.id}"
             for link in session.proposed_links()
-            if item_id in (link.from_item, link.to_item)
+            if item_id in (link.from_item, link.to_item) and (pays or link.type != PAYS)
         ]
     return cards(instance, ids)
 

@@ -9,7 +9,9 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.whole.conftest import PHONE, WIDE, World
+from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tools.world.parts.mail import shop_mail
+from tools.world.parts.money import file_paper
 
 
 def find(world: World, query: str) -> Page:
@@ -257,7 +259,7 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
 
 
 # ── Money ────────────────────────────────────────────────────────────────────────
-@pytest.mark.spec("LED-016.a", "LED-021.a")
+@pytest.mark.spec("LED-016.a", "LED-024.a")
 def test_household_money(world: World) -> None:
     page = world.open("/money")
     pick_area(page, "Household")
@@ -298,6 +300,90 @@ def test_business_money_accounts_and_a_payment(world: World) -> None:
     expect(opened).to_contain_text("Matched")
     expect(opened).to_contain_text("Direct debit, customer 55 20 183")
     expect(opened).to_contain_text("Eneco, bill for November")
+
+
+def unsure_payments(world: World) -> None:
+    """Three payments autodo is not sure of: one that could be one bill, one that could be either of
+    two, and one in Business with no paper and an open bill of its amount (LED-025, LED-026)."""
+    instance = world.instance
+    home, business = world.area("Household"), world.area("Business")
+
+    def bill(scope: int, title: str, who: str, amount: str, day: str) -> None:
+        paper = {"type": "invoice", "day": day, "who": who, "amount": amount}
+        file_paper(instance, "alex", scope, title, paper)
+
+    bill(home, "Optiek Ziens, invoice 3391", "Optiek Ziens", "61.00", "2026-12-01")
+    bill(home, "Gemeente Utrecht, parking permit 2027", "Gemeente Utrecht", "45.00", "2026-11-28")
+    bill(home, "Gemeente Utrecht, parking fine 4410", "Gemeente Utrecht", "45.00", "2026-12-02")
+    for scope, entries, n in (
+        (
+            home,
+            [
+                Entry("-61.00", booked="2026-12-06", counterparty="Ziens BV"),
+                Entry("-45.00", booked="2026-12-06", counterparty="Gemeente Utrecht"),
+            ],
+            "u1",
+        ),
+        (business, [Entry("-349.00", booked="2026-12-05", counterparty="Coolblue")], "u2"),
+    ):
+        stated = Statement(
+            iban=fake_iban(),
+            id=n,
+            start="2026-12-01",
+            end="2026-12-09",
+            opening="1000.00",
+            entries=entries,
+        )
+        instance.ledger.upload("alex", scope, f"{n}.xml", camt053(stated))
+    # Filed in Household, so it is never matched on its own;
+    # Link a paper reaches every area (REC-009).
+    bill(home, "Coolblue, invoice 7718823", "Coolblue", "349.00", "2026-12-04")
+
+
+@pytest.mark.spec("LED-025.a", "LED-025.b", "LED-025.c")
+def test_confirm_and_not_this(world: World) -> None:
+    unsure_payments(world)
+    page = world.open("/money", viewport=WIDE)
+    moves = page.locator("[data-moves]")
+    ziens = moves.locator("li").filter(has_text="Ziens BV")
+    expect(ziens).to_contain_text("Could be: Optiek Ziens, invoice 3391")
+    ziens.get_by_role("button", name="Confirm: Optiek Ziens, invoice 3391").click()
+    expect(ziens).to_contain_text("Matched with Optiek Ziens, invoice 3391.")
+    expect(ziens.get_by_role("button", name=re.compile("^Confirm"))).to_have_count(0)
+    ziens.get_by_role("button", name="Undo").click()
+    expect(ziens.get_by_role("button", name=re.compile("^Confirm"))).to_be_visible()
+
+    town = moves.locator("li").filter(has_text="Gemeente Utrecht")
+    expect(town).to_contain_text("2 papers could fit")
+    town.get_by_role("button", name=re.compile("^Gemeente Utrecht")).click()
+    opened = page.get_by_role("region", name="Gemeente Utrecht")
+    maybe = opened.get_by_role("region", name="Could it be?")
+    maybe.get_by_role("button", name="Not this: Gemeente Utrecht, parking permit 2027").click()
+    expect(opened).to_contain_text("I won't suggest it again.")
+    expect(maybe.get_by_role("button", name=re.compile("^Confirm"))).to_have_count(1)
+    expect(town).to_contain_text("Could be: Gemeente Utrecht, parking fine 4410")
+
+
+@pytest.mark.spec("LED-026.a", "LED-026.b")
+def test_link_a_paper(world: World) -> None:
+    unsure_payments(world)
+    page = world.open("/money", viewport=WIDE)
+    pick_area(page, "Business")
+    page.locator("[data-moves]").get_by_role("button", name=re.compile("^Coolblue")).click()
+    opened = page.get_by_role("region", name="Coolblue")
+    opened.get_by_role("button", name="Link a paper").click()
+    picker = opened.get_by_role("region", name="Link a paper")
+    first = picker.get_by_role("button").first
+    expect(first).to_contain_text("Coolblue, invoice 7718823")
+    expect(first).to_contain_text("Same amount")
+    picker.get_by_label("Narrow by name").fill("parking")
+    expect(picker.get_by_role("button", name=re.compile("Coolblue"))).to_have_count(0)
+    picker.get_by_label("Narrow by name").fill("")
+    picker.get_by_role("button", name=re.compile("^Coolblue, invoice 7718823")).click()
+    expect(opened).to_contain_text("Linked to Coolblue, invoice 7718823.")
+    expect(opened.locator("[data-state]")).to_contain_text("Matched")
+    opened.get_by_role("button", name="Undo").click()
+    expect(opened.get_by_role("button", name="Link a paper")).to_be_visible()
 
 
 # ── Find ─────────────────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 /* The Back office: plain off-white, thin ink rules, no coloured paper and no rail (screens.md 8). */
 .office {
-  min-height: 100vh;
+  min-height: var(--screen);
   background: var(--plain);
   color: var(--ink);
   padding: 20px 18px 48px;

@@ -21,6 +21,7 @@ import logging
 import secrets
 import shutil
 import threading
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -208,6 +209,11 @@ class SharingService:
     def holds_lease(self) -> bool:
         self.ensure_started()
         return self.mode is Mode.HOLDER
+
+    def holds_lease_if_known(self) -> bool | None:
+        """Whether this instance holds the lease, or ``None`` before the first lease step is in:
+        for what may show later rather than wait for that step, a trip to the cloud folder."""
+        return None if self.mode is Mode.UNKNOWN else self.mode is Mode.HOLDER
 
     def standing(self) -> Standing:
         self.ensure_started()
@@ -439,15 +445,21 @@ class SharingService:
             return
         if not (self.instance.unlocked and self.instance.cloud.connected()):
             return
-        try:
-            self.tick()
-        except (StorageError, JobFailed) as exc:
-            self.last_error = str(exc)
-            local = self.local()
-            # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5). An
-            # instance without lease state has never shared its folder, so it holds as before.
-            holding = local is None or local.state is State.HELD
-            self.mode = Mode.HOLDER if holding else Mode.READER
+        with self.lock:
+            if self.mode is not Mode.UNKNOWN:
+                return  # another thread's first step found it while this one waited
+            started = time.monotonic()
+            try:
+                self.tick()
+                log.info("the first lease step took %.1f s", time.monotonic() - started)
+            except (StorageError, JobFailed) as exc:
+                self.last_error = str(exc)
+                local = self.local()
+                # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5).
+                # An instance without lease state has never shared its folder, so it holds as
+                # before.
+                holding = local is None or local.state is State.HELD
+                self.mode = Mode.HOLDER if holding else Mode.READER
 
     def tick(self) -> None:
         """One step of the lease loop (SHR-002 to SHR-008)."""

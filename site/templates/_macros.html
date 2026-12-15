@@ -1,39 +1,43 @@
 {% macro install(n) %}
+{% set linux = install_cmd if stable else install_cmd ~ " -s -- --channel next" %}
+{% set windows = windows_cmd if stable else "& ([scriptblock]::Create((irm " ~ site_url ~ "/install.ps1))) --channel next" %}
         <div class="install" data-install>
           <input class="os-pick" type="radio" name="os-{{ n }}" id="os-{{ n }}-linux" checked>
           <label class="pill" for="os-{{ n }}-linux">Linux</label>
           <input class="os-pick" type="radio" name="os-{{ n }}" id="os-{{ n }}-windows">
           <label class="pill" for="os-{{ n }}-windows">Windows</label>
           <div class="cmd" data-os="linux">
-            <pre data-command><code>{{ install_cmd }}</code></pre>
-            <p>Needs Docker or Podman. Click the command to select it. <a href="/install/">Other ways, upgrades and checking the download&nbsp;→</a></p>
+            <pre data-command><code>{{ linux }}</code></pre>
+            <p>Needs Docker or Podman. Click the command to select it. Already have Docker or Podman in WSL2 on Windows? This one works there too.</p>
           </div>
-          <div class="cmd" data-os="windows">
-            <pre data-command><code>{{ windows_cmd }}</code></pre>
-            <p>Needs WSL 3.0.5 or later: no Docker Desktop, no administrator rights. Run it in PowerShell. <a href="/install/#windows">More about Windows&nbsp;→</a></p>
+          <div class="cmd" data-os="windows" id="windows">
+            <pre data-command><code>{{ windows }}</code></pre>
+            <p>Needs WSL 3.0.5 or later (<code>wsl --update</code>): no Docker Desktop, no administrator rights. Run it in PowerShell. Mail bridges and local AI on this computer, such as Proton Bridge or Ollama, are found by themselves.</p>
           </div>
-          <p class="small"><a href="/changelog/">What's new in {{ stable.version }}</a></p>
         </div>
 {% endmacro %}
 
 {% macro start(n) %}
-{% if stable and launcher %}
+{% if launcher and (stable or next) %}
+{% if not stable %}
+        <div class="note" data-prerelease>
+          <span class="stamp">Preview</span>
+          <p>I have no stable release yet. The command below installs the preview, <strong>{{ next.version }}</strong>. I'm good company already, but don't trust me with real data yet.</p>
+        </div>
+{% endif %}
 {{ install(n) }}
-{% elif stable %}
+{% elif stable or next %}
         <div class="note" data-manual-note>
-          <p>The one-command installer isn't published yet. Until then, I run from the image with Docker or Podman.</p>
-          <p class="actions"><a class="button" href="/install/">How to run me</a> <a href="/changelog/">What's new in {{ stable.version }}</a></p>
+          <p>The one-command installer isn't published yet. Until then, I run from the image with Docker or Podman:</p>
+          <pre><code>docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
+  -v autodo-state:/state {{ image }}:{{ "stable" if stable else "next" }}
+docker logs autodo   # the setup token</code></pre>
+          <p>Swap <code>docker</code> for <code>podman</code> if that's what you have. Then open <code>https://localhost:8443/</code>.</p>
         </div>
 {% else %}
         <div class="note" data-prerelease>
           <span class="stamp">Preview</span>
-{% if next %}
-          <p>I have no stable release yet. A preview, <strong>{{ next.version }}</strong>, is out for people who want to try me early. Don't give me real data yet.</p>
-          <p class="actions"><a class="button" href="/install/">Try the preview</a> <a href="/changelog/">What's in it</a> <a href="https://github.com/{{ repo }}">Follow along on GitHub</a></p>
-{% else %}
-          <p>I have no stable release yet. I'm being built in the open, on my way to 1.0.</p>
-          <p class="actions"><a class="button" href="/install/">How to try me</a> <a href="/changelog/">Changelog</a> <a href="https://github.com/{{ repo }}">Follow along on GitHub</a></p>
-{% endif %}
+          <p>I have no release yet. I'm being built in the open, on my way to 1.0. To try me now, build me from the source as the <a href="https://github.com/{{ repo }}#container">README</a> describes.</p>
         </div>
 {% endif %}
 {% endmacro %}

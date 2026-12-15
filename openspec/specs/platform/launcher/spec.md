@@ -233,7 +233,7 @@ The option `--skip-signature-check` on `install` and `upgrade` SHALL skip the ch
 #### Scenario: LCH-015.c No `wslc`
 - **GIVEN** no `wslc` on `PATH`
 - **WHEN** `install.ps1` runs
-- **THEN** it SHALL exit non-zero, say that autodo on Windows needs WSL 3.0.5 or later with WSL containers (`wslc`) and link to `https://autodo.now/install/#windows`, and download nothing
+- **THEN** it SHALL exit non-zero, say that autodo on Windows needs WSL 3.0.5 or later with WSL containers (`wslc`) and link to `https://autodo.now/#windows`, and download nothing
 
 #### Scenario: LCH-015.d `Restricted` execution policy
 - **GIVEN** Windows with the execution policy at `Restricted`, a fake `wslc` and a synthetic site

@@ -7,62 +7,17 @@ The project website at autodo.now: a static site rendered from the repository th
 ## Requirements
 
 ### Requirement: WWW-001 Site build
-`tools.site build --out <dir>` SHALL render the website from `site/`, the compiled changelog and the release records into a static site: four pages, every file under `site/static/`, `releases.json`, `SHA256SUMS`, a `CNAME` holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
+`tools.site build --out <dir>` SHALL render the website from `site/`, the compiled changelog and the release records into a static site: three pages, every file under `site/static/`, `releases.json`, `SHA256SUMS`, a `CNAME` holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
 
 #### Scenario: WWW-001.a Every page and file is written
 - **GIVEN** the repository's `site/` sources, a synthetic changelog and synthetic release records for `1.0.0` on `stable` and `1.1.0-rc.1` on `next`
 - **WHEN** `tools.site build --out <dir>` runs
-- **THEN** it SHALL exit zero and `<dir>` SHALL contain `index.html`, `install/index.html`, `changelog/index.html`, `404.html`, `site.css`, the font files `fonts/fraunces.woff2`, `fonts/dm-mono-400.woff2` and `fonts/dm-mono-500.woff2`, `releases.json`, `SHA256SUMS`, `CNAME` with the single line `autodo.now`, and `.nojekyll`
+- **THEN** it SHALL exit zero and `<dir>` SHALL contain `index.html`, `changelog/index.html`, `404.html`, `site.css`, the font files `fonts/fraunces.woff2`, `fonts/dm-mono-400.woff2` and `fonts/dm-mono-500.woff2`, `releases.json`, `SHA256SUMS`, `CNAME` with the single line `autodo.now`, and `.nojekyll`
+- **AND** it SHALL NOT contain `install/index.html`
 
 #### Scenario: WWW-001.b Same inputs, same bytes
 - **WHEN** the build runs twice on the same inputs into two directories, at different times
 - **THEN** every file in the two directories SHALL be byte-identical
-
-### Requirement: WWW-002 Home page
-The home page SHALL show the pitch, the install command, how autodo works, "Features", "Planned" and the newest release's notes. A feature SHALL be under "Features" when its `since` version is at or below the newest release on either channel, and under "Planned" otherwise. Before the first stable release a note SHALL take the install command's place. The Linux/Windows switch SHALL work without scripts.
-
-#### Scenario: WWW-002.a Features follow the stable release
-- **GIVEN** features with `since` `1.0.0`, `1.1.0` and `planned`, newest stable version `1.0.0` and newest next version `1.1.0-rc.1`
-- **WHEN** the site is built
-- **THEN** the home page SHALL list only the `1.0.0` feature under "Features", and the `1.1.0` and `planned` features under "Planned"
-
-#### Scenario: WWW-002.b Before the first stable release
-- **GIVEN** release records for the `next` channel only, or none at all, and a feature with `since` `1.0.0`
-- **WHEN** the site is built
-- **THEN** the home page SHALL say that autodo has no stable release yet, SHALL name the newest preview when there is one, SHALL link to the install page, SHALL show no install command, and SHALL list the `1.0.0` feature under "Planned"
-
-#### Scenario: WWW-002.c Install snippet and how it works
-- **GIVEN** the launcher sources exist and a stable release is recorded
-- **WHEN** the site is built
-- **THEN** the home page SHALL show the commands `curl -fsSL https://autodo.now/install.sh | sh` for Linux and `irm https://autodo.now/install.ps1 | iex` for Windows behind a switch made of radio buttons with labels, three numbered steps that explain how autodo works, and links to the install page and the changelog
-
-#### Scenario: WWW-002.d Features in a preview
-- **GIVEN** a feature with `since` `1.0.0-rc.2`, a feature with `since` `planned`, and only a next release `1.0.0-rc.3`
-- **WHEN** the site is built
-- **THEN** the home page SHALL list the `1.0.0-rc.2` feature under "Features" and the `planned` feature under "Planned"
-
-#### Scenario: WWW-002.e The newest release's notes
-- **GIVEN** a changelog whose newest section is `1.1.0-rc.2`
-- **WHEN** the site is built
-- **THEN** the home page SHALL show that section's version, a "preview" label and its entries, with a link to `/changelog/#v1.1.0-rc.2`, and SHALL show no entry of an older section
-
-### Requirement: WWW-003 Install page
-The install page SHALL give the install command for Linux, for Windows through WSL2, and for Windows with `wslc`; the upgrade, rollback and uninstall commands; how to verify the downloaded script against `SHA256SUMS`; and how to verify the image signature with cosign against the release workflow's identity and the digest in `releases.json`. Before the launcher exists, it SHALL give the container runtime commands to run the image instead.
-
-#### Scenario: WWW-003.a Install, upgrade, remove and verify
-- **GIVEN** the launcher sources exist and stable release `1.0.0` is recorded with a digest
-- **WHEN** the site is built
-- **THEN** the install page SHALL contain a Linux section, a WSL2 section and a Windows section with the install command, the commands `autodo upgrade`, `autodo rollback` and `autodo uninstall`, a `sha256sum -c` check against `https://autodo.now/SHA256SUMS`, and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest with the certificate identity `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` and the GitHub Actions OIDC issuer
-
-#### Scenario: WWW-003.b No launcher yet
-- **GIVEN** the launcher sources do not exist, and a release is recorded
-- **WHEN** the site is built
-- **THEN** neither page SHALL show a `curl … | sh` command, and the install page SHALL show the `docker run` and `podman run` commands for the image instead
-
-#### Scenario: WWW-003.c Windows with `wslc`
-- **GIVEN** the launcher sources exist
-- **WHEN** the site is built
-- **THEN** the install page SHALL have a section with the id `windows` that says it needs WSL 3.0.5 or later and no Docker Desktop, shows the PowerShell command `irm https://autodo.now/install.ps1 | iex`, and a `Get-FileHash` check of `autodo.ps1` against `https://autodo.now/SHA256SUMS`
 
 ### Requirement: WWW-004 Changelog page
 The changelog page SHALL render the compiled changelog with one section per released version, newest first, each with the anchor `v<version>`, the release date when its heading has one, and its entries grouped by type. Pre-release versions SHALL carry a "preview" label. Unreleased fragments SHALL NOT appear. Raw HTML in the changelog SHALL be shown as text, never rendered.
@@ -124,11 +79,11 @@ Every page SHALL carry the content security policy `default-src 'none'; style-sr
 - **THEN** the build SHALL exit non-zero and name the page and the element or URL
 
 ### Requirement: WWW-008 Readable without help
-Every page SHALL work without JavaScript, declare `lang="en"`, have exactly one `h1`, use `header`, `nav`, `main` and `footer` landmarks with a skip link to the main content, and link every page from the navigation.
+Every page SHALL work without JavaScript, declare `lang="en"`, have exactly one `h1`, use `header`, `nav`, `main` and `footer` landmarks with a skip link to the main content, and link the story, its install chapter and the changelog from the navigation.
 
 #### Scenario: WWW-008.a Structure of every page
 - **WHEN** the site is built
-- **THEN** each HTML page SHALL have `lang="en"`, one `h1`, the four landmarks, a first focusable link that targets `main`, and navigation links to `/`, `/install/` and `/changelog/`
+- **THEN** each HTML page SHALL have `lang="en"`, one `h1`, the four landmarks, a first focusable link that targets `main`, and navigation links to `/`, `/#install` and `/changelog/`
 
 ### Requirement: WWW-009 Deploy workflow
 The workflow `.github/workflows/site.yml` SHALL run on manual dispatch, on a call from another workflow, and on a push to `main` that changes the site. It SHALL ask only for repository read, Pages write and an OIDC token, SHALL deploy only from `main`, SHALL take the launcher files from the newest published release, SHALL build with `tools.site` from the published release records, and SHALL deploy to GitHub Pages.
@@ -140,3 +95,54 @@ The workflow `.github/workflows/site.yml` SHALL run on manual dispatch, on a cal
 #### Scenario: WWW-009.b Other triggers fail the contract
 - **WHEN** `site.yml` also triggers on `pull_request` or `pull_request_target`, triggers on a push to another branch or to other paths, asks for `contents: write`, or builds with the launcher of the checked-out commit
 - **THEN** the contract test SHALL fail and name the trigger, the filter, the permission or the launcher step
+
+### Requirement: WWW-010 The story page
+The home page SHALL tell autodo as a short story in chapters, each with a mockup of a screen made of markup and synthetic data, ending with an appendix and a link to contribute. Planned features SHALL be listed under "To be continued" only when their `since` version is above the newest release on either channel, or `planned`. The install commands SHALL switch between Linux and Windows without scripts.
+
+#### Scenario: WWW-010.a Chapters with screens
+- **WHEN** the site is built
+- **THEN** the home page SHALL have chapters marked `today`, `mail`, `papers`, `money`, `ask`, `connectors` and `install`, each with a heading and a `figure` that shows its screen, the four "Never" lines, a contents list with a link to each chapter's heading, and links to the repository and its `CONTRIBUTING.md`
+
+#### Scenario: WWW-010.b The connectors built today
+- **WHEN** the site is built
+- **THEN** the connectors chapter SHALL name Proton Bridge, Gmail, IMAP, Ollama, LM Studio, OpenRouter, Anthropic, OpenAI, Google Drive, Proton Drive, CAMT.053 and MT940
+
+#### Scenario: WWW-010.c Planned features follow the releases
+- **GIVEN** features with `since` `1.0.0`, `1.0.0-rc.2`, `1.1.0` and `planned`, newest stable version `1.0.0` and newest next version `1.0.0`
+- **WHEN** the site is built
+- **THEN** "To be continued" SHALL list the `1.1.0` and `planned` features and neither of the others
+
+#### Scenario: WWW-010.d The install commands
+- **GIVEN** the launcher sources exist and a stable release is recorded
+- **WHEN** the site is built
+- **THEN** the install chapter, with the id `install`, SHALL show `curl -fsSL https://autodo.now/install.sh | sh` for Linux and `irm https://autodo.now/install.ps1 | iex` for Windows behind a switch made of radio buttons with labels, and SHALL show no preview label
+
+#### Scenario: WWW-010.e Before the first stable release
+- **GIVEN** the launcher sources exist and only a next release `1.0.0-rc.3` is recorded
+- **WHEN** the site is built
+- **THEN** the install chapter SHALL say that autodo has no stable release yet, name `1.0.0-rc.3`, and show the commands with `--channel next` for Linux and for Windows
+- **AND** with no release recorded at all, the home page SHALL show no install command and SHALL link to the README
+
+#### Scenario: WWW-010.f The newest release and its highlight
+- **GIVEN** a changelog whose newest section is `1.1.0-rc.2`, with entries under "Fixed" and then "New"
+- **WHEN** the site is built without a highlight for that version
+- **THEN** the install chapter SHALL show `1.1.0-rc.2`, a "preview" label, the first entry under "New" and no other entry, and a link to `/changelog/#v1.1.0-rc.2`
+- **AND** with a highlight for `1.1.0-rc.2` in `site/features.toml`, it SHALL show that text instead
+
+### Requirement: WWW-011 Commands and verification
+The story page SHALL list every command of the `autodo` launcher with what it does, show how to verify the downloaded script against `SHA256SUMS` on Linux and on Windows, and how to verify the image signature with cosign against the release workflow's identity and the digest in `releases.json`. Before the launcher exists, it SHALL give the container runtime commands to run the image instead.
+
+#### Scenario: WWW-011.a Every command, and how to verify
+- **GIVEN** the launcher sources exist and stable release `1.0.0` is recorded with a digest
+- **WHEN** the site is built
+- **THEN** the command reference SHALL name every command the launcher accepts, including `autodo install`, `autodo upgrade`, `autodo rollback` and `autodo uninstall`, and the page SHALL show a `sha256sum -c` check against `https://autodo.now/SHA256SUMS` and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest with the certificate identity `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` and the GitHub Actions OIDC issuer
+
+#### Scenario: WWW-011.b No launcher yet
+- **GIVEN** the launcher sources do not exist, and a release is recorded
+- **WHEN** the site is built
+- **THEN** no page SHALL show a `curl … | sh` command, and the home page SHALL show the `docker run` command for the image and say that `podman` works the same way
+
+#### Scenario: WWW-011.c Windows with `wslc`
+- **GIVEN** the launcher sources exist
+- **WHEN** the site is built
+- **THEN** the Windows install command SHALL say it needs WSL 3.0.5 or later and no Docker Desktop, and the page SHALL show a `Get-FileHash` check of `autodo.ps1` against `https://autodo.now/SHA256SUMS`

@@ -136,6 +136,19 @@ class Section:
     def anchor(self) -> str:
         return f"v{self.version}"
 
+    @property
+    def highlight(self) -> str | None:
+        """The first entry under ``### New``, or else the first entry of the section."""
+        entries: list[tuple[str, str]] = []
+        kind = ""
+        for line in self.body.splitlines():
+            if line.startswith("### "):
+                kind = line[4:].strip()
+            elif line.startswith("- "):
+                entries.append((kind, line[2:].strip()))
+        new = [text for kind, text in entries if kind == "New"]
+        return (new or [text for _, text in entries] or [None])[0]
+
 
 def load_changelog(path: Path | None) -> list[Section]:
     """``## X.Y.Z[-rc.N] (YYYY-MM-DD)`` sections, newest first; text above the first is ignored."""
@@ -195,3 +208,14 @@ def load_features(path: Path) -> list[Feature]:
                 f"{path.name}: feature {title!r}: since must be a version or 'planned'"
             ) from exc
     return features
+
+
+def load_highlights(path: Path) -> dict[str, str]:
+    """``[highlights]``: the changelog line picked for a version instead of its first "New" one."""
+    data = tomllib.loads(path.read_text(encoding="utf-8")).get("highlights", {})
+    if not isinstance(data, dict) or not all(
+        isinstance(k, str) and isinstance(v, str)
+        for k, v in cast(dict[object, object], data).items()
+    ):
+        raise InputError(f"{path.name}: highlights maps a version to one line of text")
+    return cast(dict[str, str], data)

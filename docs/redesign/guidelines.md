@@ -108,7 +108,8 @@ Related, Where I put it, and "Change how this works".
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
-  layer in the highlighter yellow: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
+  layer in the highlighter yellow (at night a deeper mustard, so the pink line on it stays readable; on a
+  highlighter button it stays the highlighter): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
   ticked circle, Tomorrow alarm clock, Answer reply arrow, Change how this works graduation cap. Carets and
   arrows use the regular weight.
@@ -119,6 +120,11 @@ Related, Where I put it, and "Change how this works".
 - A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
   "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
   sit on the paper the same way, and a payment's question on the payment.
+- A payment's possible papers come after its question, under "Could it be?" (paper file icon): each in its own
+  box with its title, its date, amount and area in small mono, then Confirm (yellow) and Not this. A row in
+  Money with exactly one possible paper carries the same two buttons; a press leaves the stamped line with
+  Undo. "Link a paper" (paperclip) opens the open bills and receipts as boxes, the same amount first and
+  marked, with a field to narrow by name.
 - A paper's In short is drawn as the paper itself, slightly turned on a panel: who it is from, one sentence,
   and its amount in yellow. Each value read from it is pressable, to correct it. "Open the original" under it
   shows the file in the sheet.
