@@ -15,8 +15,12 @@
   --ink-deep: #0e1670;
   --highlighter: #fff04d;
   --highlighter-ink: #1f2dba;
-  --highlighter-hover: #ffe81a;
+  /* Yellow vanishes on butter paper: there the highlighter is pink. */
+  --highlighter-on-butter: #ffb8c8;
+  --stock-ink: #1f2dba;
   --icon-tone: var(--highlighter);
+  /* The light layer of an icon on a solid ink button. */
+  --solid-tone: #fff04d;
   --stamp: #c2271d;
   --in-short: #fff7b0;
   --in-short-ink: #1f2dba;
@@ -46,6 +50,7 @@
 [data-stock="butter"] {
   --paper: var(--butter);
   --sheet: #fffbeb;
+  --highlighter: var(--highlighter-on-butter);
 }
 [data-stock="lilac"] {
   --paper: var(--lilac);
@@ -61,7 +66,11 @@
   --stamp: #ff9a90;
   --in-short: color-mix(in srgb, #fff04d 18%, #1c2370);
   --in-short-ink: #ffdde4;
+  --highlighter: #3b45c4;
+  --highlighter-on-butter: #3b45c4;
+  --highlighter-ink: #fff04d;
   --icon-tone: #b39a00;
+  --solid-tone: #b39a00;
   --bar: #ffdde4;
   --bar-text: #121750;
   --rail: #1c2370;
@@ -79,7 +88,11 @@
     --stamp: #ff9a90;
     --in-short: color-mix(in srgb, #fff04d 18%, #1c2370);
     --in-short-ink: #ffdde4;
+    --highlighter: #3b45c4;
+    --highlighter-on-butter: #3b45c4;
+    --highlighter-ink: #fff04d;
     --icon-tone: #b39a00;
+    --solid-tone: #b39a00;
     --bar: #ffdde4;
     --bar-text: #121750;
     --rail: #1c2370;

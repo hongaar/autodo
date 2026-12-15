@@ -76,7 +76,7 @@ function Nav({
         )}
         {onNext && (
           <Button
-            kind="open"
+            kind="go"
             aria-disabled={!canNext}
             className={canNext ? "" : styles.faded}
             onClick={() => canNext && onNext()}
@@ -99,7 +99,7 @@ function Hello({ state, onStart }: { state: State; onStart: () => void }) {
       <p className={styles.big}>{t("firstrun.hello.what")}</p>
       <p className={styles.small}>{t("firstrun.hello.cannot")}</p>
       <p className={styles.small}>{t("firstrun.hello.how_long", { count: state.questions.length })}</p>
-      <Button kind="open" onClick={onStart}>
+      <Button kind="go" onClick={onStart}>
         {t("firstrun.hello.start")}
       </Button>
     </section>

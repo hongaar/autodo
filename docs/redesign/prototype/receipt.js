@@ -51,7 +51,7 @@ class Component extends DCLogic {
     });
     const tab = (label, n) => ({ label, count: n === null ? '' : String(n), on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
     return {
-      paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       summary: 'Since yesterday I filed ' + plural(mails, 'mail', 'mails') + ' and ' + plural(papers, 'paper', 'papers') + ', and matched ' + plural(pays, 'payment', 'payments') + '.',
       mails: String(mails), papers: String(papers), pays: String(pays),
       days, isEmpty: days.length === 0, listCls: s.flip % 2 ? 'a-in' : 'a-in2',

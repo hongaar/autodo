@@ -42,7 +42,7 @@ export function PasskeyOffer({
           <p className={styles.big} role="status">
             {t("offer.added")}
           </p>
-          <Button kind="open" onClick={() => onLeave(to)}>
+          <Button kind="go" onClick={() => onLeave(to)}>
             {t("offer.go_on")}
           </Button>
         </>

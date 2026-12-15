@@ -87,6 +87,7 @@ function Pieces({ theme }: { theme: string }) {
       <Label>Buttons</Label>
       <div className={styles.line}>
         <Button kind="act">I've paid it</Button>
+        <Button kind="go">Next</Button>
         <Button kind="open">How to sign</Button>
         <Button kind="plain">{t("action.tomorrow")}</Button>
         <OpenLink to="/gallery">All details</OpenLink>
@@ -95,6 +96,9 @@ function Pieces({ theme }: { theme: string }) {
       <div className={styles.line}>
         <Button kind="act" disabled>
           I've paid it
+        </Button>
+        <Button kind="go" disabled>
+          Next
         </Button>
         <Button kind="open" disabled>
           How to sign
@@ -108,8 +112,11 @@ function Pieces({ theme }: { theme: string }) {
         <Button kind="act" busy>
           Add a passkey
         </Button>
-        <Button kind="open" busy>
+        <Button kind="go" busy>
           Log in with a passkey
+        </Button>
+        <Button kind="open" busy>
+          How to sign
         </Button>
         <Button kind="plain" busy>
           {t("today.checking")}

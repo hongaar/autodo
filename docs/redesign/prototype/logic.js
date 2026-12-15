@@ -147,7 +147,7 @@ class Component extends DCLogic {
       hasTodayEvents: todayEvents.length > 0,
       todayEvents: todayEvents.map((e) => ({ ...e, maybe: e.maybe && ev[e.id] !== 'kept', edge: e.maybe && ev[e.id] !== 'kept' ? 'dashed' : 'solid', strip: s.area === 'Everything' ? strong[e.area] : ink,
         keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }) })),
-      paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       headline, sub: subs[headline], headCls: s.flash ? 'a-sweep' : '', subCls: s.flash ? 'a-in' : '', cards,
       hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
       isEmpty: n === 0,

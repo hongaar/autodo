@@ -8027,6 +8027,12 @@
       },
       "text": "784c1dc5a5ef1414"
     },
+    "UIX-024.c": {
+      "tests": {
+        "tests/e2e/test_app.py::test_a_highlight_never_looks_like_a_button": "6502c73dbe84c4eb"
+      },
+      "text": "9c0925de53e855e5"
+    },
     "UIX-025.a": {
       "tests": {
         "tests/e2e/test_app.py::test_on_a_phone": "4a344d4016e823ec"

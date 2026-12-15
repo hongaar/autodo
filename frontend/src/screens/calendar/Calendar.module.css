@@ -603,8 +603,8 @@
 }
 
 .keepButton {
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
+  background: var(--ink);
+  color: var(--sheet);
   border: 0;
 }
 
@@ -696,8 +696,8 @@
   flex: none;
   min-height: 38px;
   padding: 8px 14px;
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
+  background: var(--ink);
+  color: var(--sheet);
   border: 0;
   border-radius: 9px;
   font: inherit;
