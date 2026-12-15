@@ -9,7 +9,6 @@
   "today.sub.rain.one": "One thing is due today. The rest can wait.",
   "today.sub.rain.other": "{count} things are due today or overdue. Start with the top one.",
   "today.sub.fog": "I can't see everything right now. Otherwise: {rest}",
-
   "today.cards": "What needs you",
   "today.done": "It's done",
   "today.open.mail": "Look at the mail",
@@ -37,6 +36,7 @@
   "today.problem.check.storage": "I can't reach the place your data is stored.",
   "today.problem.check.disk-space": "This computer is almost out of space.",
   "today.problem.check.mail": "I can't reach one of your mailboxes.",
+  "today.problem.check.calendar-feed": "The calendar feed for Proton or Google Calendar isn't on the internet.",
   "today.problem.next.mailbox": "Check its password under Connections.",
   "today.problem.next.model": "Check its key under Connections.",
   "today.problem.next.newest": "Make sure {name} is on and has internet.",
@@ -49,16 +49,13 @@
   "today.why.due": "Due {date}.",
   "today.why.since": "Since {time}.",
   "today.later.label": "Put off: tomorrow, in three days or next week",
-
   "answer.yes": "Yes",
   "answer.no": "No",
-
   "today.line.done": "Done: {title}.",
   "today.line.answered": "{answer}. I'll remember that.",
   "today.line.dropped": "Dropped. I won't bring this one up again.",
   "today.line.dropped.mail": "Dropped. Mail like this gets no todo next time.",
   "today.line.fixed": "Fixed: {title}.",
-
   "today.meta.do": "To do",
   "today.meta.question": "Question",
   "today.meta.problem": "Problem",
@@ -71,7 +68,6 @@
   "today.outlook.vat_words": "VAT return",
   "today.outlook.more.one": "one more thing later",
   "today.outlook.more.other": "{count} more things later",
-
   "today.put_away.none": "Nothing since yesterday.",
   "today.put_away.lead": "Since yesterday I put away",
   "today.put_away.mail.one": "one mail",
@@ -82,7 +78,6 @@
   "today.put_away.money.other": "{count} payments",
   "today.put_away.noise.one": "One mail did not need you.",
   "today.put_away.noise.other": "{count} mails did not need you.",
-
   "today.opened.change": "Improve this",
   "today.opened.go": "Open {site}",
   "today.opened.draft": "The draft",

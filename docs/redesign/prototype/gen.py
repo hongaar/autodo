@@ -1618,6 +1618,19 @@ def feedblock(px):
           <sc-if value="{{{{feedOff}}}}" hint-placeholder-val="{{{{true}}}}">
             <p style="margin: 0; font-size: 14px; line-height: 1.4">Proton and Google fetch a calendar from their own servers, not from your phone. This puts one read-only link on the internet for them. Their servers then hold the titles, times and areas of these events. Nothing else of autodo can be reached.</p>
           </sc-if>
+          <sc-if value="{{{{askKey}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; flex-direction: column; gap: 10px">
+              <p style="margin: 0; font-size: 14px; line-height: 1.4">Their servers can't reach your home, so I put the link on the internet with Tailscale. Paste a Tailscale auth key once: make a reusable key with the tag tag:autodo in the Tailscale admin console, and allow Funnel for that tag. <a href="https://autodo.now/docs/calendar-feed#tailscale-key" style="color: {{{{ink}}}}; text-decoration: underline; text-underline-offset: 3px">How to make the key</a></p>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Tailscale auth key
+                <input type="password" value="{{{{keyValue}}}}" onInput="{{{{typeKey}}}}" placeholder="tskey-auth-…" style="font: inherit; font-family: 'DM Mono', monospace; font-size: 14px; padding: 10px 12px; min-height: 46px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: {{{{ink}}}}; box-sizing: border-box"/>
+              </label>
+              <p style="margin: 0; font-size: 14px; line-height: 1.4; opacity: .85">I keep it locked in the vault and never show it again. Change or remove it in Connections.</p>
+              <div style="display: flex; gap: 8px">
+                <button onClick="{{{{saveKey}}}}" disabled="{{{{keyDisabled}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px">Turn it on</button>
+                <button onClick="{{{{cancelKey}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 12px 8px; min-height: 46px; font-size: 15px; text-decoration: underline">Cancel</button>
+              </div>
+            </div>
+          </sc-if>
           <sc-if value="{{{{feedOn}}}}" hint-placeholder-val="{{{{false}}}}">
             <div class="a-in" style="display: flex; flex-direction: column; gap: 10px">
               {urlrow("publicUrl", "copyPublic", "publicCopy")}
@@ -1756,7 +1769,7 @@ cwide=f"""<div style="height: 100vh; min-height: 640px; overflow: hidden; box-si
   </sc-if>
 </div>"""
 CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "evening"}),
-       ("A Maybe opened", {"open": "delivery"}), ("A todo opened", {"open": "due:daycare"}), ("Calendar app link", {"feed": True}), ("In Proton or Google Calendar", {"feed": True, "feedOn": True})]
+       ("A Maybe opened", {"open": "delivery"}), ("A todo opened", {"open": "due:daycare"}), ("Calendar app link", {"feed": True}), ("Asks for the Tailscale key", {"feed": True, "askKey": True}), ("In Proton or Google Calendar", {"feed": True, "feedOn": True, "hasKey": True})]
 board("Calendar", "Calendar", "Calendar", cphone, 390, 844, caljs, RPROPS, CAL)
 board("CalendarWide", "Calendar, wide", "Calendar", cwide, 1280, 860, caljs, RPROPS, CAL)
 

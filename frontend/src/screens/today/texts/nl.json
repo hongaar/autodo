@@ -9,7 +9,6 @@
   "today.sub.rain.one": "Eén ding moet vandaag af. De rest kan wachten.",
   "today.sub.rain.other": "{count} dingen moeten vandaag af of zijn te laat. Begin met de bovenste.",
   "today.sub.fog": "Ik kan nu niet alles zien. Verder: {rest}",
-
   "today.cards": "Wat jou nodig heeft",
   "today.done": "Het is gedaan",
   "today.open.mail": "Bekijk de mail",
@@ -37,6 +36,7 @@
   "today.problem.check.storage": "Ik kan de plek waar je gegevens staan niet bereiken.",
   "today.problem.check.disk-space": "Deze computer heeft bijna geen ruimte meer.",
   "today.problem.check.mail": "Ik kan een van je mailboxen niet bereiken.",
+  "today.problem.check.calendar-feed": "De agendafeed voor Proton of Google Agenda staat niet op internet.",
   "today.problem.next.mailbox": "Kijk bij Verbindingen of het wachtwoord nog klopt.",
   "today.problem.next.model": "Kijk bij Verbindingen of de sleutel nog klopt.",
   "today.problem.next.newest": "Zorg dat {name} aanstaat en internet heeft.",
@@ -49,16 +49,13 @@
   "today.why.due": "Moet {date} af.",
   "today.why.since": "Sinds {time}.",
   "today.later.label": "Uitstellen: tot morgen, over drie dagen of tot volgende week",
-
   "answer.yes": "Ja",
   "answer.no": "Nee",
-
   "today.line.done": "Gedaan: {title}.",
   "today.line.answered": "{answer}. Dat onthoud ik.",
   "today.line.dropped": "Laten vallen. Hier begin ik niet meer over.",
   "today.line.dropped.mail": "Laten vallen. Mail zoals deze krijgt de volgende keer geen todo.",
   "today.line.fixed": "Opgelost: {title}.",
-
   "today.meta.do": "Te doen",
   "today.meta.question": "Vraag",
   "today.meta.problem": "Probleem",
@@ -71,7 +68,6 @@
   "today.outlook.vat_words": "btw-aangifte",
   "today.outlook.more.one": "nog één ding later",
   "today.outlook.more.other": "nog {count} dingen later",
-
   "today.put_away.none": "Niets sinds gisteren.",
   "today.put_away.lead": "Sinds gisteren opgeborgen:",
   "today.put_away.mail.one": "één mail",
@@ -82,7 +78,6 @@
   "today.put_away.money.other": "{count} betalingen",
   "today.put_away.noise.one": "Eén mail had jou niet nodig.",
   "today.put_away.noise.other": "{count} mails hadden jou niet nodig.",
-
   "today.opened.change": "Verbeter dit",
   "today.opened.go": "Open {site}",
   "today.opened.draft": "Het concept",

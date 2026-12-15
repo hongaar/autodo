@@ -86,6 +86,7 @@ class _Seed:
 
     def followups(self, s: SqliteSession) -> None:
         s.set_calendar_feed(USER, "0" * 64, None, self.at)
+        s.set_tailscale_key("tskey-" + "auth-test-round-trip", self.by)
         s.set_card_press("synthetic-card", "later", self.by, self.at + timedelta(days=1))
         fact = int(_first(s, t.memory_fact.c.item_id))
         todo = int(_first(s, t.todo.c.item_id))

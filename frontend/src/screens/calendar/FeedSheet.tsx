@@ -8,6 +8,12 @@ import { api } from "./api";
 import styles from "./Calendar.module.css";
 import type { Feed } from "./contract";
 
+/** The article on autodo.now that says how to make the Tailscale key and allow Funnel (CAL-012). */
+export const FEED_DOCS = "https://autodo.now/docs/calendar-feed";
+/** How long the sheet waits for Tailscale to come up after the switch, asking every two seconds. */
+const POLL_MS = 2000;
+const POLL_TRIES = 45;
+
 /** The address to paste in a calendar app, with Copy. */
 function UrlRow({ url }: { url: string }) {
   const t = useT();
@@ -68,7 +74,9 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
   const clock = useClock();
   const [feed, setFeed] = useState<Feed>();
   const [url, setUrl] = useState<string>();
-  const [publicUrl, setPublicUrl] = useState<string>();
+  const [publicPath, setPublicPath] = useState<string>();
+  const [askKey, setAskKey] = useState(false);
+  const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -77,6 +85,24 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
       .then(setFeed)
       .catch(() => setFailed(true));
   }, []);
+  // While Tailscale comes up (CAL-009), ask again until it is on the internet or says why not.
+  const waiting =
+    !!feed?.public &&
+    !feed.public_host &&
+    (!feed.public_problem || feed.public_problem === "starting" || feed.public_problem === "offline");
+  useEffect(() => {
+    if (!waiting) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      if (tries > POLL_TRIES) window.clearInterval(timer);
+      api
+        .call("calendar.feed")
+        .then(setFeed)
+        .catch(() => {});
+    }, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
   const press = async (call: () => Promise<void>) => {
     setBusy(true);
     setFailed(false);
@@ -93,23 +119,32 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
       const made = await api.call("calendar.feed_new");
       setFeed(made.feed);
       setUrl(made.url);
-      setPublicUrl(made.public_url ?? undefined);
+      setPublicPath(made.public_path ?? undefined);
     });
   const off = () =>
     press(async () => {
       setFeed(await api.call("calendar.feed_off"));
       setUrl(undefined);
-      setPublicUrl(undefined);
+      setPublicPath(undefined);
     });
-  /** Also for Proton or Google Calendar (CAL-005); turning it on makes a new link, shown with both URLs. */
-  const setPublic = (on: boolean, plain: boolean) =>
+  /** Also for Proton or Google Calendar (CAL-005); turning it on makes a new link, shown with both URLs.
+   * The first time, it asks for a Tailscale key (CAL-010). */
+  const setPublic = (on: boolean, plain: boolean, tailscaleKey?: string) =>
     press(async () => {
-      const made = await api.call("calendar.feed_public", { body: { public: on, plain_titles: plain } });
+      const body = { public: on, plain_titles: plain, tailscale_key: tailscaleKey ?? null };
+      const made = await api.call("calendar.feed_public", { body });
       setFeed(made.feed);
+      setAskKey(false);
+      setKey("");
       if (made.url) setUrl(made.url);
-      if (made.public_url) setPublicUrl(made.public_url);
-      if (!on) setPublicUrl(undefined);
+      if (made.public_path) setPublicPath(made.public_path);
+      if (!on) setPublicPath(undefined);
     });
+  const flip = (on: boolean) => {
+    if (on && feed && !feed.has_key) setAskKey(!askKey);
+    else void setPublic(on, feed?.plain_titles ?? false);
+  };
+  const publicUrl = feed?.public_host && publicPath ? `https://${feed.public_host}${publicPath}` : undefined;
   const fetched = (at: string) => {
     const when = new Date(at);
     return `${when.toLocaleDateString(language, { day: "numeric", month: "long" })} ${clock(when, language)}`;
@@ -143,21 +178,67 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
               on={feed.public}
               busy={busy}
               label={t("calendar.feed.public")}
-              onChange={(on) => void setPublic(on, feed.plain_titles)}
+              onChange={flip}
             />
-            {!feed.public && <p className={styles.small}>{t("calendar.feed.public_warn")}</p>}
+            {!feed.public && !askKey && <p className={styles.small}>{t("calendar.feed.public_warn")}</p>}
+            {askKey && !feed.public && (
+              <form
+                className={styles.form}
+                data-tailscale-key
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (key.trim()) void setPublic(true, feed.plain_titles, key.trim());
+                }}
+              >
+                <p className={styles.small}>
+                  {t("calendar.feed.key_lead")}{" "}
+                  <a href={`${FEED_DOCS}#tailscale-key`} target="_blank" rel="noopener noreferrer">
+                    {t("calendar.feed.key_how")}
+                  </a>
+                </p>
+                <label>
+                  {t("calendar.feed.key")}
+                  <input
+                    className={styles.field}
+                    type="password"
+                    autoComplete="off"
+                    placeholder="tskey-auth-…"
+                    value={key}
+                    onChange={(e) => setKey(e.target.value)}
+                  />
+                </label>
+                <p className={styles.small}>{t("calendar.feed.key_kept")}</p>
+                <div className={styles.formButtons}>
+                  <Button busy={busy} disabled={!key.trim()} type="submit">
+                    {t("calendar.feed.key_on")}
+                  </Button>
+                  <Button kind="plain" disabled={busy} onClick={() => setAskKey(false)}>
+                    {t("action.cancel")}
+                  </Button>
+                </div>
+              </form>
+            )}
             {feed.public && (
               <>
-                {publicUrl ? (
-                  <UrlRow url={publicUrl} />
-                ) : (
+                {publicUrl && <UrlRow url={publicUrl} />}
+                {!publicUrl && waiting && publicPath && (
+                  <p className={styles.small} data-feed-starting>
+                    {t("calendar.feed.public_starting")}
+                  </p>
+                )}
+                {!publicUrl && !waiting && feed.public_problem && (
+                  <p role="alert" className={styles.small} data-feed-problem={feed.public_problem}>
+                    {t(`calendar.feed.problem.${feed.public_problem}`)}{" "}
+                    <a href={FEED_DOCS} target="_blank" rel="noopener noreferrer">
+                      {t("calendar.feed.key_how")}
+                    </a>
+                  </p>
+                )}
+                {!publicPath && !feed.public_problem && (
                   <p className={styles.small}>{t("calendar.feed.public_on")}</p>
                 )}
                 <p className={styles.small}>{t("calendar.feed.public_where")}</p>
-                <p className={styles.small}>{t("calendar.feed.funnel")}</p>
-                <code className={styles.command} data-funnel>
-                  {feed.funnel}
-                </code>
                 <Switch
                   testId="plain"
                   on={feed.plain_titles}
