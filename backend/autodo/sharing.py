@@ -6,6 +6,8 @@ folder through the storage port only (P6).
 
 - Each instance keeps its lease state in ``instances/<id>/lease.json.enc`` in the cloud folder, and
   a sealed local copy in ``/state/cloud/lease.enc`` with the generation its database is based on.
+- Manifests never change once written, so the ones read are kept, sealed, in
+  ``/state/cloud/manifests.enc``: after a restart only new ones are fetched (SHR-015).
 - :meth:`SharingService.tick` is one step of the lease loop: read every lease file and the newest
   generation of every instance, then claim, heartbeat, import, notice a handover or a fork. The
   runtime calls it every few seconds; tests call it directly.
@@ -48,6 +50,8 @@ log = logging.getLogger(__name__)
 
 LOCAL_FILE = "lease.enc"
 LOCAL_AAD = b"autodo/lease-local/v1"
+MANIFESTS_FILE = "manifests.enc"
+MANIFESTS_AAD = b"autodo/manifests-local/v1"
 LOOP_EVERY = 10.0
 """Seconds between lease loop steps in the runtime."""
 HOLDER_TEXT = "this instance holds the write lease"
@@ -199,7 +203,8 @@ class SharingService:
         """The instances whose newest generation no other descends from (SHR-008)."""
         self.set_asides: list[SetAside] = []
         self.last_error: str | None = None
-        self._manifests: dict[str, Manifest] = {}
+        self._manifests: dict[str, Manifest] | None = None
+        """Manifests read so far by name, loaded from ``/state`` on first use (SHR-015)."""
         self._noted_requests: set[tuple[str, str]] = set()
         self._user = ""
         self._stop = threading.Event()
@@ -255,6 +260,34 @@ class SharingService:
     def _local_file(self) -> Path:
         return self.instance.paths.root / "cloud" / LOCAL_FILE
 
+    @property
+    def _manifests_file(self) -> Path:
+        return self.instance.paths.root / "cloud" / MANIFESTS_FILE
+
+    def _known(self) -> dict[str, Manifest]:
+        """The manifests read before, from memory or from their sealed copy in ``/state``."""
+        if self._manifests is not None:
+            return self._manifests
+        found: dict[str, Manifest] = {}
+        try:
+            blob = self._manifests_file.read_bytes()
+            text = AESGCM(self.instance.keys.cloud).decrypt(blob[:12], blob[12:], MANIFESTS_AAD)
+            data = cast(dict[str, str], json.loads(text.decode()))
+            found = {name: Manifest.from_json(body) for name, body in data.items()}
+        except FileNotFoundError:
+            pass
+        except (InvalidTag, ValueError, KeyError, TypeError, AttributeError):
+            log.warning("the kept manifests can't be read; fetching them again")
+        self._manifests = found
+        return found
+
+    def _keep_manifests(self) -> None:
+        known = self._known()
+        text = json.dumps({name: m.to_json() for name, m in sorted(known.items())})
+        nonce = secrets.token_bytes(12)
+        blob = nonce + AESGCM(self.instance.keys.cloud).encrypt(nonce, text.encode(), MANIFESTS_AAD)
+        write_atomic(self._manifests_file, blob)
+
     def local(self) -> Local | None:
         try:
             blob = self._local_file.read_bytes()
@@ -278,12 +311,13 @@ class SharingService:
         """Drop the local lease state, after a disconnect or a replacement (SHR-011)."""
         with self.lock:
             self._local_file.unlink(missing_ok=True)
+            self._manifests_file.unlink(missing_ok=True)
             self.mode = Mode.UNKNOWN
             self.records = {}
             self.tips = {}
             self.heads = []
             self.set_asides = []
-            self._manifests = {}
+            self._manifests = None
 
     def base(self) -> Base | None:
         local = self.local()
@@ -485,59 +519,86 @@ class SharingService:
                 self._as_reader(backend, local, others, now)
 
     def _scan(self, backend: StorageBackend, names: list[str]) -> None:
+        """Read every lease file, and the manifests of each instance's newest generation and of
+        every set-aside branch. Manifests read before are not fetched again (SHR-015)."""
         keys = self.instance.keys
-        records: dict[str, LeaseRecord] = {}
-        for name in names:
-            owner = lease.instance_of(name)
-            if owner is None:
+        listed = set(names)
+        lease_files = {n: owner for n in names if (owner := lease.instance_of(n)) is not None}
+        newest: dict[str, GenerationId] = {}
+        for gen in generations.complete(names):
+            current = newest.get(gen.instance_id)
+            if current is None or gen.seq > current.seq:
+                newest[gen.instance_id] = gen
+        asides = [
+            name
+            for name in names
+            if lease.SET_ASIDE in name
+            and name.endswith(generations.MANIFEST_SUFFIX)
+            and name[: -len(generations.MANIFEST_SUFFIX)] + generations.DB_SUFFIX in listed
+        ]
+        known = self._known()
+        wanted = [g.manifest for g in newest.values()] + asides
+        fetched = _fetch(backend, [*lease_files, *(n for n in wanted if n not in known)])
+        changed = False
+        for name in [n for n in known if n not in listed]:
+            del known[name]  # removed from the folder: it never comes back under that name
+            changed = True
+        for name in wanted:
+            if name in known or name not in fetched:
                 continue
             try:
-                text = objects.decrypt(keys, name, backend.get(name)).decode()
+                known[name] = Manifest.from_json(
+                    objects.decrypt(keys, name, fetched[name]).decode()
+                )
+                changed = True
+            except (InvalidTag, ValueError, KeyError):
+                log.warning("the manifest %s can't be read", name)
+        if changed:
+            self._keep_manifests()
+        records: dict[str, LeaseRecord] = {}
+        for name, owner in lease_files.items():
+            try:
+                text = objects.decrypt(keys, name, fetched[name]).decode()
                 records[owner] = LeaseRecord.from_json(text)
-            except (ObjectMissing, InvalidTag, ValueError, KeyError):
+            except (KeyError, InvalidTag, ValueError):
                 log.warning("the lease file of %s can't be read", owner, exc_info=True)
         self.records = records
         tips: dict[str, tuple[GenerationId, Manifest]] = {}
-        done = generations.complete(names)
-        for gen in done:
-            current = tips.get(gen.instance_id)
-            if current is None or gen.seq > current[0].seq:
-                tips[gen.instance_id] = (gen, self._manifest(backend, gen.manifest))
+        for instance_id, gen in newest.items():
+            manifest = known.get(gen.manifest)
+            if manifest is None:
+                raise JobFailed(f"the manifest {gen.manifest} can't be read")
+            tips[instance_id] = (gen, manifest)
         self.tips = tips
         self.heads = lease.heads({i: m.vector for i, (_, m) in tips.items()})
-        asides: list[SetAside] = []
-        for name in names:
-            if lease.SET_ASIDE not in name or not name.endswith(generations.MANIFEST_SUFFIX):
+        found: list[SetAside] = []
+        for name in asides:
+            manifest = known.get(name)
+            if manifest is None:
                 continue
-            keeper = name.split("/")[1]
-            stem = name[: -len(generations.MANIFEST_SUFFIX)]
-            if stem + generations.DB_SUFFIX not in names:
-                continue
-            try:
-                manifest = self._manifest(backend, name)
-            except JobFailed:
-                continue
-            asides.append(
+            found.append(
                 SetAside(
-                    stem,
-                    keeper,
+                    name[: -len(generations.MANIFEST_SUFFIX)],
+                    name.split("/")[1],
                     manifest.instance_id,
                     manifest.seq,
                     manifest.created_at,
                     manifest.row_counts,
                 )
             )
-        self.set_asides = asides
+        self.set_asides = found
 
     def _manifest(self, backend: StorageBackend, name: str) -> Manifest:
-        found = self._manifests.get(name)
+        known = self._known()
+        found = known.get(name)
         if found is None:
             try:
                 blob = backend.get(name)
                 found = Manifest.from_json(objects.decrypt(self.instance.keys, name, blob).decode())
             except (ObjectMissing, InvalidTag, ValueError, KeyError):
                 raise JobFailed(f"the manifest {name} can't be read") from None
-            self._manifests[name] = found
+            known[name] = found
+            self._keep_manifests()
         return found
 
     def _first(self, others: list[LeaseRecord]) -> Local:
@@ -1051,7 +1112,8 @@ class SharingService:
             for name in found.names:
                 with contextlib.suppress(ObjectMissing):
                     backend.delete(name)
-            self._manifests.pop(found.names[1], None)
+            if self._known().pop(found.names[1], None) is not None:
+                self._keep_manifests()
             names = backend.list()
             keep = self.listed_elsewhere(backend, names)
             if self.me in self.tips:
@@ -1078,6 +1140,15 @@ def _names(listed: Iterable[str]) -> str:
 
 def _when(at: datetime) -> str:
     return at.strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _fetch(backend: StorageBackend, names: list[str]) -> dict[str, bytes]:
+    """The content of ``names``, leaving out the ones gone meanwhile."""
+    found: dict[str, bytes] = {}
+    for name in names:
+        with contextlib.suppress(ObjectMissing):
+            found[name] = backend.get(name)
+    return found
 
 
 __all__ = ["SINGLE_INSTANCE_TEXT", "Branch", "LeaseRefused", "Mode", "SharingService"]

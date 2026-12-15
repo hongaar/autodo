@@ -18,7 +18,7 @@ from autodo.core.lease import State
 from autodo.core.objects import ObjectStore
 from autodo.instance import ActionRefused
 from autodo.ports.jobs import JobStatus
-from autodo.sharing import LeaseRefused, Mode
+from autodo.sharing import LeaseRefused, Mode, SharingService
 from tests.fixtures.instance import reopen
 from tests.fixtures.scopes import line
 from tests.fixtures.sharing import Pair, add_todo, newest, pair, titles
@@ -309,7 +309,7 @@ def test_a_set_aside_branch_is_deleted_only_on_request(p: Pair) -> None:
     kept = Manifest.from_json(objects.decrypt(keys, name, backend.get(name)).decode())
     kept.objects[only] = "f" * 64
     backend.put(name, objects.encrypt(keys, name, kept.to_json().encode()))
-    p.sam.sharing._manifests.clear()  # pyright: ignore[reportPrivateUsage]
+    p.sam.sharing._manifests = {}  # pyright: ignore[reportPrivateUsage]
     for _ in range(3):
         add_todo(p.sam, "synthetic change")
         assert p.sam.run_job("sync").status is JobStatus.SUCCEEDED
@@ -441,3 +441,83 @@ def test_removing_another_computers_mailbox(p: Pair) -> None:
     assert gone.status_code == 200, gone.text
     assert p.sam.mail.connections() == []
     assert any(e == "user:sam mailbox.removed name=home-mail" for e in events(p.sam))
+
+
+# ── reading the folder's lease state quickly (SHR-015) ──────────────────────
+class Counting:
+    """The cloud backend, noting every name fetched."""
+
+    def __init__(self, inner: object) -> None:
+        self.inner = inner
+        self.fetched: list[str] = []
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self.inner, name)
+
+    def get(self, name: str) -> bytes:
+        self.fetched.append(name)
+        return self.inner.get(name)  # type: ignore[attr-defined,no-any-return]
+
+    def manifests(self) -> list[str]:
+        return [n for n in self.fetched if n.endswith(generations.MANIFEST_SUFFIX)]
+
+
+def restarted(p: Pair, monkeypatch: pytest.MonkeyPatch) -> tuple[SharingService, Counting]:
+    """``sam-laptop``'s lease service as after a restart: nothing kept in memory."""
+    counting = Counting(p.sam.cloud.backend())
+    monkeypatch.setattr(p.sam.cloud, "backend", lambda: counting)
+    return SharingService(p.sam), counting
+
+
+@pytest.mark.spec("SHR-015.a")
+def test_a_restart_fetches_no_manifest_read_before(
+    p: Pair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = newest(p, p.alex)
+    add_todo(p.alex, "Synthetic todo for a new generation")
+    p.alex.run_job("sync")
+    after = newest(p, p.alex)
+    assert after != before
+    kept = p.sam.paths.root / "cloud" / "manifests.enc"
+    assert kept.is_file()
+    assert before.manifest.encode() not in kept.read_bytes()  # sealed
+    lease_files = sorted(n for n in p.cloud() if lease.instance_of(n) is not None)
+
+    sharing, counting = restarted(p, monkeypatch)
+    sharing.tick()  # it also imports the new generation
+    assert counting.manifests() == [after.manifest]
+    assert set(lease_files) <= set(counting.fetched)
+    assert sharing.mode is Mode.READER
+    assert sharing.holder().machine == "alex-laptop"  # type: ignore[union-attr]
+    assert sharing.tips[p.alex.instance_id][0] == after
+    assert before.manifest not in (sharing._manifests or {})  # pyright: ignore[reportPrivateUsage]
+
+    again, counting = restarted(p, monkeypatch)
+    again.tick()
+    assert sorted(counting.fetched) == lease_files  # only the lease states
+    assert again.tips == sharing.tips
+
+    kept.write_bytes(b"\x00" * 64)  # damaged: fetched again, not trusted
+    damaged, counting = restarted(p, monkeypatch)
+    damaged.tick()
+    assert counting.manifests() == [after.manifest]
+    assert damaged.tips == sharing.tips
+
+    damaged.forget()
+    assert not kept.exists()
+
+
+@pytest.mark.spec("SHR-015.b")
+def test_older_generations_are_not_read(p: Pair, monkeypatch: pytest.MonkeyPatch) -> None:
+    current = newest(p, p.alex)
+    older = generations.GenerationId(p.alex.instance_id, 0)
+    for name in older.names():
+        p.google.drop(p.vault_id, name, b"synthetic unreadable copy")
+    assert older in generations.complete(p.cloud())
+    (p.sam.paths.root / "cloud" / "manifests.enc").unlink()  # nothing kept yet
+
+    sharing, counting = restarted(p, monkeypatch)
+    sharing.tick()
+    assert counting.manifests() == [current.manifest]
+    assert sharing.tips[p.alex.instance_id][0] == current
+    assert sharing.mode is Mode.READER
