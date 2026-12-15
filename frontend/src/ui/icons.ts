@@ -1,6 +1,6 @@
 // Phosphor icons (MIT, @phosphor-icons/core 2.1.1, https://phosphoricons.com), duotone weight; carets and
 // arrows in the regular weight. Copied from docs/redesign/prototype/icons/, the same set the prototype uses.
-// The light layer ("tone") is drawn in the highlight yellow (#323).
+// The light layer ("tone") is drawn in the highlight yellow (#323), a deeper mustard at night (#366).
 
 export const ICONS = {
   alarm: [

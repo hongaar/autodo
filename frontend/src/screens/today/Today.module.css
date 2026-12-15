@@ -189,6 +189,7 @@
   padding: 0 16px;
   background: var(--highlighter);
   color: var(--highlighter-ink);
+  --icon-tone: var(--highlighter);
   border: 0;
   border-radius: var(--radius-control);
   font-family: var(--display);

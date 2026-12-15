@@ -215,7 +215,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen with its meta and title beside the close button; `reading` widens the sheet for a mail or paper |
 | `Section`, `InShort`, `Related`, `MailText` (`ui/Side.tsx`) | The parts of a side sheet: a section with its icon and label above its box; autodo's summary on yellow; the rows of related things (› inside the app, ↗ outside; a row with `onOpen` opens its item in place, as the sources under an answer in Find do); a mail's own text in its frame, with `fold` for "Show the whole mail" (guidelines "Side sheets") |
 | `SheetCards`, `useSheetCards` (`screens/today/SheetCards.tsx`) | Today cards inside another place's sheet: a mail's or a paper's todos, a payment's question. A press goes through Today and leaves a line with Undo; a todo opens in the same sheet with a way back |
-| `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow |
+| `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow (`--icon-tone`: a deeper mustard at night, the highlighter again on a highlighter button) |
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion). `BusyMark` is its first three loops at half size, for a busy button |

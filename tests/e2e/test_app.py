@@ -277,3 +277,19 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
         page.evaluate("() => document.documentElement.removeAttribute('data-theme')")
     assert seen["dark"] != seen["light"]
     context.close()
+
+
+def test_duotone_icons_keep_their_line_readable_at_night(app: App, browser: Browser) -> None:
+    """#366: at night the light layer of a duotone icon is a deeper yellow, so the pink line on it
+    stays readable; on a highlighter button it stays the highlighter, as by day."""
+    yellow = "rgb(255, 240, 77)"
+    tone = "(button) => getComputedStyle(button.querySelector('svg path')).fill"
+    for scheme, on_card in (("light", yellow), ("dark", "rgb(179, 154, 0)")):
+        context = new_context(browser, viewport=WIDE, color_scheme=scheme)
+        page = log_in(context, app.url)
+        done = page.get_by_role("button", name="I've paid it").first
+        assert done.evaluate(tone) == on_card, scheme
+        page.goto(f"{app.url}/gallery")
+        in_bar = page.get_by_role("button", name=re.compile(r"Tomorrow, in a bar"))
+        assert {b.evaluate(tone) for b in in_bar.all()} == {yellow}, scheme
+        context.close()
