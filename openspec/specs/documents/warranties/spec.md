@@ -1,4 +1,10 @@
-## ADDED Requirements
+# documents/warranties Specification
+
+## Purpose
+
+Things that last come with a warranty: by law at least two years in the EU, sometimes longer from the maker. A filed receipt or invoice for such a thing makes the thing in What I know, with the day it was bought and the day its warranty ends, and the paper linked as proof of purchase. A manual joins the same thing. There is no card on Today and no list of its own: the warranty shows on the receipt, on the thing and in Find.
+
+## Requirements
 
 ### Requirement: WRT-001 Warranty keys
 The well-known keys (SBJ-002) `warranty.bought_on`, a `date` labelled `Bought on`, and `warranty.until`, a `date` labelled `Under warranty until`, SHALL be registered at start, neither sensitive nor identifying, and without a deadline rule, so no todo is made for them.

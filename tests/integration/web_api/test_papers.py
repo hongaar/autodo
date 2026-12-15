@@ -317,7 +317,11 @@ def test_the_receipt_says_how_long(p: P) -> None:
     instance.archive.file("alex", p.i.household, source, "the receipt came with the mail")
     (doc,) = instance.archive.documents_from(mail)
     opened = p.get(f"/papers/{doc.item_id}")
-    assert opened["warranty"] == {"thing": "Bosch dishwasher", "until": "2028-11-02", "by_law": True}
+    assert opened["warranty"] == {
+        "thing": "Bosch dishwasher",
+        "until": "2028-11-02",
+        "by_law": True,
+    }
 
 
 @pytest.mark.spec("ARC-030.a")

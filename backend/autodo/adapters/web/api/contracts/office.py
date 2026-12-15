@@ -980,9 +980,7 @@ ENDPOINTS = [
         Undoable,
         body=ChangePaper,
     ),
-    Endpoint(
-        "office.warranty", "GET", "/office/know/subjects/{subject}/warranty", Warranties
-    ),
+    Endpoint("office.warranty", "GET", "/office/know/subjects/{subject}/warranty", Warranties),
     Endpoint(
         "office.change_warranty",
         "POST",

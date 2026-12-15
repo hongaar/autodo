@@ -666,6 +666,13 @@
       },
       "text": "9f7e1f599dec7421"
     },
+    "ARC-032.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_a_date_that_does_not_parse_is_left_out": "5706ec755f3dc282",
+        "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
+      },
+      "text": "8bde28927e60496d"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/assistant/test_declarations.py::test_registered_tools_are_listed": "3fb0080adb9ddc40"
@@ -1370,7 +1377,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "8d444ea1145407a9",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "a6f44b4cfa890020",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1975,17 +1982,48 @@
     },
     "CFG-040.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "5f4bcb6f68699e47",
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "72dae286f2c7c4db",
         "tests/integration/web_api/test_office.py::test_a_thing_without_id_papers": "d02cd687360c1746"
       },
       "text": "abcb660b5f46a9be"
     },
     "CFG-041.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "5f4bcb6f68699e47",
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without ID papers, then Add on Passport and Save": "72dae286f2c7c4db",
         "tests/integration/web_api/test_office.py::test_adding_a_passport": "142d4e0970cf8d2b"
       },
       "text": "2894c400bffd9a42"
+    },
+    "CFG-042.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the warranty on the row and in the Change sheet": "678a1a2801e08a98",
+        "tests/integration/test_warranties.py::test_the_warranty_part": "fdb869d857514f8e",
+        "tests/integration/web_api/test_office.py::test_a_longer_warranty_from_the_maker": "7c2af10ba7fc5976"
+      },
+      "text": "cf14aae062c05790"
+    },
+    "CFG-042.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without a warranty, the end left empty": "51fc868f771ea955",
+        "tests/integration/test_warranties.py::test_a_thing_without_a_warranty": "e3d3cbb2bfb1ffd6",
+        "tests/integration/web_api/test_office.py::test_a_thing_without_a_warranty": "08c0d316aeff92ba"
+      },
+      "text": "e83ec377a283c9f4"
+    },
+    "CFG-043.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a longer warranty from the maker": "91ab083364e1caf9",
+        "tests/integration/test_warranties.py::test_a_longer_warranty_from_the_maker": "a8a61bccc984cfbc",
+        "tests/integration/web_api/test_office.py::test_a_longer_warranty_from_the_maker": "7c2af10ba7fc5976"
+      },
+      "text": "af058e2d353869c9"
+    },
+    "CFG-043.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Add one on a thing without a warranty, the end left empty": "51fc868f771ea955",
+        "tests/integration/test_warranties.py::test_empty_means_by_law": "7c718f232a602a4f"
+      },
+      "text": "c7356d351fbcee2e"
     },
     "CHT-001.a": {
       "tests": {
@@ -3033,7 +3071,8 @@
     },
     "FX-006.b": {
       "tests": {
-        "tests/unit/test_fx_rules.py::test_conversions_are_exact": "6ef9964f5586e299",
+        "tests/unit/test_fx_rules.py::test_a_tie_between_two_rates_rounds_to_even": "3758d3cc27ec95f2",
+        "tests/unit/test_fx_rules.py::test_conversions_are_exact": "f1d0b93d701438d8",
         "tests/unit/test_fx_rules.py::test_euro_to_euro_is_unchanged": "a6b9e302422ee9a9"
       },
       "text": "c59032608803c3cc"
@@ -8975,6 +9014,69 @@
         "tests/integration/web_api/test_access.py::test_manifest_without_a_login": "1b099b1d7634adfe"
       },
       "text": "13e303d2464241da"
+    },
+    "WRT-001.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_the_keys_are_listed": "3a5eef10435a304c"
+      },
+      "text": "6c2d6639dad465ee"
+    },
+    "WRT-001.b": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_no_card_on_today": "3075753cb9d0b730"
+      },
+      "text": "e1d8a5776bdca4ec"
+    },
+    "WRT-002.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
+      },
+      "text": "e57dd4e2f1742062"
+    },
+    "WRT-002.b": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_small_and_passing_things_make_nothing": "8f263e18af9e1fa5"
+      },
+      "text": "735145bc3d289950"
+    },
+    "WRT-002.c": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_undo": "65e89ee43ad6d201"
+      },
+      "text": "119cc364aa0a6181"
+    },
+    "WRT-003.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_the_receipt_says_how_long": "e3bc2f21bc21df4e",
+        "tests/integration/web_api/test_papers.py::test_the_receipt_says_how_long": "641824439c025691"
+      },
+      "text": "8b9e1c60f002bcf4"
+    },
+    "WRT-004.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the warranty on the row and in the Change sheet": "678a1a2801e08a98",
+        "tests/integration/test_warranties.py::test_the_chat_reads_the_warranty": "913aa24b4ac3cb52",
+        "tests/integration/web_api/test_office.py::test_the_rows_say_the_warranty": "120d3f3015e857de"
+      },
+      "text": "40d9c1dc9f34c0bc"
+    },
+    "WRT-005.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_two_years_by_law": "9ba463e5b6d6b189"
+      },
+      "text": "a016fe63a8c1cbc2"
+    },
+    "WRT-005.b": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_a_stated_warranty_wins": "bb0af78f3a787478"
+      },
+      "text": "b34d0d24e5766681"
+    },
+    "WRT-006.a": {
+      "tests": {
+        "tests/integration/test_warranties.py::test_the_manual_joins_the_dishwasher": "c337b9748c049970"
+      },
+      "text": "8321dfe6951ddec4"
     },
     "WWW-001.a": {
       "tests": {

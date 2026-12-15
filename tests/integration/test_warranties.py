@@ -180,7 +180,9 @@ def test_small_and_passing_things_make_nothing(rig: Rig, model: Extract) -> None
 @pytest.mark.spec("WRT-002.c")
 def test_undo(rig: Rig, model: Extract) -> None:
     household = scope(rig)
-    doc = file(rig, model, household.id, "d.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher"))
+    doc = file(
+        rig, model, household.id, "d.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher")
+    )
     thing, _ = subjects(rig)["Bosch dishwasher"]
     (action,) = track_actions(rig)
     rig.instance.assistant.undo("alex", action.id)
@@ -239,7 +241,9 @@ def test_the_manual_joins_the_dishwasher(rig: Rig, model: Extract) -> None:
 @pytest.mark.spec("WRT-003.a")
 def test_the_receipt_says_how_long(rig: Rig, model: Extract) -> None:
     household = scope(rig)
-    doc = file(rig, model, household.id, "r.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher"))
+    doc = file(
+        rig, model, household.id, "r.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher")
+    )
     found = rig.instance.warranties.of_thing(doc)
     assert found is not None
     thing, warranty = found
@@ -261,7 +265,9 @@ def test_the_chat_reads_the_warranty(rig: Rig, model: Extract) -> None:
 @pytest.mark.spec("CFG-042.a")
 def test_the_warranty_part(rig: Rig, model: Extract) -> None:
     household = scope(rig)
-    doc = file(rig, model, household.id, "r.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher"))
+    doc = file(
+        rig, model, household.id, "r.pdf", receipt("2026-11-02", "649.00", "Bosch dishwasher")
+    )
     thing, _ = subjects(rig)["Bosch dishwasher"]
     found = rig.instance.warranties.warranty(thing)
     assert found is not None
