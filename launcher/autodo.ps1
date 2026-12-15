@@ -3,7 +3,7 @@
 #
 # Installs, runs, upgrades, rolls back and removes the autodo container with WSL containers
 # (wslc). It only drives wslc, keeps one settings file, and acts only on containers and volumes
-# that carry its own label. https://autodo.now/install/#windows
+# that carry its own label. https://autodo.now/#windows
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
 #   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
@@ -43,7 +43,7 @@ $Tty = Get-Env 'AUTODO_TTY' ''
 $Label = 'now.autodo.launcher'
 $State = "$Instance-state"
 $Pre = "$Instance-state-pre-"
-$InstallPage = 'https://autodo.now/install/#windows'
+$InstallPage = 'https://autodo.now/#windows'
 # The release workflow's keyless signing identity (LCH-013); the same values as /install shows.
 $Signer = 'https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main'
 $Issuer = 'https://token.actions.githubusercontent.com'

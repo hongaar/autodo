@@ -3249,7 +3249,7 @@
     "LCH-001.c": {
       "tests": {
         "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "b66957218b716ea5",
-        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac"
+        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "d18bbd6c1ab5cf4a"
       },
       "text": "6c0cb4afb0c3fa98"
     },
@@ -3485,9 +3485,9 @@
     },
     "LCH-015.c": {
       "tests": {
-        "tests/contract/launcher/test_launcher_windows.py::test_no_wslc": "340187e098820038"
+        "tests/contract/launcher/test_launcher_windows.py::test_no_wslc": "b585cfb6a3129b0f"
       },
-      "text": "466e0aea718a7b42"
+      "text": "d6bd94e0fd8e1d9b"
     },
     "LCH-015.d": {
       "tests": {
@@ -3508,7 +3508,7 @@
         "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_volume_alone": "884656c05f4bedaa",
         "tests/contract/launcher/test_launcher_install.py::test_install_sh_again": "44beebfdcb4c0cc1",
         "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "b6f54e152efa00fa",
-        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac",
+        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "d18bbd6c1ab5cf4a",
         "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
         "tests/contract/launcher/test_launcher_install.py::test_not_healthy_in_time": "893699d7bbd4343a",
         "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "5977a588ac92c8da",
@@ -7758,6 +7758,7 @@
     },
     "USR-004.d": {
       "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_login_answers_before_noting_the_use": "c5de1cc69340afb8",
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
         "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey_through_a_proxy": "f612b0ce7ec24cfd"
       },
@@ -8244,64 +8245,15 @@
     },
     "WWW-001.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "2c3ed482fb833b07"
+        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "4ec6d1aa2bf571d1"
       },
-      "text": "3ad4acb27a00311d"
+      "text": "9f396453efe9aab0"
     },
     "WWW-001.b": {
       "tests": {
         "tests/devtools/test_site.py::test_same_inputs_same_bytes": "341f5b97416b76c4"
       },
       "text": "9e0750be1085a465"
-    },
-    "WWW-002.a": {
-      "tests": {
-        "tests/devtools/test_site.py::test_features_follow_the_stable_release": "7510bd897b926779"
-      },
-      "text": "54db53ad95749e4d"
-    },
-    "WWW-002.b": {
-      "tests": {
-        "tests/devtools/test_site.py::test_before_the_first_stable_release": "69708151e05da2f1"
-      },
-      "text": "5e7ddf7d411951d9"
-    },
-    "WWW-002.c": {
-      "tests": {
-        "tests/devtools/test_site.py::test_install_snippet_and_how_it_works": "41cc7532c360b6e2"
-      },
-      "text": "b40d0e45bde83771"
-    },
-    "WWW-002.d": {
-      "tests": {
-        "tests/devtools/test_site.py::test_features_in_a_preview": "82ba355cfcfb602d"
-      },
-      "text": "421deb4f9d965c8d"
-    },
-    "WWW-002.e": {
-      "tests": {
-        "tests/devtools/test_site.py::test_the_newest_releases_notes": "b83653cb04d5ceef"
-      },
-      "text": "7699dfa0a337b630"
-    },
-    "WWW-003.a": {
-      "tests": {
-        "tests/devtools/test_site.py::test_install_upgrade_remove_and_verify": "2b6d90aa46ec6110"
-      },
-      "text": "e4a3cd5245fec7a1"
-    },
-    "WWW-003.b": {
-      "tests": {
-        "tests/devtools/test_site.py::test_no_launcher_yet": "2d3fa63c508d60fe"
-      },
-      "text": "8bf1245fcd10f834"
-    },
-    "WWW-003.c": {
-      "tests": {
-        "tests/devtools/test_site.py::test_windows_preview_passes_the_channel": "5e66ff910409fcd9",
-        "tests/devtools/test_site.py::test_windows_with_wslc": "0af6d3c5313533f6"
-      },
-      "text": "02073cad1dc04f44"
     },
     "WWW-004.a": {
       "tests": {
@@ -8353,7 +8305,7 @@
     },
     "WWW-007.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_the_built_site_is_clean": "5fe71b625d9f6766"
+        "tests/devtools/test_site.py::test_the_built_site_is_clean": "13d492a844697a8f"
       },
       "text": "84e8cf3065ca67a0"
     },
@@ -8365,9 +8317,9 @@
     },
     "WWW-008.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_structure_of_every_page": "4cef9d240dd67d81"
+        "tests/devtools/test_site.py::test_structure_of_every_page": "4836df9e76438eb0"
       },
-      "text": "e09f9816d4a04157"
+      "text": "b5c6f15e174117d3"
     },
     "WWW-009.a": {
       "tests": {
@@ -8380,6 +8332,61 @@
         "tests/devtools/test_site.py::test_other_triggers_fail_the_contract": "69ad0f8b1a469fed"
       },
       "text": "e3fcae91f87375f8"
+    },
+    "WWW-010.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_chapters_with_screens": "ec0368e177b869df"
+      },
+      "text": "e2ea010cb629078d"
+    },
+    "WWW-010.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_the_connectors_built_today": "9f009d4ef8bd4966"
+      },
+      "text": "e653c799d99ffe69"
+    },
+    "WWW-010.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_planned_features_follow_the_releases": "d5c4be725bee8beb"
+      },
+      "text": "13f4012cdf3f1844"
+    },
+    "WWW-010.d": {
+      "tests": {
+        "tests/devtools/test_site.py::test_the_install_commands": "a8082b47b2a9776b"
+      },
+      "text": "c492f4a74817220f"
+    },
+    "WWW-010.e": {
+      "tests": {
+        "tests/devtools/test_site.py::test_before_the_first_stable_release": "98c6d8ff211e1904",
+        "tests/devtools/test_site.py::test_no_release_at_all": "74312ed52b06048c"
+      },
+      "text": "1e88c30151c39752"
+    },
+    "WWW-010.f": {
+      "tests": {
+        "tests/devtools/test_site.py::test_the_newest_release_and_its_highlight": "d547a0a1618b7358"
+      },
+      "text": "ddba051bdbfd3ce4"
+    },
+    "WWW-011.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_every_command_and_how_to_verify": "d3ad649d11c038d5"
+      },
+      "text": "e9d2266b6dd38d0f"
+    },
+    "WWW-011.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_no_launcher_yet": "778db57655ce9d94"
+      },
+      "text": "0456447e9885300e"
+    },
+    "WWW-011.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_windows_with_wslc": "6f21a52f6f93d524"
+      },
+      "text": "d5829df17457fa5b"
     }
   },
   "version": 1

@@ -211,10 +211,11 @@ def load_features(path: Path) -> list[Feature]:
 
 
 def load_highlights(path: Path) -> dict[str, str]:
-    """``[highlights]``: the changelog line the site picks for a version, when not the first "New" one."""
+    """``[highlights]``: the changelog line picked for a version instead of its first "New" one."""
     data = tomllib.loads(path.read_text(encoding="utf-8")).get("highlights", {})
     if not isinstance(data, dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in cast(dict[object, object], data).items()
+        isinstance(k, str) and isinstance(v, str)
+        for k, v in cast(dict[object, object], data).items()
     ):
         raise InputError(f"{path.name}: highlights maps a version to one line of text")
     return cast(dict[str, str], data)

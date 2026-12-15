@@ -1,4 +1,4 @@
-# autodo installer for Windows (capability platform/launcher, LCH-015). https://autodo.now/install/#windows
+# autodo installer for Windows (capability platform/launcher, LCH-015). https://autodo.now/#windows
 #
 #   irm https://autodo.now/install.ps1 | iex
 #   & ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next --port 8443 --lan
@@ -36,7 +36,7 @@
     $BinDir = Get-Env 'AUTODO_BIN_DIR' (Join-Path (Join-Path $LocalAppData 'autodo') 'bin')
     $LauncherDir = Join-Path $BinDir 'launcher'
     $Settings = Join-Path (Join-Path $AppData 'autodo') "$Instance.env"
-    $InstallPage = 'https://autodo.now/install/#windows'
+    $InstallPage = 'https://autodo.now/#windows'
     $Work = $null
 
     function Stop-Installer([string]$Text) {

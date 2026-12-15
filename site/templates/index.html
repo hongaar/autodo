@@ -12,7 +12,7 @@
           <p class="lede">I live on your own computer. No account to make, no cloud of mine, nobody reading along.</p>
           <p class="actions"><a class="button" href="#chapter-1">Start reading</a> <a href="#install">Skip to the happy ending: install me&nbsp;→</a></p>
         </div>
-        <nav class="contents sheet" aria-label="Contents">
+        <div class="contents sheet" data-contents>
           <p class="kicker">Contents</p>
           <ol>
             <li><a href="#chapter-1"><span>Seven in the morning</span><span class="dots" aria-hidden="true"></span><span class="mono">1</span></a></li>
@@ -25,7 +25,7 @@
             <li><a href="#install"><span>Moving in</span><span class="dots" aria-hidden="true"></span><span class="mono">7</span></a></li>
             <li><a href="#commands"><span>The small print</span><span class="dots" aria-hidden="true"></span><span class="mono">A</span></a></li>
           </ol>
-        </nav>
+        </div>
       </section>
 
       <section class="chapter" aria-labelledby="chapter-1" data-chapter="today">
@@ -175,10 +175,10 @@
         <p class="kicker">An interlude</p>
         <h2 id="never">Four things I will never do.</h2>
         <ul class="nevers">
-          <li><span class="stamp">Never</span> <span>I never move money. I read bank exports. I can't pay, transfer or trade.</span></li>
-          <li><span class="stamp">Never</span> <span>I never tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.</span></li>
-          <li><span class="stamp">Never</span> <span>I never send your account or ID numbers to a cloud model. They are removed first, always.</span></li>
-          <li><span class="stamp">Never</span> <span>I never put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never move money. I read bank exports. I can't pay, transfer or trade.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never send your account or ID numbers to a cloud model. They are removed first, always.</span></li>
+          <li data-never><span class="stamp">Never</span> <span>I never put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.</span></li>
         </ul>
       </div>
     </section>
@@ -235,13 +235,18 @@
         </div>
         <figure class="screen term" data-mock="terminal">
           <figcaption class="mono">Terminal <span class="sr">(an example)</span></figcaption>
-          <pre><code><span class="prompt">$</span> {{ install_cmd if stable else install_cmd ~ " -s -- --channel next" }}
-Installing autodo {{ (stable or next).version if (stable or next) else "1.0.0" }} with podman…
+          <pre><code>{% if launcher and (stable or next) %}<span class="prompt">$</span> {{ install_cmd if stable else install_cmd ~ " -s -- --channel next" }}
+Installing autodo {{ (stable or next).version }} with podman…
 Signature verified.
 autodo is running: https://localhost:8443/
 (your one-time setup token)
 Open the URL, enter the setup token,
-and follow the wizard.</code></pre>
+and follow the wizard.{% elif stable or next %}<span class="prompt">$</span> docker run -d --name autodo … {{ image }}:{{ "stable" if stable else "next" }}
+<span class="prompt">$</span> docker logs autodo
+(your one-time setup token)
+Open https://localhost:8443/ and follow the wizard.{% else %}<span class="prompt">$</span> git clone https://github.com/{{ repo }}
+Building me yourself, as the README says.
+Then open https://localhost:8443/ and follow the wizard.{% endif %}</code></pre>
         </figure>
       </section>
 
@@ -271,11 +276,11 @@ and follow the wizard.</code></pre>
               <tr><td><code>autodo open</code></td><td>Opens me in your browser.</td></tr>
               <tr><td><code>autodo token</code></td><td>Prints the one-time setup token again.</td></tr>
               <tr><td><code>autodo logs [-f]</code></td><td>Shows my log; <code>-f</code> keeps following it.</td></tr>
-              <tr><td><code>autodo start</code> · <code>stop</code></td><td>Starts me, or lets me rest. Your data stays where it is.</td></tr>
+              <tr><td><code>autodo start</code> · <code>autodo stop</code></td><td>Starts me, or lets me rest. Your data stays where it is.</td></tr>
               <tr><td><code>autodo upgrade --check</code></td><td>Says whether there's a newer me, and links to what changed.</td></tr>
               <tr><td><code>autodo upgrade</code></td><td>Copies your data first, then upgrades. If it fails, I roll back by myself.</td></tr>
               <tr><td><code>autodo rollback</code></td><td>Back to the version before the last upgrade, with the data from then.</td></tr>
-              <tr><td><code>autodo papers DIR</code> · <code>--none</code></td><td>Keeps the readable copy of your papers in a folder, or stops.</td></tr>
+              <tr><td><code>autodo papers DIR|--none</code></td><td>Keeps the readable copy of your papers in a folder, or stops.</td></tr>
               <tr><td><code>autodo uninstall [--purge]</code></td><td>Removes me and keeps your data. <code>--purge</code> removes your data too.</td></tr>
               <tr><td><code>autodo self-update</code></td><td>Updates this <code>autodo</code> command itself.</td></tr>
               <tr><td><code>autodo help</code></td><td>All of the above, in the terminal.</td></tr>
@@ -292,6 +297,10 @@ and follow the wizard.</code></pre>
           <p>The install scripts and the <code>autodo</code> command are listed in <a href="/SHA256SUMS">SHA256SUMS</a>:</p>
           <pre><code>curl -fsSLO {{ site_url }}/install.sh
 curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre>
+          <p>On Windows, in PowerShell:</p>
+          <pre><code>irm {{ site_url }}/autodo.ps1 -OutFile autodo.ps1
+(Get-FileHash autodo.ps1 -Algorithm SHA256).Hash.ToLower()
+(irm {{ site_url }}/SHA256SUMS) -split "`n" | Select-String 'autodo.ps1'</code></pre>
 {% endif %}
 {% set release = stable or next %}
           <p>Every image is signed in the open by the release workflow with <a href="https://docs.sigstore.dev/cosign/">cosign</a>.

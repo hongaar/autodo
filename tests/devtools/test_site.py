@@ -61,7 +61,6 @@ def test_every_page_and_file_is_written(tmp_path: Path) -> None:
     assert main(args) == 0
     for name in (
         "index.html",
-        "install/index.html",
         "changelog/index.html",
         "404.html",
         "site.css",
@@ -73,6 +72,7 @@ def test_every_page_and_file_is_written(tmp_path: Path) -> None:
         assert (out / name).is_file(), name
     for name in ("releases.json", "SHA256SUMS", ".nojekyll"):
         assert (out / name).is_file(), name
+    assert not (out / "install").exists()
     assert (out / "CNAME").read_text() == "autodo.now\n"
     assert (out / ".nojekyll").read_bytes() == b""
 
@@ -118,58 +118,77 @@ def test_same_inputs_same_bytes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert all((a / f).read_bytes() == (b / f).read_bytes() for f in files_a)
 
 
-# ── WWW-002 home page ─────────────────────────────────────────────────────────
-def _features_sources(tmp: Path) -> Path:
+# ── WWW-010 the story page ────────────────────────────────────────────────────
+def _features_sources(tmp: Path, features: str, highlights: str = "") -> Path:
     sources = tmp / "site"
     shutil.copytree(SOURCES, sources)
-    (sources / "features.toml").write_text(
-        '[[feature]]\ntitle = "Alpha"\ntext = "In one-oh."\nsince = "1.0.0"\n'
-        '[[feature]]\ntitle = "Beta"\ntext = "In one-one."\nsince = "1.1.0"\n'
-        '[[feature]]\ntitle = "Gamma"\ntext = "Someday."\nsince = "planned"\n'
-    )
+    (sources / "features.toml").write_text(features + highlights, encoding="utf-8")
     return sources
 
 
-def _listed(home: str, which: str) -> list[str]:
-    box = maybe(home, f"[data-features={which}]")
+def _planned(home: str) -> list[str]:
+    box = maybe(home, "[data-features=planned]")
     return [] if box is None else [attr(f, "data-feature") for f in select(box, "[data-feature]")]
 
 
-@pytest.mark.spec("WWW-002.a")
-def test_features_follow_the_stable_release(tmp_path: Path) -> None:
-    inputs = _inputs(
-        tmp_path,
-        record("1.0.0", "stable"),
-        record("1.1.0-rc.1", "next"),
-        sources=_features_sources(tmp_path),
-    )
-    home = _page(render(inputs), "index.html")
-    assert _listed(home, "features") == ["Alpha"]
-    assert _listed(home, "planned") == ["Beta", "Gamma"]
-    assert text(one(home, "#features")) == "I do the filing. You get the two things that need you."
-    assert text(one(home, "#planned")) == "Planned"
-
-
-@pytest.mark.spec("WWW-002.b")
-@pytest.mark.parametrize("records", [[record("1.0.0-rc.1", "next")], []], ids=["next-only", "none"])
-def test_before_the_first_stable_release(tmp_path: Path, records: list[dict[str, object]]) -> None:
-    inputs = _inputs(tmp_path, *records, sources=_features_sources(tmp_path))
-    home = _page(render(inputs), "index.html")
-    assert _listed(home, "features") == []
-    assert _listed(home, "planned") == ["Alpha", "Beta", "Gamma"]
-    notes = select(home, "[data-prerelease]")
-    assert notes and all("no stable release yet" in text(n) for n in notes)
-    assert all("/install/" in {attr(a, "href") for a in select(n, "a")} for n in notes)
-    assert maybe(home, "[data-install]") is None
-    assert "| sh" not in text(home) and "| iex" not in text(home)
-    if records:
-        assert all("1.0.0-rc.1" in text(n) for n in notes)
-
-
-@pytest.mark.spec("WWW-002.c")
-def test_install_snippet_and_how_it_works(tmp_path: Path) -> None:
+@pytest.mark.spec("WWW-010.a")
+def test_chapters_with_screens(tmp_path: Path) -> None:
     home = _page(render(_standard(tmp_path)), "index.html")
-    install = select(home, "[data-install]")[0]
+    contents = {attr(a, "href") for a in select(one(home, "[data-contents]"), "a")}
+    for chapter in ("today", "mail", "papers", "money", "ask", "connectors", "install"):
+        section = one(home, f"[data-chapter={chapter}]")
+        heading = one(section, "h2")
+        assert text(heading) and f"#{attr(heading, 'id')}" in contents, chapter
+        assert text(one(section, "[data-mock]")), chapter
+    nevers = select(home, "[data-never]")
+    assert len(nevers) == 4 and all(text(n).startswith("Never") for n in nevers)
+    links = {attr(a, "href") for a in select(home, "a")}
+    assert "https://github.com/hongaar/autodo" in links
+    assert "https://github.com/hongaar/autodo/blob/main/CONTRIBUTING.md" in links
+    assert not parse(home).find_all("script")
+
+
+@pytest.mark.spec("WWW-010.b")
+def test_the_connectors_built_today(tmp_path: Path) -> None:
+    words = text(one(_page(render(_standard(tmp_path)), "index.html"), "[data-chapter=connectors]"))
+    for name in (
+        "Proton Bridge",
+        "Gmail",
+        "IMAP",
+        "Ollama",
+        "LM Studio",
+        "OpenRouter",
+        "Anthropic",
+        "OpenAI",
+        "Google Drive",
+        "Proton Drive",
+        "CAMT.053",
+        "MT940",
+    ):
+        assert name in words, name
+
+
+@pytest.mark.spec("WWW-010.c")
+def test_planned_features_follow_the_releases(tmp_path: Path) -> None:
+    sources = _features_sources(
+        tmp_path,
+        '[[feature]]\ntitle = "Alpha"\ntext = "In one-oh."\nsince = "1.0.0"\n'
+        '[[feature]]\ntitle = "Early"\ntext = "In a preview."\nsince = "1.0.0-rc.2"\n'
+        '[[feature]]\ntitle = "Beta"\ntext = "In one-one."\nsince = "1.1.0"\n'
+        '[[feature]]\ntitle = "Gamma"\ntext = "Someday."\nsince = "planned"\n',
+    )
+    home = _page(
+        render(_inputs(tmp_path, record("1.0.0", "stable"), sources=sources)), "index.html"
+    )
+    assert _planned(home) == ["Beta", "Gamma"]
+
+
+@pytest.mark.spec("WWW-010.d")
+def test_the_install_commands(tmp_path: Path) -> None:
+    home = _page(render(_standard(tmp_path)), "index.html")
+    chapter = one(home, "[data-chapter=install]")
+    assert maybe(chapter, "#install") is not None
+    install = one(chapter, "[data-install]")
     assert text(one(install, "[data-os=linux] [data-command]")) == (
         "curl -fsSL https://autodo.now/install.sh | sh"
     )
@@ -180,54 +199,96 @@ def test_install_snippet_and_how_it_works(tmp_path: Path) -> None:
     assert len(radios) == 2 and len({attr(r, "name") for r in radios}) == 1
     for radio in radios:
         assert text(one(install, f"label[for={attr(radio, 'id')}]")) in {"Linux", "Windows"}
-    assert not parse(home).find_all("script")
-    steps = select(home, "[data-steps] [data-step]")
-    assert len(steps) == 3 and all(text(s) for s in steps)
-    links = {attr(a, "href") for a in select(install, "a")}
-    assert "/install/" in links and "/changelog/" in links
+    assert maybe(chapter, "[data-prerelease]") is None
 
 
-@pytest.mark.spec("WWW-002.d")
-def test_features_in_a_preview(tmp_path: Path) -> None:
+@pytest.mark.spec("WWW-010.e")
+def test_before_the_first_stable_release(tmp_path: Path) -> None:
+    files = render(_inputs(tmp_path, record("1.0.0-rc.3", "next")))
+    chapter = one(_page(files, "index.html"), "[data-chapter=install]")
+    note = text(one(chapter, "[data-prerelease]"))
+    assert "no stable release yet" in note and "1.0.0-rc.3" in note
+    assert text(one(chapter, "[data-os=linux] [data-command]")) == (
+        "curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next"
+    )
+    assert text(one(chapter, "[data-os=windows] [data-command]")).endswith(
+        "install.ps1))) --channel next"
+    )
+
+
+@pytest.mark.spec("WWW-010.e")
+def test_no_release_at_all(tmp_path: Path) -> None:
+    home = _page(render(_inputs(tmp_path)), "index.html")
+    assert maybe(home, "[data-install]") is None
+    assert "install.sh | sh" not in text(home) and "| iex" not in text(home)
+    note = one(one(home, "[data-chapter=install]"), "[data-prerelease]")
+    assert "https://github.com/hongaar/autodo#container" in {
+        attr(a, "href") for a in select(note, "a")
+    }
+
+
+NEWEST_FIXED_FIRST = """\
+# Changelog
+
+## 1.1.0-rc.2 (2026-12-18)
+### Fixed
+- Mail from a long thread no longer shows twice.
+### New
+- You can now pin a todo to the top of Home.
+- Papers can now be printed.
+
+## 1.0.0 (2026-12-10)
+### New
+- autodo sorts your mailbox and turns bills into todos.
+"""
+
+
+@pytest.mark.spec("WWW-010.f")
+@pytest.mark.parametrize(
+    "picked", [None, "Pinned todos stay on top."], ids=["first-new", "hand-picked"]
+)
+def test_the_newest_release_and_its_highlight(tmp_path: Path, picked: str | None) -> None:
     sources = tmp_path / "site"
     shutil.copytree(SOURCES, sources)
-    (sources / "features.toml").write_text(
-        '[[feature]]\ntitle = "Early"\ntext = "In a preview."\nsince = "1.0.0-rc.2"\n'
-        '[[feature]]\ntitle = "Later"\ntext = "Someday."\nsince = "planned"\n'
+    features = (SOURCES / "features.toml").read_text(encoding="utf-8").split("[highlights]")[0]
+    if picked:
+        features += f'[highlights]\n"1.1.0-rc.2" = "{picked}"\n'
+    (sources / "features.toml").write_text(features, encoding="utf-8")
+    inputs = _inputs(
+        tmp_path,
+        record("1.0.0", "stable"),
+        record("1.1.0-rc.2", "next"),
+        changelog=NEWEST_FIXED_FIRST,
+        sources=sources,
     )
-    home = _page(
-        render(_inputs(tmp_path, record("1.0.0-rc.3", "next"), sources=sources)), "index.html"
-    )
-    assert _listed(home, "features") == ["Early"]
-    assert _listed(home, "planned") == ["Later"]
-
-
-@pytest.mark.spec("WWW-002.e")
-def test_the_newest_releases_notes(tmp_path: Path) -> None:
-    home = _page(render(_standard(tmp_path)), "index.html")
-    latest = one(home, "[data-latest]")
+    latest = one(_page(render(inputs), "index.html"), "[data-chapter=install] [data-latest]")
     assert attr(latest, "data-latest") == "1.1.0-rc.2"
     words = text(latest)
-    assert "1.1.0-rc.2" in words and "Preview" in words
-    assert "You can now pin a todo to the top of Home." in words
-    assert "Mail from a long thread" not in words and "sorts your mailbox" not in words
+    assert "Preview" in words
+    assert text(one(latest, "[data-highlight]")) == (
+        picked or "You can now pin a todo to the top of Home."
+    )
+    assert "Mail from a long thread" not in words and "Papers can now be printed" not in words
     assert "/changelog/#v1.1.0-rc.2" in {attr(a, "href") for a in select(latest, "a")}
 
 
-# ── WWW-003 install page ──────────────────────────────────────────────────────
-@pytest.mark.spec("WWW-003.a")
-def test_install_upgrade_remove_and_verify(tmp_path: Path) -> None:
+# ── WWW-011 commands and verification ─────────────────────────────────────────
+def _launcher_commands() -> list[str]:
+    source = (ROOT / "launcher" / "autodo").read_text(encoding="utf-8")
+    dispatch = source[source.index("case $command in") :]
+    return re.findall(r"^  ([a-z-]+)(?: \|[^)]*)?\) ", dispatch, re.M)
+
+
+@pytest.mark.spec("WWW-011.a")
+def test_every_command_and_how_to_verify(tmp_path: Path) -> None:
     files = render(_standard(tmp_path))
-    page = _page(files, "install/index.html")
-    for os_ in ("linux", "wsl2"):
-        assert "curl -fsSL https://autodo.now/install.sh | sh" in text(
-            one(page, f"[data-os={os_}]")
-        )
-    assert "irm https://autodo.now/install.ps1 | iex" in text(one(page, "[data-os=windows]"))
-    manage = text(one(page, "[data-manage]"))
-    for command in ("autodo upgrade", "autodo rollback", "autodo uninstall"):
-        assert command in manage
-    verify = text(one(page, "[data-verify]"))
+    home = _page(files, "index.html")
+    commands = text(one(home, "[data-commands] table"))
+    launcher = _launcher_commands()
+    assert {"install", "upgrade", "rollback", "uninstall", "help"} <= set(launcher)
+    for command in launcher:
+        assert f"autodo {command}" in commands, command
+    verify = text(one(home, "[data-verify]"))
     assert "sha256sum -c" in verify and "https://autodo.now/SHA256SUMS" in verify
     digest = json.loads(files["releases.json"])["channels"]["stable"]["digest"]
     assert f"cosign verify ghcr.io/hongaar/autodo@{digest}" in verify
@@ -238,34 +299,25 @@ def test_install_upgrade_remove_and_verify(tmp_path: Path) -> None:
     assert "--certificate-oidc-issuer https://token.actions.githubusercontent.com" in verify
 
 
-@pytest.mark.spec("WWW-003.c")
-def test_windows_with_wslc(tmp_path: Path) -> None:
-    page = _page(render(_standard(tmp_path)), "install/index.html")
-    section = one(page, "[data-os=windows]")
-    assert maybe(section, "#windows") is not None
-    words = text(section)
-    assert "WSL 3.0.5 or later" in words
-    assert "no Docker Desktop" in words
-    assert "irm https://autodo.now/install.ps1 | iex" in words
-    verify = text(one(page, "[data-verify]"))
-    assert "Get-FileHash" in verify and "autodo.ps1" in verify
-    assert "https://autodo.now/SHA256SUMS" in verify
-
-
-@pytest.mark.spec("WWW-003.c")
-def test_windows_preview_passes_the_channel(tmp_path: Path) -> None:
-    files = render(_inputs(tmp_path, record("1.1.0-rc.1", "next")))
-    words = text(one(_page(files, "install/index.html"), "[data-os=windows]"))
-    assert "install.ps1))) --channel next" in words
-
-
-@pytest.mark.spec("WWW-003.b")
+@pytest.mark.spec("WWW-011.b")
 def test_no_launcher_yet(tmp_path: Path) -> None:
     files = render(_standard(tmp_path, launcher=False))
-    for name in ("index.html", "install/index.html"):
+    for name in (n for n in files if n.endswith(".html")):
         assert "| sh" not in text(_page(files, name)), name
-    manual = text(one(_page(files, "install/index.html"), "[data-manual]"))
-    assert "docker run" in manual and "podman run" in manual and "ghcr.io/hongaar/autodo" in manual
+    manual = text(one(_page(files, "index.html"), "[data-manual-note]"))
+    assert "docker run" in manual and "podman" in manual and "ghcr.io/hongaar/autodo" in manual
+
+
+@pytest.mark.spec("WWW-011.c")
+def test_windows_with_wslc(tmp_path: Path) -> None:
+    home = _page(render(_standard(tmp_path)), "index.html")
+    windows = one(home, "#windows")
+    words = text(windows)
+    assert "WSL 3.0.5 or later" in words and "no Docker Desktop" in words
+    assert "irm https://autodo.now/install.ps1 | iex" in words
+    verify = text(one(home, "[data-verify]"))
+    assert "Get-FileHash" in verify and "autodo.ps1" in verify
+    assert "https://autodo.now/SHA256SUMS" in verify
 
 
 # ── WWW-004 changelog ─────────────────────────────────────────────────────────
@@ -429,7 +481,7 @@ def test_the_built_site_is_clean(tmp_path: Path) -> None:
 
     files = render(_standard(tmp_path))
     pages = [n for n in files if n.endswith(".html")]
-    assert len(pages) == 4
+    assert len(pages) == 3
     for name in pages:
         html = _page(files, name)
         soup = parse(html)
@@ -489,7 +541,7 @@ def test_structure_of_every_page(tmp_path: Path) -> None:
         first = soup.find_all(["a", "button", "input", "select", "textarea"])[0]
         assert first["href"] == "#main" and one(html, "main")["id"] == "main"
         nav = {attr(a, "href") for a in select(one(html, "nav"), "a")}
-        assert {"/", "/install/", "/changelog/"} <= nav, name
+        assert {"/", "/#install", "/changelog/"} <= nav, name
 
 
 # ── WWW-009 deploy workflow ───────────────────────────────────────────────────

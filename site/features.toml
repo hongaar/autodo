@@ -1,6 +1,6 @@
-# What I do, for the home page (WWW-002). `since` is the first release, a preview included, that has the
-# feature, or "planned". The site lists a feature under "Features" once the newest release on either channel
-# is at or above `since`; everything else goes under "Planned". Write as autodo, in one or two sentences.
+# What I do, for the story page (WWW-010). `since` is the first release, a preview included, that has the
+# feature, or "planned". A feature is under "To be continued" until the newest release on either channel
+# is at or above `since`. Write as autodo, in one or two sentences.
 
 [[feature]]
 title = "Mail"
