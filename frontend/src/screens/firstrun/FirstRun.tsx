@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError, client } from "../../app/api";
+import { DOCS, docsLink } from "../../app/docs";
 import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { Button, OpenLink } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
@@ -163,6 +164,12 @@ function You({ state, number, total, onBack, onDone, setLanguage }: QuestionProp
 }
 
 type Preset = MailChoice["preset"];
+/** The article step for each kind of mailbox. */
+const MAIL_DOCS: Record<Preset, string> = {
+  gmail: DOCS.gmail,
+  "proton-bridge": DOCS.protonBridge,
+  other: DOCS.otherMail,
+};
 
 function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
   const t = useT();
@@ -212,7 +219,12 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
             value={preset}
             onChange={setPreset}
           />
-          <p className={styles.small}>{t(`firstrun.mail.help.${preset}`)}</p>
+          <p className={styles.small}>
+            {t(`firstrun.mail.help.${preset}`)}{" "}
+            <a href={MAIL_DOCS[preset]} {...docsLink} data-docs>
+              {t("docs.how")}
+            </a>
+          </p>
           <Field
             name="address"
             label={t("firstrun.mail.address")}
@@ -429,7 +441,12 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
               <a className={styles.small} href={KEY_PAGES[preset]} target="_blank" rel="noreferrer noopener">
                 {t(`firstrun.ai.key_page.${preset}`)}
               </a>
-              <p className={styles.small}>{t("firstrun.ai.key_limit")}</p>
+              <p className={styles.small}>
+                {t("firstrun.ai.key_limit")}{" "}
+                <a href={DOCS.aiKey} {...docsLink} data-docs>
+                  {t("docs.how")}
+                </a>
+              </p>
               <Field
                 name="api-key"
                 label={t("firstrun.ai.api_key")}

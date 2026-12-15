@@ -8978,9 +8978,9 @@
     },
     "WWW-001.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "4ec6d1aa2bf571d1"
+        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "00bdbf52691f31eb"
       },
-      "text": "9f396453efe9aab0"
+      "text": "b93ccc2f95a28334"
     },
     "WWW-001.b": {
       "tests": {
@@ -9038,7 +9038,7 @@
     },
     "WWW-007.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_the_built_site_is_clean": "13d492a844697a8f"
+        "tests/devtools/test_site.py::test_the_built_site_is_clean": "3e6f0ffec1da07bb"
       },
       "text": "84e8cf3065ca67a0"
     },
@@ -9050,9 +9050,9 @@
     },
     "WWW-008.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_structure_of_every_page": "4836df9e76438eb0"
+        "tests/devtools/test_site.py::test_structure_of_every_page": "31b2331c00cb0f68"
       },
-      "text": "b5c6f15e174117d3"
+      "text": "67016f51625673bb"
     },
     "WWW-009.a": {
       "tests": {
@@ -9120,6 +9120,32 @@
         "tests/devtools/test_site.py::test_windows_with_wslc": "6f21a52f6f93d524"
       },
       "text": "d5829df17457fa5b"
+    },
+    "WWW-012.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_docs_index_and_articles": "991603257d8e4b0c",
+        "tests/devtools/test_site.py::test_the_real_docs_build": "05e7d84ec0a60f26"
+      },
+      "text": "6d23beb01385989f"
+    },
+    "WWW-012.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_docs_that_dont_add_up": "5d0fefaeeca121a4"
+      },
+      "text": "f9c6207b2414a15b"
+    },
+    "WWW-012.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_an_article_loads_nothing": "4d7cb208be564490"
+      },
+      "text": "77a68b0bb348544b"
+    },
+    "WWW-013.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_links_from_the_app_are_checked": "2c993ea42eb11ac8",
+        "tests/devtools/test_site.py::test_the_apps_own_links_are_fine": "815ed083c5396b1b"
+      },
+      "text": "d3fa1bd5024bbcc4"
     }
   },
   "version": 1

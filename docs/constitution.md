@@ -92,7 +92,7 @@ It never automates DigiD. The UI shows which sources send screenshots to an exte
 - The instance holding the write lease (P15) syncs whenever it runs, at least daily. The UI warns prominently
   when the last successful sync is older than 48 hours.
 - Recovery is "install the image → restore from cloud storage in the UI with the recovery key → run",
-  following [runbooks/restore.md](runbooks/restore.md).
+  following [the restore article](https://autodo.now/docs/restore/).
 - The cloud copy holds the newest database generation and every object it refers to. Older points in time are
   left to the cloud provider's own version history.
 - During the alpha, a release may sync to cloud storage before it can restore from it in the UI. The alpha

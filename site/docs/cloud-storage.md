@@ -1,0 +1,54 @@
+# Cloud storage and backups
+
+How to keep a locked backup of everything in your own Proton Drive or Google Drive, and use the same data on
+more than one computer.
+
+I keep your data on this computer. Cloud storage is the only backup: without it, a broken computer means your
+data is gone. The backup is locked, so only autodo can read it, not Google or Proton.
+
+## Connect it {#connect}
+
+In the first questions, or later in the Back office under **Connections**, **Papers and backups**:
+
+- **Google Drive:** I show a link and a code. Open the link on any device, enter the code and allow autodo. I
+  only get access to the files I make myself.
+- **Proton Drive:** I show a sign-in link. Open it on any device and sign in. I never see your password.
+
+I then make folders of my own there: one for the locked backup, and one for your papers if you keep a readable
+copy there. I touch nothing else. One cloud storage at a time: to switch, disconnect the first one. Disconnecting
+deletes nothing.
+
+## When the backup runs {#when}
+
+Every 15 minutes, when something changed, while you are logged in after a restart. **Make one now** under
+**Connections** starts one straight away. When the last backup is more than two days old, I warn on Today and in
+**How I am doing**.
+
+I keep only the newest backup. Older versions are in your cloud storage's own version history.
+
+## More than one computer {#more-computers}
+
+Several computers can use the same data when they sign in to the **same** cloud storage account. Set up the
+second one with **Use your existing data** ([Restore](/docs/restore/) has the steps) and log in with your own
+name and password.
+
+One computer at a time makes changes; the others only read and follow along within a few minutes.
+
+- **Ask to take over** asks the computer that makes the changes to hand over. It makes a copy first. An
+  unanswered request runs out after an hour.
+- **Take over** shows up when that computer hasn't been seen for ten minutes, such as a laptop that was shut.
+  Use it only when that computer is really off: if it made changes since its last copy, you get two versions.
+- **Two versions of your data:** when two computers made changes apart from each other, I show both and you
+  choose the one to go on with. I keep the other aside, and nothing is merged.
+
+Two different accounts can't share the data, also not through a shared folder. Sign every computer in to one
+account, or use an account just for autodo.
+
+Mailboxes and AI models on a computer belong to that computer. Elsewhere they show as not reachable here.
+
+## When something is wrong {#problems}
+
+- **Sign in again:** the cloud storage no longer accepts my sign-in. Press **Sign in again** under
+  **Connections**. Your folders and backups stay where they are.
+- **It can't be reached:** I try again on my own. Check your cloud storage's status page if it lasts.
+- **Don't delete my folders** in your cloud storage: a restore needs them.

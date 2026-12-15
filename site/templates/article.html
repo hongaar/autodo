@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} · autodo docs{% endblock %}
+{% block description %}{{ article.summary }}{% endblock %}
+{% block main %}
+    <div class="wrap columns">
+      <aside class="intro docs-nav" aria-label="Docs" data-docs-nav>
+        <p class="kicker"><a href="/docs/">Docs</a></p>
+        <ul class="toc">
+{% for other in articles %}
+{% if other.slug == article.slug %}
+          <li><a href="{{ other.url }}" aria-current="page">{{ other.title }}</a>
+            <ul class="steps-toc">
+{% for heading in article.headings if heading.level == 2 %}
+              <li><a href="#{{ heading.id }}">{{ heading.text }}</a></li>
+{% endfor %}
+            </ul>
+          </li>
+{% else %}
+          <li><a href="{{ other.url }}">{{ other.title }}</a></li>
+{% endif %}
+{% endfor %}
+        </ul>
+      </aside>
+      <article class="sheets">
+        <div class="sheet doc" data-article="{{ article.slug }}">
+          <h1>{{ article.title }}</h1>
+          {{ article.html | safe }}
+        </div>
+      </article>
+    </div>
+{% endblock %}

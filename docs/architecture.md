@@ -168,5 +168,5 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 ## LAN access
 The instance serves `127.0.0.1:8443`. LAN access is turned on in the UI, which then shows the `run` flag that
 publishes the port on the LAN interface, and offers the instance CA certificate for download (see
-[runbooks/container.md](runbooks/container.md)). Each user logs in with their own password, which also unlocks the
-vault (ADR 0006).
+[the getting started article](https://autodo.now/docs/getting-started/#phone)). Each user logs in with their own
+password, which also unlocks the vault (ADR 0006).

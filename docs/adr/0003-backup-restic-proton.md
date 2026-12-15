@@ -21,7 +21,7 @@
 - **Drills:**
   - Automated, monthly: download from Proton Drive, restore the latest snapshot, run `PRAGMA integrity_check`,
     compare against the manifest, and record the result.
-  - Manual, quarterly: follow [runbooks/restore.md](../runbooks/restore.md) on a throwaway WSL distro.
+  - Manual, quarterly: follow [the restore article](https://autodo.now/docs/restore/) on a throwaway WSL distro.
 - **Key chain:** the restic password (diceware) and an export of the GPG private key that protects `pass` live
   in (1) Proton Pass and (2) a printed recovery sheet, kept somewhere safe, with a copy for a trusted second person. The
   sheet also holds the storage provider's account recovery codes.
@@ -36,7 +36,7 @@
   - The official Proton Drive CLI signs in through a browser and keeps its session in the OS keyring, or in a
     plaintext session file on headless Linux. An unattended download would need a long-lived Proton session
     token at rest in WSL.
-  - The off-machine copy is proven by the **quarterly manual drill** ([runbooks/restore.md](../runbooks/restore.md)),
+  - The off-machine copy is proven by the **quarterly manual drill** ([the restore article](https://autodo.now/docs/restore/)),
     which downloads the repository with the CLI on a throwaway distro.
   - Automating the download is still open.
 - **Password handling.** restic reads the password through `--password-command "pass show
