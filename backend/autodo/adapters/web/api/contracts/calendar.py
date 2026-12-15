@@ -105,13 +105,28 @@ class Feed(Model):
     last_fetch_client: str | None
     areas: list[int] | None
     """The areas it holds; ``None`` for all."""
+    public: bool
+    """Also for Proton or Google Calendar, through the feed-only listener (CAL-005)."""
+    plain_titles: bool
+    """Only "autodo" as the title in the public feed (CAL-007)."""
+    funnel: str
+    """The command that publishes the feed-only listener (CAL-008)."""
 
 
 class FeedUrl(Model):
     """A new link, shown once: only its hash is kept (CAL-001)."""
 
     url: str
+    public_url: str | None
+    """The same link for Proton or Google Calendar, when the public feed is on (CAL-005)."""
     feed: Feed
+
+
+class FeedPublic(Model):
+    """Turn the public feed on or off, and its plain titles (CAL-005, CAL-007)."""
+
+    public: bool
+    plain_titles: bool = False
 
 
 ENDPOINTS = [
@@ -144,4 +159,5 @@ ENDPOINTS = [
     Endpoint("calendar.feed", "GET", "/calendar/feed", Feed),
     Endpoint("calendar.feed_new", "POST", "/calendar/feed/new", FeedUrl),
     Endpoint("calendar.feed_off", "POST", "/calendar/feed/off", Feed),
+    Endpoint("calendar.feed_public", "POST", "/calendar/feed/public", FeedUrl, body=FeedPublic),
 ]

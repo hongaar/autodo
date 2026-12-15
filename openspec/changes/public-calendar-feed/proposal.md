@@ -13,7 +13,7 @@ never loads. Proton has no CalDAV or API to push into, and Google's API would co
   > a calendar service can fetch it. It is off by default, serves no page, API or file of the app, and the user is
   > told before turning it on which data the calendar service will hold.
 - **The public feed** (CAL-005..CAL-008): in the Calendar's "In your own calendar app" block, a switch "Also for
-  Proton or Google Calendar". On, autodo starts a feed-only listener on its own port (default `8443`) that answers
+  Proton or Google Calendar". On, autodo starts a feed-only listener on its own port (default `8445`) that answers
   `GET /feed/<token>.ics` and nothing else, from any client, rate-limited, every fetch audited. The household
   server publishes that port with `tailscale funnel` (runbook `docs/runbooks/calendar-feed.md`); `tailscale serve`
   keeps the app itself tailnet-only. A switch "Show only 'autodo' as the title" hides the titles in this feed.

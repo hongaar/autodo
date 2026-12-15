@@ -4,6 +4,7 @@ import { useT } from "../../app/i18n";
 import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
 import type { Week } from "../../screens/calendar/contract";
+import { Switch } from "../../screens/calendar/FeedSheet";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import { Later } from "../../screens/today/Later";
@@ -429,6 +430,31 @@ function CalendarPieces() {
         <WideWeek week={WEEK} open={null} presses={presses} />
       </div>
       <PhoneWeek week={WEEK} presses={presses} />
+      <FeedSwitches />
+    </div>
+  );
+}
+
+/** The feed's switches (CAL-005, CAL-007), off and on, as the Calendar app link sheet shows them. */
+function FeedSwitches() {
+  const [on, setOn] = useState(true);
+  const [plain, setPlain] = useState(false);
+  return (
+    <div>
+      <Switch
+        testId="public"
+        on={on}
+        busy={false}
+        label="Also for Proton or Google Calendar"
+        onChange={setOn}
+      />
+      <Switch
+        testId="plain"
+        on={plain}
+        busy={false}
+        label='Show only "autodo" as the title'
+        onChange={setPlain}
+      />
     </div>
   );
 }

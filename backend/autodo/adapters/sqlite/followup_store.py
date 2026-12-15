@@ -352,15 +352,42 @@ class FollowupStoreMixin:
         ).first()
 
     def set_calendar_feed(
-        self, user: str, token_hash: str | None, scope_ids: str | None, at: datetime
+        self,
+        user: str,
+        token_hash: str | None,
+        scope_ids: str | None,
+        at: datetime,
+        public: bool = False,
+        plain_titles: bool = False,
     ) -> None:
         self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == user))
         if token_hash is not None:
             self.c.execute(
                 insert(t.calendar_feed).values(
-                    user_name=user, token_hash=token_hash, scope_ids=scope_ids, created_at=_ts(at)
+                    user_name=user,
+                    token_hash=token_hash,
+                    scope_ids=scope_ids,
+                    created_at=_ts(at),
+                    public=int(public),
+                    plain_titles=int(plain_titles),
                 )
             )
+
+    def set_calendar_public(self, user: str, public: bool, plain_titles: bool) -> None:
+        """The public feed of CAL-005 and its plain titles (CAL-007)."""
+        self.c.execute(
+            update(t.calendar_feed)
+            .where(t.calendar_feed.c.user_name == user)
+            .values(public=int(public), plain_titles=int(plain_titles))
+        )
+
+    def any_public_calendar_feed(self) -> bool:
+        return (
+            self.c.execute(
+                select(t.calendar_feed.c.user_name).where(t.calendar_feed.c.public == 1).limit(1)
+            ).first()
+            is not None
+        )
 
     def set_calendar_scopes(self, user: str, scope_ids: str | None) -> None:
         self.c.execute(

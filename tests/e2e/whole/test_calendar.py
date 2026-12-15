@@ -101,6 +101,27 @@ def test_the_calendar_app_link(world: World) -> None:
     expect(screen(page).locator("[data-view=grid]")).to_be_visible()
 
 
+@pytest.mark.spec("CAL-008.a")
+def test_the_public_feed_and_its_command(world: World) -> None:
+    world.instance.calendar.new_url("alex")
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Calendar app link").click()
+    public = page.locator("[data-feed-public]")
+    expect(public).to_contain_text("Their servers then hold the titles, times and areas")
+    public.get_by_role("switch", name="Also for Proton or Google Calendar").click()
+    expect(public).to_have_attribute("data-on", "true")
+    expect(public.locator("[data-feed-url]")).to_contain_text(re.compile(r":8443/feed/.+\.ics"))
+    expect(public.locator("[data-funnel]")).to_have_text(
+        "tailscale funnel --bg --https=8443 http://127.0.0.1:8445"
+    )
+    expect(public).to_contain_text("In Proton Calendar: Add calendar, From URL.")
+    expect(public).to_contain_text("In Google Calendar: Other calendars, From URL.")
+    plain = public.get_by_role("switch", name='Show only "autodo" as the title')
+    plain.click()
+    expect(plain).to_have_attribute("aria-checked", "true")
+    assert world.instance.calendar.status("alex").plain_titles
+
+
 @pytest.mark.spec("EVT-012.a")
 def test_next_picked_and_back(world: World) -> None:
     page = world.open("/calendar")

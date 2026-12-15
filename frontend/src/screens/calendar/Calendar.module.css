@@ -765,3 +765,80 @@
     animation: none;
   }
 }
+
+.public {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.switch:disabled {
+  cursor: progress;
+}
+
+.track {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-sizing: border-box;
+  background: transparent;
+  transition: background-color 0.2s;
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  transition: left 0.2s;
+}
+
+.track[data-on] {
+  background: var(--ink);
+}
+
+.track[data-on] .knob {
+  left: 22px;
+  background: var(--paper);
+}
+
+.command {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: var(--radius-control);
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .knob {
+    transition: none;
+  }
+}

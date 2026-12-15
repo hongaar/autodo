@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
 ### Requirement: CAL-005 The public feed
-A user whose feed is on SHALL be able to turn on "Also for Proton or Google Calendar", off by default. Before it is turned on, the Calendar SHALL say which data the calendar service will hold. While any user has it on, autodo SHALL run a feed-only listener on its own port (setting `calendar.public_port`, default `8443`) and show that user the public URL with the same token. Turning it on or off SHALL be audited.
+A user whose feed is on SHALL be able to turn on "Also for Proton or Google Calendar", off by default. Before it is turned on, the Calendar SHALL say which data the calendar service will hold. While any user has it on, autodo SHALL run a feed-only listener on its own port (setting `calendar.public_port`, default `8445`) and show that user the public URL; as only a link's hash is kept, turning it on makes a new link, shown with both URLs. Turning it on or off SHALL be audited.
 
 #### Scenario: CAL-005.a Turned on
 - **GIVEN** `alex`'s feed is on
 - **WHEN** `alex` turns on "Also for Proton or Google Calendar"
-- **THEN** the feed-only listener SHALL answer on port `8443`, the public URL SHALL be shown, and the audit log SHALL record the change by `alex`
+- **THEN** the feed-only listener SHALL answer on port `8445`, the public URL SHALL be shown, and the audit log SHALL record the change by `alex`
 
 #### Scenario: CAL-005.b Off by default and off again
 - **WHEN** no user has turned it on, or the last one turns it off
-- **THEN** nothing SHALL listen on port `8443`
+- **THEN** nothing SHALL listen on port `8445`
 
 #### Scenario: CAL-005.c A new link kills the old one
 - **GIVEN** `alex`'s public feed is on
@@ -43,4 +43,4 @@ The runbook `docs/runbooks/calendar-feed.md` SHALL give the one `tailscale funne
 #### Scenario: CAL-008.a The command is shown
 - **GIVEN** `alex` just turned the public feed on
 - **WHEN** `alex` opens the calendar app link on the Calendar
-- **THEN** it SHALL show `tailscale funnel --bg --https=8443 8443` and say where to paste the public URL in Proton Calendar and Google Calendar
+- **THEN** it SHALL show `tailscale funnel --bg --https=8443 http://127.0.0.1:8445` and say where to paste the public URL in Proton Calendar and Google Calendar

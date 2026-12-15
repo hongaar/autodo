@@ -74,5 +74,11 @@
   "calendar.feed.make": "Maak een link",
   "calendar.feed.new": "Maak een nieuwe link",
   "calendar.feed.new_line": "Een nieuwe link zet de oude uit.",
-  "calendar.feed.off": "Zet hem uit"
+  "calendar.feed.off": "Zet hem uit",
+  "calendar.feed.funnel": "Om hem op internet te zetten, voer je dit één keer uit op de computer waar autodo op draait:",
+  "calendar.feed.plain": "Laat alleen \"autodo\" als titel zien",
+  "calendar.feed.public": "Ook voor Proton of Google Agenda",
+  "calendar.feed.public_on": "Je link voor Proton of Google Agenda staat aan. Maak een nieuwe link om hem weer te zien.",
+  "calendar.feed.public_warn": "Proton en Google halen een agenda op vanaf hun eigen servers, niet vanaf je telefoon. Dit zet één alleen-lezen link op internet voor ze. Hun servers bewaren dan de titels, tijden en gebieden van deze afspraken. Verder is niets van autodo te bereiken.",
+  "calendar.feed.public_where": "In Proton Calendar: Agenda toevoegen, Via URL. In Google Agenda: Andere agenda's, Via URL. Ze kijken er om de paar uur naar."
 }

@@ -31,6 +31,7 @@ from autodo.adapters.scheduler import Scheduler
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.state import StatePaths, load_settings, save_settings
 from autodo.adapters.tls import TlsFiles, TlsState, ensure_tls
+from autodo.adapters.web.public_feed import PublicFeedListener
 from autodo.core.clients import runtime_client_allowed
 from autodo.core.release import newer_state_refusal
 from autodo.instance import Clock, Instance, Options
@@ -61,6 +62,7 @@ class Assembly:
     instance: Instance
     scheduler: Scheduler
     app: FastAPI
+    public_feed: PublicFeedListener
 
 
 def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
@@ -85,6 +87,9 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
     )
     instance.on_unlock(scheduler.wake)
     instance.on_unlock(instance.sharing.start)  # the lease loop (SHR-002, design D5)
+    public_feed = PublicFeedListener(instance, LISTEN)
+    instance.on_unlock(public_feed.sync)  # the feed-only listener (CAL-005)
+    instance.calendar.on_public_change(public_feed.sync)
     gateway = layout.gateway()
 
     def client_allowed(address: str | None) -> bool:
@@ -104,7 +109,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
             client_allowed=client_allowed,
         ),
     )
-    return Assembly(instance, scheduler, create_web_app(context))
+    return Assembly(instance, scheduler, create_web_app(context), public_feed)
 
 
 def _prepare(layout: ContainerLayout, port: int, clock: Clock) -> TlsState | int:
@@ -189,6 +194,7 @@ def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> in
     finally:
         if not assembly.scheduler.stop(SCHEDULER_STOP):
             log.warning("a job was still running at shutdown")
+        assembly.public_feed.stop()
         assembly.instance.sharing.stop()  # a holder publishes and releases first (SHR-003)
         assembly.instance.close()
     _say("autodo stopped")

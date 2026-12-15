@@ -7,17 +7,23 @@ import { mondayOf, plusDays, weekKey, weekOf } from "./dates";
 
 type State = EventLine["state"] | "gone";
 
+/** The feed as the mock starts: on at home, fetched by Thunderbird, not public. */
+const FEED: Feed = {
+  on: true,
+  last_fetch_at: "2026-12-09T07:12:00Z",
+  last_fetch_client: "Thunderbird",
+  areas: null,
+  public: false,
+  plain_titles: false,
+  funnel: "tailscale funnel --bg --https=8443 http://127.0.0.1:8445",
+};
+
 /** What was pressed in the mock: events changed, added or taken out, and actions to undo. */
 const state = {
   events: new Map<string, EventLine>(),
   actions: new Map<string, { id: string; before: EventLine | null }>(),
   next: 1,
-  feed: {
-    on: true,
-    last_fetch_at: "2026-12-09T07:12:00Z",
-    last_fetch_client: "Thunderbird",
-    areas: null,
-  } as Feed,
+  feed: FEED,
 };
 
 function link(e: WorldEvent): Link | null {
@@ -48,6 +54,7 @@ export function resetCalendarMock(): void {
   state.events = new Map(world.events.map((e) => [e.id, line(e)]));
   state.actions.clear();
   state.next = 1;
+  state.feed = FEED;
 }
 resetCalendarMock();
 
@@ -247,13 +254,28 @@ export const mock: Mocks<Endpoints> = {
   "calendar.feed": () => state.feed,
   "calendar.feed_new": () => {
     state.feed = { ...state.feed, on: true, last_fetch_at: null, last_fetch_client: null };
-    return { url: `https://autodo.home.example/calendar/k3Vx8NpTb4q7Rw2LmXc9.ics`, feed: state.feed };
+    return { ...feedUrls(), feed: state.feed };
   },
   "calendar.feed_off": () => {
-    state.feed = { ...state.feed, on: false };
+    state.feed = { ...state.feed, on: false, public: false };
     return state.feed;
   },
+  "calendar.feed_public": ({ body }) => {
+    const turnedOn = body.public && !state.feed.public;
+    state.feed = { ...state.feed, on: true, public: body.public, plain_titles: body.plain_titles ?? false };
+    if (turnedOn) return { ...feedUrls(), feed: state.feed };
+    return { url: "", public_url: null, feed: state.feed };
+  },
 };
+
+/** A new link, at home and, with the public feed on, for Proton or Google Calendar (CAL-005). */
+function feedUrls(): { url: string; public_url: string | null } {
+  const token = "k3Vx8NpTb4q7Rw2LmXc9";
+  return {
+    url: `https://autodo.home.example/calendar/${token}.ics`,
+    public_url: state.feed.public ? `https://autodo.home.example:8443/feed/${token}.ics` : null,
+  };
+}
 
 /** The events of a day in view that are planned or a Maybe, for Today's block (BRF-020). */
 export function eventsOn(day: string, area: number | null | undefined): EventLine[] {
