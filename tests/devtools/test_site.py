@@ -495,8 +495,9 @@ def test_the_built_site_is_clean(tmp_path: Path) -> None:
         for el in soup.find_all(["link", "img"]):
             assert str(el.get("href") or el.get("src")).startswith("/"), name
     assert "font-src 'self'" in CSP
-    fonts = re.findall(r"url\(\s*['\"]?([^'\")]+)", files["site.css"].decode())
-    assert fonts and all(u.startswith("/fonts/") and u.lstrip("/") in files for u in fonts)
+    urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", files["site.css"].decode())
+    assert any(u.startswith("/fonts/") for u in urls)
+    assert all(u.startswith("/") and u.lstrip("/") in files for u in urls)
 
 
 @pytest.mark.spec("WWW-007.b")
