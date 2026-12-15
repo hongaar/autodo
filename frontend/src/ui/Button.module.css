@@ -32,14 +32,20 @@
 
 .act {
   padding: 0 20px;
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
-  --icon-tone: var(--highlighter);
+  background: var(--ink);
+  color: var(--solid-text, var(--sheet));
+  --icon-tone: var(--solid-tone);
+}
+
+.go {
+  background: var(--ink);
+  color: var(--solid-text, var(--sheet));
 }
 
 .open {
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--sheet);
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .plain {
@@ -66,22 +72,29 @@
   text-decoration: none;
 }
 
-/* Hover: fills darken to ink-deep (guidelines §4), the arrow leans forward, plain text fades like a link. */
+.open[aria-busy="true"] {
+  border-color: var(--ink);
+}
+
+/* Hover: the ink fill darkens to ink-deep, an edged button fills with paper and its arrow leans forward, plain text
+   fades like a link (guidelines §4). */
 @media (hover: hover) {
   a.button:hover {
     opacity: 1;
   }
 
   .open:hover {
-    background: var(--ink-deep);
+    background: var(--paper);
   }
 
-  .open:hover .arrow {
+  .open:hover .arrow,
+  .go:hover .arrow {
     transform: translateX(3px);
   }
 
-  .act:hover:not(:disabled) {
-    background: var(--highlighter-hover);
+  .act:hover:not(:disabled),
+  .go:hover:not(:disabled) {
+    background: var(--ink-deep);
   }
 
   .plain:hover:not(:disabled) {

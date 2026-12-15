@@ -51,7 +51,7 @@
 /* A chosen paper stock shows its own colour (prototype settings-short). */
 .chosen[data-tint] {
   background: var(--tint);
-  color: var(--highlighter-ink);
+  color: var(--stock-ink);
 }
 
 [data-tint="pink"] {

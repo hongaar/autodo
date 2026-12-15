@@ -123,6 +123,46 @@ def test_the_gallery_passes_the_accessibility_check(app: App, browser: Browser) 
     assert problems == []
 
 
+@pytest.mark.spec("UIX-024.c")
+def test_a_highlight_never_looks_like_a_button(app: App, browser: Browser) -> None:
+    measure = """(stock) => {
+        const root = document.documentElement;
+        if (stock === 'pink') delete root.dataset.stock; else root.dataset.stock = stock;
+        const colour = (value) => {
+            const probe = document.createElement('i');
+            probe.style.color = value;
+            document.body.append(probe);
+            const found = getComputedStyle(probe).color;
+            probe.remove();
+            return found;
+        };
+        const mark = document.querySelector('mark');
+        const style = getComputedStyle(mark);
+        const height = mark.getClientRects()[0].height;
+        const size = parseFloat(style.backgroundSize.split(' ')[1]) / 100;
+        const y = parseFloat(style.backgroundPositionY) / 100;
+        const button = [...document.querySelectorAll('button')]
+            .find((b) => b.textContent === "I've paid it");
+        return {
+            highlighter: colour(style.getPropertyValue('--highlighter')),
+            paper: colour(getComputedStyle(root).getPropertyValue('--paper')),
+            button: getComputedStyle(button).backgroundColor,
+            strokeTop: (1 - size) * y * height,
+            height,
+        };
+    }"""
+    for scheme in ("light", "dark"):
+        context = new_context(browser, viewport=WIDE, color_scheme=scheme)
+        page = log_in(context, app.url, "/gallery")
+        expect(page.get_by_role("heading", name="The kit")).to_be_visible()
+        for stock in ("pink", "mint", "sky", "butter", "lilac"):
+            found = page.evaluate(measure, stock)
+            where = f"{scheme}, {stock}: {found}"
+            assert found["highlighter"] not in (found["paper"], found["button"]), where
+            assert found["strokeTop"] >= 0.2 * found["height"], where
+        context.close()
+
+
 def test_the_gallery_forces_a_state_without_a_pointer(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE)
     page = log_in(context, app.url, "/gallery")
@@ -283,15 +323,17 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
 
 def test_duotone_icons_keep_their_line_readable_at_night(app: App, browser: Browser) -> None:
     """#366: at night the light layer of a duotone icon is a deeper yellow, so the pink line on it
-    stays readable; on a highlighter button it stays the highlighter, as by day."""
+    stays readable, on a card and on a solid ink button alike. The gallery shows the bar in both
+    themes."""
     yellow = "rgb(255, 240, 77)"
+    mustard = "rgb(179, 154, 0)"
     tone = "(button) => getComputedStyle(button.querySelector('svg path')).fill"
-    for scheme, on_card in (("light", yellow), ("dark", "rgb(179, 154, 0)")):
+    for scheme, on_card in (("light", yellow), ("dark", mustard)):
         context = new_context(browser, viewport=WIDE, color_scheme=scheme)
         page = log_in(context, app.url)
         done = page.get_by_role("button", name="I've paid it").first
         assert done.evaluate(tone) == on_card, scheme
         page.goto(f"{app.url}/gallery")
         in_bar = page.get_by_role("button", name=re.compile(r"Tomorrow, in a bar"))
-        assert {b.evaluate(tone) for b in in_bar.all()} == {yellow}, scheme
+        assert {b.evaluate(tone) for b in in_bar.all()} == {yellow, mustard}, scheme
         context.close()

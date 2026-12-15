@@ -4,22 +4,23 @@ import styles from "./Button.module.css";
 import { BusyMark } from "./Waiting";
 
 /**
- * The three kinds of button (screens.md, rules on every screen): yellow acts right here and now, ink
- * with an arrow opens something, plain underlined text is secondary. A button says what happens.
+ * The kinds of button (screens.md, rules on every screen): solid ink acts right here and now, an ink edge with
+ * an arrow opens something, plain underlined text is secondary. A step forward in a flow (Log in, Go on, Next) is
+ * solid ink with an arrow. A button says what happens.
  */
-export type ButtonKind = "act" | "open" | "plain";
+export type ButtonKind = "act" | "go" | "open" | "plain";
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: ButtonKind;
   children: ReactNode;
   /**
    * The press is being done: it takes no second press, and after 0.4s a small scribble follows its words (in place
-   * of an ink button's arrow) until it is done.
+   * of an edged button's arrow) until it is done.
    */
   busy?: boolean;
 }
 
-/** The pen-drawn arrow on an ink button (prototype `ARROW`). */
+/** The pen-drawn arrow on an edged button (prototype `ARROW`). */
 export function Arrow() {
   return (
     <svg
@@ -77,12 +78,12 @@ export function Button({
       {...rest}
     >
       {children}
-      {busy ? <BusyMark /> : kind === "open" && <Arrow />}
+      {busy ? <BusyMark /> : (kind === "open" || kind === "go") && <Arrow />}
     </button>
   );
 }
 
-/** An ink button with an arrow that goes to another address in the app. */
+/** An edged button with an arrow that goes to another address in the app. */
 export function OpenLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link to={to} className={`${styles.button} ${styles.open}`}>

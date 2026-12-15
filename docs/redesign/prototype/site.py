@@ -105,7 +105,7 @@ def mini(edge, kind, title, why, btn, extra=""):
           <span style="{M}; font-size: 11px">{kind}</span>
           <span style="font-weight: 600; font-size: 18px; line-height: 1.25">{title}</span>
           <span style="font-size: 15px; line-height: 1.35">{why}</span>{extra}
-          <span style="align-self: flex-start; background: #FFF04D; color: #1F2DBA; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 15px; margin-top: 4px">{btn}</span>
+          <span style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 15px; margin-top: 4px">{btn}</span>
         </div>'''
 
 
@@ -176,7 +176,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
         {installbox(wide)}
         <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px">
           <span style="font-size: 19px; line-height: 1.5">The newest me is <b>{{{{version}}}}</b>, from 2026-12-14<sc-if value="{{{{preview}}}}"> <span style="{stampspan()}">Preview</span></sc-if>. My favourite bit:</span>
-          <span style="border-left: 6px solid #FFF04D; padding: 4px 0 4px 16px; font-size: 19px; font-style: italic">Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type.</span>
+          <span style="border-left: 6px solid {{{{hl}}}}; padding: 4px 0 4px 16px; font-size: 19px; font-style: italic">Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type.</span>
           <a href="SiteChangelog.dc.html" style="font-size: 17px">Everything else that changed, in the changelog&nbsp;→</a>
         </div>'''
     install_ch = chapter(wide, False, "Chapter seven", "Moving in.", [
@@ -203,10 +203,10 @@ and follow the wizard.</pre>''', "Terminal", term=True)
       <div style="display: flex; {"align-items: flex-start; gap: 64px" if wide else "flex-direction: column; gap: 36px"}">
         <div style="flex: 1; display: flex; flex-direction: column; gap: {24 if wide else 18}px; min-width: 0">
           <span style="{M}">A short story about admin</span>
-          <h1 style="font-weight: 700; font-size: {84 if wide else 46}px; line-height: 0.98; letter-spacing: -0.03em; margin: 0">Once upon a pile of <span style="background: #FFF04D; color: #1F2DBA; border-radius: 10px; padding: 0 10px; box-decoration-break: clone; -webkit-box-decoration-break: clone">envelopes.</span></h1>
+          <h1 style="font-weight: 700; font-size: {84 if wide else 46}px; line-height: 0.98; letter-spacing: -0.03em; margin: 0">Once upon a pile of <span style="background: linear-gradient({{{{hl}}}}, {{{{hl}}}}) no-repeat 0 85% / 100% 62%; color: {{{{hlText}}}}; border-radius: 4px; padding: 0 10px; box-decoration-break: clone; -webkit-box-decoration-break: clone">envelopes.</span></h1>
           <p style="{P}; max-width: 560px">This is the story of a kitchen table, a stack of mail nobody wanted to open, and me. I'm autodo. I read the mail, file the papers and keep an eye on the money, so you get your evenings back.</p>
           <p style="{P}; max-width: 560px">I live on your own computer. No account to make, no cloud of mine, nobody reading along.</p>
-          <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: #FFF04D; color: #1F2DBA; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Start reading</a><a href="#">Skip to the happy ending: install me&nbsp;→</a></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Start reading</a><a href="#">Skip to the happy ending: install me&nbsp;→</a></div>
         </div>
         <div style="flex: {"0 0 380px" if wide else "none"}; rotate: {"1.5deg" if wide else "0deg"}; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 24px; padding: 26px; box-shadow: 10px 12px 0 {{{{ink}}}}; display: flex; flex-direction: column; gap: 4px">
           <span style="{M}; padding-bottom: 8px">Contents</span>
@@ -214,8 +214,8 @@ and follow the wizard.</pre>''', "Terminal", term=True)
         </div>
       </div>
     </div>
-    {chapter(wide, False, "Chapter one", "Seven in the morning.", ["Alex is making coffee. I've been up since six, reading. By the time the kettle clicks, I have one sentence ready: how things stand, and what needs Alex today.", "Not forty unread mails. <span style='background: #FFF04D; color: #1F2DBA; border-radius: 6px; padding: 0 4px'>Two things.</span> A dentist's bill that's due, and a client with a question.", "The rest I've put away, and I say so: what I filed, what I matched, what I wasn't sure about. Everything I do goes on a receipt, and everything on it can be put back. I'm tidy, not bossy."], today)}
-    {chapter(wide, True, "Chapter two", "The mail I read so you don't have to.", ["Most mail wants nothing from you. A newsletter, a parcel on its way, the fourth reminder about a webinar. I read it, file it in the right place and get out of the way.", "The mail that <span style='background: #FFF04D; color: #1F2DBA; border-radius: 6px; padding: 0 4px'>does</span> want something becomes a card with one next step: pay this, sign that, answer them. I explain how, in plain steps taken from the mail itself.", "Then I wait for you. I never send a mail, and never delete one, on my own."], mail)}
+    {chapter(wide, False, "Chapter one", "Seven in the morning.", ["Alex is making coffee. I've been up since six, reading. By the time the kettle clicks, I have one sentence ready: how things stand, and what needs Alex today.", "Not forty unread mails. <span style='background: linear-gradient({{hl}}, {{hl}}) no-repeat 0 85% / 100% 62%; color: {{hlText}}; border-radius: 4px; padding: 0 4px'>Two things.</span> A dentist's bill that's due, and a client with a question.", "The rest I've put away, and I say so: what I filed, what I matched, what I wasn't sure about. Everything I do goes on a receipt, and everything on it can be put back. I'm tidy, not bossy."], today)}
+    {chapter(wide, True, "Chapter two", "The mail I read so you don't have to.", ["Most mail wants nothing from you. A newsletter, a parcel on its way, the fourth reminder about a webinar. I read it, file it in the right place and get out of the way.", "The mail that <span style='background: linear-gradient({{hl}}, {{hl}}) no-repeat 0 85% / 100% 62%; color: {{hlText}}; border-radius: 4px; padding: 0 4px'>does</span> want something becomes a card with one next step: pay this, sign that, answer them. I explain how, in plain steps taken from the mail itself.", "Then I wait for you. I never send a mail, and never delete one, on my own."], mail)}
     {chapter(wide, False, "Chapter three", "The shoebox.", ['Every home has one. The shoebox, the drawer, the folder called "Misc 2019". Somewhere in there is the one paper you need, and it knows you\'re looking.', "Drop letters, scans, contracts and receipts in, and I read them, give them a proper name and file them where you would look. When you need one again, ask, and I'll find it.", "Prefer ordinary files? I keep a readable copy in a folder or cloud storage of your choice. The shoebox can retire."], papers)}
     {chapter(wide, True, "Chapter four", "Where the money went.", ["Give me your bank's exports and I'll tell you what came in and what went out, in a few sentences instead of a spreadsheet with forty columns.", "I match payments to bills and receipts, so a paid bill quietly leaves your list, and a receipt finds its payment without you hunting for it.", "One thing I can't do with money is move it. Not even a little. I can only look."], money)}
     {chapter(wide, False, "Chapter five", "You can just ask.", ["It's eleven at night and Alex wonders: how much did we spend on energy this year? When does Noor's passport run out? Did that client ever pay?", "Ask me in plain words. I answer, say where I found it, and show each step I took, so you never have to take my word for it.", "Before anything goes to an AI model, I hide names and account numbers. The model gets the question, not your life story."], ask)}
@@ -265,7 +265,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
       <span style="{M}">The end (for now)</span>
       <h2 style="{H2}; font-size: {64 if wide else 38}px">Write the next chapter.</h2>
       <p style="{P}; max-width: 600px">I'm open source, built in the open, under the AGPL. Found a bug, a typo, or a better joke than mine? Pull up a chair.</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: #FFF04D; color: #1F2DBA; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">autodo on GitHub</a><a href="#">How to contribute&nbsp;→</a></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">autodo on GitHub</a><a href="#">How to contribute&nbsp;→</a></div>
     </div>
     <div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 2px solid {{{{ink}}}}; padding-top: 18px; {M}">
       <span>autodo · open source · no cookies, no scripts, no counting</span>
@@ -352,7 +352,7 @@ def notfound():
       <span style="align-self: flex-start; rotate: -3deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 2px 8px">Not found</span>
       <p style="{P}">There's no page at this address. It may have moved, or the link has a typo.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px">
-        <a href="SiteHome.dc.html" style="background: #FFF04D; color: #1F2DBA; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Go to the home page</a>
+        <a href="SiteHome.dc.html" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Go to the home page</a>
         <a href="SiteHome.dc.html">Install me</a><a href="SiteChangelog.dc.html">Changelog</a>
       </div>
     </div>'''
