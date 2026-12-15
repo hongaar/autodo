@@ -19,6 +19,7 @@ from autodo.adapters.web.api.contracts.mail import (
     Attachment,
     Counts,
     Folder,
+    MadeTodo,
     MailDetail,
     MailKind,
     MailList,
@@ -113,6 +114,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         ],
         where=_where(view),
         can_put_away=found.folder == "for_reading",
+        can_make_todo=found.card is None and instance.mail.can_make_todo(found.mail.item_id),
     )
 
 
@@ -143,6 +145,28 @@ def move(mail: str, body: MoveArea, user: _deps.User, instance: Inst) -> MovedAr
 def undo(mail: str, user: _deps.User, instance: Inst) -> Done:
     found = _shelved(instance, mail)
     instance.mail.take_back(user, found.mail.item_id)
+    return Done()
+
+
+@router.post("/mail/{mail}/todo", response_model=MadeTodo)
+def make_todo(mail: str, user: _deps.User, instance: Inst) -> MadeTodo:
+    """Make a todo from this (MTR-033): autodo writes one todo from the mail and learns from it."""
+    found = _shelved(instance, mail)
+    try:
+        made = instance.mail.make_todo(user, found.mail.item_id)
+    except ActionRefused:
+        raise ApiError(409, "refused") from None
+    return MadeTodo(action=made.action_id, was=made.was)
+
+
+@router.post("/mail/{mail}/todo/undo", response_model=Done)
+def unmake_todo(mail: str, body: MadeTodo, user: _deps.User, instance: Inst) -> Done:
+    """Undo Make a todo from this (MTR-033.b)."""
+    found = _shelved(instance, mail)
+    try:
+        instance.mail.unmake_todo(user, found.mail.item_id, body.action, body.was)
+    except ActionRefused:
+        raise ApiError(409, "refused") from None
     return Done()
 
 

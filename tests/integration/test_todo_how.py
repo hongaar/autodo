@@ -1,5 +1,5 @@
 """Steps written for a todo when its card is opened, and the choices of ``Change how this
-works`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-017; change
+works`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-021; change
 ``actionable-todo-cards``). Synthetic mail from example.com only."""
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def test_no_model_no_steps(tmp_path: Path) -> None:
         rig.instance.close()
 
 
-@pytest.mark.spec("BRF-017.a")
+@pytest.mark.spec("BRF-021.a")
 def test_never_for_this_area_and_back(t: Triaged) -> None:
     card = from_mail(t)
     today = t.instance.today
@@ -93,7 +93,7 @@ def test_never_for_this_area_and_back(t: Triaged) -> None:
     assert next(c for c in options if c.key == TODO_MODE).origin == "default"
 
 
-@pytest.mark.spec("BRF-017.b")
+@pytest.mark.spec("BRF-021.b")
 def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     card = from_mail(t)
     what, line = t.instance.today.change("alex", card, MUTE, "")
@@ -108,7 +108,7 @@ def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     assert t.instance.tuning.lines(t.household, MAIL_EXTRACT_ACTIONS.name) == []
 
 
-@pytest.mark.spec("BRF-017.c")
+@pytest.mark.spec("BRF-021.c")
 def test_the_users_own_how_to(t: Triaged) -> None:
     card = from_mail(t)
     words = "Confirm newsletters only for shops I use"

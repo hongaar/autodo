@@ -82,6 +82,14 @@ export interface GoesTo {
   id: string;
 }
 
+/** A todo made from a mail on request (MTR-033); sent back as is to undo it. */
+export interface MadeTodo {
+  /** The ``todo.create`` action in the action log. */
+  action: number;
+  /** The mail's category before. */
+  was: string | null;
+}
+
 export interface MailDetail {
   row: MailRow;
   folder: "needs_you" | "for_reading" | "put_away";
@@ -103,6 +111,8 @@ export interface MailDetail {
   where: WhereAndWhy | null;
   /** ``False`` while the mail has a card: that happens on the card. */
   can_put_away: boolean;
+  /** No open todo and no question: ``Make a todo from this`` is offered (MTR-033). */
+  can_make_todo: boolean;
 }
 
 /** The answer to a mail's review question; it corrects the category (MTR-030.b, MTR-008). */
@@ -211,6 +221,18 @@ export interface Endpoints {
     body: MailKind;
     answer: Done;
   };
+  "mail.make_todo": {
+    params: { mail: string | number };
+    query: undefined;
+    body: undefined;
+    answer: MadeTodo;
+  };
+  "mail.unmake_todo": {
+    params: { mail: string | number };
+    query: undefined;
+    body: MadeTodo;
+    answer: Done;
+  };
 }
 
 export const endpoints = {
@@ -220,4 +242,6 @@ export const endpoints = {
   "mail.undo": { method: "POST", path: "/mail/{mail}/undo" },
   "mail.move": { method: "PUT", path: "/mail/{mail}/area" },
   "mail.kind": { method: "PUT", path: "/mail/{mail}/kind" },
+  "mail.make_todo": { method: "POST", path: "/mail/{mail}/todo" },
+  "mail.unmake_todo": { method: "POST", path: "/mail/{mail}/todo/undo" },
 } as const;

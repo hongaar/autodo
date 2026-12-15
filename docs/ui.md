@@ -63,8 +63,8 @@ Technical details.
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A card on Today: a thing to do, with when and where |
 | snooze | Tomorrow; holding it gives In three days and Next week |
-| dismiss | This isn't for me |
-| tuning | Change how this works |
+| dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
+| tuning | Improve this |
 | undo | Undo right after; Put it back on the receipt |
 | action log, audit | The receipt (from Put away), What I did (Back office) |
 | trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |

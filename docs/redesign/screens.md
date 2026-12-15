@@ -66,11 +66,12 @@ Replaces the proposal detail, the todo detail and the mail-to-todo views.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
-  "Change how this works".
+  "Improve this" with the drop beside it.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Tomorrow" (hold for
-  "In three days" and "Next week"). "Change how this works" unfolds the choices on the card: "This isn't for
-  me" first; on a todo from a mail which mail becomes a todo, no todos for this sender, "How I do this" as a
-  rule, each with Undo; and "All settings behind this".
+  "In three days" and "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
+  which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
+  settings behind this". Beside it: "Don't make todos like this" on a todo from a mail, else "This isn't for
+  me".
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt
@@ -95,7 +96,9 @@ Replaces the Mail page and the mail parts of each area.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
   wrote a summary); its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
   how" opens the todo in the same sheet, with the subject as the way back); or, for a mail autodo was unsure
-  of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; "The
+  of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; or,
+  for a mail without an open todo, under To do one line on why it has none with "Make a todo from this" as an
+  underlined link (autodo writes the todo, moves the mail to Needs you and learns, with Undo); "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
   web mail, and "Answer in your mail app"); and "Where I put it, and why". Its bar says "I put it away when its
   todos are done." while it has todos.

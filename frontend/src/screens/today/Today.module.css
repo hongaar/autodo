@@ -480,7 +480,15 @@
   margin-top: 0;
 }
 
-/* "Change how this works": a quiet link with the learning icon that unfolds the choices under it (BRF-017). */
+/* "Improve this", a quiet link with the learning icon that unfolds the choices under it, and dropping
+   beside it, another quiet link (BRF-021). */
+.improve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
 .changeLink {
   display: inline-flex;
   align-items: center;

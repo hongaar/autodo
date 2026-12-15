@@ -66,6 +66,8 @@ class MailDetail(Model):
     where: WhereAndWhy | None
     can_put_away: bool
     """``False`` while the mail has a card: that happens on the card."""
+    can_make_todo: bool
+    """No open todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
 
 
 Kind = Literal["action", "fyi", "noise"]
@@ -76,6 +78,15 @@ class MailKind(Model):
     """The answer to a mail's review question; it corrects the category (MTR-030.b, MTR-008)."""
 
     kind: Kind
+
+
+class MadeTodo(Model):
+    """A todo made from a mail on request (MTR-033); sent back as is to undo it."""
+
+    action: int
+    """The ``todo.create`` action in the action log."""
+    was: str | None
+    """The mail's category before."""
 
 
 class MoveArea(Model):
@@ -98,4 +109,6 @@ ENDPOINTS = [
     Endpoint("mail.undo", "POST", "/mail/{mail}/undo", Done),
     Endpoint("mail.move", "PUT", "/mail/{mail}/area", MovedArea, body=MoveArea),
     Endpoint("mail.kind", "PUT", "/mail/{mail}/kind", Done, body=MailKind),
+    Endpoint("mail.make_todo", "POST", "/mail/{mail}/todo", MadeTodo),
+    Endpoint("mail.unmake_todo", "POST", "/mail/{mail}/todo/undo", Done, body=MadeTodo),
 ]

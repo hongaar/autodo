@@ -135,7 +135,7 @@ class Opened:
 
 @dataclass(frozen=True, slots=True)
 class Choices:
-    """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+    """What ``Improve this`` offers on a todo's card (BRF-021)."""
 
     from_mail: bool
     sender: str | None
@@ -146,7 +146,7 @@ class Choices:
 
 MODE, MUTE, HOW, FORGET = "mode", "mute", "how", "forget"
 CHANGES = (MODE, MUTE, HOW, FORGET)
-"""The choices of BRF-017, and ``forget`` to take back a line it added."""
+"""The choices of BRF-021, and ``forget`` to take back a line it added."""
 
 
 Health = Callable[[bool], HealthReport | None]
@@ -693,7 +693,7 @@ class TodayService:
         return True
 
     def choices(self, card: Card) -> Choices | None:
-        """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+        """What ``Improve this`` offers on a todo's card (BRF-021)."""
         todo_id = card.details.get("todo")
         if not isinstance(todo_id, int):
             return None
@@ -706,7 +706,7 @@ class TodayService:
         )
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
-        """One choice of ``Change how this works`` (BRF-017); answers the change that undoes it."""
+        """One choice of ``Improve this`` (BRF-021); answers the change that undoes it."""
         if what not in CHANGES:
             raise PressRefused("there is no such choice")
         card = self.card(card_id)

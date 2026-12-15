@@ -224,8 +224,8 @@ Edit as text SHALL show the text of SET-007 in an editor with line numbers, chec
 - **WHEN** the user corrects the key and presses Save
 - **THEN** before saving the page SHALL say that one setting changes, and after saving All settings SHALL show `mail.check_minutes` as `20`, marked changed
 
-### Requirement: CFG-019 Change how this works
-"Change how this works" on a receipt line or a shelf SHALL open All settings filtered to the settings behind that thing, with a way to show all settings again. On a card it SHALL show its choices on the card (BRF-016), with a link to the same filtered settings.
+### Requirement: CFG-019 Improve this
+"Improve this" on a receipt line or a shelf SHALL open All settings filtered to the settings behind that thing, with a way to show all settings again. On a card it SHALL show its choices on the card (BRF-021), with a link to the same filtered settings.
 
 #### Scenario: CFG-019.a From a thing to its settings
 - **WHEN** a user opens All settings with the filter `mail.check_minutes,mail.noise_folder`

@@ -113,6 +113,11 @@ TODO_MODE, TODO_MAX = "todos", "max"
 CLEAR, EVERY, NEVER = "clear", "every", "never"
 TODOS_OFF = "todos from mail are off"
 """Why a mail got no todo when ``Todos from mail`` is ``Never`` (MTR-016)."""
+WANTED = (
+    "The user wants a todo from this mail: give the one thing to do in it.",
+    "De gebruiker wil een todo uit deze mail: geef het ene dat erin te doen is.",
+)
+"""The sentence of ``Make a todo from this``, in English and Dutch (MTR-033)."""
 
 TODO_CHOICES = (
     Choice(

@@ -371,6 +371,8 @@ class TodoService:
                 self._corrected(session, found, at, Outcome.REJECTED, None, reason)
         if state is TodoState.DISMISSED and reason not in NO_FAULT:
             self._teach(found, at)
+        elif found.state is TodoState.DISMISSED and found.dismiss_reason not in NO_FAULT:
+            self._teach(found, at)  # undone: what stands again (MTR-025.b)
         self._tell(item_id, state is not TodoState.OPEN)
 
     # ── putting off (TDO-010) ───────────────────────────────────────────────

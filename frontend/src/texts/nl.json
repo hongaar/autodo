@@ -33,8 +33,9 @@
   "action.put_back": "Terugzetten",
   "action.show_them": "Laat zien",
   "reply.show_me_how": "Laat zien hoe",
+  "reply.no_todos_like_this": "Maak geen todo's zoals deze",
   "reply.not_for_me": "Dit is niet voor mij",
-  "action.change_how": "Verander hoe dit werkt",
+  "action.change_how": "Verbeter dit",
   "action.copy": "Kopiëren",
   "action.copied": "Gekopieerd",
   "action.close": "Sluiten",
@@ -208,6 +209,5 @@
   "side.webmail": "Open in {name}",
   "side.answer": "Beantwoord in je mailapp",
   "action.three_days": "Over drie dagen",
-  "side.change": "Verander hoe dit werkt",
-  "side.this_todo": "Deze todo"
+  "side.change": "Verbeter dit"
 }

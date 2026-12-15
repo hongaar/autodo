@@ -6,7 +6,7 @@ How workloads that sort or extract items are tuned (issue #112): a workload opts
 bar at the strictness stop the workload declares, with a fixed guidance sentence, and choice settings pick
 among named options per area; corrections and approvals become examples that the next requests carry, listed
 in What I know with Forget this; and guidance lines are rules for one workload. A todo from a mail changes its
-choices on its card ("Change how this works").
+choices on its card ("Improve this").
 
 ## Requirements
 
