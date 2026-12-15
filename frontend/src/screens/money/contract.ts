@@ -211,8 +211,10 @@ export interface Plan {
   id: string;
   area: number | null;
   who: string;
-  /** What it is: its contract's kind, else its contract's title, else who it is about. */
+  /** Its contract's title, else who it is about. */
   what: string | null;
+  /** Its contract's kind, which the screen says as what it is before ``what`` (SUB-008). */
+  kind: "energy" | "phone" | "internet" | "insurance" | "other" | null;
   every: "month" | "quarter" | "year";
   /** The day its next payment is expected; ``None`` before its first payment (SUB-012). */
   next: string | null;

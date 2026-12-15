@@ -259,18 +259,20 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
 
 
 # ── Money ────────────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SUB-008.a", "SUB-009.a")
+@pytest.mark.spec("SUB-008.a", "SUB-008.b", "SUB-009.a")
 def test_what_comes_back(world: World) -> None:
     page = world.open("/money")
     pick_area(page, "Household")
     sentence = page.locator("[data-sentence='comes_back']")
-    expect(sentence).to_contain_text("€519.98")
-    expect(sentence).to_contain_text("goes out every month on 5 things that come back")
+    expect(sentence).to_contain_text("€723.58")
+    expect(sentence).to_contain_text("goes out every month on 7 things that come back")
     sentence.get_by_role("button", name="How so?").click()
     expect(sentence.get_by_role("listitem").first).to_contain_text("De Kleine Beer")
     back = page.locator("[data-comes-back]")
-    expect(back.get_by_role("button")).to_have_count(5)
+    expect(back.get_by_role("button")).to_have_count(7)
     expect(back.get_by_role("button", name=re.compile("^Spotify"))).to_contain_text("New")
+    expect(back.get_by_role("button", name=re.compile("^Eneco"))).to_contain_text("Fixed until Feb 1")
+    expect(back.get_by_role("button", name=re.compile("^Ziggo"))).to_contain_text("Runs on monthly")
     back.get_by_role("button", name=re.compile("^Netflix")).click()
     opened = page.get_by_role("region", name="Netflix")
     payments = opened.get_by_role("region", name="Payments")
@@ -319,7 +321,7 @@ def test_business_money_accounts_and_a_payment(world: World) -> None:
     page.get_by_role("button", name=re.compile(r"^Accounts: All accounts")).click()
     page.get_by_role("menuitemradio", name=re.compile(r"Account ending in 4821")).click()
     expect(moves).not_to_contain_text("Kantoorhal")
-    moves.get_by_role("button", name=re.compile("^Eneco")).click()
+    moves.get_by_role("button", name=re.compile(r"^Eneco .* Eneco, bill for November")).click()
     opened = page.get_by_role("region", name="Eneco")
     expect(opened).to_contain_text("Matched")
     expect(opened).to_contain_text("Direct debit, customer 55 20 183")

@@ -130,8 +130,6 @@ const plans: {
   terms: new Map(),
 };
 
-const KIND_WORDS = { energy: "Energy", phone: "Phone plan", internet: "Internet and TV" } as const;
-
 /** A plan's contract with what was changed here, or `null` without one (SUB-011, SUB-016). */
 function termsOf(p: WorldPlan) {
   if (!p.contract) return null;
@@ -191,7 +189,8 @@ function planRow(p: WorldPlan): Plan {
     id: p.id,
     area: areaId(areaOfPlan(p)),
     who: p.who,
-    what: terms ? KIND_WORDS[terms.kind] : p.about.join(", ") || null,
+    what: p.about.join(", ") || null,
+    kind: terms?.kind ?? null,
     every: p.every,
     next: nextDay(day, MONTHS[p.every]),
     amount: eur(amount),

@@ -343,7 +343,7 @@ def test_the_sentence_and_the_list(client: TestClient) -> None:
     assert (plans["Spotify"].tag, plans["Netflix"].tag) == ("new", "went_up")
     assert plans["Allianz"].tag == "cancel_by" and plans["Allianz"].every == "year"
     assert str(plans["Allianz"].cancel_by) == "2027-01-10"
-    assert plans["Vodafone"].what == "Phone plan"
+    assert (plans["Vodafone"].kind, plans["Vodafone"].what) == ("phone", "Noor")
     assert {r.every for r in home.payments.rows if r.who == "Vodafone"} == {"month"}
     assert {r.every for r in home.payments.rows if r.who == "Bakker Dakwerken"} == {None}
 
@@ -353,9 +353,8 @@ def test_contract_tags(client: TestClient) -> None:
     plans = {p.who: p for p in household_home(client).plans}
 
     assert (plans["Eneco"].tag, str(plans["Eneco"].fixed_until)) == ("fixed_until", "2027-02-01")
-    assert plans["Eneco"].what == "Energy"
-    assert plans["Ziggo"].tag == "runs_on"
-    assert plans["Ziggo"].what == "Internet and TV"
+    assert plans["Eneco"].kind == "energy"
+    assert (plans["Ziggo"].tag, plans["Ziggo"].kind) == ("runs_on", "internet")
 
 
 @pytest.mark.spec("SUB-009.b")

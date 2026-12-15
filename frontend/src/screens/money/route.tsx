@@ -583,7 +583,9 @@ function ComesBack({
               <button type="button" className={styles.press} onClick={() => onOpen(p.id)} data-plan={p.id}>
                 <span className={styles.who}>
                   {p.who}
-                  {p.what && <span className={styles.what}> {p.what}</span>}
+                  {(p.kind || p.what) && (
+                    <span className={styles.what}> {p.kind ? t(`money.what.${p.kind}`) : p.what}</span>
+                  )}
                 </span>
                 <span className={styles.amount}>{f.amount(p.amount)}</span>
                 <span className={styles.meta}>

@@ -40,13 +40,6 @@ COMES_BACK = "comes_back"
 """The sentence of what goes out every month on subscriptions (SUB-008)."""
 NEW, WENT_UP, CANCEL_BY = "new", "went_up", "cancel_by"
 FIXED_UNTIL, RUNS_ON = "fixed_until", "runs_on"
-KIND_WORDS = {
-    "energy": "Energy",
-    "phone": "Phone plan",
-    "internet": "Internet and TV",
-    "insurance": "Insurance",
-}
-"""What a plan is, said by its contract's kind (SUB-008)."""
 LATEST = 4
 """Payments an opened subscription shows (SUB-009)."""
 
@@ -121,7 +114,7 @@ class Plan:
 
     subscription: Subscription
     what: str | None
-    """What it is: its contract's kind, else its contract's title, else who it is about."""
+    """What it is: its contract's title, else who it is about; a contract's kind says it first."""
     next: date | None
     """``None`` for a plan made from a paper that has no payments yet (SUB-012)."""
     tag: str | None
@@ -445,8 +438,7 @@ class MoneyView:
             papers = [d for i in service.contracts(sub) if (d := session.get_document(i))]
         about = [s.name for s in self.instance.subjects.about(sub.item_id)]
         what = (
-            KIND_WORDS.get(sub.kind or "")
-            or (papers[0].title if papers else None)
+            (papers[0].title if papers else None)
             or ", ".join(about)
             or None
         )

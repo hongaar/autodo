@@ -127,6 +127,7 @@ def _plan(found: Found, areas: _deps.Areas) -> Plan:
         area=areas.area_of(sub.scope_id),
         who=sub.name,
         what=found.what,
+        kind=sub.kind,  # type: ignore[arg-type]
         every=sub.cadence,  # type: ignore[arg-type]
         next=found.next,
         amount=_money(sub.minor, sub.currency),
