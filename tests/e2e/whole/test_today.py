@@ -175,9 +175,8 @@ def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
 @pytest.mark.spec("BRF-011.e", "BRF-021.d")
 def test_dont_make_todos_like_this(world: World) -> None:
     page = world.open()
-    title = "The school wants the trip form back"
-    page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
-    card(page, title).get_by_role("button", name="Show me how").click()
+    title = "Sign the daycare renewal"
+    card(page, title).get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name=title)
     improve = opened.locator("[data-improve]")
     expect(improve.get_by_role("button", name="Improve this")).to_be_visible()
