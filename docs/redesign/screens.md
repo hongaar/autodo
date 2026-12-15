@@ -148,14 +148,19 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 - Up to four sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside,
   what you have all together. The business ones show only when Business is in view.
 - Accounts: pressing one filters the payments. Under them: "I can only look. I can't pay or move money."
-- "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card.
+- "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card. A payment
+  that could pay one paper says "Could be: <paper>" with Confirm (yellow) and Not this on its row; with more,
+  "2 papers could fit". A press leaves a stamped line with Undo on the row.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
-  question about it, answered right there, "What the bank says", Related (the papers it pays) and "Where I put
-  it".
+  question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
+  "What the bank says", Related (the papers it pays), "Link a paper" while it pays none, and "Where I put it".
+- "Link a paper" lists open bills and receipts in the payment's currency from every area, the same amount
+  first (marked "Same amount") and then the closest date, with "Narrow by name". One press links it, with Undo.
+  Not this means the paper is never suggested for that payment again.
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
   you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
   button "Add a statement in Papers".
-- No charts. Nothing on this screen changes anything at the bank.
+- No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays.
 
 ## 7. Find or ask
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)

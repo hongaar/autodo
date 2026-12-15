@@ -208,3 +208,95 @@
   font-weight: 500;
   line-height: 1.35;
 }
+
+/* A payment's papers (LED-025, LED-026): Confirm and Not this on its row and in its sheet, and Link a paper. */
+.rowEnd {
+  padding: 0 16px 12px 18px;
+}
+
+.decide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.failed {
+  margin: 0;
+  font-size: 15px;
+}
+
+.maybe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.pick {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.pick:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.linkStart {
+  margin: 0 0 20px;
+}
+
+.narrow {
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.narrow input {
+  flex-grow: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.cancel {
+  align-self: flex-start;
+}

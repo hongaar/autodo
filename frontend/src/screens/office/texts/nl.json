@@ -497,6 +497,7 @@
   "change.lease.taken_over": "Wijzigingen maken overgenomen van {machine} door {who}",
   "change.link.confirmed": "Bevestigd dat twee items bij elkaar horen door {who}",
   "change.link.rejected": "Gezegd dat twee items niet bij elkaar horen door {who}",
+  "change.link.unconfirmed": "Teruggenomen dat twee items bij elkaar horen door {who}",
   "change.login": "Ingelogd door {who}",
   "change.login.passkey": "Ingelogd door {who} met de toegangssleutel {label}",
   "change.logout": "Uitgelogd door {who}",

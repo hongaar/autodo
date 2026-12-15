@@ -14,7 +14,7 @@
 
 .phone,
 .wide {
-  min-height: 100vh;
+  min-height: var(--screen);
   background: var(--paper);
   color: var(--ink);
 }

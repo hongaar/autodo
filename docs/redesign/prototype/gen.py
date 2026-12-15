@@ -1236,7 +1236,8 @@ def moves(px):
       </div>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
-          <button class="h-row" onClick="{{{{m.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+          <div style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; transition: background-color .4s, outline-color .2s; display: flex; flex-direction: column">
+          <button class="h-row" onClick="{{{{m.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 18px; padding: 12px 14px">
             <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
             <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
               <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{m.who}}}}</span>
@@ -1251,6 +1252,16 @@ def moves(px):
             </span>
           </span>{ico(I_NEXT, 20)}
           </button>
+          <sc-if value="{{{{m.hasOne}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div data-match-row style="display: flex; gap: 8px; align-items: center; padding: 0 14px 12px">
+              <button onClick="{{{{m.confirmOne}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 40px">Confirm</button>
+              <button class="h-pill" onClick="{{{{m.notOne}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 8px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 40px">Not this</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{{{m.hasDone}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div style="padding: 0 14px 6px">{doneline("{{m.doneWord}}", "m.doneSaid", "m.undoRow")}</div>
+          </sc-if>
+          </div>
         </sc-for>
         <sc-if value="{{{{movesEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
           <p style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">Nothing in or out here lately.</p>
@@ -1258,6 +1269,55 @@ def moves(px):
         <a href="#" style="font-size: 16px; padding: 8px 4px">Earlier</a>
       </div>
     </div>"""
+def maybepart(panel):
+    """The papers a payment could be, each with Confirm and Not this (#246, REC-003, REC-009)."""
+    return f"""<sc-if value="{{{{hasMaybe}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div data-maybe style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_PAPER, "Could it be?")}
+        <sc-for list="{{{{maybeRows}}}}" as="mr" hint-placeholder-count="1">
+          <div style="background: {panel}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; transition: background-color .4s">
+            <div style="font-weight: 600; font-size: 17px; line-height: 1.25">{{{{mr.title}}}}</div>
+            <div style="{M}; font-size: 11px">{{{{mr.meta}}}}</div>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <button onClick="{{{{mr.confirm}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Confirm</button>
+              <button class="h-pill" onClick="{{{{mr.not}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Not this</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{{{sheetDone}}}}" hint-placeholder-val="{{{{false}}}}">
+      {doneline("{{sheetWord}}", "sheetSaid", "undoSheet")}
+    </sc-if>"""
+def linkpart(panel):
+    """Link a paper by hand: likely papers first (same amount, then the closest date), a field to narrow,
+    any area (#246, REC-009)."""
+    return f"""<sc-if value="{{{{canLink}}}}" hint-placeholder-val="{{{{false}}}}">
+      <button onClick="{{{{startLink}}}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">{ico(I_WITH, 17)}Link a paper</button>
+    </sc-if>
+    <sc-if value="{{{{linking}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div data-link-paper style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_WITH, "Link a paper")}
+        <label style="display: flex; align-items: center; gap: 10px; background: {panel}; border-radius: 14px; padding: 0 14px; min-height: 46px">
+          {SEARCH}
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Narrow by name</span>
+          <input type="text" value="{{{{filter}}}}" onInput="{{{{setFilter}}}}" placeholder="Narrow by name" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{{{pickRows}}}}" as="pk" hint-placeholder-count="3">
+            <button class="h-row" onClick="{{{{pk.pick}}}}" style="display: flex; flex-direction: column; gap: 3px; text-align: left; background: {panel}; color: {{{{ink}}}}; border: 0; border-radius: 14px; padding: 10px 14px; min-height: 48px">
+              <span style="font-weight: 600; font-size: 16px; line-height: 1.25">{{{{pk.title}}}}</span>
+              <span style="display: flex; gap: 8px; align-items: center"><span style="{M}; font-size: 11px">{{{{pk.meta}}}}</span>
+              <sc-if value="{{{{pk.same}}}}" hint-placeholder-val="{{{{false}}}}"><span style="{M}; font-size: 11px; background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">Same amount</span></sc-if></span>
+            </button>
+          </sc-for>
+          <sc-if value="{{{{pickEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+            <p style="margin: 0; font-size: 15px; line-height: 1.4">No open bill or receipt has that name.</p>
+          </sc-if>
+        </div>
+        <button onClick="{{{{stopLink}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+      </div>
+    </sc-if>"""
 def movebody(panel, today, head=True):
     papers=today.replace("Today","Papers")
     top = f'<div style="display: flex; flex-direction: column; gap: 6px">{H_MOVE}</div>' if head else ""
@@ -1266,6 +1326,7 @@ def movebody(panel, today, head=True):
       <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
       {reviewpart(panel)}
       </sc-if>
+      {maybepart(panel)}
       <div style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_READ, "What the bank says")}
         <div style="display: flex; flex-direction: column; gap: 5px">
@@ -1280,6 +1341,7 @@ def movebody(panel, today, head=True):
         {withrows()}
       </div>
       </sc-if>
+      {linkpart(panel)}
       <div style="display: flex; flex-direction: column; gap: 4px">
         {sec(I_FOLDER, "Where I put it")}
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
@@ -1353,7 +1415,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
