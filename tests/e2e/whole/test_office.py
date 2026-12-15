@@ -505,3 +505,24 @@ def test_edit_as_text(world: World) -> None:
     save.click()
     expect(page.get_by_text("Saved. One setting changed.")).to_be_visible()
     assert world.instance.setting_store.get("alex", "mail.check_minutes") == 20
+
+
+@pytest.mark.spec("UIX-030.a", "UIX-025.b")
+def test_large_text_keeps_the_rail_foot_on_screen(world: World) -> None:
+    world.instance.setting_store.set("alex", "look.text_size", "large")
+    for height in (800, 420):
+        page = world.open("/mail", viewport={"width": 1280, "height": height})
+        expect(page.locator("html")).to_have_attribute("data-text", "large")
+        you = page.locator("aside").get_by_role("button").last
+        expect(you).to_be_visible()
+        for scrolled in (False, True):
+            if scrolled:
+                page.mouse.move(640, 300)
+                page.mouse.wheel(0, 3000)
+                page.wait_for_timeout(200)
+            fits = page.evaluate(
+                """el => { const r = el.getBoundingClientRect();
+                           return r.top >= 0 && r.bottom <= innerHeight; }""",
+                you.element_handle(),
+            )
+            assert fits, f"your menu is off screen at {height}px high, scrolled={scrolled}"

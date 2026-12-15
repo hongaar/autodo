@@ -2,7 +2,7 @@
 .phone {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: var(--screen);
 }
 
 .top {
@@ -68,13 +68,13 @@
 .wide {
   display: grid;
   grid-template-columns: 232px 1fr;
-  min-height: 100dvh;
+  min-height: var(--screen);
 }
 
 .rail {
   position: sticky;
   top: 0;
-  height: 100dvh;
+  height: var(--screen);
   display: flex;
   flex-direction: column;
   gap: 26px;
@@ -90,9 +90,14 @@
   text-decoration: none;
   letter-spacing: -0.02em;
   padding: 0 10px;
+  flex-shrink: 0;
 }
 
+/* Only the places scroll when the rail runs out of room; the wordmark and the foot stay put. */
 .railNav {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -136,6 +141,7 @@
 }
 
 .railFoot {
+  flex-shrink: 0;
   margin-top: auto;
   display: flex;
   flex-direction: column;
