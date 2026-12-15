@@ -1605,7 +1605,7 @@ def feedblock(px):
               </label>
               <p style="margin: 0; font-size: 14px; line-height: 1.4; opacity: .85">I keep it locked in the vault and never show it again. Change or remove it in Connections.</p>
               <div style="display: flex; gap: 8px">
-                <button onClick="{{{{saveKey}}}}" disabled="{{{{keyDisabled}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px">Turn it on</button>
+                <button onClick="{{{{saveKey}}}}" disabled="{{{{keyDisabled}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px">Turn it on</button>
                 <button onClick="{{{{cancelKey}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 12px 8px; min-height: 46px; font-size: 15px; text-decoration: underline">Cancel</button>
               </div>
             </div>
