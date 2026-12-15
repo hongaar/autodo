@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="{{ csp }}">
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}autodo{% endblock %}</title>
-  <meta name="description" content="I'm autodo. I read your mail, file your papers and keep an eye on your money, on your own computer.">
+  <meta name="description" content="I'm autodo. I read your mail, file your papers and keep an eye on your money, on your own computer. A short story.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/site.css">
@@ -17,9 +17,10 @@
     <nav aria-label="Site">
       <a class="brand" href="/"{% if page == "index.html" %} aria-current="page"{% endif %}>autodo</a>
       <span class="links">
-        <a class="wide" href="/#how">How it works</a>
-        <a class="wide" href="/#features">What I do</a>
-        <a href="/install/"{% if page == "install/index.html" %} aria-current="page"{% endif %}>Install</a>
+        <a class="wide" href="/#chapter-1">The story</a>
+        <a class="wide" href="/#connectors">Connectors</a>
+        <a href="/#install">Install</a>
+        <a class="wide" href="/#commands">Commands</a>
         <a class="wide" href="/changelog/"{% if page == "changelog/index.html" %} aria-current="page"{% endif %}>Changelog</a>
         <a href="https://github.com/{{ repo }}">GitHub</a>
       </span>
@@ -29,12 +30,12 @@
 {% block main %}{% endblock %}
   </main>
   <footer class="wrap foot">
-    <p class="mono">autodo · open source under the AGPL-3.0-or-later · {% if stable %}release <a href="/changelog/#v{{ stable.version }}">{{ stable.version }}</a>{% else %}no stable release yet{% endif %}</p>
+    <p class="mono">autodo · open source under the AGPL-3.0-or-later · {% if stable %}release <a href="/changelog/#v{{ stable.version }}">{{ stable.version }}</a>{% elif next %}preview <a href="/changelog/#v{{ next.version }}">{{ next.version }}</a>{% else %}no release yet{% endif %}</p>
     <p class="mono">No cookies, no scripts, no counting.</p>
     <p class="mono links">
       <a href="/">Home</a>
-      <a href="/install/">Install</a>
-      <a href="/changelog/">Changelog</a>
+      <a href="/#install">Install</a>
+      <a href="/changelog/"{% if page == "changelog/index.html" %} aria-current="page"{% endif %}>Changelog</a>
       <a href="https://github.com/{{ repo }}">GitHub</a>
     </p>
   </footer>

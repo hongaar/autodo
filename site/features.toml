@@ -51,3 +51,7 @@ since = "planned"
 title = "Two computers"
 text = "Run me on two computers over one encrypted folder, one writing at a time."
 since = "planned"
+
+# The one changelog line the install chapter picks for a release. Without one, it takes the first "New" line.
+[highlights]
+"1.0.0-rc.8" = "Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type."

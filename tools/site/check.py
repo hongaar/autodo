@@ -10,7 +10,7 @@ CSP = (
     "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; "
     "base-uri 'none'; form-action 'none'"
 )
-NAV = ("/", "/install/", "/changelog/")
+NAV = ("/", "/#install", "/changelog/")
 _FORBIDDEN = ("script", "style", "iframe", "object", "embed", "form", "base")
 _ASSETS: dict[str, tuple[str, ...]] = {
     "link": ("href",),
