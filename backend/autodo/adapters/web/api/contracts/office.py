@@ -222,6 +222,34 @@ class NotSame(Model):
     """The subject it was flagged against, for Undo."""
 
 
+PaperKind = Literal["passport", "id_card", "driving_licence"]
+
+
+class IdPaper(Model):
+    """One ID paper of a person or thing (CFG-040)."""
+
+    paper: PaperKind
+    expiry: date | None
+    last: str | None
+    """The number's last two characters, all a screen shows until Show number."""
+
+
+class IdPapers(Model):
+    papers: list[IdPaper]
+    """Passport, ID card and driving licence, in that order; empty when it has none."""
+
+
+class PaperNumber(Model):
+    number: str
+
+
+class ChangePaper(Model):
+    """Change or Add on an ID paper (CFG-041)."""
+
+    expiry: date
+    number: str | None = None
+
+
 class Know(Model):
     subjects: list[Subject]
     rules: list[KnownItem]
@@ -903,6 +931,20 @@ ENDPOINTS = [
     ),
     Endpoint("office.undo_subject_change", "POST", "/office/know/actions/{action}/undo", Done),
     Endpoint("office.not_same", "POST", "/office/know/subjects/{subject}/not-same", NotSame),
+    Endpoint("office.id_papers", "GET", "/office/know/subjects/{subject}/papers", IdPapers),
+    Endpoint(
+        "office.paper_number",
+        "GET",
+        "/office/know/subjects/{subject}/papers/{paper}/number",
+        PaperNumber,
+    ),
+    Endpoint(
+        "office.change_paper",
+        "POST",
+        "/office/know/subjects/{subject}/papers/{paper}",
+        Undoable,
+        body=ChangePaper,
+    ),
     Endpoint(
         "office.same_again",
         "POST",

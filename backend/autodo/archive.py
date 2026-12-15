@@ -53,6 +53,7 @@ from autodo.core.archive.retention import keep_until, kept
 from autodo.core.assistant.links import ABOUT, CONFIRMED, LinkType
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.events.extract import Found, found_events
+from autodo.core.identity import Reading, read_zone, strip_zones
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
@@ -301,7 +302,7 @@ class ArchiveService:
             "file": {
                 "name": source.filename,
                 "type": source.mime,
-                "text": (text or "")[: af.TEXT_LIMIT],
+                "text": strip_zones(text or "")[: af.TEXT_LIMIT],
             },
             "scope_context": context,
             "folders": [tree.path(i) for i in tree.ordered()],
@@ -353,6 +354,15 @@ class ArchiveService:
             inputs["vat"] = vat
         if events:
             inputs["events"] = events
+        reading = read_zone(text or "")
+        if reading is not None:
+            inputs["id_paper"] = {
+                "paper": reading.paper,
+                "number": reading.number,
+                "expiry": reading.expiry.isoformat(),
+                "surname": reading.surname,
+                "given": reading.given,
+            }
         if call_id is not None:
             inputs["call_id"] = call_id
             inputs["model"] = model or ""
@@ -503,6 +513,21 @@ class ArchiveService:
         session.set_document_fact(item_id, fact)
         return fact
 
+    def _id_paper(self, call: Call, document: int) -> None:
+        """A scanned passport or ID card puts its date and number on its holder (IDD-002)."""
+        given = call.inputs.get("id_paper")
+        if not isinstance(given, dict):
+            return
+        found = cast("dict[str, Any]", given)
+        reading = Reading(
+            str(found["paper"]),
+            str(found["number"]),
+            date.fromisoformat(str(found["expiry"])),
+            str(found.get("surname") or ""),
+            str(found.get("given") or ""),
+        )
+        self.instance.id_papers.from_scan(document, call.scope_id, reading)
+
     def _after(self, call: Call, result: Mapping[str, Any]) -> None:
         """A filed contract with an end date is a deadline; it gets its todo there (ARC-004).
         A replaced contract fact settles the old one's todo (ARC-024, TSK-005). Listeners hear
@@ -514,6 +539,7 @@ class ArchiveService:
             for listener in self.listeners:
                 listener(document)
             self._events(call, document)
+            self._id_paper(call, document)
         if not (result.get("fact_id") or result.get("replaced_fact")):
             return
         self.instance.deadlines.check()
@@ -723,6 +749,7 @@ class ArchiveService:
                     "review": {"type": "string"},
                     "vat": {"type": "object"},
                     "events": {"type": "array", "items": {"type": "object"}, "maxItems": 3},
+                    "id_paper": {"type": "object"},
                     "call_id": {"type": "string"},
                     "model": {"type": "string"},
                 },

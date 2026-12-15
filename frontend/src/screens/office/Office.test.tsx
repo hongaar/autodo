@@ -255,6 +255,57 @@ spec(["CFG-036.b"], "moving a person or thing to another area", async () => {
   expect(within(row("eneco")).getByText("Moved")).toBeInTheDocument();
 });
 
+spec(
+  ["CFG-040.a", "CFG-040.b"],
+  "ID papers in the Change sheet, the number masked until Show number",
+  async () => {
+    const user = userEvent.setup();
+    render(<TestApp at="/office/know" />);
+    await user.click(within(await findRow("noor")).getByRole("button", { name: "Change" }));
+    const sheet = await screen.findByRole("region", { name: "Change Noor" });
+    const passport = await within(sheet).findByText("Passport");
+    const line = passport.closest<HTMLElement>("[data-row]");
+    if (!line) throw new Error("no passport row");
+    expect(line).toHaveTextContent("Runs out on 2 April 2027");
+    expect(line).toHaveTextContent(/number •••••• \w{2}Change/);
+    expect(within(sheet).getByText("Driving licence").closest("[data-row]")).toHaveTextContent(
+      "I don't know this one yet",
+    );
+    const whole = (await api.call("office.paper_number", { params: { subject: "noor", paper: "passport" } }))
+      .number;
+    await user.click(within(line).getByRole("button", { name: "Show number" }));
+    await waitFor(() => expect(line).toHaveTextContent(`number ${whole}`));
+    await user.click(within(line).getByRole("button", { name: "Hide number" }));
+    expect(line).not.toHaveTextContent(whole);
+  },
+);
+
+spec(
+  ["CFG-040.c", "CFG-041.a"],
+  "Add one on a thing without ID papers, then Add on Passport and Save",
+  async () => {
+    const user = userEvent.setup();
+    render(<TestApp at="/office/know" />);
+    await user.click(within(await findRow("eneco")).getByRole("button", { name: "Change" }));
+    const sheet = await screen.findByRole("region", { name: "Change Eneco" });
+    await user.click(await within(sheet).findByRole("button", { name: "Add one" }));
+    const passport = within(sheet).getByText("Passport").closest<HTMLElement>("[data-row]");
+    if (!passport) throw new Error("no passport row");
+    expect(within(sheet).getByText("ID card")).toBeInTheDocument();
+    await user.click(within(passport).getByRole("button", { name: "Add" }));
+    const form = await screen.findByRole("region", { name: "Passport of Eneco" });
+    await user.type(within(form).getByLabelText("Runs out on"), "2027-04-02");
+    await user.type(within(form).getByLabelText("Number (you can leave this empty)"), "AB12CD3");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    const back = await screen.findByRole("region", { name: "Change Eneco" });
+    await waitFor(() =>
+      expect(within(back).getByText("Passport").closest("[data-row]")).toHaveTextContent(
+        "Runs out on 2 April 2027 · number •••••• D3",
+      ),
+    );
+  },
+);
+
 spec(["CFG-036.c"], "maybe the same, and not the same", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);

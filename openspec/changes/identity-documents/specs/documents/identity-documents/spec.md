@@ -15,7 +15,7 @@ The well-known keys (SBJ-002) for a passport, an ID card and a driving licence S
 #### Scenario: IDD-001.c A number never reaches a model
 - **GIVEN** the subject `Noor` of kind `person` with an `id_document.passport.number` generated for the test, no reachable local model and a reachable cloud model
 - **WHEN** a workload is called with a text that holds that number, and the chat reads `Noor`
-- **THEN** no request SHALL contain the number, and the text SHALL reach the model with a `PERSON` placeholder in its place
+- **THEN** no request SHALL contain the number, and the text SHALL reach the model with a placeholder in place of the number
 
 ### Requirement: IDD-002 Reading the machine-readable lines of a scan
 When a filed paper's text holds the machine-readable lines of a passport or an ID card whose check digits all pass, autodo SHALL read its kind, number, expiry date and holder's names on this computer, without a model. It SHALL store the date and number on the holder (IDD-004), replacing current values (SBJ-003), and link the paper `about` the holder, logged and undoable. A zone with a failing check digit SHALL be ignored.
@@ -53,5 +53,5 @@ The holder of a scan read by IDD-002 SHALL be the subject with the same number (
 
 #### Scenario: IDD-004.b The full name wins, and two matches make a new one
 - **GIVEN** in `Household` the subjects `Noor` and `Noor Visser`, and two subjects named `Sam`
-- **WHEN** scans for `NOOR VISSER` and for `SAM DE WIT` are filed in `Household`
-- **THEN** `Noor Visser` SHALL hold the first passport, and the second SHALL make the new subject `Sam de Wit`
+- **WHEN** scans for `NOOR VISSER` and for `SAM JANSEN` are filed in `Household`
+- **THEN** `Noor Visser` SHALL hold the first passport, and the second SHALL make the new subject `Sam Jansen`

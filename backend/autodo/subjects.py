@@ -144,7 +144,7 @@ class SubjectService:
         return found
 
     # ── facts about subjects (MEM-008, SBJ-003) ─────────────────────────────
-    def _store_fact(
+    def store_fact(
         self,
         session: SqliteSession,
         at: Attribution,
@@ -198,7 +198,7 @@ class SubjectService:
         actor = f"user:{by}"
         at = self._at(actor)
         with self._session() as session:
-            item_id = self._store_fact(session, at, subject_id, text, key or None, value, sensitive)
+            item_id = self.store_fact(session, at, subject_id, text, key or None, value, sensitive)
             fact = session.get_fact(item_id)
             if fact is None:
                 raise ActionRefused("the fact was not stored")
@@ -251,7 +251,7 @@ class SubjectService:
         done = self.assistant.request("subject.create", scope_id, inputs, reason, actor=actor)
         return None if done.result is None else int(done.result["item_id"])
 
-    def _resolve(self, session: SqliteSession, facts: list[Mapping[str, Any]]) -> int | None:
+    def resolve(self, session: SqliteSession, facts: list[Mapping[str, Any]]) -> int | None:
         """An existing subject with the same identifying value (SBJ-005.a)."""
         wanted: dict[str, set[str]] = {}
         for f in facts:
@@ -278,7 +278,7 @@ class SubjectService:
         except SubjectRejected as exc:
             raise ActionRefused(str(exc)) from None
         facts: list[Mapping[str, Any]] = list(call.inputs.get("facts") or [])
-        existing = self._resolve(session, facts)
+        existing = self.resolve(session, facts)
         if existing is not None:
             return {"item_id": existing, "resolved": True, "facts": []}
         kind = session.kind_by_name(kind_name)
@@ -295,7 +295,7 @@ class SubjectService:
         item_id = session.add_item(call.scope_id, SUBJECT_KIND, name, source, call.actor, call.at)
         session.add_subject(item_id, kind_id, twin)
         fact_ids = [
-            self._store_fact(
+            self.store_fact(
                 session,
                 call.at,
                 item_id,
@@ -839,7 +839,7 @@ class SubjectService:
         value = str(call.inputs.get("value") or "")
         source = "assistant" if call.actor == ASSISTANT else Source.USER.value
         if "subject_id" in call.inputs:
-            item_id = self._store_fact(
+            item_id = self.store_fact(
                 session, call.at, int(call.inputs["subject_id"]), text, key, value, False, source
             )
         else:
