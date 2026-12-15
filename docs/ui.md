@@ -228,6 +228,7 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 | `FindField` | The find field, scoped to the place it sits in |
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
+| `AreaMark` | A small rounded square in an area's colour, beside the area's name on a button that picks an area (Move, "Which area is the mail for?") |
 | `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list and on the phone's menu button, `small` (32 px) next to your name in the rail |
 
 **Four copies of one design, kept in sync.** How the app looks and moves lives in four places, and a change to

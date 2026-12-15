@@ -426,3 +426,29 @@ todo, restore the category and re-store what stands. A mail with an open todo SH
 - **GIVEN** the mail `Renewal 2027` followed up by the open todo `Sign the daycare renewal`
 - **WHEN** a user opens the mail, and the Mail API is asked to make a todo from it
 - **THEN** the mail SHALL NOT offer `Make a todo from this`, and the Mail API SHALL refuse with no new todo
+
+### Requirement: MTR-034 Which area is this mail for
+When `scope.assign` left a mail in its connection's default area unsure (SCP-007.c), the mail is triaged `action` or `document`, it did not come in with a backfill, and there is more than one area, Today SHALL show a question card that asks which area the mail from its sender is for, with the mail's one line as why and every area as an answer, the area it sits in last, each with its area's colour.
+
+#### Scenario: MTR-034.a Asked on Today
+- **GIVEN** the areas `Household` and `Example BV`, a connection with default area `Household`, and a fake model that places the next mail in `Example BV` with confidence `0.4` and triages it `action` with confidence `0.9`
+- **WHEN** `mail-sweep` imports the mail from `Coworking De Werf <billing@example.com>`
+- **THEN** the mail SHALL be in `Household`, and Today SHALL show a question card about `Coworking De Werf` in `Household` with the answers `Example BV` and `Household`, in that order
+
+#### Scenario: MTR-034.b Not asked
+- **GIVEN** the setting of MTR-034.a
+- **WHEN** a mail is placed with confidence `0.9`, a mail is triaged `fyi`, a mail comes in with a backfill, or the instance has only `Household`
+- **THEN** no question card SHALL ask which area it is for
+
+### Requirement: MTR-035 Answering which area a mail is for
+An answer of another area SHALL move the mail with its papers and open todos (MTR-028) as the user's placement, and an answer of its own area SHALL keep it there. An answer and `This isn't for me` SHALL clear the mark, so it is not asked again, and record an episode in the area. Undo SHALL put everything back. The opened mail SHALL show the same card (MTR-030).
+
+#### Scenario: MTR-035.a Answered with another area, and undone
+- **GIVEN** the question of MTR-034.a, with the mail's attachment filed as a paper and a todo following it up
+- **WHEN** `alex` answers `Example BV`, and then presses Undo
+- **THEN** the mail, its paper and its todo SHALL first be in `Example BV`, the card SHALL be gone and `Example BV` SHALL have an episode naming the answer; after Undo all three SHALL be in `Household` and the card SHALL be back
+
+#### Scenario: MTR-035.b Kept, dropped, and shown on the mail
+- **GIVEN** two mails asked about as in MTR-034.a
+- **WHEN** the Mail API opens the first, `alex` answers `Household` for it, and drops the question of the second with `This isn't for me`
+- **THEN** the opened mail SHALL have held the card, both mails SHALL stay in `Household`, and neither SHALL be asked about again

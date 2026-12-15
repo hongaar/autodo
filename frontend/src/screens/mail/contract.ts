@@ -7,9 +7,9 @@ export interface Answer {
   label: string | null;
 }
 
-/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same";
+  kind: "belongs_with" | "same" | "area";
   one: string;
   other: string;
 }
@@ -101,6 +101,8 @@ export interface MailDetail {
   in_short: string | null;
   /** The cards of the open todos that follow it up, shown on the mail (MTR-030.a). */
   todos: Card[];
+  /** Its question card on Today, answered on the mail: which area it is for (MTR-035). */
+  questions: Card[];
   /** Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b). */
   asks_kind: boolean;
   /** The mail for reading, never HTML (MIN-014). */

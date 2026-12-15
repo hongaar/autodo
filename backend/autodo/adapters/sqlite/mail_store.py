@@ -524,6 +524,26 @@ class MailStoreMixin:
         )
         return [_mail(r) for r in self.c.execute(query)]
 
+    def mails_unsure_of_area(
+        self, reviews: tuple[str, ...], categories: tuple[str, ...], limit: int
+    ) -> list[int]:
+        """Mail ``scope.assign`` left unsure, triaged into one of ``categories``, not backfilled
+        (MTR-034): newest first."""
+        query = (
+            select(t.mail_message.c.item_id)
+            .join(t.item, t.item.c.id == t.mail_message.c.item_id)
+            .join(t.mail_triage, t.mail_triage.c.item_id == t.mail_message.c.item_id)
+            .where(
+                t.item.c.deleted_at.is_(None),
+                t.item.c.needs_review.in_(reviews),
+                t.mail_triage.c.category.in_(categories),
+                t.mail_message.c.backfill == 0,
+            )
+            .order_by(t.mail_message.c.item_id.desc())
+            .limit(limit)
+        )
+        return [int(r[0]) for r in self.c.execute(query)]
+
     def count_mails(
         self, scope_ids: list[int] | None, connection_id: int | None, category: str | None = None
     ) -> int:

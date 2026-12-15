@@ -54,7 +54,7 @@ Today's headline SHALL be one of `clear`, `mostly_clear`, `cloudy`, `rain` or `f
 - **THEN** the headline SHALL first be `mostly_clear` and then `rain`
 
 ### Requirement: BRF-008 Everything that waits for the person is a card
-Today SHALL show as a card: an open todo that has come up (TDO-006) or has no due date and is not put off (TDO-010); an open question (CHT-006); a proposed action (ACT-008); a proposed link (LNK-003); a subject flagged as a possible duplicate (SBJ-005); a mail that needs review (MTR-004); and a problem (BRF-015). Each card SHALL carry its kind (`do` or `question`), its area, a title and one line of why. Nothing else SHALL be a card.
+Today SHALL show as a card: an open todo that has come up (TDO-006) or has no due date and is not put off (TDO-010); an open question (CHT-006); a proposed action (ACT-008); a proposed link (LNK-003); a subject flagged as a possible duplicate (SBJ-005); a mail that needs review (MTR-004); a mail whose area is unsure (MTR-034); and a problem (BRF-015). Each card SHALL carry its kind (`do` or `question`), its area, a title and one line of why. Nothing else SHALL be a card.
 
 #### Scenario: BRF-008.a What waits becomes cards
 - **GIVEN** an open todo that came up, an open question, a proposed `example.tag` action, a proposed link, a possible duplicate subject and a mail that needs review, all in `Household`

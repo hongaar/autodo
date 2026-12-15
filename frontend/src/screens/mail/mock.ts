@@ -113,6 +113,7 @@ export const mock: Mocks<Endpoints> = {
         : m.card === null
           ? []
           : [worldCard(m.card)].filter((c) => c !== null),
+      questions: [],
       asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
