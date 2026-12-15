@@ -7,20 +7,42 @@ class Component extends DCLogic {
       { id: 'vos', tab: 'Needs you', area: 'Business', from: 'Studio Vos', date: '7 Dec', subject: 'Question about invoice 2026-031', short: 'They ask whether the hours for November can be split over two projects.', card: 'Answer Studio Vos', todos: [{ title: 'Split the November hours on invoice 2026-031', why: 'Two lines on the invoice: website and campaign.', facts: 'Invoice  2026-031\nMonth    November', steps: ['Open invoice 2026-031 in your invoicing app.', 'Split the hours over two lines: website and campaign.', 'Send them the new invoice.'], go: '', done: "I've split it", stamp: 'Done', said: 'Invoice split.' }, { title: 'Answer Studio Vos', why: 'Tell Sam the split invoice is coming.', facts: 'Client   Studio Vos\nContact  Sam', steps: ['Tell Sam the new invoice is on its way.'], go: '', done: "I've answered", stamp: 'Done', said: 'Studio Vos answered.' }], attach: [], filed: 'Business, Clients, Studio Vos. It is a question from a client, so it stays with you.', body: ['Hi Alex,', 'For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.', 'Thanks, Sam'] },
       { id: 'fiets', tab: 'Needs you', area: 'Household', from: 'Fietsenmaker Oost', date: '10 Dec', subject: 'Your bike is ready', short: 'Your bike is ready to be picked up. The repair cost € 48,50.', review: 'It could be a bill to pay or just a notice. I could not tell from the mail.', attach: [], filed: 'Household. I was not sure where it goes, so I kept it with you.', body: ['Hi Alex,', 'Your bike is ready. You can pick it up from Tuesday, between 9 and 18. The repair came to € 48,50, which you can pay in the shop.', 'Fietsenmaker Oost'] },
       { id: 'parcel', tab: 'For reading', area: 'Household', from: 'Webshop Noord', date: '9 Dec', subject: 'Your parcel is on its way', short: '', attach: [], filed: 'Household, Shopping. A shipping notice, nothing to do.', body: [{ h: 'Your parcel was dispatched' }, 'Hi Alex, your order left our warehouse today.', { kv: ['Arriving', 'Tuesday 15 December'] }, { kv: ['Order', '4031-7720'] }, { kv: ['Deliver to', 'Alex, Utrecht'] }, { li: 'Desk lamp, black' }, { li: 'Cable clips, 10 pieces' }, [{ t: 'You can ' }, { a: 'track your parcel', host: 'webshop-noord.example' }, { t: ' at any time.' }], [{ a: 'Your orders', host: 'webshop-noord.example' }, { t: ' · ' }, { a: 'Your account', host: 'webshop-noord.example' }]] },
-      { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
+      { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', make: { title: 'Pick up early on Friday', why: 'Group 5 is free from 12:00 on Friday.', facts: 'When   Friday, 12:00\nWho    group 5', steps: ['Arrange who picks up at 12:00 on Friday.'], go: '', done: 'Arranged', stamp: 'Done', said: 'Friday pick-up arranged.' }, body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
       { id: 'ns', tab: 'For reading', area: 'Household', from: 'NS', date: '8 Dec', subject: 'Your travel summary for November', short: 'You travelled 6 times in November, € 84,20 in total.', attach: ['Travel-summary-2026-11.pdf, in Papers'], filed: 'Household, Travel. A monthly summary, nothing to do.', body: ['Your travel summary for November is ready. You made 6 journeys for € 84,20 in total. The summary is attached.'] },
       { id: 'gemeente', tab: 'For reading', area: 'Household', from: 'Gemeente', date: '5 Dec', subject: 'Newsletter December', short: 'Paper is collected a day later around the holidays. The rest is local news.', attach: [], filed: 'Household. A newsletter, nothing to do.', body: ['In this newsletter: changed collection days around the holidays, the new cycle path along the canal, and the winter market.'] },
       { id: 'plein', tab: 'For reading', area: 'Business', from: 'Ondernemersdesk', date: '4 Dec', subject: 'News for the self-employed', short: 'A reminder that the VAT return for the fourth quarter is due on 31 January.', attach: [], filed: 'Business. A newsletter, nothing to do.', body: ['The fourth quarter ends soon. File your VAT return before 31 January. Also in this edition: what changes for the self-employed in 2027.'] },
       { id: 'eneco', tab: 'Put away', area: 'Household', from: 'Eneco', date: '8 Dec', subject: 'Your bill for November', short: 'The bill for November, € 142,10. It was paid by direct debit.', attach: ['Eneco-2026-11.pdf, in Papers'], filed: 'Household, Energy. The bill is matched to the direct debit of 8 December.', body: ['Your bill for November is ready. The amount of € 142,10 will be collected around 8 December.'] },
-      { id: 'smit', tab: 'Put away', area: 'Household', from: 'Garage Smit', date: '8 Dec', subject: 'Free slots in January', short: 'They have free slots for the car inspection in January.', attach: [], filed: 'Household, Car. I kept it for the inspection on 14 February.', body: ['We still have free slots in the second and third week of January. Call or reply to book.'] },
+      { id: 'smit', tab: 'Put away', area: 'Household', from: 'Garage Smit', date: '8 Dec', subject: 'Free slots in January', short: 'They have free slots for the car inspection in January.', attach: [], filed: 'Household, Car. I kept it for the inspection on 14 February.', make: { title: 'Book the car inspection at Garage Smit', why: 'They have free slots in January. The inspection is due 14 February.', facts: 'Garage    Garage Smit\nDue       14 February', steps: ['Reply to the mail, or call Garage Smit.', 'Pick a slot in the second or third week of January.', 'Put the date in your calendar.'], go: '', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }, body: ['We still have free slots in the second and third week of January. Call or reply to book.'] },
       { id: 'kantoor', tab: 'Put away', area: 'Business', from: 'Kantoorhal', date: '8 Dec', subject: 'Order 48213', short: 'Order confirmation, € 64,90. The receipt is filed under Costs.', attach: ['Receipt-48213.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Thank you for your order 48213. Your receipt is attached.'] },
       { id: 'druk', tab: 'Put away', area: 'Business', from: 'Drukwerkdeal', date: '8 Dec', subject: 'Your order is on its way', short: 'The flyers were sent. Receipt of € 121,00 filed under Costs.', attach: ['Receipt-DD-7731.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Your order has been handed to the courier. Your receipt is attached.'] }
     ];
   }
   // A mail moved to another area takes its papers and its todo along (#322).
   moved(m) {
-    const to = (this.cur().mailMoved || {})[m.id];
-    return to ? { ...m, area: to, filed: to + '. You moved it here, so I put mail like it here too.' } : m;
+    const s = this.cur();
+    const to = (s.mailMoved || {})[m.id];
+    const mv = to ? { ...m, area: to, filed: to + '. You moved it here, so I put mail like it here too.' } : m;
+    return (s.made || {})[m.id] && !m.todos ? { ...mv, todos: [this.made(m)], card: this.made(m).title, tab: 'Needs you' } : mv;
+  }
+  // A todo made from a mail without one (#376): autodo writes it from the mail.
+  made(m) {
+    return m.make || { title: 'Follow up: ' + m.subject, why: m.short || m.subject, facts: '', steps: ['Read the mail again.', 'Do what it asks.'], go: '', done: 'Done', stamp: 'Done', said: m.subject + ': done.' };
+  }
+  makeTodo(m) {
+    this.put({ making: m.id });
+    this.after(1400, () => {
+      const c = this.cur();
+      const moves = c.away[m.id] || m.tab !== 'Needs you';
+      const away = { ...c.away }; delete away[m.id];
+      this.put({ making: null, away, made: { ...(c.made || {}), [m.id]: true }, madeNote: { id: m.id, text: 'Made a todo from it' + (moves ? ', and moved it to Needs you' : '') + '. Mail like this gets a todo next time.' } });
+    });
+  }
+  undoMake() {
+    const s = this.cur();
+    if (!s.madeNote) return;
+    const made = { ...(s.made || {}) }; delete made[s.madeNote.id];
+    const tdone = { ...s.tdone }; delete tdone[s.madeNote.id + ':0'];
+    this.put({ made, tdone, madeNote: null });
   }
   mailMove(to) {
     const s = this.cur();
@@ -36,10 +58,10 @@ class Component extends DCLogic {
     delete mailMoved[s.mailMovedNote.id];
     this.put({ mailMoved, mailMovedNote: null });
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, td: null })); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, madeNote: null, td: null })); }
   putAway(m, said) {
     this.put({ open: null, closing: false, leaving: m.id, fresh: null });
     this.after(460, () => { const c = this.cur(); this.put({ leaving: null, away: { ...c.away, [m.id]: true }, notes: [{ id: m.id, text: said || m.from + ': ' + m.subject + '.' }, ...c.notes], fresh: m.id }); });
@@ -67,7 +89,8 @@ class Component extends DCLogic {
       openThreeDays: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'); back(); } },
       openNextWeek: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'); back(); } },
       backToMail: back, backLabel: open ? open.subject : '', changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }), fromMail: false, modes: [], changeLines: [],
-      dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Dropped', "Dropped. I won't bring this one up again."); back(); } }
+      dropLabel: "Don't make todos like this",
+      dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Dropped', 'Dropped. Mail like this gets no todo next time.'); back(); } }
     };
   }
   undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
@@ -94,7 +117,7 @@ class Component extends DCLogic {
     const sheet = night ? '#1C2370' : sheets[s.area];
     const ink = night ? '#FFDDE4' : '#1F2DBA';
     const stamp = night ? '#FF9A90' : '#C2271D';
-    const tabOf = (m) => (s.away[m.id] ? 'Put away' : m.review && s.reviewed[m.id] ? s.reviewed[m.id].tab : m.tab);
+    const tabOf = (m) => (s.made[m.id] && !s.away[m.id] ? 'Needs you' : s.away[m.id] ? 'Put away' : m.review && s.reviewed[m.id] ? s.reviewed[m.id].tab : m.tab);
     const inArea = this.mails().map((m) => this.moved(m)).filter((m) => s.area === 'Everything' || m.area === s.area);
     const n = (t) => inArea.filter((m) => tabOf(m) === t).length;
     const needs = n('Needs you'), reading = n('For reading');
@@ -104,7 +127,7 @@ class Component extends DCLogic {
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
       strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.area, hasCard: (!!m.card || !!m.review) && s.tab === 'Needs you',
       cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
-      open: () => this.put({ open: m.id, closing: false, fresh: null, mailMoving: false, mailMovedNote: null, td: null, whole: false })
+      open: () => this.put({ open: m.id, closing: false, fresh: null, mailMoving: false, mailMovedNote: null, madeNote: null, td: null, whole: false })
     }));
     const tab = (label, count) => ({ label, count, on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
     const plural = (k, one, many) => (k === 1 ? one : many);
@@ -123,6 +146,9 @@ class Component extends DCLogic {
       webmail, hasWebmail: webmail !== 'None', openWebmail: 'Open in ' + webmail, openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
       openHasTodos: !!(open && open.todos && !s.away[open.id]), todoHead: open && open.todos && open.todos.length > 1 ? open.todos.length + ' things to do' : 'To do',
       openTodos: open && open.todos ? open.todos.map((td, i) => { const d = s.tdone[open.id + ':' + i]; const lower = td.title.charAt(0).toLowerCase() + td.title.slice(1); return { title: td.title, steps: td.steps.map((text, k) => ({ n: (k + 1) + '.', text })), go: td.go, done: td.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', finish: () => this.todoDone(open, i, td.stamp, td.said), why: td.why, open: () => this.put({ td: i, whole: false }), later: () => this.todoDone(open, i, 'Later', 'Back tomorrow: ' + lower + '.'), threeDays: () => this.todoDone(open, i, 'Later', 'Back in three days: ' + lower + '.'), nextWeek: () => this.todoDone(open, i, 'Later', 'Back next week: ' + lower + '.'), undo: () => this.todoUndo(open, i) }; }) : [],
+      openCanMake: !!(open && !open.todos && !open.review), makeIdle: !!open && s.making !== open.id, makeBusy: !!open && s.making === open.id, makeTodo: () => open && this.makeTodo(open),
+      makeWhy: open && open.tab === 'Needs you' ? 'I found nothing to do in this mail.' : 'No todo: I read it as nothing to do.',
+      hasMadeNote: !!open && !!s.madeNote && s.madeNote.id === open.id, madeNote: s.madeNote ? s.madeNote.text : '', undoMake: () => this.undoMake(),
       openReview: !!(open && open.review), reviewOpen: !!(open && open.review && !s.reviewed[open.id]), reviewDone: !!(open && s.reviewed[open.id]), reviewWhy: open ? (open.review || '') : '', reviewQ: 'Which kind of mail is this?',
       reviewSaid: open && s.reviewed[open.id] ? s.reviewed[open.id].said : '',
       reviewAnswers: open && open.review ? [['Something to do', 'Needs you', 'Something to do. I made it a todo: pay Fietsenmaker Oost in the shop.'], ['For reading', 'For reading', 'For reading. I moved it there, and I will put mail like it there too.'], ['Nothing, put it away', 'Put away', 'Put away. Mail like this goes away by itself next time.']].map(([label, tab, said]) => ({ label, pick: () => this.put({ reviewed: { ...s.reviewed, [open.id]: { tab, said } } }) })) : [],

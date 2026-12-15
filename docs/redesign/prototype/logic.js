@@ -176,7 +176,8 @@ class Component extends DCLogic {
       rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleOp: (s.rule || '').trim() ? 1 : 0.5,
       saveRule: () => { const r = (s.rule || '').trim(); if (r) this.note('rule', 'From now on, for todos like this: ' + r, { rule: '' }, {}); },
       changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
-      dropOpen: () => open && this.remove(open.id, 'Dropped', "Dropped. I won't bring this one up again.")
+      dropLabel: open && open.sender ? "Don't make todos like this" : "This isn't for me",
+      dropOpen: () => open && this.remove(open.id, 'Dropped', open.sender ? 'Dropped. Mail like this gets no todo next time.' : "Dropped. I won't bring this one up again.")
     };
   }
 }
