@@ -143,7 +143,12 @@ def test_an_energy_contract_gets_no_renewal_deadline(t: Triaged) -> None:
     _file(
         t,
         "energy.pdf",
-        {"type": "contract", "title": "Energy", "end_date": "2027-03-01", "contract_kind": "energy"},
+        {
+            "type": "contract",
+            "title": "Energy",
+            "end_date": "2027-03-01",
+            "contract_kind": "energy",
+        },
     )
     with t.instance.store.session() as session:
         assert [f for f in session.keyed_facts() if f.fact_key == CONTRACT_END] == []

@@ -437,11 +437,7 @@ class MoneyView:
         with self.instance.store.session() as session:
             papers = [d for i in service.contracts(sub) if (d := session.get_document(i))]
         about = [s.name for s in self.instance.subjects.about(sub.item_id)]
-        what = (
-            (papers[0].title if papers else None)
-            or ", ".join(about)
-            or None
-        )
+        what = (papers[0].title if papers else None) or ", ".join(about) or None
         new = any(
             not t.closed and t.source == "subscriptions"
             for t in self.instance.todos.following(sub.item_id)

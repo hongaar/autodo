@@ -271,7 +271,9 @@ def test_what_comes_back(world: World) -> None:
     back = page.locator("[data-comes-back]")
     expect(back.get_by_role("button")).to_have_count(7)
     expect(back.get_by_role("button", name=re.compile("^Spotify"))).to_contain_text("New")
-    expect(back.get_by_role("button", name=re.compile("^Eneco"))).to_contain_text("Fixed until Feb 1")
+    expect(back.get_by_role("button", name=re.compile("^Eneco"))).to_contain_text(
+        "Fixed until Feb 1"
+    )
     expect(back.get_by_role("button", name=re.compile("^Ziggo"))).to_contain_text("Runs on monthly")
     back.get_by_role("button", name=re.compile("^Netflix")).click()
     opened = page.get_by_role("region", name="Netflix")
