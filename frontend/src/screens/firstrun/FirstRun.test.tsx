@@ -440,6 +440,46 @@ spec(
   },
 );
 
+spec(["CFG-045.a"], "a server error or no answer is not shown as a wrong login", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  withPasskeys();
+  const answers: Record<string, () => [number, unknown]> = {
+    "GET /api/firstrun/passkey/possible": () => [200, { possible: true, any: true, elsewhere: false }],
+    "POST /api/firstrun/passkey/options": () => [
+      200,
+      { options: { challenge: "c3ludGhldGlj", rpId: "localhost", userVerification: "required" } },
+    ],
+    "POST /api/firstrun/passkey": () => [500, null],
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const key = `${init?.method ?? "GET"} ${url}`;
+      if (key === "POST /api/firstrun/login") throw new TypeError("Failed to fetch");
+      const [status, body] = answers[key]?.() ?? [404, null];
+      return new Response(body === null ? "Internal Server Error" : JSON.stringify(body), { status });
+    }),
+  );
+  useMocks(false);
+  const fault = "I could not check your login just now. It is not your mistake: try again in a moment.";
+  try {
+    render(<TestApp at="/login" />);
+    await user.click(await screen.findByRole("button", { name: "Log in with a passkey" }));
+    expect(await screen.findByText(fault)).toBeInTheDocument();
+    expect(screen.queryByText(/didn't work/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use name and password" }));
+    await passwordLogin(user);
+    expect(await screen.findByText(fault)).toBeInTheDocument();
+    expect(screen.queryByText("That name and password do not match.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveValue("synthetic-password");
+    expect(assigned).toEqual([]);
+  } finally {
+    useMocks(true);
+    vi.unstubAllGlobals();
+  }
+});
+
 spec(["CFG-021.c"], "opened by an IP address: name and password, and why", async () => {
   openedAt("127.0.0.1");
   withPasskeys();

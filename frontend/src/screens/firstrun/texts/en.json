@@ -145,6 +145,7 @@
   "login.wrong_login": "That name and password do not match.",
   "login.locked": "Too many tries with this name. Try again later.",
   "login.newer_database": "This data was written by a newer autodo. Update autodo first.",
+  "login.fault": "I could not check your login just now. It is not your mistake: try again in a moment.",
   "login.forgot": "Forgot your password?",
   "login.passkey.line": "With the passkey on this device: your fingerprint, your face or the screen lock. Your name comes with it.",
   "login.passkey.submit": "Log in with a passkey",

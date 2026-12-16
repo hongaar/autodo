@@ -58,9 +58,16 @@ export function Login() {
     setError(undefined);
     setChosen(to);
   };
-  const failed = (found: unknown, otherwise: string) => {
+  /** Says why a login failed. A fault of autodo (a server error or no answer) is not the user's mistake, so it is
+   * not shown as a wrong login (CFG-045); returns whether it was one. */
+  const failed = (found: unknown, otherwise: string): boolean => {
+    if (!(found instanceof ApiError) || found.status >= 500) {
+      setError(t("login.fault"));
+      return true;
+    }
     const code = errorOf(found);
     setError(t(code === "locked" || code === "newer_database" ? `login.${code}` : otherwise));
+    return false;
   };
   const offerOrLeave = async (to: string) => {
     if (!canPasskey || offeredHere()) return leaveTo(to);
@@ -81,8 +88,7 @@ export function Login() {
       const { to } = await api.call("firstrun.login", { body: { user, password, next } });
       await offerOrLeave(to);
     } catch (found) {
-      failed(found, "login.wrong_login");
-      setPassword("");
+      if (!failed(found, "login.wrong_login")) setPassword("");
     } finally {
       setBusy(false);
     }

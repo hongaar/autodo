@@ -643,3 +643,13 @@ When an area has a current summary (MEM-015, SCP-018), Facts in What I know SHAL
 - **GIVEN** `Household` whose summary was made from a fact that has since been forgotten
 - **WHEN** a user opens Facts in What I know in `Household`
 - **THEN** no summary SHALL be listed
+
+### Requirement: CFG-045 A fault of autodo is not a wrong login
+When the instance fails to answer a login on the login screen (CFG-021), with a server error or no answer at all,
+the screen SHALL say that autodo could not check the login and that it is not the user's mistake. It SHALL NOT
+say that the name, password or passkey was wrong.
+
+#### Scenario: CFG-045.a A server error on a password or passkey login
+- **WHEN** a password login or a passkey login gets a server error, or no answer, from the instance
+- **THEN** the screen SHALL say autodo could not check the login and that it is not the user's mistake, SHALL NOT
+  say the name, password or passkey did not match, and SHALL keep the typed password
