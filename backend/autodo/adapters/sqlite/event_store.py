@@ -42,10 +42,11 @@ def _when(m: Any) -> When:
 def _at_hand(raw: str | None) -> AtHand:
     if not raw:
         return AtHand()
-    m = json.loads(raw)
+    m: dict[str, Any] = json.loads(raw)
+    pairs: list[list[str]] = m.get("copy") or []
     return AtHand(
         m.get("note"),
-        tuple((str(k), str(v)) for k, v in m.get("copy") or []),
+        tuple((str(k), str(v)) for k, v in pairs),
         m.get("link"),
         m.get("link_label"),
     )

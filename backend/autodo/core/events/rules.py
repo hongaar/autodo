@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import urlsplit
@@ -89,15 +89,13 @@ def check_when(
     (EVT-001, EVT-010, EVT-013)."""
     on = parse_day(day)
     tz = zone(zone_name)
-    last = parse_day(last_day) if (last_day or "").strip() else None
+    last = parse_day(last_day) if last_day and last_day.strip() else None
     if last is not None and (start or "").strip():
         raise EventRejected("only an event that lasts all day has a last day", "last_day")
     if last is not None and last <= on:
         raise EventRejected("the last day comes after the first day", "last_day", "too_small")
     if last is not None and (last - on).days > SPAN_MAX:
-        raise EventRejected(
-            f"an event lasts at most {SPAN_MAX + 1} days", "last_day", "too_large"
-        )
+        raise EventRejected(f"an event lasts at most {SPAN_MAX + 1} days", "last_day", "too_large")
     if not (start or "").strip():
         if (end or "").strip():
             raise EventRejected("an event with an end time needs a start time", "start", "missing")
@@ -151,11 +149,21 @@ def _copy(raw: object) -> tuple[tuple[str, str], ...]:
 
 
 AT_HAND_FIELDS = ("note", "copy", "link", "link_label")
-_CHECKS = {
-    "note": lambda raw: _text(raw, "the note", "note", NOTE_MAX),
+
+
+def _note(raw: object) -> str | None:
+    return _text(raw, "the note", "note", NOTE_MAX)
+
+
+def _link_label(raw: object) -> str | None:
+    return _text(raw, "the link's label", "link_label", LABEL_MAX)
+
+
+_CHECKS: dict[str, Callable[[object], object]] = {
+    "note": _note,
     "copy": _copy,
     "link": _link,
-    "link_label": lambda raw: _text(raw, "the link's label", "link_label", LABEL_MAX),
+    "link_label": _link_label,
 }
 AT_HAND_SCHEMA: dict[str, Any] = {
     "note": {"type": "string", "maxLength": NOTE_MAX},
@@ -180,8 +188,12 @@ AT_HAND_SCHEMA: dict[str, Any] = {
 
 def check_at_hand(raw: Mapping[str, Any]) -> AtHand:
     """A note, values to copy and a link, checked; the first wrong one is refused by name."""
-    found = {name: _CHECKS[name](raw.get(name)) for name in AT_HAND_FIELDS}
-    return AtHand(**found)
+    return AtHand(
+        note=_note(raw.get("note")),
+        copy=_copy(raw.get("copy")),
+        link=_link(raw.get("link")),
+        link_label=_link_label(raw.get("link_label")),
+    )
 
 
 def clean_at_hand(raw: Mapping[str, Any]) -> dict[str, Any]:
@@ -193,7 +205,8 @@ def clean_at_hand(raw: Mapping[str, Any]) -> dict[str, Any]:
             continue
         if name == "copy" and isinstance(value, list):
             good: list[Any] = []
-            for entry in value:  # pyright: ignore[reportUnknownVariableType]
+            entries: list[Any] = list(value)  # pyright: ignore[reportUnknownArgumentType]
+            for entry in entries:
                 try:
                     _copy([entry])
                 except EventRejected:

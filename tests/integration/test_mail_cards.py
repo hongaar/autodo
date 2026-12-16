@@ -170,6 +170,4 @@ def test_not_a_record(t: Triaged) -> None:
     t.deliver(subject)
     _sweep(t)
     assert t.instance.archive.documents_from(t.mail(subject).item_id) == []
-    assert any(
-        c.expect.get("record") is True for c in packaged_eval_set("mail.triage") or []
-    )
+    assert any(c.expect.get("record") is True for c in packaged_eval_set("mail.triage") or [])

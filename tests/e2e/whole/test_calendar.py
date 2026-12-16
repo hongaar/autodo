@@ -1,4 +1,5 @@
-"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012 to EVT-014, BRF-020.b, UIX-025.d, CAL-013)."""
+"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012 to EVT-014, BRF-020.b, UIX-025.d,
+CAL-013)."""
 
 from __future__ import annotations
 

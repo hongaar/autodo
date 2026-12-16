@@ -557,7 +557,7 @@ class TodayService:
         ]
 
     def _events(self, view: View, first: date, last: date) -> list[Coming]:
-        """Planned events in the outlook (BRF-013.c); a stay already under way is not coming (EVT-013)."""
+        """Planned events in the outlook (BRF-013.c); a stay under way is not coming (EVT-013)."""
         with self.instance.store.session() as session:
             found = session.calendar_events(first, last, states=[EventState.PLANNED])
         return [

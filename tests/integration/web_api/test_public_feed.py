@@ -2,8 +2,9 @@
 
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
-``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. EVT-014.c: no booking details in either feed. The listener
-runs for real on a free port; the internet is a ``client`` address. Synthetic only.
+``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. EVT-014.c: no
+booking details in either feed. The listener runs for real on a free port; the internet is a
+``client`` address. Synthetic only.
 """
 
 from __future__ import annotations

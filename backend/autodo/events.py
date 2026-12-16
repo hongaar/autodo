@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -110,7 +110,7 @@ class EventInput:
     title: str
     when: When
     place: str | None
-    at_hand: AtHand = AtHand()
+    at_hand: AtHand = field(default_factory=AtHand)
 
 
 class EventService:

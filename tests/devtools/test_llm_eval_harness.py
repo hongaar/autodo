@@ -22,17 +22,22 @@ from tools.llm_eval.__main__ import main
 def _triage_answer(wrong: set[str]) -> Any:
     """Answers each ``mail.triage`` case right, except those whose subject is in ``wrong``."""
     expected = {
-        c.input["mail"]["subject"]: c.expect["category"]
-        for c in packaged_eval_set("mail.triage") or []
+        c.input["mail"]["subject"]: c.expect for c in packaged_eval_set("mail.triage") or []
     }
 
     def answer(request: Received) -> Reply:
         data: dict[str, Any] = json.loads(request.json["messages"][1]["content"])
         subject = data["mail"]["subject"]
-        category = "fyi" if subject in wrong and expected[subject] != "fyi" else expected[subject]
-        if subject in wrong and expected[subject] == "fyi":
-            category = "noise"
-        return openai_reply(json.dumps({"category": category, "reason": "x", "confidence": 0.9}))
+        expect = expected[subject]
+        category = expect.get("category", "fyi")
+        record = expect.get("record", False)
+        if subject in wrong:
+            if "category" in expect:
+                category = "noise" if category == "fyi" else "fyi"
+            else:
+                record = not record
+        reply = {"category": category, "reason": "x", "confidence": 0.9, "record": record}
+        return openai_reply(json.dumps(reply))
 
     return answer
 
