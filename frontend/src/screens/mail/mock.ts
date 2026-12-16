@@ -20,6 +20,9 @@ export function askKind(id: string): void {
   asking.add(id);
 }
 
+/** Sent mail whose wait ended in this session (MTR-039). */
+const ended = new Set<string>();
+
 /** Mail moved to another area in this session, by id (MTR-028). */
 const areas: Record<string, number> = {};
 
@@ -27,6 +30,7 @@ export function resetMailMock(): void {
   away.clear();
   asking.clear();
   made.clear();
+  ended.clear();
   for (const id of Object.keys(kinds)) delete kinds[id];
   for (const id of Object.keys(areas)) delete areas[id];
 }
@@ -37,6 +41,7 @@ function areaOf(m: WorldMail): number | null {
 
 function folderOf(m: WorldMail): WorldMail["folder"] {
   if (made.has(m.id)) return "needs_you";
+  if (m.folder === "waiting" && ended.has(m.id)) return "put_away";
   return m.folder === "for_reading" && away.has(m.id) ? "put_away" : m.folder;
 }
 
@@ -48,6 +53,7 @@ function row(m: WorldMail): MailRow {
     at: m.at,
     summary: m.short,
     on_today: m.card !== null,
+    sent: m.folder === "waiting",
   };
 }
 
@@ -93,6 +99,7 @@ export const mock: Mocks<Endpoints> = {
       counts: {
         needs_you: count("needs_you"),
         for_reading: count("for_reading"),
+        waiting: count("waiting"),
         put_away: count("put_away"),
       },
       rows: mail.filter((m) => folderOf(m) === folder).map(row),
@@ -120,7 +127,8 @@ export const mock: Mocks<Endpoints> = {
       attachments: m.attachments,
       where: { where: m.where, why: m.why, labels: [], moved_to: null },
       can_put_away: folder === "for_reading",
-      can_make_todo: m.card === null && !asking.has(m.id) && !made.has(m.id),
+      can_make_todo: m.card === null && !asking.has(m.id) && !made.has(m.id) && m.folder !== "waiting",
+      waits: folder === "waiting" ? { since: m.at, ask: m.ask ?? null, follow_up_days: 5 } : null,
     };
   },
   "mail.put_away": ({ params }) => {
@@ -145,6 +153,14 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.unmake_todo": ({ params }) => {
     made.delete(String(params.mail));
+    return { ok: true };
+  },
+  "mail.end_wait": ({ params }) => {
+    ended.add(String(params.mail));
+    return { ok: true };
+  },
+  "mail.wait_undo": ({ params }) => {
+    ended.delete(String(params.mail));
     return { ok: true };
   },
   "mail.undo": ({ params }) => {

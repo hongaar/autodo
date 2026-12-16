@@ -603,6 +603,8 @@ mail_message = Table(
     Column("size", Integer, nullable=False),
     Column("backfill", Integer, nullable=False),
     Column("imported_at", Text, nullable=False),
+    Column("in_reply_to", Text),
+    Column("refs", Text),
     sqlite_strict=True,
 )
 Index(
@@ -660,6 +662,24 @@ Index(
     mail_triage.c.state,
     mail_triage.c.sort_at,
 )
+
+mail_wait = Table(
+    "mail_wait",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("connection_id", Integer, ForeignKey("mail_connection.id"), nullable=False),
+    Column("state", Text, nullable=False),
+    Column("sent_at", Text, nullable=False),
+    Column("ask", Text),
+    Column("reason", Text),
+    Column("call_id", Text),
+    Column("answer_item_id", Integer, ForeignKey("item.id")),
+    Column("todo_action_id", Integer, ForeignKey("action.id")),
+    Column("ended_by", Text),
+    Column("ended_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_mail_wait_state", mail_wait.c.connection_id, mail_wait.c.state)
 
 mail_put_away = Table(
     "mail_put_away",

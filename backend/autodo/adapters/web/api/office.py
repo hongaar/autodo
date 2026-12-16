@@ -976,7 +976,7 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             body.username,
             body.password,
             str(area),
-            False,
+            True,  # Sent is swept by default (CON-008)
             MAIL_PRESET[body.preset].tidy(),
             MAIL_PRESET[body.preset].webmail,
         )

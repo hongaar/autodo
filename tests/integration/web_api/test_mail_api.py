@@ -105,7 +105,7 @@ def test_each_mail_in_its_folder(m: Mail) -> None:
     assert m.subjects("for_reading") == [LETTER]
     assert sorted(m.subjects("put_away")) == ["Call back", "Contract"]
     listed = m.list("needs_you")
-    assert listed["counts"] == {"needs_you": 1, "for_reading": 1, "put_away": 2}
+    assert listed["counts"] == {"needs_you": 1, "for_reading": 1, "waiting": 0, "put_away": 2}
     assert listed["noise"] == 1
     assert listed["rows"][0]["on_today"] is True
 
@@ -119,7 +119,7 @@ def test_narrowed_to_an_area(m: Mail) -> None:
     t.sweep()
     assert m.subjects("for_reading", t.bv) == ["For the business"]
     listed = m.list("for_reading", t.bv)
-    assert listed["counts"] == {"needs_you": 0, "for_reading": 1, "put_away": 0}
+    assert listed["counts"] == {"needs_you": 0, "for_reading": 1, "waiting": 0, "put_away": 0}
     assert listed["rows"][0]["area"] == t.bv
 
 

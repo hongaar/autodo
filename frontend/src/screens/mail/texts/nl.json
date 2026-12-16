@@ -47,5 +47,21 @@
   "mail.make.why.needs_you": "Ik vond niets te doen in deze mail.",
   "mail.make.busy": "Ik schrijf de todo uit deze mail…",
   "mail.make.line": "Todo gemaakt. Mail zoals deze krijgt de volgende keer een todo.",
-  "mail.make.line.moved": "Todo gemaakt, en hem naar Heeft jou nodig gezet. Mail zoals deze krijgt de volgende keer een todo."
+  "mail.make.line.moved": "Todo gemaakt, en hem naar Heeft jou nodig gezet. Mail zoals deze krijgt de volgende keer een todo.",
+  "mail.folder.waiting": "Wacht",
+  "mail.state.waiting.one": "{count} mail die je stuurde wacht op antwoord.",
+  "mail.state.waiting.other": "{count} mails die je stuurde wachten op antwoord.",
+  "mail.empty.waiting": "Niemand is je een antwoord schuldig.",
+  "mail.sent.to": "Jij, aan {who}",
+  "mail.waiting.days.one": "Wacht {count} dag",
+  "mail.waiting.days.other": "Wacht {count} dagen",
+  "mail.waiting.today": "Wacht sinds vandaag",
+  "mail.wait.question": "Wacht op antwoord",
+  "mail.wait.asked": "Je vroeg {ask}.",
+  "mail.wait.self": "Komt hun antwoord binnen, dan stop ik zelf met wachten.",
+  "mail.wait.by": "Geen antwoord op {by}, dan zet ik een todo op Vandaag.",
+  "mail.wait.answered": "Ze hebben geantwoord",
+  "mail.wait.not_needed": "Geen antwoord nodig",
+  "mail.wait.line.answered": "Weggelegd. Ik wacht niet meer.",
+  "mail.wait.line.not_needed": "Weggelegd. Mail zoals deze wacht volgende keer niet."
 }

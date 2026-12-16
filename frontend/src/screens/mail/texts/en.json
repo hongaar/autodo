@@ -47,5 +47,21 @@
   "mail.make.why.needs_you": "I found nothing to do in this mail.",
   "mail.make.busy": "Writing the todo from this mail…",
   "mail.make.line": "Made a todo from it. Mail like this gets a todo next time.",
-  "mail.make.line.moved": "Made a todo from it, and moved it to Needs you. Mail like this gets a todo next time."
+  "mail.make.line.moved": "Made a todo from it, and moved it to Needs you. Mail like this gets a todo next time.",
+  "mail.folder.waiting": "Waiting",
+  "mail.state.waiting.one": "{count} mail you sent waits for an answer.",
+  "mail.state.waiting.other": "{count} mails you sent wait for an answer.",
+  "mail.empty.waiting": "Nobody owes you an answer.",
+  "mail.sent.to": "You, to {who}",
+  "mail.waiting.days.one": "Waiting {count} day",
+  "mail.waiting.days.other": "Waiting {count} days",
+  "mail.waiting.today": "Waiting since today",
+  "mail.wait.question": "Waiting for an answer",
+  "mail.wait.asked": "You asked {ask}.",
+  "mail.wait.self": "When their answer comes in, I stop waiting myself.",
+  "mail.wait.by": "No answer by {by}, and I put a todo on Today.",
+  "mail.wait.answered": "They answered",
+  "mail.wait.not_needed": "No answer needed",
+  "mail.wait.line.answered": "Put away. I stopped waiting.",
+  "mail.wait.line.not_needed": "Put away. Mail like this gets no wait next time."
 }

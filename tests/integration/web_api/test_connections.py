@@ -700,6 +700,19 @@ def test_adding_a_mail_connection(mail_site: MailSite) -> None:
     assert PASS not in event
 
 
+@pytest.mark.spec("CON-008.d")
+def test_sent_is_swept_by_default(mail_site: MailSite) -> None:
+    mail_site.server.add_folder("Sent", "\\Sent")
+    assert mail_site.add().status_code == 200
+    (c,) = mail_site.site.instance.mail.connections()
+    assert c.sweep_sent
+    mail_site.site.instance.run_job("mail-sweep")
+    examined = {
+        c.args.split()[0].strip('"') for c in mail_site.server.commands if c.name == "EXAMINE"
+    }
+    assert examined == {"INBOX", "Sent"}
+
+
 @pytest.mark.spec("CON-008.b")
 @pytest.mark.parametrize(
     "fields",

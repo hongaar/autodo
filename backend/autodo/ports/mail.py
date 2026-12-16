@@ -293,6 +293,8 @@ class MailRecord:
     size: int
     backfill: bool
     imported_at: datetime
+    in_reply_to: str | None = None
+    references: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +316,8 @@ class NewMail:
     sent_at: datetime | None
     size: int
     backfill: bool
+    in_reply_to: str | None = None
+    references: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -364,3 +368,22 @@ class WaitingAction:
     reason: str
     mailbox: str
     create_action_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class Wait:
+    """A sent mail read for whether it waits for an answer (MTR-036 to MTR-039)."""
+
+    item_id: int
+    connection_id: int
+    state: str
+    """``check``, ``waiting``, ``none``, ``answered`` or ``not_needed``."""
+    sent_at: datetime
+    ask: str | None = None
+    reason: str | None = None
+    call_id: str | None = None
+    answer_item_id: int | None = None
+    todo_action_id: int | None = None
+    """The ``todo.create`` action of its follow-up (MTR-038), once requested."""
+    ended_by: str | None = None
+    ended_at: datetime | None = None
