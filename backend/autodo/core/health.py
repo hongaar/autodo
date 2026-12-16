@@ -55,6 +55,7 @@ ENGLISH = {
     "feed.off": "no calendar feed is on the internet",
     "feed.up": "the calendar feed for Proton or Google Calendar is on the internet at {host}",
     "feed.starting": "the calendar feed for Proton or Google Calendar is being put on the internet",
+    "feed.paused": "the calendar feed for Proton or Google Calendar is paused in Connections",
     "feed.no_key": "the calendar feed for Proton or Google Calendar is on without a Tailscale key",
     "feed.key_refused": "Tailscale refused the key of the calendar feed",
     "feed.funnel_not_allowed": "Tailscale doesn't allow Funnel for the calendar feed's device",
@@ -194,14 +195,15 @@ FEED_DOCS = "https://autodo.now/docs/calendar-feed"
 
 
 def calendar_feed(public: bool, host: str | None, problem: str | None) -> CheckResult:
-    """The public calendar feed: warn while it is on but not on the internet (CAL-011)."""
+    """The public calendar feed: warn while it is on but not on the internet (CAL-011), unless it is
+    paused from Connections (CAL-013)."""
     name = "calendar-feed"
     if not public:
         return CheckResult(name, Status.OK, (Said("feed.off"),))
     if host is not None:
         return CheckResult(name, Status.OK, (Said("feed.up", {"host": host}),))
-    if problem == "starting":
-        return CheckResult(name, Status.OK, (Said("feed.starting"),))
+    if problem in ("starting", "paused"):
+        return CheckResult(name, Status.OK, (Said(f"feed.{problem}"),))
     code = problem if problem in ("no_key", "key_refused", "funnel_not_allowed") else "offline"
     fixes = ("feed.key", "feed.docs") if code in ("no_key", "key_refused") else ("feed.docs",)
     return CheckResult(name, Status.WARN, (Said(f"feed.{code}"),), fixes)

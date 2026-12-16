@@ -274,20 +274,36 @@ export const mock: Mocks<Endpoints> = {
       has_key: hasKey,
       public: body.public,
       plain_titles: body.plain_titles ?? false,
-      public_host: body.public ? HOST : null,
+      public_host: body.public && !feedPaused ? HOST : null,
+      public_problem: body.public && feedPaused ? "paused" : null,
     };
     if (turnedOn) return { ...feedUrls(), feed: state.feed };
     return { url: "", public_path: null, feed: state.feed };
   },
 };
 
+/** Whether the public feed is paused from Connections (CAL-013). */
+let feedPaused = false;
+
 /** The Tailscale key on Connections (CAL-010): kept with the feed, so both screens agree. */
-export function tailscaleMock(key?: string | null): { set: boolean; host: string | null } {
+export function tailscaleMock(key?: string | null): { set: boolean; host: string | null; paused: boolean } {
   if (key !== undefined) {
     const has = !!key?.trim();
-    state.feed = { ...state.feed, has_key: has, public_host: has && state.feed.public ? HOST : null };
+    const live = has && state.feed.public && !feedPaused;
+    state.feed = { ...state.feed, has_key: has, public_host: live ? HOST : null };
   }
-  return { set: state.feed.has_key, host: state.feed.public_host };
+  return { set: state.feed.has_key, host: state.feed.public_host, paused: feedPaused };
+}
+
+/** Pause the public feed for everyone from Connections, or turn it on again (CAL-013). */
+export function pauseMock(paused: boolean): void {
+  feedPaused = paused;
+  const live = state.feed.has_key && state.feed.public && !paused;
+  state.feed = {
+    ...state.feed,
+    public_host: live ? HOST : null,
+    public_problem: paused && state.feed.public ? "paused" : null,
+  };
 }
 
 /** A new link, at home and, with the public feed on, for Proton or Google Calendar (CAL-005). */

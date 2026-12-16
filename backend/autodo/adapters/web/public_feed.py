@@ -136,7 +136,8 @@ class PublicFeedListener:
     def sync(self) -> None:
         """Start, restart on another port or key, or stop, as the public feeds now ask."""
         with self._lock:
-            want = self.instance.unlocked and self.instance.calendar.any_public()
+            calendar = self.instance.calendar
+            want = self.instance.unlocked and calendar.any_public() and not calendar.paused()
             port = self.port() if want else None
             key = self.instance.calendar.tailscale_key() if want else None
             if self._server is not None and port != self._port:

@@ -1298,9 +1298,9 @@
     },
     "CAL-009.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "e8adcb17efa66d98"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "47aa6e007cc33ad2"
       },
-      "text": "d7a2e61384d08fa9"
+      "text": "1a148888422dd190"
     },
     "CAL-010.a": {
       "tests": {
@@ -1327,6 +1327,27 @@
         "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "c0cdc98398c82390"
       },
       "text": "d55284e9e9ce6f9b"
+    },
+    "CAL-013.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
+        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "967060a76e966709"
+      },
+      "text": "c5606e0a9db7ee98"
+    },
+    "CAL-013.b": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
+        "tests/integration/web_api/test_public_feed.py::test_a_new_key_keeps_the_pause": "0f8d9e51669a69ce",
+        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "a004c3d1fc84df15"
+      },
+      "text": "1f83dcc2be27676c"
+    },
+    "CAL-013.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_paused_is_healthy": "bb6b011da195d0ad"
+      },
+      "text": "22f7e833b922334f"
     },
     "CFG-007.a": {
       "tests": {

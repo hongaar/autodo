@@ -90,6 +90,8 @@ CHANGE_CODES = frozenset(
         "calendar.funnel_down",
         "calendar.funnel_up",
         "calendar.key_removed",
+        "calendar.paused",
+        "calendar.resumed",
         "calendar.key_set",
         "calendar.new_url",
         "calendar.off",

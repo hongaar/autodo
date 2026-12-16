@@ -89,5 +89,6 @@
   "calendar.feed.problem.no_key": "Er is nog geen Tailscale-sleutel. Zet de schakelaar uit en aan om er een te plakken.",
   "calendar.feed.problem.key_refused": "Tailscale weigerde de sleutel. Plak een nieuwe bij Verbindingen.",
   "calendar.feed.problem.funnel_not_allowed": "Tailscale staat Funnel nog niet toe voor de tag van deze sleutel.",
-  "calendar.feed.problem.offline": "Ik kan Tailscale nu niet bereiken. Ik blijf het proberen zolang de schakelaar aan staat."
+  "calendar.feed.problem.offline": "Ik kan Tailscale nu niet bereiken. Ik blijf het proberen zolang de schakelaar aan staat.",
+  "calendar.feed.problem.paused": "Gepauzeerd bij Verbindingen. Je link blijft hetzelfde en werkt weer zodra hij daar weer aan staat."
 }
