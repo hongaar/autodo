@@ -27,6 +27,11 @@ Google Drive.
 - **Inbox follows.** The Inbox folder lives inside the papers folder (STO-016), so it moves along and the inbox
   location shown in Connections follows the setting.
 
+- **The backup folder** is stored per service next to the papers path (`backup`, empty = the driver's default).
+  Drivers open the vault folder at that path; Google Drive keeps finding it by its app property. The move holds the
+  sync lock, so no `sync` runs meanwhile, and is refused unless the sharing state is alone (SHR). `vaults()` keeps
+  listing `autodo/`; a new `vault_at(path)` reads the vault header at a typed path (Proton Drive).
+
 ## Ports and adapters
 
 Core sees only the `PapersFolder` protocol (`papers_put`, `papers_remove`, `papers_fingerprint`, `papers_move`).

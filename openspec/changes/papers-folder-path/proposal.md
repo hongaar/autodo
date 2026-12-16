@@ -16,20 +16,24 @@ folder. Issue #422.
   itself, is refused and changes nothing. A failed move keeps the old path. The audit line names both paths.
 - On Google Drive, autodo sees only folders it made (STO-015), so a folder on the path that the user made
   themselves is not found and a new one with the same name is made; the sheet says so.
-- The `Change` sheet's hint and refusals say this; the Connections papers row shows the whole path.
+- The setting lives on the papers row in Connections (`Change the folder`); the service's own `Change` sheet names
+  its folders and links there.
+- **The backup folder is chosen and moved the same way**, from the backup row's `Change the folder`. Its default
+  stays `autodo/<vault id>` (Proton Drive) and `autodo-<vault id>` (Google Drive). The move is refused while
+  another computer uses the same data, which would lose track of it. Setup's `Use your existing data` and
+  `Use other data` take the path of a vault folder outside `autodo/`; Google Drive finds one anywhere.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `platform/storage-backends`: STO-017 (a path), new STO-022 (move on change, refusals), STO-016.b (inbox folder at the new
-  default path).
+- `platform/storage-backends`: STO-017 (a path), STO-016.b (inbox folder at the new default path), new STO-022
+  (moving the papers folder), STO-023 (the backup folder), STO-024 (finding a moved backup).
 
 ## Scenario IDs
 
 - Modified: STO-016.b, STO-017.c
-- Added: STO-022 with STO-022.a (Proton Drive moves the folder with its Inbox), STO-022.b (a path that is taken or can't be
-  used is refused)
+- Added: STO-022.a, STO-022.b, STO-023.a, STO-023.b, STO-024.a
 - Removed: none
 
 ## Impact
