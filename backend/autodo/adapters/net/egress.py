@@ -20,6 +20,7 @@ from types import TracebackType
 from typing import Any
 from urllib.parse import urlsplit
 
+from autodo.adapters.net.tailnet import CALLERS
 from autodo.ports.storage import StorageError
 
 log = logging.getLogger(__name__)
@@ -170,6 +171,16 @@ class ConnectProxy:
 
     def _handle(self, client: socket.socket) -> None:
         client.settimeout(30)
+        try:
+            address, port = client.getpeername()[:2]
+        except OSError:
+            client.close()
+            return
+        if CALLERS.forwarded(address, port):
+            # A tailnet device the feed's Tailscale forwarded to the loopback (CAL-014).
+            log.warning("%s: refused a client from the tailnet", self.allowlist.owner)
+            client.close()
+            return
         try:
             head = b""
             while b"\r\n\r\n" not in head and len(head) < 8192:
