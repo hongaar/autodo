@@ -1400,6 +1400,24 @@
       },
       "text": "22f7e833b922334f"
     },
+    "CAL-014.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_a_tailnet_device_is_refused": "9a7de1d664c08f59"
+      },
+      "text": "0bed86f8112d8b48"
+    },
+    "CAL-014.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_a_local_client_is_served": "29f6fa9da2ab7f57"
+      },
+      "text": "0a7d34342ae0c0c6"
+    },
+    "CAL-014.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "92f34039e2572956"
+      },
+      "text": "7f3a8697709b8473"
+    },
     "CAT-001.a": {
       "tests": {
         "tests/integration/test_categories.py::test_a_new_instance": "894e6fc9e1c83eb1"

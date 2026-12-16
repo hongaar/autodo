@@ -6,11 +6,16 @@ feed-only listener on the container's loopback. Its TCP goes only through autodo
 ``CONNECT`` proxy, to Tailscale's coordination server and relays; peers are reached through relays
 only (``TS_DEBUG_ALWAYS_USE_DERP``), and nothing is logged to Tailscale (``--no-logs-no-support``).
 The auth key goes to ``tailscale up`` in a file that is deleted at once, never on a command line.
+
+In that mode a tailnet device's connection to the device reaches the container's loopback, so
+while it runs the app and the proxies ask its local API who a loopback client is (CAL-014).
 """
 
 from __future__ import annotations
 
 import contextlib
+import http.client
+import ipaddress
 import json
 import logging
 import os
@@ -25,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from autodo.adapters.net.egress import Allowlist, ConnectProxy
+from autodo.adapters.net.tailnet import CALLERS
 from autodo.calendar_feed import Published
 
 log = logging.getLogger(__name__)
@@ -41,6 +47,8 @@ HOSTNAME = "autodo"
 FUNNEL_PORT = 443
 STARTUP_SECONDS = 20.0
 COMMAND_SECONDS = 90.0
+WHOIS_SECONDS = 2.0
+LOCAL_API_HOST = "local-tailscaled.sock"
 
 
 def _problem(output: str, default: str) -> str:
@@ -142,6 +150,7 @@ class TailscalePublisher:
             if self._daemon.poll() is not None or time.monotonic() > deadline:
                 raise _Failed("offline")
             time.sleep(0.05)
+        CALLERS.add(self.forwarded)
 
     def _up(self, key: str) -> None:
         run = self._running_dir()
@@ -189,7 +198,31 @@ class TailscalePublisher:
     def _socket(self) -> Path:
         return self._running_dir() / "tailscaled.sock"
 
+    def forwarded(self, address: str, port: int) -> bool:
+        """Whether ``tailscaled`` forwarded this loopback client from a tailnet device (CAL-014).
+
+        Its local API ``whois`` knows every connection it forwarded; when it can't answer, the
+        client counts as forwarded.
+        """
+        daemon, run = self._daemon, self._run
+        if daemon is None or run is None or daemon.poll() is not None:
+            return False
+        ip = _ip(address)
+        if ip is None or not ip.is_loopback or ip.version != 4:
+            return False  # tailscaled dials 127.0.0.1 only
+        try:
+            status = _whois(run / "tailscaled.sock", f"{ip}:{port}")
+        except (OSError, http.client.HTTPException) as exc:
+            log.warning("refused a loopback client: Tailscale could not say who it is (%s)", exc)
+            return True
+        if status == 404:
+            return False
+        if status != 200:
+            log.warning("refused a loopback client: Tailscale could not say who it is (%s)", status)
+        return True
+
     def _stop(self) -> None:
+        CALLERS.discard(self.forwarded)
         if self._daemon is not None:
             if self._daemon.poll() is None:
                 with contextlib.suppress(_Failed):
@@ -207,6 +240,46 @@ class TailscalePublisher:
         if self._run is not None:
             shutil.rmtree(self._run, ignore_errors=True)
             self._run = None
+
+
+def _ip(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        ip = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return None
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        return ip.ipv4_mapped
+    return ip
+
+
+class _LocalApi(http.client.HTTPConnection):
+    """HTTP to ``tailscaled``'s local API on its Unix socket."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(LOCAL_API_HOST, timeout=WHOIS_SECONDS)
+        self.path = path
+
+    def connect(self) -> None:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(WHOIS_SECONDS)
+        try:
+            sock.connect(str(self.path))
+        except OSError:
+            sock.close()
+            raise
+        self.sock = sock
+
+
+def _whois(path: Path, address: str) -> int:
+    """The status of the local API's ``whois`` for ``address``: 200 names a peer, 404 none."""
+    api = _LocalApi(path)
+    try:
+        api.request("GET", f"/localapi/v0/whois?addr={address}&proto=tcp")
+        answer = api.getresponse()
+        answer.read()
+        return answer.status
+    finally:
+        api.close()
 
 
 def _nothing(_code: str, _host: str | None) -> None:
