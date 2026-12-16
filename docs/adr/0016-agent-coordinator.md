@@ -41,8 +41,10 @@ Facts about the platform that shape the design:
 3. **It keeps no state it can't rebuild.** Each reconcile reads the truth from GitHub (issues, labels, PRs, CI
    status) and from the project's thread list. Any new Coordinator thread started from the skill could take over.
 4. **Workers are threads**, one per issue (or OpenSpec change, tweak or spike), each on its own `claude/<topic>`
-   branch and PR. The Coordinator asks the project chat to start one; its first instruction names the issue, the
-   Coordinator thread and the worker brief. A worker runs the normal flow (`/spec`, the gate, archive),
+   branch and PR. The project chat starts one the moment a slot frees, from the **next-up list** the
+   Coordinator keeps in project memory (`todo-queue.md`: the next five Todo issues, top first); its first
+   instruction names the issue, the Coordinator thread and the worker brief. The project chat sees every
+   worker's reports, so no slot waits for the hourly wake. A worker runs the normal flow (`/spec`, the gate, archive),
    **subscribes to its own PR**, fixes its own CI and review comments, and **keeps an eye on `main`**: it
    watches `main` as closely as its CI, merges
    `main` in at once when a move matters for its PR (a conflict, shared files, behaviour it depends on) and
@@ -60,7 +62,8 @@ Facts about the platform that shape the design:
 3. **Clean up**: tick checklist items on issues as CLAUDE.md "Close the loop" describes, if the worker didn't.
    Nudge each worker whose open PR is behind `main`, also as soon as a worker reports `merged:`, since a worker
    isn't told when `main` moves. The worker decides whether it needs it.
-4. **Schedule**: if the limits allow, pick the next item and have a worker started.
+4. **Schedule**: rewrite the next-up list in project memory, so the project chat can fill each free slot from
+   its top. The Coordinator doesn't ask for workers itself.
 5. **Report**: if the owner is present, or something now needs them, write the digest in the Coordinator thread.
 
 ### Limits (the supervision budget)
