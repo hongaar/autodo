@@ -29,7 +29,7 @@ Facts about the platform that shape the design:
   it stays awake. Scheduled tasks fire at most hourly.
 - A PR's GitHub events go to one subscribed session at a time.
 - A worker merges its own PR once its checks pass and it has no conflicts, then deletes its temporary prototype
-  fork. Approval of full-lane proposals
+  fork and its plan file in the project files. Approval of full-lane proposals
   (CLAUDE.md) and the constitution's approval rules stay with the owner.
 
 ## Decision
