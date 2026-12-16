@@ -172,11 +172,11 @@ An opened payment SHALL show, in this order: its amount and state; In short, why
 - **THEN** the question SHALL be answered with a way to undo it, and the payment SHALL show what the bank says and the papers it pays
 
 ### Requirement: LED-024 Money never pays
-No call made from the Money screen SHALL reach a bank or an account. The Money API SHALL change nothing but which documents a transaction pays (LED-025, LED-026) and what a user says about a subscription (SUB-007). The screen SHALL say under its title that autodo can only look and cannot pay or move money.
+No call made from the Money screen SHALL reach a bank or an account. The Money API SHALL change nothing but which documents a transaction pays (LED-025, LED-026) and what a user says about a subscription (SUB-007, SUB-016). The screen SHALL say under its title that autodo can only look and cannot pay or move money.
 
 #### Scenario: LED-024.a Only links change
 - **WHEN** the contract of the Money screen is checked
-- **THEN** every endpoint that is not a `GET` SHALL be one of confirm, not this, undo, link a paper, not a subscription, it has stopped and set the dates, and the screen SHALL show the sentence that autodo cannot pay or move money
+- **THEN** every endpoint that is not a `GET` SHALL be one of confirm, not this, undo, link a paper, not a subscription, it has stopped, set the dates and change the contract, and the screen SHALL show the sentence that autodo cannot pay or move money
 
 ### Requirement: LED-025 Confirm and Not this
 A user SHALL be able to confirm a proposed `pays` link of a payment, or turn it down with `Not this`, on the payment's row in In and out when it has exactly one proposed paper, and in its sheet. Confirm SHALL make the link confirmed with the user as actor (LNK-003); Not this SHALL dismiss it (REC-003). Either SHALL show what was done with `Undo`, which SHALL bring the proposal back. A row with two or more proposed papers SHALL say how many could fit and offer no buttons.
