@@ -1404,7 +1404,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "a6f44b4cfa890020",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "82999647751174e8",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1433,7 +1433,7 @@
     },
     "CFG-010.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::telling autodo something with Household chosen": "881fbe05a5d85501",
+        "frontend/src/screens/office/Office.test.tsx::telling autodo something with Household chosen": "9cc1826eea568d2a",
         "tests/e2e/whole/test_office.py::test_telling_and_forgetting": "b4150d4713fd8d0e",
         "tests/integration/web_api/test_office.py::test_telling_autodo_something": "bbeebbc4a1f9951a"
       },
@@ -2051,6 +2051,19 @@
         "tests/integration/test_warranties.py::test_empty_means_by_law": "7c718f232a602a4f"
       },
       "text": "c7356d351fbcee2e"
+    },
+    "CFG-044.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the summary on top of Facts, and what it's made from": "a44f1ff402edced0",
+        "tests/integration/web_api/test_office.py::test_the_summary_and_its_sources": "a27c4fa594af1f3d"
+      },
+      "text": "d835159b84a4428c"
+    },
+    "CFG-044.b": {
+      "tests": {
+        "tests/integration/web_api/test_office.py::test_no_current_summary_no_row": "274f632f768df3c1"
+      },
+      "text": "4e72d1d31f752ba9"
     },
     "CHT-001.a": {
       "tests": {
@@ -5045,6 +5058,25 @@
       },
       "text": "002996bdbffe8762"
     },
+    "MEM-015.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_a_long_summary_is_cut_at_a_sentence": "4b86a2c3b14e9014",
+        "tests/integration/scopes/test_memory_summary.py::test_a_summary_is_made": "c912ef6ea1e94de7"
+      },
+      "text": "472892fdf19e1309"
+    },
+    "MEM-015.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_a_small_area_gets_no_summary": "42d830cedf7aa0af"
+      },
+      "text": "995db795706e7270"
+    },
+    "MEM-015.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_nothing_changed_no_new_summary": "2d2f5d7d2d779f1a"
+      },
+      "text": "07948f02169fa380"
+    },
     "MIN-001.a": {
       "tests": {
         "tests/contract/test_imap_contract.py::test_reading_sends_only_allowed_commands_and_changes_no_flags": "d79dc3e9c76c4f5c",
@@ -6780,6 +6812,38 @@
         "tests/integration/test_move_area.py::test_undo_brings_it_all_back": "cc9615e423535d76"
       },
       "text": "8c38a435d9f441c5"
+    },
+    "SCP-017.a": {
+      "tests": {
+        "tests/integration/scopes/test_assign_share.py::test_a_small_area_leaves_room_for_a_large_one": "87eecce8502d12ea",
+        "tests/integration/scopes/test_assign_share.py::test_sharing": "2428263fe300bcdf"
+      },
+      "text": "63ce4f1adc4fdf75"
+    },
+    "SCP-017.b": {
+      "tests": {
+        "tests/integration/scopes/test_assign_share.py::test_sharing": "2428263fe300bcdf",
+        "tests/integration/scopes/test_assign_share.py::test_the_default_area_counts_twice": "4e4d6f6e74d37fc9"
+      },
+      "text": "f8633f0b8cc1020c"
+    },
+    "SCP-018.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_over_budget_the_summary_stands_in": "de678cebd39f8af9"
+      },
+      "text": "3be5752a389cfdee"
+    },
+    "SCP-018.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_everything_fits_no_summary": "0c6502bb6e1d7b3e"
+      },
+      "text": "338d7b3224b1d15f"
+    },
+    "SCP-018.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory_summary.py::test_a_forgotten_fact_stops_the_summary": "e849d6206a6e0d7d"
+      },
+      "text": "fa25cc9258806062"
     },
     "SET-001.a": {
       "tests": {
