@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal, localcontext
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from autodo.core.fx import NoRate, convert, fetch_start, usable
@@ -68,6 +68,14 @@ RATES = st.decimals(min_value=Decimal("0.0001"), max_value=Decimal("100000"), pl
     target=st.sampled_from(CURRENCIES),
     source_rate=RATES,
     target_rate=RATES,
+)
+# A tie reached through two rates (#314): dividing first left 6372.5 inexact, so it rounded up.
+@example(
+    minor=63725,
+    source="BHD",
+    target="AED",
+    source_rate=Decimal("0.0014"),
+    target_rate=Decimal("0.0014"),
 )
 def test_conversions_are_exact(
     minor: int, source: str, target: str, source_rate: Decimal, target_rate: Decimal
