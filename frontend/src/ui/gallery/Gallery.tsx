@@ -7,7 +7,7 @@ import type { Week } from "../../screens/calendar/contract";
 import { Switch } from "../../screens/calendar/FeedSheet";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
-import { AccountPicker } from "../../screens/money/route";
+import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
@@ -71,9 +71,11 @@ const ROWS = [
 type State = "normal" | Forced;
 type Size = "normal" | "large";
 
-/** The account picker of Money's In and out (LED-022): a pill with a menu of accounts and balances. */
+/** The account picker of Money's In and out (LED-022): a pill with a menu of accounts and balances; then the
+ * category filter beside its heading (LED-022.c). */
 function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  const [category, setCategory] = useState<number | null>(null);
   const bank = (id: string, area: string, number: string, minor: number) => ({
     id,
     kind: "bank" as const,
@@ -90,8 +92,37 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
         chosen={chosen}
         onChoose={setChosen}
       />
+      <CategoryFilter
+        spent={{
+          amount: { minor: 25822, currency: "EUR" },
+          lines: [
+            {
+              category: cat(2, "energy"),
+              amount: { minor: 14210, currency: "EUR" },
+              usual: null,
+              left: null,
+              areas: [],
+            },
+            {
+              category: cat(4, "groceries"),
+              amount: { minor: 11612, currency: "EUR" },
+              usual: null,
+              left: null,
+              areas: [],
+            },
+          ],
+          other: [],
+        }}
+        chosen={category}
+        onChoose={setCategory}
+      />
     </div>
   );
+}
+
+/** A fixed category for the gallery's filter (CAT-001). */
+function cat(id: number, key: string) {
+  return { id, key, name: key, fixed: true, new: false, spending: true };
 }
 
 function Pieces({ theme }: { theme: string }) {

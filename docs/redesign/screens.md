@@ -158,10 +158,16 @@ Replaces Documents and the archive browser.
 
 Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
-- Up to five sentences, each with one highlighted figure and "How so?": to pay, what goes out every month on
-  things that come back, owed to you, VAT set aside, what you have all together. The business ones show only
-  when Business is in view.
-- "Comes back" (top of the right column on a wide screen, under the sentences on a phone): one row per
+- Up to six sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside, what
+  went out this month, what goes out every month on things that come back, what you have all together. The
+  business ones show only when Business is in view.
+- "What went out this month" names the two categories most went to, then the category furthest over its
+  limit, else the one with least left. Its "How so?" lists every category with spending this month: name (with
+  "New" for one added this month), its limit line ("€8 over your €50 limit", "€30 left of €500"), else
+  "Usually about €120", else "New this month", and its amount. Pressing one shows it in In and out and scrolls
+  there. Over a limit shows only here: no card on Today, no todo.
+- "Comes back" (top of the right column on a wide screen, under the sentences on a phone, where it starts
+  folded behind "Show what comes back" with how many things come back and how many are new or went up): one row per
   subscription found in the payments, with who, what it is, how often, the next date, the amount and at most one
   tag: New, Went up, Cancel by for a plan that is not monthly, "Fixed until <date>" for an energy, phone or
   internet contract in its fixed term, else "Runs on monthly". "What it is" is the contract's kind (Energy,
@@ -173,20 +179,27 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
   the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
   subscription" with "I can't cancel anything for you", and Where I put it. Each answer leaves a line with Undo.
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
-- "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card. A payment
+- Beside "In and out" a round filter button (funnel icon) lists "Every category" and this month's categories
+  with their amounts. A chosen category shows as a highlighted chip with × under the heading, with what went out
+  on it this month, what is usual, its limit, and "Set a monthly limit" or "Change the limit" (an amount per
+  calendar month for one area; "No limit" removes it). A category in more than one area asks to pick an area
+  first. On a phone the account picker moves to its own line when the heading line is full.
+- "In and out": rows with who, date, category, what it was matched to, amount. "On Today" when it has a card. A payment
   that could pay one paper says "Could be: <paper>" with Confirm (solid ink) and Not this on its row; with more,
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
-  "What the bank says", Related (the papers it pays), "Link a paper" while it pays none, and "Where I put it".
+  "What the bank says", Related (the papers it pays), "Link a paper" while it pays none, Category (its
+  category, why it is there, and "Change": a list of every category and "Or a new category"; a pick moves every
+  payment to that name, with Undo), and "Where I put it".
 - "Link a paper" lists open bills and receipts in the payment's currency from every area, the same amount
   first (marked "Same amount") and then the closest date, with "Narrow by name". One press links it, with Undo.
   Not this means the paper is never suggested for that payment again.
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
   you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
   button "Add a statement in Papers".
-- No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays and what you
-  say about a subscription.
+- No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays, its category,
+  the limits, and what you say about a subscription.
 
 ## 7. Find or ask
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)

@@ -281,3 +281,101 @@ spec(["SUB-007.c"], "Set the dates of a yearly plan", async () => {
   expect(await within(opened).findByText("January 5, 2027")).toBeInTheDocument();
   await user.click(within(opened).getByRole("button", { name: "Undo" }));
 });
+
+spec(
+  ["LED-022.b", "BUD-003.a"],
+  "What went out this month names its largest categories and its limit; a category shows its payments",
+  async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    render(<TestApp at="/money" />);
+    const spent = (await screen.findByText(/went out this month/)).closest("[data-sentence]") as HTMLElement;
+    expect(spent).toHaveTextContent(
+      "€566.12 went out this month, most of it on energy and water, then on office and supplies. Groceries is €8.12 over its limit.",
+    );
+    await user.click(within(spent).getByRole("button", { name: "How so?" }));
+    const rows = spent.querySelector("[data-categories]") as HTMLElement;
+    expect(within(rows).getByText("Not sorted yet")).toBeInTheDocument();
+    expect(within(rows).getByText("€8.12 over your €50 limit")).toBeInTheDocument();
+    await user.click(within(rows).getByRole("button", { name: /Groceries/ }));
+
+    const chip = screen.getByRole("button", { name: "Groceries: show every category" });
+    expect(chip).toBeInTheDocument();
+    const moves = document.querySelector("[data-moves]") as HTMLElement;
+    await screen.findByText("€58.12 on groceries this month.");
+    expect(
+      within(moves)
+        .getAllByRole("button")
+        .map((b) => b.querySelector("span")?.textContent),
+    ).toEqual(["Supermarkt Groen"]);
+    await user.click(chip);
+    expect(screen.queryByRole("button", { name: /show every category/ })).toBeNull();
+  },
+);
+
+spec(["LED-022.c"], "The filter button beside In and out lists this month's categories", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: "Show one category" }));
+  const menu = screen.getByRole("menu", { name: "Categories" });
+  const names = within(menu)
+    .getAllByRole("menuitemradio")
+    .map((b) => b.querySelector("span")?.textContent);
+  expect(names).toEqual(["Every category", "Energy and water", "Office and supplies", "Health", "Groceries"]);
+  await user.click(within(menu).getByRole("menuitemradio", { name: /Office and supplies/ }));
+  expect(await screen.findByText("€64.90 on office and supplies this month.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Show one category" })).toHaveAttribute("aria-expanded", "false");
+});
+
+spec(["BUD-002.a", "BUD-004.a"], "A monthly limit is set, and taken back", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: "Show one category" }));
+  await user.click(screen.getByRole("menuitemradio", { name: /Energy and water/ }));
+  await user.click(await screen.findByRole("button", { name: "Set a monthly limit" }));
+  const field = screen.getByLabelText("A monthly limit for energy and water in Household");
+  await user.clear(field);
+  await user.type(field, "100");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("A limit of €100 a month for energy and water.")).toBeInTheDocument();
+  expect(await screen.findByText("€42.10 over your limit of €100.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await screen.findByRole("button", { name: "Set a monthly limit" });
+  expect(screen.queryByText(/over your limit of €100/)).toBeNull();
+});
+
+spec(["LED-023.c", "CAT-004.a"], "A payment's category changes, for every payment to that name", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/groen" />);
+  const opened = await screen.findByRole("region", { name: "Supermarkt Groen" });
+  const part = opened.querySelector("[data-payment-category]") as HTMLElement;
+  expect(part).toHaveTextContent("Groceries. Every payment to Supermarkt Groen goes here.");
+  await user.click(within(part).getByRole("button", { name: "Change" }));
+  await user.click(await within(part).findByRole("button", { name: "Shopping" }));
+  expect(
+    await within(part).findByText(
+      "Shopping. Every payment to Supermarkt Groen goes here now, the earlier ones too.",
+    ),
+  ).toBeInTheDocument();
+  await user.click(within(part).getByRole("button", { name: "Undo" }));
+  expect(await within(part).findByText(/Groceries\./)).toBeInTheDocument();
+});
+
+spec(["LED-022.d"], "On a phone, what comes back starts folded", async () => {
+  setWide(false);
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  const toggle = await screen.findByRole("button", { name: /Show what comes back/ });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const rows = document.getElementById("comes-back-rows") as HTMLElement;
+  expect(rows).not.toBeVisible();
+  await user.click(toggle);
+  expect(rows).toBeVisible();
+  expect(screen.getByRole("button", { name: /Hide what comes back/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});

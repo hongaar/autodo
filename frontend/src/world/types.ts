@@ -117,6 +117,15 @@ export interface WorldPayment {
   card: string | null;
   where: string;
   why: string;
+  /** The key of the fixed category it is in (finance/categorisation); `null` while not sorted. */
+  category: string | null;
+}
+
+/** A monthly limit for a category in an area (finance/budgeting): `amount` in cents. */
+export interface WorldLimit {
+  area: AreaKey;
+  category: string;
+  amount: number;
 }
 
 /** Payments that come back, found by the seed's import (finance/subscriptions). `paid` is oldest
@@ -211,6 +220,7 @@ export interface World {
   folders: WorldFolder[];
   accounts: WorldAccount[];
   payments: WorldPayment[];
+  limits: WorldLimit[];
   subscriptions: WorldSubscription[];
   receipt: WorldLine[];
   subjects: WorldSubject[];

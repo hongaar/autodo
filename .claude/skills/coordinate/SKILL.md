@@ -1,6 +1,6 @@
 ---
 name: coordinate
-description: Run the agent coordinator (ADR 0016) - the long-running "Coordinator" thread in the owner's Claude project for autodo, which pulls work from GitHub, has worker threads started, keeps the limits and gives the owner a short digest. Use when the owner asks to start, resume or act as the coordinator, when a scheduled reconcile fires, or when a worker thread or the project chat messages the coordinator.
+description: Run the agent coordinator (ADR 0016) - the long-running "Coordinator" thread in the owner's Claude project for autodo, which pulls work from GitHub, keeps the next-up list the project chat starts workers from, keeps the limits and gives the owner a short digest. Use when the owner asks to start, resume or act as the coordinator, when a scheduled reconcile fires, or when a worker thread or the project chat messages the coordinator.
 ---
 
 # /coordinate: the agent coordinator
@@ -71,8 +71,8 @@ scratch each time.
    (`mergeable_state` is `behind`, or `behind_by` > 0 in `…/compare/main...<head>`) and `message_thread` that
    worker: `main moved: <PR link> is behind; merge it in if the move matters for your PR.` Do this also as soon as a `merged:` message
    arrives. Workers update their own branches; you never push to them.
-4. **Schedule**: if the mode is active and the limits allow, pick the next item and start a worker (see "Picking
-   work").
+4. **Schedule**: rewrite the next-up list (see "The next-up list"). Also do this at once whenever the Todo
+   queue changes between wakes.
 5. **Report**: write the digest if the owner is here or something new needs them. Otherwise end the turn
    without a message.
 
@@ -111,14 +111,20 @@ Skip a candidate if:
 
 If nothing passes, you are **halted**: say so in the digest, with what each held-back item is waiting for.
 
-## Starting a worker
+## The next-up list
 
-Threads are started by the project chat, so ask it with `message_coordinator`:
+The project chat starts every worker, not you. It can't read the project board, so it works from a list you keep
+in project memory: `/channel_private/todo-queue.md`, the next five candidates in order, top first, each as
+`<n>. #<issue> <title>`, plus a line naming what is running and any overlap to avoid. Build it with "Picking
+work": skip what is running or labelled `needs triage`, and when the Todo queue runs dry, follow with Backlog
+issues whose Priority field is Medium. Rewrite it on every reconcile and whenever Todo changes.
+
+Whenever a worker reports `merged:` or `done:`, or a thread ends, the project chat checks the limits and starts a
+worker for the top line, then removes it. Its first instruction:
 
 ```
-Start a worker thread titled "<issue title, short>". Its first instruction: you are a worker for autodo
-issue #<n> (<issue link>). Follow .claude/skills/coordinate/worker-brief.md in the repo. The coordinator
-thread is <this thread's id>. <one to three lines: scope, what's out of scope, relevant links>
+You are a worker for autodo issue #<n> (<issue link>). Follow .claude/skills/coordinate/worker-brief.md in the
+repo. The coordinator thread is <the Coordinator thread's id>. <one to three lines: scope, out of scope, links>
 ```
 
 The thread list is the record; keep nothing else.

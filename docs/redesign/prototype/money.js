@@ -10,19 +10,22 @@ class Component extends DCLogic {
   }
   moves() {
     return [
-      { id: 'vos', area: 'Business', acc: 'biz', who: 'Studio Vos', date: '9 Dec', amt: 1210, state: 'matched', what: 'Invoice 2026-029', why: 'Invoice 2026-029 to Studio Vos. Same amount, and they put the invoice number in the description.', paper: 'Invoice 2026-029 to Studio Vos, in Papers', says: 'Invoice 2026-029', filed: 'Business, Income, Studio Vos.' },
-      { id: 'eneco', area: 'Household', acc: 'cur', who: 'Eneco', date: '8 Dec', amt: -142.1, state: 'matched', what: 'Bill for November', why: 'The Eneco bill for November. Same amount, and the bill said it would be collected around this date.', paper: 'Eneco, bill for November, in Papers', says: 'Direct debit, customer 55 20 183', filed: 'Household, Energy.' },
-      { id: 'kantoor', area: 'Business', acc: 'biz', who: 'Kantoorhal', date: '8 Dec', amt: -64.9, state: 'matched', what: 'Receipt 48213', why: 'Receipt 48213 from the order confirmation. Same amount, same day.', paper: 'Kantoorhal, receipt 48213, in Papers', says: 'Card payment, order 48213', filed: 'Business, Costs, Office. VAT € 11,26 counts for this quarter.' },
-      { id: 'druk', area: 'Business', acc: 'biz', who: 'Drukwerkdeal', date: '8 Dec', amt: -121, state: 'matched', what: 'Receipt DD-7731', why: 'Receipt DD-7731 from their mail. Same amount, same day.', paper: 'Drukwerkdeal, receipt DD-7731, in Papers', says: 'Card payment, DD-7731', filed: 'Business, Costs, Print. VAT € 21,00 counts for this quarter.' },
-      { id: 'transip', area: 'Business', acc: 'biz', who: 'Transip', date: '8 Dec', amt: -9.68, state: 'matched', what: 'Invoice December', why: 'Their invoice for December. Same amount.', paper: 'Transip, invoice December, in Papers', says: 'Card payment, hosting', filed: 'Business, Costs, Software.' },
-      { id: 'ns', area: 'Business', acc: 'biz', who: 'NS', date: '8 Dec', amt: -27.4, state: 'matched', what: 'Ticket to a client', why: 'The ticket in your NS mail of the same day.', paper: 'NS, ticket 8 Dec, in Papers', says: 'Card payment, e-ticket', filed: 'Business, Costs, Travel.' },
-      { id: 'bakker', area: null, acc: 'cur', who: 'Bakker Dakwerken', date: '7 Dec', amt: -240, state: 'needs', what: 'Home or business?', why: 'A gutter repair, invoice 1182, paid from the current account. It is not in any books yet.', card: '€240 to Bakker Dakwerken', says: 'Gutter repair, invoice 1182', filed: 'Not put anywhere yet. It waits for your answer.' },
-      { id: 'linde', area: 'Household', acc: 'cur', who: 'Tandartspraktijk Linde', date: '7 Dec', amt: -86.4, state: 'maybe', what: '', why: 'One bill has the same amount and a date close by, but the bank only says "Linde". Is it this one?', says: 'Payment 3391', filed: 'Household. It goes with its bill once you say so.', maybe: ['p3391'] },
-      { id: 'parkeren', area: 'Household', acc: 'cur', who: 'Gemeente Utrecht', date: '6 Dec', amt: -45, state: 'maybe', what: '', why: 'Two papers have this amount and a date close by. Which one did this pay?', says: 'Parking permit', filed: 'Household. It goes with its paper once you say which.', maybe: ['p-permit', 'p-fine'] },
-      { id: 'coolblue', area: 'Business', acc: 'biz', who: 'Coolblue', date: '5 Dec', amt: -349, state: 'nopaper', what: 'No paper yet', why: 'No paper yet. Your business books need one for this payment. If you have it, link it.', says: 'Order 7718823', filed: 'Business. No folder yet.' },
-      { id: 'spotify', area: 'Household', acc: 'cur', who: 'Spotify', date: '3 Dec', amt: -17.99, state: 'none', what: 'Family plan, every month · New', why: 'No paper needed. It comes back every month: Spotify, family plan, in Comes back.', says: 'Spotify P2F8C1', filed: 'Household, Subscriptions.' },
-      { id: 'groen', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: 'Groceries', why: 'No paper needed. Groceries do not need a receipt.', says: 'Card payment', filed: 'Household, Groceries.' },
-      { id: 'salary', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
+      { id: 'vos', cat: 'income', catFrom: 'income', area: 'Business', acc: 'biz', who: 'Studio Vos', date: '9 Dec', amt: 1210, state: 'matched', what: 'Invoice 2026-029', why: 'Invoice 2026-029 to Studio Vos. Same amount, and they put the invoice number in the description.', paper: 'Invoice 2026-029 to Studio Vos, in Papers', says: 'Invoice 2026-029', filed: 'Business, Income, Studio Vos.' },
+      { id: 'eneco', cat: 'energy', catFrom: 'plan', area: 'Household', acc: 'cur', who: 'Eneco', date: '8 Dec', amt: -142.1, state: 'matched', what: 'Bill for November', why: 'The Eneco bill for November. Same amount, and the bill said it would be collected around this date.', paper: 'Eneco, bill for November, in Papers', says: 'Direct debit, customer 55 20 183', filed: 'Household, Energy.' },
+      { id: 'kantoor', cat: 'office', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'Kantoorhal', date: '8 Dec', amt: -64.9, state: 'matched', what: 'Receipt 48213', why: 'Receipt 48213 from the order confirmation. Same amount, same day.', paper: 'Kantoorhal, receipt 48213, in Papers', says: 'Card payment, order 48213', filed: 'Business, Costs, Office. VAT € 11,26 counts for this quarter.' },
+      { id: 'druk', cat: 'office', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'Drukwerkdeal', date: '8 Dec', amt: -121, state: 'matched', what: 'Receipt DD-7731', why: 'Receipt DD-7731 from their mail. Same amount, same day.', paper: 'Drukwerkdeal, receipt DD-7731, in Papers', says: 'Card payment, DD-7731', filed: 'Business, Costs, Print. VAT € 21,00 counts for this quarter.' },
+      { id: 'transip', cat: 'software', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'Transip', date: '8 Dec', amt: -9.68, state: 'matched', what: 'Invoice December', why: 'Their invoice for December. Same amount.', paper: 'Transip, invoice December, in Papers', says: 'Card payment, hosting', filed: 'Business, Costs, Software.' },
+      { id: 'ns', cat: 'transport', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'NS', date: '8 Dec', amt: -27.4, state: 'matched', what: 'Ticket to a client', why: 'The ticket in your NS mail of the same day.', paper: 'NS, ticket 8 Dec, in Papers', says: 'Card payment, e-ticket', filed: 'Business, Costs, Travel.' },
+      { id: 'bakker', cat: 'housing', catFrom: 'ai', area: null, acc: 'cur', who: 'Bakker Dakwerken', date: '7 Dec', amt: -240, state: 'needs', what: 'Home or business?', why: 'A gutter repair, invoice 1182, paid from the current account. It is not in any books yet.', card: '€240 to Bakker Dakwerken', says: 'Gutter repair, invoice 1182', filed: 'Not put anywhere yet. It waits for your answer.' },
+      { id: 'linde', cat: 'health', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Tandartspraktijk Linde', date: '7 Dec', amt: -86.4, state: 'maybe', what: '', why: 'One bill has the same amount and a date close by, but the bank only says "Linde". Is it this one?', says: 'Payment 3391', filed: 'Household. It goes with its bill once you say so.', maybe: ['p3391'] },
+      { id: 'parkeren', cat: 'transport', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Gemeente Utrecht', date: '6 Dec', amt: -45, state: 'maybe', what: '', why: 'Two papers have this amount and a date close by. Which one did this pay?', says: 'Parking permit', filed: 'Household. It goes with its paper once you say which.', maybe: ['p-permit', 'p-fine'] },
+      { id: 'coolblue', cat: 'office', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'Coolblue', date: '5 Dec', amt: -349, state: 'nopaper', what: 'No paper yet', why: 'No paper yet. Your business books need one for this payment. If you have it, link it.', says: 'Order 7718823', filed: 'Business. No folder yet.' },
+      { id: 'spotify', cat: 'leisure', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Spotify', date: '3 Dec', amt: -17.99, state: 'none', what: 'Family plan, every month · New', why: 'No paper needed. It comes back every month: Spotify, family plan, in Comes back.', says: 'Spotify P2F8C1', filed: 'Household.' },
+      { id: 'groen', cat: 'groceries', catFrom: 'rule', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: 'Groceries', why: 'No paper needed. Groceries do not need a receipt.', says: 'Card payment', filed: 'Household.' },
+      { id: 'pizza', cat: 'eatout', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Pizzeria Napoli', date: '6 Dec', amt: -48.5, state: 'none', what: 'No paper needed', why: 'No paper needed. A meal out.', says: 'Card payment', filed: 'Household.' },
+      { id: 'dier', cat: 'pets', catFrom: 'new', area: 'Household', acc: 'cur', who: 'Dierenkliniek Oost', date: '4 Dec', amt: -64.5, state: 'none', what: 'No paper needed', why: 'No paper needed. A vet bill paid at the desk.', says: 'Card payment, consult and vaccination', filed: 'Household.' },
+      { id: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'cur', who: 'Savings', date: '1 Dec', amt: -300, state: 'none', what: 'To your savings', why: 'No paper needed. It went to your own savings account.', says: 'Transfer to account ending in 0937', filed: 'Household.' },
+      { id: 'salary', cat: 'income', catFrom: 'income', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
   /** What comes back (#14): found in payments without AI, or from a filed contract. per: month | quarter | year. */
@@ -95,6 +98,98 @@ class Component extends DCLogic {
       saveTerms: () => this.put({ terming: false, terms: { ...s.terms, [o.id]: { notice: '1 month' } } })
     };
   }
+  /** Categories (#22): a fixed list to start, kept as data, so a new one can join (made by the AI model or by you). */
+  catList(s) {
+    const fixed = [['housing', 'Housing'], ['energy', 'Energy and water'], ['phone', 'Phone and internet'], ['groceries', 'Groceries'], ['eatout', 'Eating out'], ['transport', 'Transport'], ['insurance', 'Insurance'], ['health', 'Health'], ['children', 'Children'], ['shopping', 'Shopping'], ['leisure', 'Leisure'], ['taxes', 'Taxes'], ['gifts', 'Gifts and giving'], ['office', 'Office and supplies'], ['software', 'Software and services'], ['other', 'Other']];
+    return [...fixed.map(([id, name]) => ({ id, name })), { id: 'pets', name: 'Pets', isNew: true }, ...(s.added || []).map((name) => ({ id: 'my-' + name.toLowerCase(), name, isNew: true })), { id: 'income', name: 'Income', apart: true }, { id: 'own', name: 'Between your accounts', apart: true }];
+  }
+  catName(id, s) { const c = this.catList(s).find((x) => x.id === id); return c ? c.name : 'Not sorted yet'; }
+  catOf(m, s) { return s.recat[m.id] || m.cat; }
+  /** What went out this month that is not in the list below: the mortgage, earlier groceries, and so on. */
+  spentBefore() {
+    return [['Household', 'housing', 1150], ['Household', 'groceries', 354.18], ['Household', 'eatout', 116], ['Household', 'transport', 86], ['Business', 'software', 72.6]];
+  }
+  usual() { return { Household: { housing: 1150, groceries: 468, eatout: 118, transport: 142, energy: 139, health: 22, leisure: 30 }, Business: { office: 210, software: 82, transport: 61 } }; }
+  /** Spending per category this month for the areas in view; money in and moves between your own accounts don't count. */
+  spending(s) {
+    const inView = (area) => s.area === 'Everything' || area === s.area;
+    const t = {};
+    const add = (area, cat, amt) => { if (area ? !inView(area) : s.area !== 'Everything') return; const x = t[cat] || (t[cat] = { amt: 0, areas: {} }); x.amt += amt; if (area) x.areas[area] = (x.areas[area] || 0) + amt; };
+    this.spentBefore().forEach(([area, cat, amt]) => add(area, cat, amt));
+    this.moves().filter((m) => m.amt < 0 && m.date.endsWith('Dec')).forEach((m) => { const c = this.catOf(m, s); if (c !== 'own' && c !== 'income') add(m.area, c, -m.amt); });
+    return t;
+  }
+  limitOf(cat, s) {
+    const all = { 'Household:groceries': 500, 'Household:eatout': 125, ...s.limits };
+    const areas = s.area === 'Everything' ? ['Household', 'Business'] : [s.area];
+    const found = areas.map((a) => [a, all[a + ':' + cat]]).filter(([, v]) => v);
+    return found.length ? { area: found[0][0], amt: found[0][1] } : null;
+  }
+  spendVals(s, eur, round) {
+    const t = this.spending(s);
+    const rows = Object.entries(t).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.amt - a.amt);
+    const total = rows.reduce((n, r) => n + r.amt, 0);
+    const usualOf = (id) => { const u = this.usual(); const areas = s.area === 'Everything' ? ['Household', 'Business'] : [s.area]; const v = areas.reduce((n, a) => n + ((u[a] || {})[id] || 0), 0); return v || null; };
+    const limitLine = (r) => { const l = this.limitOf(r.id, s); if (!l) return null; const amt = s.area === 'Everything' ? (r.areas[l.area] || 0) : r.amt; return { over: amt > l.amt, left: Math.abs(l.amt - amt), lim: l.amt }; };
+    const name = (id) => this.catName(id, s);
+    const lim = rows.map((r) => ({ r, l: limitLine(r) })).filter((x) => x.l);
+    const over = lim.filter((x) => x.l.over).sort((a, b) => b.l.left - a.l.left)[0];
+    const near = lim.filter((x) => !x.l.over).sort((a, b) => a.l.left - b.l.left)[0];
+    const top = rows.slice(0, 2).map((r) => name(r.id).toLowerCase());
+    const clause = over ? ' ' + name(over.r.id) + ' is ' + eur(over.l.left) + ' over its limit.' : near ? ' ' + eur(near.l.left) + ' is left for ' + name(near.r.id).toLowerCase() + '.' : '';
+    const text = 'went out this month' + (top.length ? ', most of it on ' + top.join(', then on ') : '') + '.' + clause;
+    const catRows = rows.map((r) => { const l = limitLine(r); const u = usualOf(r.id); const c = this.catList(s).find((x) => x.id === r.id);
+      return { name: name(r.id), amt: eur(r.amt), isNew: !!(c && c.isNew), over: !!(l && l.over), meta: l ? (l.over ? eur(l.left) + ' over your ' + round(l.lim) + ' limit' : eur(l.left) + ' left of ' + round(l.lim)) : u ? 'Usually about ' + round(u) : 'New this month', on: s.cat === r.id, pick: () => { this.put({ cat: r.id, acc: null, limiting: false, flip: s.flip + 1 }); this.toMoves(); } }; });
+    // One category in view: its figure, what is usual, and its limit.
+    const cat = s.cat, r = cat ? (t[cat] || { amt: 0, areas: {} }) : null;
+    const l = cat ? limitLine({ id: cat, ...r }) : null, u = cat ? usualOf(cat) : null;
+    const areasWith = r ? Object.keys(r.areas) : [];
+    const limArea = s.area !== 'Everything' ? s.area : areasWith.length === 1 ? areasWith[0] : null;
+    const key = limArea + ':' + cat;
+    return {
+      spent: { figure: eur(total), text, catRows },
+      catListOpen: !!s.catListOpen, toggleCatList: () => this.put({ catListOpen: !s.catListOpen, accOpen: false }),
+      catList: [{ id: null, amt: total }, ...rows].map((r) => ({ name: r.id ? name(r.id) : 'Every category', amt: eur(r.amt), on: s.cat === r.id, weight: s.cat === r.id ? 700 : 500, bg: s.cat === r.id ? 'rgba(0,0,0,.06)' : 'transparent', pick: () => this.put({ cat: r.id, acc: r.id ? null : s.acc, catListOpen: false, limiting: false, flip: s.flip + 1 }) })),
+      catOn: !!cat, catOff: !cat, catChip: cat ? name(cat) : '', clearCat: () => this.put({ cat: null, limiting: false, flip: s.flip + 1 }),
+      catSum: cat ? eur(r.amt) + ' on ' + name(cat).toLowerCase() + ' this month.' + (u ? ' Usually about ' + round(u) + ' a month.' : '') : '',
+      catLimit: l ? (l.over ? eur(l.left) + ' over your limit of ' + round(l.lim) + '.' : eur(l.left) + ' left of your limit of ' + round(l.lim) + '.') : '', hasLimit: !!l, catOver: !!(l && l.over),
+      canLimit: !!limArea && !s.limiting, limitLabel: l ? 'Change the limit' : 'Set a monthly limit', noLimitArea: !limArea && !!cat, limitAreaNote: 'It is in more than one area. Pick an area to set a limit.',
+      limiting: !!s.limiting, limitValue: l ? String(l.lim) : String(Math.ceil(((u || (r && r.amt) || 100) * 1.1) / 10) * 10),
+      limitFor: 'A monthly limit for ' + (cat ? name(cat).toLowerCase() : '') + (limArea ? ' in ' + limArea : ''),
+      startLimit: () => this.put({ limiting: true }), stopLimit: () => this.put({ limiting: false }),
+      saveLimit: () => this.put({ limiting: false, limits: { ...s.limits, [key]: cat === 'eatout' ? 175 : 450 } }),
+      dropLimit: () => this.put({ limiting: false, limits: { ...s.limits, [key]: 0 } }), canDrop: !!l
+    };
+  }
+  /** An opened payment's category: why it is there, and changing it for every payment to the same name. */
+  catVals(open, s) {
+    if (!open) return { catName: '', catWhy: '', catPicking: false, catIdle: false, catPicks: [], catDone: false };
+    const id = this.catOf(open, s);
+    const why = s.recat[open.id] ? 'You put it here.' : ({
+      plan: 'From your ' + open.who + ' plan in Comes back: energy.',
+      rule: 'You put ' + open.who + ' in ' + this.catName(id, s).toLowerCase() + ' before, so I do that every time.',
+      ai: 'I guessed this from the name and what the bank says.',
+      new: 'None of the categories fit, so I made a new one.',
+      own: 'Between your own accounts. It doesn’t count as going out.',
+      income: 'Money in. It doesn’t count as going out.'
+    })[open.catFrom];
+    const done = s.catSaid[open.id];
+    const pick = (cid, name, extra) => {
+      const same = this.moves().filter((m) => m.who === open.who);
+      const recat = { ...s.recat }; same.forEach((m) => { recat[m.id] = cid; });
+      const earlier = open.who === 'Supermarkt Groen' ? 6 : 2;
+      this.put({ ...(extra || {}), recat, catPicking: false, newCat: '', catSaid: { ...s.catSaid, [open.id]: { text: name + '. Every payment to ' + open.who + ' goes here now, and the ' + earlier + ' earlier ones too.', prev: { ...s.recat } } } });
+    };
+    return {
+      catName: this.catName(id, s), catIsNew: id === 'pets' || id.startsWith('my-'), catWhy: why,
+      catIdle: !s.catPicking && !done, catPicking: !!s.catPicking,
+      startCat: () => this.put({ catPicking: true, newCat: '' }), stopCat: () => this.put({ catPicking: false, newCat: '' }),
+      catPicks: this.catList(s).map((c) => ({ name: c.name, on: c.id === id, weight: c.id === id ? 700 : 500, bg: c.id === id ? (this.props.nightShift ? '#121750' : '#FFF04D') : 'transparent', isNew: !!c.isNew, pick: () => pick(c.id, c.name) })),
+      newCat: s.newCat || '', setNewCat: (e) => this.put({ newCat: e.target.value }),
+      addCat: () => { const n = (s.newCat || '').trim() || 'Garden'; pick('my-' + n.toLowerCase(), n, { added: [...(s.added || []), n] }); },
+      catDone: !!done, catDoneSaid: done ? done.text : '', undoCat: () => { const x = { ...s.catSaid }; delete x[open.id]; this.put({ recat: done.prev, catSaid: x }); }
+    };
+  }
   papers() {
     return [
       { id: 'p3391', title: 'Tandartspraktijk Linde, invoice 3391', short: 'Invoice 3391', amt: 86.4, date: '1 Dec', area: 'Household' },
@@ -129,10 +224,21 @@ class Component extends DCLogic {
     if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
     this.put({ decided });
   }
-  cur() { return { area: 'Everything', line: null, acc: null, accOpen: false, open: null, sub: null, said: {}, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, subsOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, closing: false })); }
+  /** Brings In and out into view once a category is picked in Where it went: only its own scroll area moves. */
+  toMoves() {
+    this.after(80, () => {
+      const el = document.querySelector('[data-moves]'); if (!el) return;
+      let box = el.parentElement;
+      while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+      const root = box || document.scrollingElement;
+      const top = el.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : 0) + root.scrollTop - 12;
+      root.scrollTo({ top, behavior: 'smooth' });
+    });
+  }
+  close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, catPicking: false, closing: false })); }
   /** The opened payment's matches: Could it be? with Confirm and Not this, and Link a paper with its picker (#246). */
   sheetVals(open, s, eur) {
     if (!open) return { openWhy: '', hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
@@ -172,30 +278,35 @@ class Component extends DCLogic {
     if (home) add('pay', '€ 498,40', 'still goes out this month. One bill is yours to pay, the other goes by itself.', [['Tandartspraktijk Linde, due today. It has a card on Today.', '€ 86,40'], ['De Kleine Beer, December. Direct debit on 27 Dec.', '€ 412,00']]);
     if (biz) add('owed', '€ 2.420,00', 'is owed to you by Studio Vos, due 31 December.', [['Invoice 2026-031, sent 1 Dec. Not late.', '€ 2.420,00']]);
     if (biz) add('vat', '€ 1.284,00', 'is set aside for the VAT return of 31 January. That covers it.', [['VAT on your invoices this quarter', '€ 1.512,00'], ['VAT on your costs this quarter', '− € 228,00'], ['To pay on 31 January', '€ 1.284,00']]);
+    const sp = this.spendVals(s, eur, round);
+    add('spent', sp.spent.figure, sp.spent.text, []);
     const permonth = (x) => x.per === 'month' ? x.amt : x.per === 'quarter' ? x.amt / 3 : x.amt / 12;
     const subs = this.subs().filter((x) => (s.area === 'Everything' || x.area === s.area) && !s.said[x.id]);
     const monthly = subs.reduce((t, x) => t + permonth(x), 0);
     add('subs', eur(monthly), 'goes out every month on ' + subs.length + ' things that come back.', [...subs].sort((a, b) => permonth(b) - permonth(a)).map((x) => [x.who + ', ' + x.what.toLowerCase() + (x.per === 'month' ? '' : ', ' + eur(x.amt) + ' a ' + x.per), eur(permonth(x))]));
     add('worth', eur(worth), 'is what you have all together, ' + round(change) + ' more than a month ago.', accs.map((a) => [a.name, eur(a.bal)]));
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
-    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc));
+    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || this.catOf(m, s) === s.cat));
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
-      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
-      lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
+      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', catFilterBg: s.cat ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', catFilterInk: s.cat ? (night ? '#FFF04D' : '#1F2DBA') : ink, act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0', isSpent: l.id === 'spent', notSpent: l.id !== 'spent', catRows: l.id === 'spent' ? sp.spent.catRows : [] })),
+      ...sp,
       accounts: [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }, ...accs].map((a) => ({ dot: a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : '#FF6F91', name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, weight: s.acc === a.id ? 700 : 500, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, flip: s.flip + 1 }) })),
-      accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen }),
+      accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen, catListOpen: false }),
       accName: s.acc ? accName(s.acc) : 'All accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
       accDot: s.acc ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : '#FF6F91',
-      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '' }),
+      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
         hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
         hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
       subRows: subs.map((x) => ({ strip: (s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[x.area] : 'transparent'), who: x.who, what: x.what, when: ({ month: 'every month', quarter: 'every quarter', year: 'every year' })[x.per] + ' · next ' + x.next, amt: eur(x.amt), tag: x.isNew ? 'New' : x.was ? 'Went up' : (x.cancel && x.per !== 'month') ? 'Cancel by ' + x.cancel.replace(/ \d{4}$/, '') : x.contract ? (x.contract.fixed ? 'Fixed until ' + x.contract.fixed.replace(/ \d{4}$/, '') : 'Runs on monthly') : '', hasTag: !!(x.isNew || x.was || (x.cancel && x.per !== 'month') || x.contract), ring: s.sub === x.id ? ink : 'transparent', open: () => this.put({ sub: x.id, open: null, closing: false, dating: false, terming: false }) })),
       subsEmpty: subs.length === 0,
+      subsShown: !!s.subsOpen, subsCount: subs.length + (subs.length === 1 ? ' thing comes back' : ' things come back') + ((n) => n === 1 ? ', 1 is new or went up' : n ? ', ' + n + ' are new or went up' : '')(subs.filter((x) => x.isNew || x.was).length), subsTurn: s.subsOpen ? 'rotate(180deg)' : 'none',
+      subsToggle: subs.length ? (s.subsOpen ? 'Hide what comes back' : 'Show what comes back') : '', hasSubs: subs.length > 0, toggleSubs: () => this.put({ subsOpen: !s.subsOpen }),
       ...this.subVals(s, eur),
       movesEmpty: moves.length === 0, listCls: s.flip % 2 ? 'a-in' : 'a-in2',
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, acc: null, line: null }) })),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, acc: null, line: null, cat: null, limiting: false }) })),
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeMove: () => this.close(),
       openWho: open ? open.who : '', openAmt: open ? eur(open.amt, true) : '', openMeta: open ? open.date + ' · ' + accName(open.acc) + (open.area ? ' · ' + open.area : '') : '',
       line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
@@ -205,6 +316,7 @@ class Component extends DCLogic {
       reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
       undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
       ...this.sheetVals(open, s, eur),
+      ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
       openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
