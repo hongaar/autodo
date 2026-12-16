@@ -1507,10 +1507,23 @@ def movebody(panel, today, head=True):
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
         <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
       </div>"""
-def subslist(px):
-    """What comes back (#14): one row per subscription, with how often, the next date and one tag."""
+def subslist(px, fold=False):
+    """What comes back (#14): one row per subscription, with how often, the next date and one tag. On a phone
+    (``fold``) the rows stay folded behind one button, so the page stays short."""
+    toggle = f"""<sc-if value="{{{{hasSubs}}}}" hint-placeholder-val="{{{{true}}}}">
+        <button data-comes-back-toggle onClick="{{{{toggleSubs}}}}" aria-expanded="{{{{subsShown}}}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 16px; padding: 10px 14px; min-height: 52px; font-family: inherit">
+          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-weight: 600; font-size: 15px">{{{{subsToggle}}}}</span>
+            <span style="{M}; font-size: 11px">{{{{subsCount}}}}</span>
+          </span><span aria-hidden="true" style="display: inline-flex; transition: transform .2s; transform: {{{{subsTurn}}}}">{ico(I_DOWN, 18)}</span>
+        </button>
+      </sc-if>""" if fold else ""
+    rows_open = '<sc-if value="{{subsShown}}" hint-placeholder-val="{{false}}"><div class="a-in" style="display: flex; flex-direction: column; gap: 8px">' if fold else ""
+    rows_close = "</div></sc-if>" if fold else ""
     return f"""<div data-comes-back style="display: flex; flex-direction: column; gap: 8px">
       <div style="{M}; padding: 0 4px">Comes back</div>
+      {toggle}
+      {rows_open}
       <sc-for list="{{{{subRows}}}}" as="r" hint-placeholder-count="5">
         <button class="h-row" onClick="{{{{r.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{r.strip}}}}; outline: 2px solid {{{{r.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
           <span style="display: flex; flex-direction: column; gap: 3px; flex-grow: 1; min-width: 0">
@@ -1527,6 +1540,7 @@ def subslist(px):
           </span>{ico(I_NEXT, 20)}
         </button>
       </sc-for>
+      {rows_close}
       <sc-if value="{{{{subsEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
         <p style="margin: 0; padding: 4px; font-size: 15px; line-height: 1.4">Nothing comes back here yet. I look for it in every new bank statement.</p>
       </sc-if>
@@ -1663,7 +1677,7 @@ yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {nostatement(16).replace("__PAPERS__", "Papers.dc.html")}
     <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     {sentences(16)}
-    {subslist(16)}
+    {subslist(16, fold=True)}
     {moves(16)}
     </sc-if>
   </div>
@@ -1728,7 +1742,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
