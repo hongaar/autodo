@@ -5,7 +5,7 @@ import { Button, OpenLink } from "../../ui/Button";
 import { Label } from "../../ui/Type";
 import { Control } from "./Control";
 import type { Setting } from "./contract";
-import { settingHelp, settingName, shown } from "./model";
+import { groupName, settingHelp, settingName, shown } from "./model";
 import styles from "./settings.module.css";
 import type { Store } from "./useSettings";
 
@@ -120,8 +120,8 @@ export function All({ store }: { store: Store }) {
         </p>
       )}
       {groups.map((group) => (
-        <section key={group} className={styles.group} aria-label={t(`settings.group.${group}`)}>
-          <Label>{t(`settings.group.${group}`)}</Label>
+        <section key={group} className={styles.group} aria-label={groupName(t, group)}>
+          <Label>{groupName(t, group)}</Label>
           <ul className={styles.rows}>
             {rows
               .filter((s) => s.group === group)
