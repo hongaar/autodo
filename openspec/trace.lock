@@ -86,7 +86,7 @@
     },
     "ACT-009.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_one_timeline": "a6eb3e26280e4d1b",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -128,7 +128,7 @@
     },
     "ACT-011.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_nothing_to_put_back": "639aff0ab604c4bb",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -3608,9 +3608,9 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "43676f17ee5045e2"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "c330d17fb60dd7f2"
       },
-      "text": "286e4fcf278ed08a"
+      "text": "a2260d48ce5c6009"
     },
     "HLT-004.d": {
       "tests": {
@@ -3669,7 +3669,7 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "85839321ea5449de"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8b906b6fbd726727"
       },
       "text": "58d6714759bf2aee"
     },
@@ -8550,8 +8550,11 @@
     "STO-022.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::moving the papers folder from its row": "36c754ccca2d0856",
+        "tests/contract/test_cloud_drivers.py::test_proton_moves_then_renames_when_the_new_name_is_taken_where_it_was": "b6370b78b04b7303",
+        "tests/contract/test_cloud_drivers.py::test_proton_papers_move_fails_when_it_cant_tell_where_the_folder_is": "975fca1f7d0aa633",
+        "tests/contract/test_cloud_drivers.py::test_proton_puts_a_half_done_move_back": "f6276737a4bba973",
         "tests/e2e/whole/test_office.py::test_moving_the_papers_folder": "43d28393331cecf7",
-        "tests/integration/test_cloud_folders.py::test_proton_moves_the_papers_folder_with_its_inbox": "550a3dc185c0430e"
+        "tests/integration/test_cloud_folders.py::test_proton_moves_the_papers_folder_with_its_inbox": "056a0501c7586e49"
       },
       "text": "4e9c717902b286a0"
     },
@@ -8566,7 +8569,7 @@
     "STO-023.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its folders": "c151ada39a3d87d9",
-        "tests/integration/test_cloud_folders.py::test_moving_the_backup_on_proton": "6b853e86ece849fa"
+        "tests/integration/test_cloud_folders.py::test_moving_the_backup_on_proton": "9e1c4d5101e4258d"
       },
       "text": "86f8296e9cf4cd48"
     },

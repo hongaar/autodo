@@ -58,9 +58,9 @@ The `cloud-storage` check SHALL use the thresholds of STO-018 and STO-012: it SH
 - **THEN** the `cloud-storage` check SHALL be `FAIL` saying which, with the time of the last successful sync if there is one and a hint pointing to Connections
 
 #### Scenario: HLT-004.c Failed jobs
-- **GIVEN** the latest `mail-sweep` run failed and the latest run of every other job succeeded
+- **GIVEN** the latest `mail-sweep` run failed with a message and the latest run of every other job succeeded
 - **WHEN** the checks run
-- **THEN** the `jobs` check SHALL be `WARN`, naming `mail-sweep` and no other job and pointing to the jobs list, and its fix SHALL say to start the job again once the cause is fixed
+- **THEN** the `jobs` check SHALL be `WARN`, naming `mail-sweep` and no other job with the time and message of its failed run, and its fix SHALL say to start the job again once the cause is fixed
 
 #### Scenario: HLT-004.d All fresh
 - **WHEN** cloud storage is connected, a `sync` run succeeded within 48 hours, and no job's latest run failed

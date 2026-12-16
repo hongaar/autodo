@@ -26,7 +26,7 @@ spec(["ACT-013.a"], "a filed paper is put back, stamped, and its undo restores i
 test("a line with nothing to put back says so, and a grouped line shows its members", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/receipt" />);
-  const backup = (await screen.findByText("Made the nightly backup.")).closest("article") as HTMLElement;
+  const backup = (await screen.findByText("Made a backup.")).closest("article") as HTMLElement;
   expect(within(backup).getByText("Nothing to put back.")).toBeInTheDocument();
   expect(within(backup).queryByRole("button", { name: /Put/ })).toBeNull();
   const news = (await screen.findByText("Put 14 mails away.")).closest("article") as HTMLElement;
