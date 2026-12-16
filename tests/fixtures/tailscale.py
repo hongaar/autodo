@@ -1,8 +1,9 @@
 """A fake ``tailscale`` and ``tailscaled`` that record what they are asked (CAL-009). Synthetic.
 
-``tailscaled`` serves its local API on its socket and waits to be stopped: ``whois`` names the
-client addresses in the file ``tailnet`` (``127.0.0.1:50001 laptop`` per line) as tailnet devices,
-answers ``404`` for any other, and ``500`` while a file ``whois_fails`` exists (CAL-014).
+``tailscaled`` serves its local API on its socket and waits to be stopped. It logs every call to
+it and answers ``404``, except ``/fake/forward``, which plays a tailnet device: like the real one in
+userspace networking mode, it dials the loopback port from its own process, sends the bytes it was
+given, and answers with the start of the reply (CAL-014).
 ``tailscale`` answers ``status --json`` with the device name ``autodo.example-tailnet.ts.net``. A
 file ``refuse`` in the folder makes ``up`` refuse the key, echoing it; a file ``no_funnel`` makes
 ``funnel`` say it is not allowed.
@@ -10,15 +11,18 @@ file ``refuse`` in the folder makes ``up`` refuse the key, echoing it; a file ``
 
 from __future__ import annotations
 
+import http.client
 import json
+import socket
 import sys
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
 HOST = "autodo.example-tailnet.ts.net"
 
 _DAEMON = """#!{python}
-import http.server, json, os, pathlib, signal, socketserver, sys, urllib.parse
+import http.server, json, os, pathlib, signal, socket, socketserver, sys, urllib.parse
 here = pathlib.Path(__file__).parent
 names = ("HTTPS_PROXY", "HTTP_PROXY", "TS_DEBUG_ALWAYS_USE_DERP")
 with (here / "calls.jsonl").open("a") as f:
@@ -29,19 +33,24 @@ sock = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--socket="))
 class LocalApi(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
-        addr = urllib.parse.parse_qs(url.query).get("addr", [""])[0]
+        query = urllib.parse.parse_qs(url.query)
+        if url.path == "/fake/forward":
+            self.forward(int(query["port"][0]), query["send"][0].encode("latin-1"))
+            return
         with (here / "whois.jsonl").open("a") as f:
-            seen = {{"path": url.path, "addr": addr, "host": self.headers["Host"]}}
+            seen = {{"path": url.path, "addr": query.get("addr", [""])[0]}}
             f.write(json.dumps(seen) + "\\n")
-        known = here / "tailnet"
-        lines = known.read_text().splitlines() if known.exists() else []
-        peers = dict(line.split() for line in lines)
-        if (here / "whois_fails").exists():
-            self.answer(500, "backend error")
-        elif url.path == "/localapi/v0/whois" and addr in peers:
-            self.answer(200, json.dumps({{"Node": {{"ComputedName": peers[addr]}}}}))
-        else:
-            self.answer(404, "no match for IP:port")
+        self.answer(404, "no match for IP:port")
+
+    def forward(self, port, send):
+        reply = b""
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+            try:
+                sock.sendall(send)
+                reply = sock.recv(100)
+            except OSError:
+                pass
+        self.answer(200, reply.decode("latin-1"))
 
     def answer(self, status, body):
         data = body.encode()
@@ -117,17 +126,34 @@ class FakeTailscale:
     def no_funnel(self) -> None:
         (self.bin / "no_funnel").write_text("")
 
-    def on_tailnet(self, client: str, device: str) -> None:
-        """Name the loopback client ``client`` (``127.0.0.1:50001``) as a tailnet ``device``."""
-        with (self.bin / "tailnet").open("a") as f:
-            f.write(f"{client} {device}\n")
+    def forward(self, port: int, send: bytes) -> bytes:
+        """What a tailnet device gets back when it sends ``send`` to the loopback ``port``."""
+        query = urllib.parse.urlencode({"port": port, "send": send.decode("latin-1")})
+        api = _LocalApi(self.api_socket())
+        try:
+            api.request("GET", f"/fake/forward?{query}")
+            return api.getresponse().read()
+        finally:
+            api.close()
 
-    def whois_fails(self) -> None:
-        (self.bin / "whois_fails").write_text("")
+    def api_socket(self) -> Path:
+        (daemon,) = self.calls("tailscaled")
+        return Path(next(a.split("=", 1)[1] for a in daemon["args"] if a.startswith("--socket=")))
 
     def asked(self) -> list[dict[str, str]]:
-        """The local API ``whois`` calls, oldest first."""
+        """The calls to the local API, oldest first."""
         log = self.bin / "whois.jsonl"
         if not log.exists():
             return []
         return [json.loads(line) for line in log.read_text().splitlines()]
+
+
+class _LocalApi(http.client.HTTPConnection):
+    def __init__(self, path: Path) -> None:
+        super().__init__("local-tailscaled.sock", timeout=10)
+        self.path = path
+
+    def connect(self) -> None:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(str(self.path))
+        self.sock = sock
