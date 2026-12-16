@@ -23,7 +23,7 @@ from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.llm.gateway import Answered, GatewayError
-from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, TODO_MODE
+from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE, TODO_MODE
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
@@ -37,6 +37,7 @@ from autodo.tuning import HERE
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.assistant import ActionView
     from autodo.instance import Instance
 
 LATER, DONE, ANSWER, DROP = "later", "done", "answer", "drop"
@@ -45,6 +46,10 @@ PLACES: dict[str, Place] = {"mail": "mail", "document": "papers", "transaction":
 """The place an item of a kind lives in, for a card's sources."""
 MAIL_REVIEW = 200
 """Mails that need review considered at most."""
+MAIL_STEPS = "mailsteps"
+"""The card of a mail's proposed mailbox steps (BRF-022)."""
+STEP_ORDER = (MOVE, MARK_READ, LABEL)
+"""A mail's mailbox steps, the one its card asks about first (BRF-022)."""
 
 
 class CardGone(Exception):
@@ -288,24 +293,52 @@ class TodayService:
         assistant = self.instance.assistant
         with self.instance.store.session() as session:
             proposed = session.actions(states=[State.PROPOSED], limit=500)
-        return [
-            (
-                v.action.scope_id,
-                Card(
-                    f"action:{v.action.id}",
-                    "question",
-                    view.area_of(v.action.scope_id),
-                    v.code,
-                    v.action.reason or None,
-                    None,
-                    v.action.created_at,
-                    answers=(Answer(YES), Answer(NO)),
-                    stamp="noted",
-                    proposal=Proposal(v.code, v.facts),
-                ),
-            )
-            for v in assistant.views(proposed)
-        ]
+            steps = [a.id for a in proposed if a.tool in STEP_ORDER]
+            mails = session.mails_of_actions(steps)
+            context = {i for a in proposed for i in a.context_items}
+            items = {i: session.get_item(i) for i in context}
+        is_mail = {i for i, item in items.items() if item is not None and item.kind == "mail"}
+        from_mail = {
+            a.id: next((i for i in a.context_items if i in is_mail), None) for a in proposed
+        }
+        views = assistant.views(proposed)
+        found: list[tuple[int | None, Card]] = []
+        grouped: dict[int, list[ActionView]] = {}
+        for v in views:
+            mail = mails.get(v.action.id)
+            if mail is None:
+                card_id = f"action:{v.action.id}"
+                card = self._action_card(view, card_id, v, from_mail.get(v.action.id))
+                found.append((v.action.scope_id, card))
+            else:
+                grouped.setdefault(mail, []).append(v)
+        for mail, group in grouped.items():
+            lead = min(group, key=lambda v: STEP_ORDER.index(v.action.tool))
+            card_id = f"{MAIL_STEPS}:{mail}" if len(group) > 1 else f"action:{lead.action.id}"
+            found.append((lead.action.scope_id, self._action_card(view, card_id, lead, mail)))
+        return found
+
+    def _action_card(self, view: View, card_id: str, v: ActionView, mail: int | None) -> Card:
+        return Card(
+            card_id,
+            "question",
+            view.area_of(v.action.scope_id),
+            v.code,
+            v.action.reason or None,
+            None,
+            v.action.created_at,
+            answers=(Answer(YES), Answer(NO)),
+            stamp="noted",
+            proposal=Proposal(v.code, v.facts),
+            goes_to=None if mail is None else ("mail", str(mail)),
+        )
+
+    def _mail_steps(self, item_id: int) -> list[int]:
+        """The proposed mailbox steps of a mail, its card's actions (BRF-022)."""
+        with self.instance.store.session() as session:
+            ids = session.mail_action_ids(item_id)
+            proposed = {a.id: a for a in session.actions(states=[State.PROPOSED], limit=500)}
+        return [i for i in ids if i in proposed and proposed[i].tool in STEP_ORDER]
 
     def _link_cards(self, view: View) -> list[tuple[int | None, Card]]:
         found: list[tuple[int | None, Card]] = []
@@ -829,6 +862,14 @@ class TodayService:
             else:
                 instance.assistant.reject(user, int(key))
             self._remember(user, card_id, ANSWER, answer=answer)
+        elif kind == MAIL_STEPS:
+            actions = self._mail_steps(int(key))
+            for action_id in actions:
+                if answer == YES:
+                    instance.assistant.approve(user, action_id)
+                else:
+                    instance.assistant.reject(user, action_id)
+            self._remember(user, card_id, ANSWER, answer=answer, actions=actions)
         elif kind == "link":
             self._answer_link(user, int(key), answer == YES)
         elif kind == "subject":
@@ -907,7 +948,7 @@ class TodayService:
         elif kind == "mailarea":
             was = self.instance.mail.answer_area(user, int(key), None)
             self._remember(user, card_id, DROP, **_was(was))
-        elif kind in ("action", "link", "subject"):
+        elif kind in ("action", MAIL_STEPS, "link", "subject"):
             self.answer(user, card_id, NO)
         else:
             raise PressRefused("this card cannot be dropped")
@@ -928,6 +969,9 @@ class TodayService:
             instance.chat.reopen(user, int(key))
         elif kind == "action" and press.press != LATER:
             self._undo_action(user, int(key))
+        elif kind == MAIL_STEPS and press.press != LATER:
+            for action_id in reversed(press.data.get("actions", [])):
+                self._undo_action(user, int(action_id))
         elif kind == "link" and press.press != LATER and isinstance(press.data.get("action"), int):
             instance.reconciliation.undismiss(user, int(press.data["action"]))
         elif kind == "link" and press.press != LATER:

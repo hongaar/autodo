@@ -170,7 +170,7 @@ def test_an_answer_closes_the_follow_up(t: Triaged) -> None:
     t.sweep()
     assert t.instance.todos.todo(todo.item_id).state is TodoState.DONE
     (done,) = t.by_tool("Claim for the broken window", "todo.done")
-    assert "an answer came" in done.reason
+    assert done.reason.startswith("An answer came to “")
     t.instance.assistant.undo("alex", done.id)
     assert t.instance.todos.todo(todo.item_id).state is TodoState.OPEN
 

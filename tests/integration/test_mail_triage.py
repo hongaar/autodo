@@ -216,7 +216,7 @@ def test_noise_is_read_and_moved(t: Triaged) -> None:
     actions = t.actions("Sale")
     assert sorted(a.tool for a in actions) == [MARK_READ, MOVE]
     assert all(a.state is State.APPLIED for a in actions)
-    assert all("a shop newsletter" in a.reason and "noise" in a.reason for a in actions)
+    assert all(a.reason == "a shop newsletter" for a in actions)
 
 
 @pytest.mark.spec("MTR-006.b")
@@ -288,6 +288,7 @@ def test_correcting_the_category(t: Triaged) -> None:
     assert sorted(str(a.inputs.get("label")) for a in new) == ["Action", "Household"]
     assert all(a.state is State.PROPOSED and a.tool == LABEL for a in new)
     assert _triage(t, "Misread").category == "action"
+    assert {a.reason for a in new} == {"You said this mail has something to do."}
     [example] = t.instance.tuning.examples(t.household, "mail.triage")
     assert example.value == "action" and example.item_id == item_id
     assert example.fields["subject"] == "Misread"

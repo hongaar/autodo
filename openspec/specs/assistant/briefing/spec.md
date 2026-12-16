@@ -278,3 +278,28 @@ The Today API SHALL return today's events (EVT) of the area in view that are `pl
 - **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
 - **WHEN** a user opens its card, and then `Improve this`
 - **THEN** the card SHALL show `Don't make todos like this` beside `Improve this`, and not among the choices `Improve this` shows
+
+### Requirement: BRF-022 One card for a mail's mailbox steps
+The proposed mailbox steps of one mail (`mail.label`, `mail.mark_read`, `mail.move`; MTR-006) SHALL be one card on
+Today instead of a card per proposal. The card SHALL ask about its leading step (a move, else marking read, else a
+label) in the user's words (BRF-018). Yes SHALL approve every step of the card, No SHALL reject every step, and Undo
+SHALL take back what the answer did to each step (BRF-011). Any other proposal SHALL keep its own card.
+
+#### Scenario: BRF-022.a Three steps, one card
+- **GIVEN** proposals to label, mark read and move the mail `School closed`, and a proposal to add the todo `Pay the rent`
+- **WHEN** a user opens Today
+- **THEN** there SHALL be two cards, and the card of `School closed` SHALL ask whether to move it
+
+#### Scenario: BRF-022.b Yes takes every step
+- **GIVEN** that card
+- **WHEN** a user answers Yes, then presses Undo
+- **THEN** all three proposals SHALL be approved, and after Undo SHALL be undone
+
+### Requirement: BRF-023 A proposal links to the mail it came from
+The card of a proposed action (ACT-008) or of a mail's mailbox steps (BRF-022) whose action was requested for a mail
+SHALL link to that mail beside its answers. A proposal that came from no mail SHALL have no such link.
+
+#### Scenario: BRF-023.a Look at the mail first
+- **GIVEN** a proposal to move the mail `School closed`, and a proposal to add the todo `Pay the rent` that came from no mail
+- **WHEN** a user opens Today
+- **THEN** the card of `School closed` SHALL link to that mail beside Yes and No, and the card of `Pay the rent` SHALL NOT

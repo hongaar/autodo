@@ -44,7 +44,7 @@ function card(c: WorldCard): Card {
     stamp: c.stamp,
     can_later: !problem,
     can_drop: !problem,
-    goes_to: null,
+    goes_to: c.goesTo ?? null,
     fix: problem ? "connections" : null,
     cause: null,
     proposal: null,

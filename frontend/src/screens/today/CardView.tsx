@@ -148,6 +148,12 @@ export function CardView({
       </Button>
     );
   }
+  /** A proposal that came from a mail links to it beside its answers (BRF-023). */
+  const look = card.kind === "question" && card.answers.length > 0 && card.goes_to && (
+    <OpenLink to={placePath(card.goes_to.place, card.goes_to.id)}>
+      {t(`today.open.${card.goes_to.place}`)}
+    </OpenLink>
+  );
   const done = !card.problem && !card.goes_to && card.kind === "do" && (
     <button type="button" className={styles.cardAction} onClick={() => presses.done(card)}>
       <Icon name="check-circle" size={17} />
@@ -173,10 +179,11 @@ export function CardView({
       )}
       <div className={styles.steps}>
         {step}
-        {(done || card.can_later) && (
+        {(done || card.can_later || look) && (
           <span className={styles.cardActions}>
             {done}
             {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
+            {look}
           </span>
         )}
       </div>

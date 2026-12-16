@@ -160,6 +160,8 @@ def test_the_last_todo_is_done(t: Triaged) -> None:
     assert "\\Seen" in t.flags("Archive", "Two things")
     tools = {a.tool: a.state for a in t.actions("Two things") if a.tool in (MARK_READ, MOVE)}
     assert tools == {MARK_READ: State.APPLIED, MOVE: State.APPLIED}
+    reasons = {a.reason for a in t.actions("Two things") if a.tool in (MARK_READ, MOVE)}
+    assert reasons == {"You've done everything this mail asked."}
     t.instance.todos.set_state("alex", second.item_id, TodoState.OPEN)
     t.instance.todos.set_state("alex", second.item_id, TodoState.DONE)
     assert len([a for a in t.actions("Two things") if a.tool == MOVE]) == 1

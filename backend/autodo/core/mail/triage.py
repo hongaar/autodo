@@ -116,6 +116,46 @@ TODO_MODE, TODO_MAX = "todos", "max"
 CLEAR, EVERY, NEVER = "clear", "every", "never"
 TODOS_OFF = "todos from mail are off"
 """Why a mail got no todo when ``Todos from mail`` is ``Never`` (MTR-016)."""
+REASONS: dict[str, dict[str, str]] = {
+    "en": {
+        "none": "No reason given.",
+        "done": "You've done everything this mail asked.",
+        "folder": "The folder {mailbox} isn't in your mailbox yet. I need it to put mail away.",
+        "answered": "An answer came to “{subject}”.",
+        "no_answer": "No answer to “{subject}” in {days} days.",
+        "the_mail": "the mail",
+        "set.noise": "You said this mail is nothing to do.",
+        "set.fyi": "You said this mail is for reading.",
+        "set.action": "You said this mail has something to do.",
+        "set.document": "You said this mail is a paper to keep.",
+    },
+    "nl": {
+        "none": "Geen reden gegeven.",
+        "done": "Alles wat deze mail vroeg, is gedaan.",
+        "folder": (
+            "De map {mailbox} staat nog niet in je mailbox. Die heb ik nodig om mail op te bergen."
+        ),
+        "answered": "Er kwam antwoord op “{subject}”.",
+        "no_answer": "Al {days} dagen geen antwoord op “{subject}”.",
+        "the_mail": "de mail",
+        "set.noise": "Je zei dat er niets te doen is met deze mail.",
+        "set.fyi": "Je zei dat deze mail om te lezen is.",
+        "set.action": "Je zei dat er iets te doen is met deze mail.",
+        "set.document": "Je zei dat deze mail een papier is om te bewaren.",
+    },
+}
+"""The reasons autodo itself gives on mail actions, in the person's language: they show on
+Today's cards, so they name no tool or category."""
+
+
+def reason(key: str, language: str, **values: object) -> str:
+    """One of :data:`REASONS` in ``language``, English when it has none."""
+    words = REASONS.get(language, REASONS["en"])
+    if "subject" in values and not values["subject"]:
+        values["subject"] = words["the_mail"]
+    return words[key].format(**values)
+
+
 WANTED = (
     "The user wants a todo from this mail: give the one thing to do in it.",
     "De gebruiker wil een todo uit deze mail: geef het ene dat erin te doen is.",

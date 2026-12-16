@@ -1259,6 +1259,25 @@
       },
       "text": "822a1d0b5652ef56"
     },
+    "BRF-022.a": {
+      "tests": {
+        "tests/integration/test_mail_step_cards.py::test_three_steps_one_card": "4f197ffa69858563"
+      },
+      "text": "70d6c52c5efd5146"
+    },
+    "BRF-022.b": {
+      "tests": {
+        "tests/integration/test_mail_step_cards.py::test_yes_takes_every_step_and_undo_takes_them_back": "f7d6381b73fb5f4c"
+      },
+      "text": "796806954d077698"
+    },
+    "BRF-023.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "31b139b5b405ddd6",
+        "tests/integration/test_mail_step_cards.py::test_a_proposal_links_to_its_mail": "494c9ffcc10bb0d3"
+      },
+      "text": "d69450fbea7d1391"
+    },
     "BUD-001.a": {
       "tests": {
         "tests/integration/test_budgeting.py::test_per_category_largest_first": "45ec2121e4a3cb5a"
@@ -5807,7 +5826,7 @@
     },
     "MTR-006.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_noise_is_read_and_moved": "a6bafe94222e86a3"
+        "tests/integration/test_mail_triage.py::test_noise_is_read_and_moved": "25990017bb6fd0cc"
       },
       "text": "037ba4d1e6bafadd"
     },
@@ -5832,7 +5851,7 @@
     "MTR-008.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
-        "tests/integration/test_mail_triage.py::test_correcting_the_category": "ba8fe798621bb1a8"
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "e42cbfc967193f9b"
       },
       "text": "ed9e7e253f98ee72"
     },
@@ -5886,7 +5905,7 @@
     },
     "MTR-012.a": {
       "tests": {
-        "tests/integration/test_mail_followups.py::test_the_last_todo_is_done": "e323f73ef3b14158"
+        "tests/integration/test_mail_followups.py::test_the_last_todo_is_done": "3b9c81d43fe5b6ee"
       },
       "text": "baa8a8741cf97368"
     },
@@ -6202,7 +6221,7 @@
     },
     "MTR-037.c": {
       "tests": {
-        "tests/integration/test_mail_waiting.py::test_an_answer_closes_the_follow_up": "c87128c82f9acda1"
+        "tests/integration/test_mail_waiting.py::test_an_answer_closes_the_follow_up": "0ec6d3485fdc01ff"
       },
       "text": "c9a8baf7a7ebb9e6"
     },
@@ -8232,8 +8251,9 @@
     },
     "SRH-016.a": {
       "tests": {
+        "frontend/src/screens/find/find.test.tsx::a mail opens in place like every side sheet: where it was found, its gist, then its facts": "3692977f2319b697",
         "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "46b42026bc92283c",
-        "tests/integration/search/test_find.py::test_opened_in_place": "763031036d35baa1"
+        "tests/integration/search/test_find.py::test_opened_in_place": "3ce414aff3a7d333"
       },
       "text": "a2c2075cdea31dd2"
     },
