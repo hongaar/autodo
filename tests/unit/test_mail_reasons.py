@@ -25,3 +25,8 @@ def test_dutch_words_and_an_empty_subject() -> None:
         "No answer to “Quote” in 7 days."
     )
     assert tr.reason("done", "de") == tr.reason("done", "en")
+
+
+def test_every_category_has_a_set_reason() -> None:
+    for category in tr.CATEGORIES:
+        assert tr.reason(f"set.{category}", "nl")

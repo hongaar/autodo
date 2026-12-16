@@ -1934,7 +1934,7 @@ class MailService:
             placed=True,
             category=category,
             review=None,
-            reason=f"set by {by}",
+            reason=tr.reason(f"set.{category}", self.instance.language()),
             triaged_at=at.at,
             extract=found.extract or (DUE if _extracts(category, found.gist) else None),
             file=found.file or (DUE if category in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None),

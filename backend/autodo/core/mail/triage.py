@@ -124,6 +124,10 @@ REASONS: dict[str, dict[str, str]] = {
         "answered": "An answer came to “{subject}”.",
         "no_answer": "No answer to “{subject}” in {days} days.",
         "the_mail": "the mail",
+        "set.noise": "You said this mail is nothing to do.",
+        "set.fyi": "You said this mail is for reading.",
+        "set.action": "You said this mail has something to do.",
+        "set.document": "You said this mail is a paper to keep.",
     },
     "nl": {
         "none": "Geen reden gegeven.",
@@ -134,6 +138,10 @@ REASONS: dict[str, dict[str, str]] = {
         "answered": "Er kwam antwoord op “{subject}”.",
         "no_answer": "Al {days} dagen geen antwoord op “{subject}”.",
         "the_mail": "de mail",
+        "set.noise": "Je zei dat er niets te doen is met deze mail.",
+        "set.fyi": "Je zei dat deze mail om te lezen is.",
+        "set.action": "Je zei dat er iets te doen is met deze mail.",
+        "set.document": "Je zei dat deze mail een papier is om te bewaren.",
     },
 }
 """The reasons autodo itself gives on mail actions, in the person's language: they show on

@@ -288,6 +288,7 @@ def test_correcting_the_category(t: Triaged) -> None:
     assert sorted(str(a.inputs.get("label")) for a in new) == ["Action", "Household"]
     assert all(a.state is State.PROPOSED and a.tool == LABEL for a in new)
     assert _triage(t, "Misread").category == "action"
+    assert {a.reason for a in new} == {"You said this mail has something to do."}
     [example] = t.instance.tuning.examples(t.household, "mail.triage")
     assert example.value == "action" and example.item_id == item_id
     assert example.fields["subject"] == "Misread"
