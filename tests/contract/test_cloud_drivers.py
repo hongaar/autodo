@@ -17,6 +17,7 @@ import pytest
 
 from autodo.adapters.net.egress import Allowlist, AllowlistHttp, ConnectProxy, HostRefused
 from autodo.adapters.storage import google_drive
+from autodo.adapters.storage.proton_drive import ProtonDriveFolder
 from autodo.ports.cloud import SignInFailed
 from autodo.ports.storage import InvalidName, StorageError
 from tests.fixtures.cloud import (
@@ -356,3 +357,66 @@ def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
     assert len(touched) == 3
     assert all(a.startswith("/my-files/autodo papers/Inbox/") for a in touched)
     assert backend.inbox_location() == "/autodo papers/Inbox in Proton Drive"
+
+
+def _failing(backend: ProtonDriveFolder, command: str) -> list[list[str]]:
+    """Make the backend's CLI calls of ``filesystem <command>`` fail; the calls it ran."""
+    ran: list[list[str]] = []
+    run = backend._run  # pyright: ignore[reportPrivateUsage]
+
+    def failing(args: list[str], files: dict[str, bytes] | None = None) -> str:
+        ran.append(args)
+        if args[:2] == ["filesystem", command]:
+            raise StorageError("the Proton Drive CLI failed: synthetic")
+        return run(args, files)
+
+    backend._run = failing  # type: ignore[method-assign]
+    return ran
+
+
+@pytest.mark.spec("STO-022.a")
+def test_proton_moves_then_renames_when_the_new_name_is_taken_where_it_was(
+    tmp_path: Path,
+) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    files = proton.state / "drive" / "my-files"
+    (files / "autodo papers" / "Inbox").mkdir(parents=True)
+    (files / "autodo papers" / "Inbox" / "scan.pdf").write_bytes(b"%PDF-1.4 synthetic scan")
+    (files / "Papers").mkdir()  # the new name is taken at the top, not in Documents
+    before = len(proton.calls())
+    backend.papers_move("Documents/Papers")
+    calls = [cast(list[str], c["argv"]) for c in proton.calls()[before:]]
+    assert [c for c in calls if c[1] in {"move", "rename"}] == [
+        ["filesystem", "move", "/my-files/autodo papers", "/my-files/Documents"],
+        ["filesystem", "rename", "/my-files/Documents/autodo papers", "Papers"],
+    ]
+    moved = files / "Documents" / "Papers" / "Inbox" / "scan.pdf"
+    assert moved.read_bytes() == b"%PDF-1.4 synthetic scan"
+    assert not (files / "autodo papers").exists()
+    assert (files / "Papers").is_dir()
+
+
+@pytest.mark.spec("STO-022.a")
+def test_proton_puts_a_half_done_move_back(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    files = proton.state / "drive" / "my-files"
+    (files / "autodo papers").mkdir()
+    ran = _failing(backend, "move")
+    with pytest.raises(StorageError):
+        backend.papers_move("Documents/Papers")
+    assert ["filesystem", "rename", "/my-files/Papers", "autodo papers"] in ran
+    assert (files / "autodo papers").is_dir()
+    assert not (files / "Papers").exists()
+
+
+@pytest.mark.spec("STO-022.a")
+def test_proton_papers_move_fails_when_it_cant_tell_where_the_folder_is(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    (proton.state / "drive" / "my-files" / "autodo papers").mkdir()
+    _failing(backend, "list")
+    with pytest.raises(StorageError):  # never "nothing to move" (STO-022)
+        backend.papers_move("Documents/Papers")
+    assert (proton.state / "drive" / "my-files" / "autodo papers").is_dir()
