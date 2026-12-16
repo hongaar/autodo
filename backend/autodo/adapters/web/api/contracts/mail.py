@@ -1,4 +1,4 @@
-"""Mail (screens.md 4): three folders, a mail opened, read and put away. No compose, no send."""
+"""Mail (screens.md 4): four folders, a mail opened, read and put away. No compose, no send."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from autodo.adapters.web.api.contracts import Done, Endpoint, Model
 from autodo.adapters.web.api.contracts._common import Block, Webmail, WhereAndWhy
 from autodo.adapters.web.api.contracts.today import Card
 
-Folder = Literal["needs_you", "for_reading", "put_away"]
+Folder = Literal["needs_you", "for_reading", "waiting", "put_away"]
 
 
 class MailQuery(Model):
@@ -24,11 +24,14 @@ class MailRow(Model):
     at: datetime
     summary: str
     on_today: bool
+    sent: bool = False
+    """A mail the person sent: ``sender`` names its recipient (MTR-039)."""
 
 
 class Counts(Model):
     needs_you: int
     for_reading: int
+    waiting: int
     put_away: int
 
 
@@ -37,6 +40,25 @@ class MailList(Model):
     rows: list[MailRow]
     noise: int
     """Newsletters and other noise put away, only counted; the sentence links to the receipt."""
+
+
+class Waits(Model):
+    """A sent mail that waits for an answer (MTR-039)."""
+
+    since: datetime
+    ask: str | None
+    """What it asks, in a short phrase from ``mail.awaits_reply``."""
+    follow_up_days: int | None
+    """After how many days without an answer a follow-up todo comes; ``None``: off."""
+
+
+Ended = Literal["answered", "not_needed"]
+
+
+class EndWait(Model):
+    """They answered, or no answer needed (MTR-039)."""
+
+    ended: Ended
 
 
 class Attachment(Model):
@@ -70,6 +92,8 @@ class MailDetail(Model):
     """``False`` while the mail has a card: that happens on the card."""
     can_make_todo: bool
     """No open todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
+    waits: Waits | None = None
+    """It waits for an answer: They answered and No answer needed are offered (MTR-039)."""
 
 
 Kind = Literal["action", "fyi", "noise"]
@@ -113,4 +137,6 @@ ENDPOINTS = [
     Endpoint("mail.kind", "PUT", "/mail/{mail}/kind", Done, body=MailKind),
     Endpoint("mail.make_todo", "POST", "/mail/{mail}/todo", MadeTodo),
     Endpoint("mail.unmake_todo", "POST", "/mail/{mail}/todo/undo", Done, body=MadeTodo),
+    Endpoint("mail.end_wait", "PUT", "/mail/{mail}/wait", Done, body=EndWait),
+    Endpoint("mail.wait_undo", "POST", "/mail/{mail}/wait/undo", Done),
 ]

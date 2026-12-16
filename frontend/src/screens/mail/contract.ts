@@ -68,12 +68,18 @@ export interface Cause {
 export interface Counts {
   needs_you: number;
   for_reading: number;
+  waiting: number;
   put_away: number;
 }
 
 /** The answer of a change that returns nothing else. */
 export interface Done {
   ok: true;
+}
+
+/** They answered, or no answer needed (MTR-039). */
+export interface EndWait {
+  ended: "answered" | "not_needed";
 }
 
 /** A card that opens another place instead of its own sheet (a mail to look at). */
@@ -92,7 +98,7 @@ export interface MadeTodo {
 
 export interface MailDetail {
   row: MailRow;
-  folder: "needs_you" | "for_reading" | "put_away";
+  folder: "needs_you" | "for_reading" | "waiting" | "put_away";
   /** The reply address: a reply starts in the person's own mail app (``mailto:``, D5). */
   address: string;
   /** The reply's subject, ``Re: <subject>``. */
@@ -115,6 +121,8 @@ export interface MailDetail {
   can_put_away: boolean;
   /** No open todo and no question: ``Make a todo from this`` is offered (MTR-033). */
   can_make_todo: boolean;
+  /** It waits for an answer: They answered and No answer needed are offered (MTR-039). */
+  waits: Waits | null;
 }
 
 /** The answer to a mail's review question; it corrects the category (MTR-030.b, MTR-008). */
@@ -131,7 +139,7 @@ export interface MailList {
 
 export interface MailQuery {
   area?: number | null;
-  folder?: "needs_you" | "for_reading" | "put_away";
+  folder?: "needs_you" | "for_reading" | "waiting" | "put_away";
 }
 
 export interface MailRow {
@@ -141,6 +149,8 @@ export interface MailRow {
   at: string;
   summary: string;
   on_today: boolean;
+  /** A mail the person sent: ``sender`` names its recipient (MTR-039). */
+  sent: boolean;
 }
 
 /** Move a mail to another area, with its open todos and papers (MTR-028, SCP-016). */
@@ -167,6 +177,15 @@ export interface Proposal {
 export interface Run {
   text: string;
   href: string | null;
+}
+
+/** A sent mail that waits for an answer (MTR-039). */
+export interface Waits {
+  since: string;
+  /** What it asks, in a short phrase from ``mail.awaits_reply``. */
+  ask: string | null;
+  /** After how many days without an answer a follow-up todo comes; ``None``: off. */
+  follow_up_days: number | null;
 }
 
 /** Where the mail opens on the web (MTR-026). */
@@ -235,6 +254,18 @@ export interface Endpoints {
     body: MadeTodo;
     answer: Done;
   };
+  "mail.end_wait": {
+    params: { mail: string | number };
+    query: undefined;
+    body: EndWait;
+    answer: Done;
+  };
+  "mail.wait_undo": {
+    params: { mail: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
 }
 
 export const endpoints = {
@@ -246,4 +277,6 @@ export const endpoints = {
   "mail.kind": { method: "PUT", path: "/mail/{mail}/kind" },
   "mail.make_todo": { method: "POST", path: "/mail/{mail}/todo" },
   "mail.unmake_todo": { method: "POST", path: "/mail/{mail}/todo/undo" },
+  "mail.end_wait": { method: "PUT", path: "/mail/{mail}/wait" },
+  "mail.wait_undo": { method: "POST", path: "/mail/{mail}/wait/undo" },
 } as const;

@@ -97,7 +97,7 @@ Checking an AI service SHALL fetch its model list (CON-021) and, when one of its
 - **THEN** the check SHALL fail with the reason `cut off at the output limit`
 
 ### Requirement: CON-008 Mail connections are added in Connections
-A user SHALL be able to add a mail connection in Connections: name, host, port, security (`starttls` or `tls`), user name, password and default area; sweeping Sent is off by default. The host MAY be loopback, a host-gateway name, a LAN host or a public host; it is the connection's declared host (MIN-001). A mail connection SHALL be tied to the instance that created it (CON-004). Changes SHALL be audited without the password, and removal SHALL keep the imported mail.
+A user SHALL be able to add a mail connection in Connections: name, host, port, security (`starttls` or `tls`), user name, password and default area; sweeping Sent is on by default. The host MAY be loopback, a host-gateway name, a LAN host or a public host; it is the connection's declared host (MIN-001). A mail connection SHALL be tied to the instance that created it (CON-004). Changes SHALL be audited without the password, and removal SHALL keep the imported mail.
 
 #### Scenario: CON-008.a Adding a mail connection
 - **WHEN** a user adds `home-mail` with host `127.0.0.1`, port `1143`, `starttls`, user `alex@example.com`, a password and default scope `Household`
@@ -111,6 +111,11 @@ A user SHALL be able to add a mail connection in Connections: name, host, port, 
 - **GIVEN** a mail connection with 3 imported mails
 - **WHEN** a user removes it
 - **THEN** `mail-sweep` SHALL no longer sweep it, and the 3 mails SHALL be kept
+
+#### Scenario: CON-008.d Sent is swept by default
+- **GIVEN** a test IMAP server with a mailbox `Sent` with the attribute `\Sent`
+- **WHEN** a user adds a mail connection to it without touching the Sent choice, and `mail-sweep` runs
+- **THEN** the connection SHALL sweep `INBOX` and `Sent`
 
 ### Requirement: CON-009 The server certificate is trusted explicitly
 A mail connection SHALL log in only over TLS. A certificate that does not validate against the public CAs for the host SHALL be used only after its SHA-256 fingerprint is trusted; the fingerprint SHALL then be matched exactly, whatever names the certificate holds. Any other certificate SHALL be refused before the login, as `certificate changed`, until trusted. Trusting SHALL be audited.

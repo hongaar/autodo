@@ -127,5 +127,12 @@
   "settings.option.region.time_format.24h": "24-hour",
   "settings.option.region.time_format.12h": "12-hour",
   "setting.region.time_format.name": "Time format",
-  "setting.region.time_format.help": "13:30 or 1:30 PM, on every screen."
+  "setting.region.time_format.help": "13:30 or 1:30 PM, on every screen.",
+  "setting.mail.follow_up_days.name": "Follow up on mail you sent",
+  "setting.mail.follow_up_days.help": "When a mail you sent asks something and no answer comes in this many days, I put a todo on Today. Off: I don't wait for answers.",
+  "settings.option.mail.follow_up_days.off": "Off",
+  "settings.option.mail.follow_up_days.3": "3 days",
+  "settings.option.mail.follow_up_days.5": "5 days",
+  "settings.option.mail.follow_up_days.7": "7 days",
+  "settings.option.mail.follow_up_days.14": "14 days"
 }

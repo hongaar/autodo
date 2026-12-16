@@ -97,6 +97,16 @@ function definitions(): Def[] {
       unit: "minutes",
     }),
     def({
+      key: "mail.follow_up_days",
+      group: "Mail",
+      kind: "choice",
+      name: "Follow up on mail you sent",
+      help: "When a mail you sent asks something and no answer comes in this many days, I put a todo on Today. Off: I don't wait for answers.",
+      default: "5",
+      options: ["off", "3", "5", "7", "14"],
+      unit: "days",
+    }),
+    def({
       key: "mail.noise_folder",
       group: "Mail",
       kind: "text",

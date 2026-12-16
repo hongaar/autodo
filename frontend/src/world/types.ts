@@ -46,8 +46,9 @@ export interface WorldCard {
 
 export interface WorldMail {
   id: string;
-  folder: "needs_you" | "for_reading" | "put_away";
+  folder: "needs_you" | "for_reading" | "waiting" | "put_away";
   area: AreaKey;
+  /** For a mail the person sent: who it went to. */
   from: string;
   address: string;
   at: string;
@@ -58,6 +59,8 @@ export interface WorldMail {
   where: string;
   why: string;
   body: string[];
+  /** A mail the person sent that waits for an answer: what it asks (MTR-036). */
+  ask?: string;
 }
 
 export interface WorldPaper {

@@ -12,9 +12,10 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.mail import triage as tr
+from autodo.core.mail import waiting as wt
 from autodo.core.mail.rules import ConnectionFields
 from autodo.core.objects import ObjectStore
-from autodo.ports.mail import NewMail, Security, Triage
+from autodo.ports.mail import NewMail, Security, Triage, Wait
 from tests.fixtures.synthetic.mail import message
 from tests.fixtures.synthetic.pdf import pdf
 from tools.world.parts import made
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 
 ELSEWHERE = "world-elsewhere"
 """The computer the world's mailbox is tied to: not this one, so it is never swept."""
-CATEGORY = {"needs_you": tr.ACTION, "for_reading": tr.FYI, "put_away": tr.FYI}
+CATEGORY = {"needs_you": tr.ACTION, "for_reading": tr.FYI, "put_away": tr.FYI, "waiting": None}
 PDF = pdf("Synthetic world attachment")
 
 
@@ -50,11 +51,14 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     for mail in world["mail"]:
         scope = scopes[areas[mail["area"]]]
         when = datetime.fromisoformat(mail["at"]).replace(tzinfo=UTC)
-        sender = f"{mail['from']} <{mail['address']}>"
+        sent = mail["folder"] == "waiting"  # a mail Alex sent, waiting for an answer (MTR-036)
+        other = f"{mail['from']} <{mail['address']}>"
+        me = f"{user['name']} <{user['email']}>"
+        sender, to = (me, other) if sent else (other, me)
         raw = message(
             mail["subject"],
             sender=sender,
-            to=f"{user['name']} <{user['email']}>",
+            to=to,
             message_id=f"<{mail['id']}@world.example>",
             date=when,
             text="\n\n".join(mail["body"]) + "\n",
@@ -73,7 +77,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
                     batch,
                     when,
                     sender,
-                    user["email"],
+                    to,
                     "",
                     mail["subject"],
                     when,
@@ -84,14 +88,16 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
                 f"mail:{connection}",
                 at,
             )
-            session.add_triage(Triage(item, connection, "pending", False, True, False, True), when)
+            session.add_triage(
+                Triage(item, connection, "pending", False, not sent, False, True), when
+            )
             session.save_triage(
                 Triage(
                     item,
                     connection,
                     "done",
                     placed=True,
-                    categorise=True,
+                    categorise=not sent,
                     tidy=False,
                     seen=True,
                     category=CATEGORY[mail["folder"]],
@@ -103,6 +109,11 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             )
             if mail["folder"] == "put_away":
                 session.put_mail_away(item, when, login)
+            if sent:
+                session.add_reply_wait(item, connection, when)
+                session.save_reply_wait(
+                    Wait(item, connection, wt.WAITING, when, mail["ask"], mail["why"])
+                )
         mails[mail["id"]] = item
 
 
