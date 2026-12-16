@@ -471,7 +471,7 @@
     },
     "ARC-014.d": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_papers_on_a_service_that_is_not_the_backup": "534e8200cdd6010f"
+        "tests/integration/test_paper_copy.py::test_papers_on_a_service_that_is_not_the_backup": "8864d414f8607761"
       },
       "text": "525f4f072c097d90"
     },
@@ -490,7 +490,7 @@
     "ARC-016.a": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "b21d144a5180d63e",
-        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
+        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "34536c7f150b0d1f"
       },
       "text": "5926c2cfdc57564a"
     },
@@ -1535,7 +1535,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "82999647751174e8",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "b0bd2944751715de",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1594,7 +1594,7 @@
     },
     "CFG-011.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_papers_and_backups": "64d7b01785eb2f69"
+        "tests/integration/web_api/test_office.py::test_papers_and_backups": "79a0d0e6cce9d6d4"
       },
       "text": "45373e0edb2d7603"
     },
@@ -1686,7 +1686,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "67b7933690d7cd4b",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "75a7eec5e1b34102",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2046,7 +2046,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "bd11f34c693af7d6",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "30ba2000e989f6f0",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -3029,6 +3029,7 @@
     "DEV-007.a": {
       "tests": {
         "tests/integration/test_dev_schema.py::test_a_column_added_in_place": "79860a6a30b43516",
+        "tests/integration/test_dev_schema.py::test_a_table_whose_name_is_stored_quoted": "934c610837a41067",
         "tests/integration/test_dev_schema.py::test_an_up_to_date_database_is_left_alone": "df1c7eb31f9e4243"
       },
       "text": "68d6374000896ee5"
@@ -8077,13 +8078,13 @@
     "STO-004.b": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "b867ef075a82bc12",
-        "tests/integration/web_api/test_office.py::test_papers_and_backups": "64d7b01785eb2f69"
+        "tests/integration/web_api/test_office.py::test_papers_and_backups": "79a0d0e6cce9d6d4"
       },
       "text": "d036b61252f3a2e5"
     },
     "STO-006.a": {
       "tests": {
-        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "3b3bdfa67bf6bb0d",
+        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "1d5e57fff77765a3",
         "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "b16874a6b1898935"
       },
       "text": "0af1bcf4ea2624ee"
@@ -8234,7 +8235,7 @@
     },
     "STO-015.a": {
       "tests": {
-        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "3b3bdfa67bf6bb0d",
+        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "1d5e57fff77765a3",
         "tests/contract/test_cloud_drivers.py::test_google_refuses_a_token_with_other_scopes": "659fdfa9e7214ef6"
       },
       "text": "01100359b711d48f"
@@ -8247,15 +8248,15 @@
     },
     "STO-016.a": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_drivers_with_the_inbox_ability_pass": "1512add666bf9883"
+        "tests/contract/test_storage_contract.py::test_drivers_with_the_inbox_ability_pass": "d96ca7ef340e7436"
       },
       "text": "f0afa2a6bec60fdc"
     },
     "STO-016.b": {
       "tests": {
-        "tests/contract/test_cloud_drivers.py::test_proton_inbox_takes_any_name_and_only_moves": "5715af7d3d3efe35"
+        "tests/contract/test_cloud_drivers.py::test_proton_inbox_takes_any_name_and_only_moves": "d4a08d7ba96a41af"
       },
-      "text": "e496e243fbdee0e0"
+      "text": "688aa03c06952b14"
     },
     "STO-017.a": {
       "tests": {
@@ -8265,17 +8266,17 @@
     },
     "STO-017.b": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_only_the_papers_folder_is_plain": "d01d7605234ffd51"
+        "tests/integration/test_paper_copy.py::test_only_the_papers_folder_is_plain": "7d5265f17e75d25b"
       },
       "text": "39474ea3bddf3a9e"
     },
     "STO-017.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its papers folder": "364cf4f315794922",
-        "tests/integration/test_paper_copy.py::test_another_folder_name": "11ea0e8aa05b60d4",
-        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
+        "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its folders": "c151ada39a3d87d9",
+        "tests/integration/test_paper_copy.py::test_another_folder_name": "e08f3c78ed1ab12b",
+        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "34536c7f150b0d1f"
       },
-      "text": "9857e8138a21b097"
+      "text": "8eef17bb1be061be"
     },
     "STO-018.a": {
       "tests": {
@@ -8335,6 +8336,43 @@
         "tests/e2e/whole/test_office.py::test_a_folder_on_this_computer_needs_the_launcher": "89bccbd6fd5810dc"
       },
       "text": "f4aec51e8278cbed"
+    },
+    "STO-022.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::moving the papers folder from its row": "36c754ccca2d0856",
+        "tests/e2e/whole/test_office.py::test_moving_the_papers_folder": "43d28393331cecf7",
+        "tests/integration/test_cloud_folders.py::test_proton_moves_the_papers_folder_with_its_inbox": "550a3dc185c0430e"
+      },
+      "text": "4e9c717902b286a0"
+    },
+    "STO-022.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a papers folder that is taken or can't be used": "6ef2a0085f4f775f",
+        "tests/e2e/whole/test_office.py::test_moving_the_papers_folder": "43d28393331cecf7",
+        "tests/integration/test_cloud_folders.py::test_a_papers_path_that_is_taken_or_cant_be_used": "294eef217cddb2be"
+      },
+      "text": "63a306ff05d1517b"
+    },
+    "STO-023.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its folders": "c151ada39a3d87d9",
+        "tests/integration/test_cloud_folders.py::test_moving_the_backup_on_proton": "6b853e86ece849fa"
+      },
+      "text": "86f8296e9cf4cd48"
+    },
+    "STO-023.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the backup folder stays while another computer uses the data": "4da6829e793f0f48",
+        "tests/integration/test_cloud_folders.py::test_the_backup_stays_while_another_computer_uses_the_data": "0ed229f3762751c4"
+      },
+      "text": "56f1fc4f634c1327"
+    },
+    "STO-024.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::other data found by the path of its folder": "2fc0e73d2ec1899f",
+        "tests/integration/test_cloud_folders.py::test_finding_a_moved_backup_by_its_path": "58f0403ed0ca7a8a"
+      },
+      "text": "751c019106a89aab"
     },
     "SUB-001.a": {
       "tests": {
