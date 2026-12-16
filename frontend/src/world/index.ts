@@ -610,6 +610,7 @@ export const world: World = {
       card: null,
       where: "Business, Income, Studio Vos",
       why: "Same amount, and they put the invoice number in the description.",
+      category: "income",
     },
     {
       id: "eneco",
@@ -625,6 +626,7 @@ export const world: World = {
       card: null,
       where: "Household, Energy",
       why: "Same amount, and the bill said it would be collected around this date.",
+      category: "energy",
     },
     {
       id: "kantoor",
@@ -640,6 +642,7 @@ export const world: World = {
       card: null,
       where: "Business, Costs, Office",
       why: "Receipt 48213 from the order confirmation. Same amount, same day.",
+      category: "office",
     },
     {
       id: "bakker",
@@ -655,6 +658,7 @@ export const world: World = {
       card: "bakker",
       where: "Not put anywhere yet",
       why: "It waits for your answer on Today.",
+      category: null,
     },
     {
       id: "groen",
@@ -670,6 +674,7 @@ export const world: World = {
       card: null,
       where: "Household, Groceries",
       why: "Groceries do not need a receipt.",
+      category: "groceries",
     },
     {
       id: "salary",
@@ -685,8 +690,10 @@ export const world: World = {
       card: null,
       where: "Household, Income, Salary",
       why: "The payslip for November. Same net amount.",
+      category: "income",
     },
   ],
+  limits: [{ area: "household", category: "groceries", amount: 5000 }],
   subscriptions: [
     {
       id: "beer",

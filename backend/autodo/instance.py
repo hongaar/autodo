@@ -62,6 +62,7 @@ if TYPE_CHECKING:
     from autodo.assistant import AssistantService
     from autodo.briefing import BriefingService
     from autodo.calendar_feed import CalendarService
+    from autodo.categories import CategoryService
     from autodo.chat import ChatService
     from autodo.cloud import CloudService
     from autodo.core.scopes.modules import Module
@@ -701,6 +702,12 @@ class Instance:
         from autodo.subscriptions import SubscriptionService
 
         return SubscriptionService(self)
+
+    @service
+    def categories(self) -> CategoryService:
+        from autodo.categories import CategoryService
+
+        return CategoryService(self)
 
     @service
     def deadlines(self) -> DeadlineService:

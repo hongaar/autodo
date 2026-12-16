@@ -973,6 +973,51 @@ subscription = Table(
 )
 Index("ux_subscription_group", subscription.c.account_id, subscription.c.group_key, unique=True)
 
+# ── categories and limits (finance/categorisation, finance/budgeting) ─────
+category = Table(
+    "category",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("key", Text, nullable=False, unique=True),
+    Column("name", Text, nullable=False),
+    Column("origin", Text, nullable=False),
+    Column("spending", Integer, nullable=False),
+    Column("made_on", Text, nullable=False),
+    Column("made_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+transaction_category = Table(
+    "transaction_category",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("category_id", Integer, ForeignKey("category.id"), nullable=False),
+    Column("source", Text, nullable=False),
+    Column("reason", Text),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+category_rule = Table(
+    "category_rule",
+    metadata,
+    Column("rule_key", Text, primary_key=True),
+    Column("category_id", Integer, ForeignKey("category.id"), nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+budget_limit = Table(
+    "budget_limit",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), primary_key=True),
+    Column("category_id", Integer, ForeignKey("category.id"), primary_key=True),
+    Column("amount_minor", Integer, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
 # ── reconciliation (accounting/reconciliation) ─────────────────────────────
 reconciliation_dismissed = Table(
     "reconciliation_dismissed",

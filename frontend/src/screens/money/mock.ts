@@ -5,6 +5,7 @@ import type { Card } from "../today/contract";
 import { worldCard } from "../today/mock";
 import type {
   Behind,
+  CategoryRef,
   Choice,
   Endpoints,
   Maybe,
@@ -13,6 +14,8 @@ import type {
   Plan,
   PlanDetail,
   Sentence,
+  Spent,
+  SpentLine,
 } from "./contract";
 
 type WorldPayment = (typeof world.payments)[number];
@@ -36,6 +39,7 @@ const ZIENS: WorldPayment = {
   card: null,
   where: "Household",
   why: "One paper has the same amount and a date close by.",
+  category: "health",
 };
 const ZIENS_PAPER: Maybe = {
   link: 901,
@@ -92,6 +96,102 @@ function paperTitle(id: string): string | null {
   return world.papers.find((x) => x.id === id)?.title ?? null;
 }
 
+// ── categories and limits (CAT-001, BUD-001, BUD-002) ───────────────────────
+const FIXED: [string, string][] = [
+  ["housing", "Housing"],
+  ["energy", "Energy and water"],
+  ["phone", "Phone and internet"],
+  ["groceries", "Groceries"],
+  ["eating_out", "Eating out"],
+  ["transport", "Transport"],
+  ["insurance", "Insurance"],
+  ["health", "Health"],
+  ["children", "Children"],
+  ["shopping", "Shopping"],
+  ["leisure", "Leisure"],
+  ["taxes", "Taxes"],
+  ["gifts", "Gifts and giving"],
+  ["office", "Office and supplies"],
+  ["software", "Software and services"],
+  ["other", "Other"],
+];
+const APART: [string, string][] = [
+  ["income", "Income"],
+  ["own", "Between your accounts"],
+];
+
+/** What was pressed in the mock: categories added, payments moved (by who) and the limits set. */
+const sorted: { added: CategoryRef[]; moved: Map<string, number>; limits: Map<string, number> } = {
+  added: [],
+  moved: new Map(),
+  limits: new Map(),
+};
+
+function categories(): CategoryRef[] {
+  const fixed = [...FIXED, ...APART].map(([key, name], i) => ({
+    id: i + 1,
+    key,
+    name,
+    fixed: true,
+    new: false,
+    spending: !APART.some(([k]) => k === key),
+  }));
+  return [...fixed, ...sorted.added];
+}
+
+function categoryOf(p: WorldPayment): CategoryRef | null {
+  const moved = sorted.moved.get(p.who);
+  const list = categories();
+  if (moved !== undefined) return list.find((c) => c.id === moved) ?? null;
+  return list.find((c) => c.key === p.category) ?? null;
+}
+
+function limitKey(area: number, category: number): string {
+  return `${area}:${category}`;
+}
+
+function limitOf(area: number, category: number): number | undefined {
+  const set = sorted.limits.get(limitKey(area, category));
+  if (set !== undefined) return set || undefined;
+  const key = categories().find((c) => c.id === category)?.key;
+  return world.limits.find((l) => areaId(l.area) === area && l.category === key)?.amount;
+}
+
+/** What went out this month in the areas in view, by category, largest first (BUD-001). */
+function spentIn(area: number | null | undefined): Spent | null {
+  const month = world.today.slice(0, 7);
+  const out = all().filter(
+    (p) => p.amount < 0 && p.day.startsWith(month) && (p.area === null || inArea(p.area, area)),
+  );
+  const lines = new Map<string, SpentLine>();
+  for (const p of out) {
+    const c = categoryOf(p);
+    if (c && !c.spending) continue;
+    const key = c?.key ?? "";
+    const line = lines.get(key) ?? { category: c, amount: eur(0), usual: null, left: null, areas: [] };
+    line.amount = eur(line.amount.minor - p.amount);
+    const a = p.area ? areaId(p.area) : null;
+    if (a !== null && !line.areas.includes(a)) line.areas.push(a);
+    lines.set(key, line);
+  }
+  const found = [...lines.values()];
+  for (const line of found) {
+    const c = line.category;
+    if (!c) continue;
+    for (const a of line.areas) {
+      const limit = limitOf(a, c.id);
+      if (limit === undefined) continue;
+      const here = out
+        .filter((p) => p.area && areaId(p.area) === a && categoryOf(p)?.id === c.id)
+        .reduce((sum, p) => sum - p.amount, 0);
+      line.left = { limit: eur(limit), left: eur(limit - here), area: a };
+    }
+  }
+  if (found.length === 0) return null;
+  found.sort((x, y) => y.amount.minor - x.amount.minor);
+  return { amount: eur(found.reduce((sum, l) => sum + l.amount.minor, 0)), lines: found, other: [] };
+}
+
 /** The world's "no paper" is "no paper needed" in a household and "no paper yet" in the business. */
 function state(p: WorldPayment): PaymentRow["state"] {
   if (p.state !== "no_paper") return p.state;
@@ -113,6 +213,7 @@ function row(p: WorldPayment): PaymentRow {
     on_today: p.card !== null || maybe.length > 0,
     maybe,
     every: null,
+    category: categoryOf(p),
   };
 }
 
@@ -295,10 +396,16 @@ function planOf(id: string | number): WorldPlan {
 
 const PAGE = 50;
 
-function payments(area: number | null | undefined, account: string | null | undefined, offset = 0): Payments {
+function payments(
+  area: number | null | undefined,
+  account: string | null | undefined,
+  offset = 0,
+  category: number | null = null,
+): Payments {
   const found = all()
     .filter((p) => p.area === null || inArea(p.area, area))
     .filter((p) => !account || p.account === account)
+    .filter((p) => category === null || categoryOf(p)?.id === category)
     .sort((a, b) => b.day.localeCompare(a.day));
   const more = Math.max(found.length - offset - PAGE, 0);
   return { rows: found.slice(offset, offset + PAGE).map(row), more, next: more ? offset + PAGE : null };
@@ -369,6 +476,7 @@ export const mock: Mocks<Endpoints> = {
       behind: accounts.map((a) => ({ text: a.last4, amount: eur(a.balance), link: null, account: a.id })),
     });
     return {
+      spent: spentIn(area),
       sentences,
       accounts: accounts.map((a) => ({
         id: a.id,
@@ -407,7 +515,8 @@ export const mock: Mocks<Endpoints> = {
     });
     return { undo: `plan:terms:${id}` };
   },
-  "money.payments": ({ query }) => payments(query?.area, query?.account, query?.offset ?? 0),
+  "money.payments": ({ query }) =>
+    payments(query?.area, query?.account, query?.offset ?? 0, query?.category ?? null),
   "money.get": ({ params }) => {
     const p = all().find((x) => x.id === params.payment) ?? world.payments[0];
     if (!p) throw new Error("the world has no payments");
@@ -426,6 +535,14 @@ export const mock: Mocks<Endpoints> = {
       folder: found ? `${found.folder} / ${found.sub}` : null,
       asks: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
       choices: found || linked ? [] : choicesOf(p),
+      placed_by: sorted.moved.has(p.who)
+        ? "user"
+        : p.category === "income"
+          ? "income"
+          : p.category
+            ? "rule"
+            : null,
+      plan: null,
     };
   },
   "money.choices": ({ params, query }) => {
@@ -445,6 +562,36 @@ export const mock: Mocks<Endpoints> = {
     pressed.linked.set(String(params.payment), String(body.paper));
     return { undo: `link:${params.payment}` };
   },
+  "money.categories": () => ({ categories: categories() }),
+  "money.category": ({ params, body }) => {
+    const p = all().find((x) => x.id === params.payment);
+    if (!p) throw new Error("no such payment");
+    const before = sorted.moved.get(p.who);
+    let id = body.category ?? null;
+    let added = "";
+    if (body.new) {
+      const made = {
+        id: 100 + sorted.added.length,
+        key: `my:${body.new.toLowerCase()}`,
+        name: body.new,
+        fixed: false,
+        new: true,
+        spending: true,
+      };
+      sorted.added.push(made);
+      id = made.id;
+      added = String(made.id);
+    }
+    if (id === null) throw new Error("pick a category");
+    sorted.moved.set(p.who, id);
+    return { undo: `category:set:${p.who}:${before ?? ""}:${added}` };
+  },
+  "money.limit": ({ body }) => {
+    const key = limitKey(body.area, body.category);
+    const before = sorted.limits.get(key);
+    sorted.limits.set(key, body.amount ? body.amount.minor : 0);
+    return { undo: `category:limit:${key}:${before ?? ""}` };
+  },
   "money.undo": ({ body }) => {
     const [kind, key = ""] = body.undo.split(":");
     if (kind === "confirm") {
@@ -452,6 +599,20 @@ export const mock: Mocks<Endpoints> = {
       pressed.linked.delete(ZIENS.id);
     }
     if (kind === "dismiss") pressed.gone.delete(Number(key));
+    if (kind === "category") {
+      const [what = "", ...rest] = body.undo.split(":").slice(1);
+      if (what === "set") {
+        const [who = "", before = "", added = ""] = rest;
+        if (before) sorted.moved.set(who, Number(before));
+        else sorted.moved.delete(who);
+        if (added) sorted.added = sorted.added.filter((c) => c.id !== Number(added));
+      } else {
+        const [area = "", category = "", before = ""] = rest;
+        const k = `${area}:${category}`;
+        if (before) sorted.limits.set(k, Number(before));
+        else sorted.limits.delete(k);
+      }
+    }
     if (kind === "link") pressed.linked.delete(key);
     if (kind === "plan") {
       const [what = "", id = ""] = body.undo.split(":").slice(1);

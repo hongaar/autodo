@@ -1198,6 +1198,51 @@
       },
       "text": "822a1d0b5652ef56"
     },
+    "BUD-001.a": {
+      "tests": {
+        "tests/integration/test_budgeting.py::test_per_category_largest_first": "45ec2121e4a3cb5a"
+      },
+      "text": "173fbbd6dae0a594"
+    },
+    "BUD-001.b": {
+      "tests": {
+        "tests/integration/test_budgeting.py::test_what_is_usual": "a71c2b792c4fdfc3"
+      },
+      "text": "848dcf322fd3e012"
+    },
+    "BUD-002.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A monthly limit is set, and taken back": "c6cc99ff055a594c",
+        "tests/integration/test_budgeting.py::test_left_of_a_limit": "5887c5c2e846e3ac"
+      },
+      "text": "d15268311d72df62"
+    },
+    "BUD-002.b": {
+      "tests": {
+        "tests/integration/test_budgeting.py::test_over_a_limit": "cb1a525004a551d2"
+      },
+      "text": "097981168a341ddb"
+    },
+    "BUD-003.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::What went out this month names its largest categories and its limit; a category shows its payments": "f16f4b0c2cda00a5",
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+      },
+      "text": "724176dde5b54cc1"
+    },
+    "BUD-003.b": {
+      "tests": {
+        "tests/integration/test_budgeting.py::test_nothing_on_today": "40d9bdefce2faac2"
+      },
+      "text": "36eb5f15d0eb5f11"
+    },
+    "BUD-004.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A monthly limit is set, and taken back": "c6cc99ff055a594c",
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+      },
+      "text": "b93e9691970c267d"
+    },
     "CAL-001.a": {
       "tests": {
         "tests/integration/test_deadlines_calendar.py::test_turning_the_feed_on": "4894e0b00facd7fc"
@@ -1354,6 +1399,74 @@
         "tests/integration/web_api/test_public_feed.py::test_paused_is_healthy": "bb6b011da195d0ad"
       },
       "text": "22f7e833b922334f"
+    },
+    "CAT-001.a": {
+      "tests": {
+        "tests/integration/test_categories.py::test_a_new_instance": "894e6fc9e1c83eb1"
+      },
+      "text": "7bfa70ebe78b1ac9"
+    },
+    "CAT-001.b": {
+      "tests": {
+        "tests/integration/test_categories.py::test_a_user_adds_one": "fa74ec5915e03051"
+      },
+      "text": "7285f0c2af7645af"
+    },
+    "CAT-002.a": {
+      "tests": {
+        "tests/integration/test_categories.py::test_between_your_own_accounts": "274c8f4f87227bff"
+      },
+      "text": "9be2d9a39cd1daf3"
+    },
+    "CAT-002.b": {
+      "tests": {
+        "tests/integration/test_categories.py::test_a_remembered_choice": "6da2d02005b4f0df"
+      },
+      "text": "ada9d6a65aadc344"
+    },
+    "CAT-002.c": {
+      "tests": {
+        "tests/integration/test_categories.py::test_a_plans_kind": "ef16e61437cc45fe"
+      },
+      "text": "6402909b0d1750f4"
+    },
+    "CAT-002.d": {
+      "tests": {
+        "tests/integration/test_categories.py::test_money_in": "088d4e8635970bba"
+      },
+      "text": "71dfd6f47b9df3c8"
+    },
+    "CAT-003.a": {
+      "tests": {
+        "tests/integration/test_categories.py::test_one_batch_redacted": "aba2d25737c87be4"
+      },
+      "text": "000f8212e53daffb"
+    },
+    "CAT-003.b": {
+      "tests": {
+        "tests/integration/test_categories.py::test_a_new_category_from_the_model": "6da88bb41e16a25c"
+      },
+      "text": "1c3a415de1fbeabb"
+    },
+    "CAT-003.c": {
+      "tests": {
+        "tests/integration/test_categories.py::test_no_ai_model": "32ca1678f148142e"
+      },
+      "text": "7bae363a6aca9c38"
+    },
+    "CAT-004.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "ce935ce9e2ec5936",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "440426adb9e60f86",
+        "tests/integration/test_categories.py::test_every_payment_to_the_same_name": "1f4d70c4542b7640"
+      },
+      "text": "10b2ab7b4df92428"
+    },
+    "CAT-004.b": {
+      "tests": {
+        "tests/integration/test_categories.py::test_undo": "21c239c58ac6fc44"
+      },
+      "text": "d6263de4f3e5b0fc"
     },
     "CFG-007.a": {
       "tests": {
@@ -4278,6 +4391,12 @@
       },
       "text": "441b85a11e86e5d0"
     },
+    "LED-019.c": {
+      "tests": {
+        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "566f44f09657809f"
+      },
+      "text": "bb2801749f581084"
+    },
     "LED-020.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
@@ -4292,6 +4411,27 @@
       },
       "text": "83e46f1bfa6dfb5e"
     },
+    "LED-022.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::What went out this month names its largest categories and its limit; a category shows its payments": "f16f4b0c2cda00a5",
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+      },
+      "text": "db6689208282c794"
+    },
+    "LED-022.c": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::The filter button beside In and out lists this month's categories": "747dddce8697256e",
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+      },
+      "text": "b4a08c5409d43b5b"
+    },
+    "LED-022.d": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::On a phone, what comes back starts folded": "77ab3bd2847f7faa",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back_folded_on_a_phone": "d4362f82c8b9706e"
+      },
+      "text": "dc509c90ae337863"
+    },
     "LED-023.a": {
       "tests": {
         "tests/integration/test_money.py::test_a_payments_question_comes_with_it": "a18ca9a772974523"
@@ -4304,11 +4444,18 @@
       },
       "text": "f56339cf9056fe4b"
     },
+    "LED-023.c": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "ce935ce9e2ec5936",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "440426adb9e60f86"
+      },
+      "text": "6813106a67dd9680"
+    },
     "LED-024.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "222028b91a62b923"
+        "tests/integration/test_money.py::test_money_never_pays": "6206eb9e4e91fa44"
       },
       "text": "21278fba7287202d"
     },
@@ -8160,7 +8307,7 @@
     },
     "SUB-009.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "b42710fc1140481f",
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "cf390daa98650376",
         "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
@@ -8175,7 +8322,7 @@
     },
     "SUB-010.a": {
       "tests": {
-        "tests/integration/test_money.py::test_money_never_pays": "222028b91a62b923",
+        "tests/integration/test_money.py::test_money_never_pays": "6206eb9e4e91fa44",
         "tests/integration/test_subscriptions.py::test_only_internal_effects": "6b8cbe365142f1c6"
       },
       "text": "8ec36be6000c4598"

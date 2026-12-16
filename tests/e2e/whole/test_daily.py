@@ -434,6 +434,58 @@ def test_link_a_paper(world: World) -> None:
     expect(opened.get_by_role("button", name="Link a paper")).to_be_visible()
 
 
+@pytest.mark.spec("LED-022.b", "BUD-003.a", "LED-022.c", "BUD-004.a")
+def test_where_it_went_and_a_limit(world: World) -> None:
+    page = world.open("/money", viewport=WIDE)
+    pick_area(page, "Household")
+    spent = page.locator("[data-sentence='spent']")
+    expect(spent).to_contain_text("went out this month, most of it on")
+    expect(spent).to_contain_text("Groceries is €8.12 over its limit.")
+    spent.get_by_role("button", name="How so?").click()
+    spent.locator("[data-categories]").get_by_role("button", name=re.compile("^Groceries")).click()
+    expect(page.get_by_role("button", name="Groceries: show every category")).to_be_visible()
+    moves = page.locator("[data-moves]")
+    expect(moves.get_by_role("button")).to_have_count(1)
+    expect(moves).to_contain_text("Supermarkt Groen")
+    expect(page.locator("[data-category-sum]")).to_contain_text("€8.12 over your limit of €50.")
+
+    page.get_by_role("button", name="Show one category").click()
+    page.get_by_role("menuitemradio", name=re.compile("^Energy and water")).click()
+    expect(moves).to_contain_text("Eneco")
+    expect(moves).not_to_contain_text("Supermarkt Groen")
+    page.get_by_role("button", name="Set a monthly limit").click()
+    page.get_by_label("A monthly limit for energy and water in Household").fill("100")
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator("[data-category-sum]")).to_contain_text(
+        "A limit of €100 a month for energy and water."
+    )
+    expect(page.locator("[data-category-sum]")).to_contain_text("over your limit of €100.")
+
+
+@pytest.mark.spec("LED-023.c", "CAT-004.a")
+def test_a_payments_category_changed(world: World) -> None:
+    page = world.open("/money", viewport=WIDE)
+    page.locator("[data-moves]").get_by_role("button", name=re.compile("^Supermarkt Groen")).click()
+    part = page.get_by_role("region", name="Supermarkt Groen").locator("[data-payment-category]")
+    expect(part).to_contain_text("Groceries.")
+    part.get_by_role("button", name="Change").click()
+    part.get_by_role("button", name="Shopping", exact=True).click()
+    expect(part).to_contain_text("Shopping. Every payment to Supermarkt Groen goes here now")
+    part.get_by_role("button", name="Undo").click()
+    expect(part).to_contain_text("Groceries.")
+
+
+@pytest.mark.spec("LED-022.d")
+def test_what_comes_back_folded_on_a_phone(world: World) -> None:
+    page = world.open("/money", viewport=PHONE)
+    back = page.locator("[data-comes-back]")
+    toggle = back.get_by_role("button", name=re.compile("^Show what comes back"))
+    expect(toggle).to_contain_text("things come back")
+    expect(back.locator("[data-plan]").first).to_be_hidden()
+    toggle.click()
+    expect(back.locator("[data-plan]").first).to_be_visible()
+
+
 # ── Find ─────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("SRH-013.a", "SRH-016.a", "WEB-003.c")
 def test_a_word_finds_in_every_group(world: World) -> None:

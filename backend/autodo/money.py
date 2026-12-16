@@ -22,9 +22,11 @@ from autodo.net_worth import Line as WorthLine
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
+    from autodo.categories import Spending
     from autodo.instance import Instance
     from autodo.ports.archive import Document
     from autodo.ports.assistant import Subject
+    from autodo.ports.categories import Category, Placed
     from autodo.ports.ledger import Account, Transaction
     from autodo.ports.subscriptions import Subscription
     from autodo.vat import Filer
@@ -106,6 +108,9 @@ class Row:
     maybe: tuple[Maybe, ...] = ()
     every: str | None = None
     """How often it comes back, when it is a payment of an active subscription (SUB-008)."""
+    category: Category | None = None
+    placed: Placed | None = None
+    """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,6 +173,8 @@ class Opened:
     folder: str | None
     choices: tuple[Document, ...]
     """The papers it may be linked to, when it pays none yet (LED-026)."""
+    plan: str | None = None
+    """The plan whose kind put it in its category (CAT-002)."""
 
 
 def due_day(period: Period, length: Length) -> date:
@@ -371,7 +378,11 @@ class MoneyView:
 
     # ── payments (LED-018, LED-019) ────────────────────────────────────────
     def payments(
-        self, scope_ids: Sequence[int] | None, account: str | None = None, offset: int = 0
+        self,
+        scope_ids: Sequence[int] | None,
+        account: str | None = None,
+        offset: int = 0,
+        category: int | None = None,
     ) -> Page:
         ids = self._ids(scope_ids)
         accounts = self.instance.ledger.accounts(ids)
@@ -380,6 +391,11 @@ class MoneyView:
         transactions: list[Transaction] = []
         for a in accounts:
             transactions += self.instance.ledger.transactions(a.id)
+        if category is not None:
+            placed = self.instance.categories.placed([t.item_id for t in transactions])
+            transactions = [
+                t for t in transactions if (p := placed.get(t.item_id)) and p[0].id == category
+            ]
         transactions.sort(key=lambda t: (t.booked, t.item_id), reverse=True)
         start = max(offset, 0)
         page = transactions[start : start + PAGE]
@@ -399,6 +415,7 @@ class MoneyView:
                 if link.state in (CONFIRMED, PROPOSED)
             }
         asked = {q.item_id for q in self.instance.chat.questions() if q.item_id is not None}
+        placed = self.instance.categories.placed(ids)
         filing = self._filing()
         plans = {
             (s.account_id, s.key, s.currency): s.cadence
@@ -425,7 +442,8 @@ class MoneyView:
             )
             key = group_key(t.counterparty, t.counterparty_iban) if t.amount_minor < 0 else None
             every = plans.get((t.account_id, key or "", t.currency))
-            rows.append(Row(t, state, document, on_today, maybe, every))
+            cat, why = placed.get(t.item_id, (None, None))
+            rows.append(Row(t, state, document, on_today, maybe, every, cat, why))
         return rows
 
     # ── what comes back (SUB-008, SUB-009) ─────────────────────────────────
@@ -506,7 +524,24 @@ class MoneyView:
             tree: Tree = self.instance.archive.tree(first.scope_id)
             folder = tree.path(first.folder_id)
         choices = () if papers else self.choices(transaction)
-        return Opened(row, last_four(account.iban) if account else "", papers, folder, choices)
+        plan = None
+        if row.placed is not None and row.placed.source == "plan":
+            key = group_key(transaction.counterparty, transaction.counterparty_iban)
+            plan = next(
+                (
+                    s.name
+                    for s in self.instance.subscriptions.listed()
+                    if s.account_id == transaction.account_id and s.key == key
+                ),
+                None,
+            )
+        number = last_four(account.iban) if account else ""
+        return Opened(row, number, papers, folder, choices, plan)
+
+    # ── where the money went (BUD-001) ─────────────────────────────────────
+    def spent(self, scope_ids: Sequence[int] | None) -> Spending | None:
+        found = self.instance.categories.spending(self._ids(scope_ids))
+        return found if found.lines or found.other else None
 
     # ── link a paper (LED-026) ─────────────────────────────────────────────
     def choices(self, transaction: Transaction, narrow: str = "") -> tuple[Document, ...]:

@@ -110,9 +110,10 @@ class LlmService:
             self.registry.register(workload)
         if instance.options.builtin_modules:
             from autodo.archive import WORKLOADS as ARCHIVE_WORKLOADS
+            from autodo.categories import WORKLOADS as CATEGORY_WORKLOADS
             from autodo.mail import WORKLOADS as MAIL_WORKLOADS
 
-            for workload in (*MAIL_WORKLOADS, *ARCHIVE_WORKLOADS):
+            for workload in (*MAIL_WORKLOADS, *ARCHIVE_WORKLOADS, *CATEGORY_WORKLOADS):
                 self.registry.register(workload)
         self.gateway = Gateway(
             self.registry,

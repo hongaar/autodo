@@ -124,6 +124,8 @@ class Triaged:
             name = data["file"]["name"]
             fields = self.fields.get(name, {"type": "other", "title": name})
             return {"confidence": 0.9, **fields}
+        if request.workload == "ledger.categorise":
+            return {"placed": [], "confidence": 0.9}
         self.triage_requests.append(data)
         subject = data["mail"]["subject"]
         category, confidence, reason = self.decisions.get(subject, ("fyi", 0.9, "worth knowing"))
