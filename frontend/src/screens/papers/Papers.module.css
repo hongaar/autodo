@@ -111,6 +111,9 @@
   font-family: var(--display);
   font-size: 18px;
   font-weight: 600;
+  /* A long name like Verzekeringen breaks inside its tile, hyphenated where the language allows. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .tileCount,

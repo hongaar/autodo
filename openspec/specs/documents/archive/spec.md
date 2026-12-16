@@ -416,3 +416,11 @@ For an invoice, a receipt or a manual, `document.extract_fields` (ARC-003) SHALL
 - **GIVEN** a fake model that answers type `receipt`, item `Bosch dishwasher` of kind `appliance`, warranty until `2029-11-02` and confidence `0.9`, and another that answers warranty until `someday`
 - **WHEN** a PDF is filed for each
 - **THEN** the first answer SHALL be kept with that item, kind and date, and the second without a warranty date
+
+### Requirement: ARC-033 An unsure reading keeps its folder
+When the answer of `document.extract_fields` is unsure or has a refused field, so that the document is filed without fields (ARC-003.b), the document SHALL still be filed in the folder the answer named, when that folder is valid (ARC-008). An answer that never came or has the wrong shape SHALL file it in `Unsorted`.
+
+#### Scenario: ARC-033.a An unsure answer keeps its folder
+- **GIVEN** `Household` with the folder `Receipts`, and fake models that answer folder `Receipts` with confidence `0.3`, or with an amount `12,3.4`
+- **WHEN** a PDF is filed for each
+- **THEN** both SHALL sit in `Receipts`, with type `other`, no extracted fields, and marked `needs review`

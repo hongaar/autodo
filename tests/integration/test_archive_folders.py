@@ -224,6 +224,19 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
 
 
+@pytest.mark.spec("ARC-033.a")
+def test_an_unsure_answer_keeps_its_folder(s: ArchiveSite) -> None:
+    make(s, "Receipts")
+    receipt = {**INVOICE, "type": "receipt", "folder": "Receipts"}
+    unsure = s.file("Unsure", "unsure.pdf", invoice_pdf(), {**receipt, "confidence": 0.3})
+    odd = s.file("Odd", "odd.pdf", pdf("Total 12,3.4"), {**receipt, "amount": "12,3.4"})
+    for found in (unsure, odd):
+        assert path_of(s, found) == "Receipts"
+        assert (found.doc_type, found.amount_minor, found.counterparty) == ("other", None, None)
+        assert found.review
+    assert paths(s) == ["Receipts"]
+
+
 @pytest.mark.spec("ARC-003.d")
 def test_folder_and_supersedes_are_kept_only_if_valid(s: ArchiveSite) -> None:
     s.t.places["Elsewhere"] = s.t.bv
