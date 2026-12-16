@@ -57,3 +57,12 @@ def test_no_rejects_every_step(t: Triaged) -> None:
     assert set(_states(t).values()) == {State.REJECTED}
     today.undo("alex", card.id)
     assert set(_states(t).values()) == {State.PROPOSED}
+
+
+@pytest.mark.spec("BRF-023.a")
+def test_a_proposal_links_to_its_mail(t: Triaged) -> None:
+    cards = t.instance.today.cards()
+    (mail,) = [c for c in cards if c.id.startswith("mailsteps:")]
+    (rent,) = [c for c in cards if c is not mail]
+    assert mail.goes_to == ("mail", str(t.mail("School closed").item_id))
+    assert rent.goes_to is None

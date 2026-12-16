@@ -1265,6 +1265,13 @@
       },
       "text": "796806954d077698"
     },
+    "BRF-023.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "31b139b5b405ddd6",
+        "tests/integration/test_mail_step_cards.py::test_a_proposal_links_to_its_mail": "494c9ffcc10bb0d3"
+      },
+      "text": "d69450fbea7d1391"
+    },
     "BUD-001.a": {
       "tests": {
         "tests/integration/test_budgeting.py::test_per_category_largest_first": "45ec2121e4a3cb5a"

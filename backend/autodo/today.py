@@ -295,24 +295,30 @@ class TodayService:
             proposed = session.actions(states=[State.PROPOSED], limit=500)
             steps = [a.id for a in proposed if a.tool in STEP_ORDER]
             mails = session.mails_of_actions(steps)
+            context = {i for a in proposed for i in a.context_items}
+            items = {i: session.get_item(i) for i in context}
+        is_mail = {i for i, item in items.items() if item is not None and item.kind == "mail"}
+        from_mail = {
+            a.id: next((i for i in a.context_items if i in is_mail), None) for a in proposed
+        }
         views = assistant.views(proposed)
         found: list[tuple[int | None, Card]] = []
         grouped: dict[int, list[ActionView]] = {}
         for v in views:
             mail = mails.get(v.action.id)
             if mail is None:
-                found.append(
-                    (v.action.scope_id, self._action_card(view, f"action:{v.action.id}", v))
-                )
+                card_id = f"action:{v.action.id}"
+                card = self._action_card(view, card_id, v, from_mail.get(v.action.id))
+                found.append((v.action.scope_id, card))
             else:
                 grouped.setdefault(mail, []).append(v)
         for mail, group in grouped.items():
             lead = min(group, key=lambda v: STEP_ORDER.index(v.action.tool))
             card_id = f"{MAIL_STEPS}:{mail}" if len(group) > 1 else f"action:{lead.action.id}"
-            found.append((lead.action.scope_id, self._action_card(view, card_id, lead)))
+            found.append((lead.action.scope_id, self._action_card(view, card_id, lead, mail)))
         return found
 
-    def _action_card(self, view: View, card_id: str, v: ActionView) -> Card:
+    def _action_card(self, view: View, card_id: str, v: ActionView, mail: int | None) -> Card:
         return Card(
             card_id,
             "question",
@@ -324,6 +330,7 @@ class TodayService:
             answers=(Answer(YES), Answer(NO)),
             stamp="noted",
             proposal=Proposal(v.code, v.facts),
+            goes_to=None if mail is None else ("mail", str(mail)),
         )
 
     def _mail_steps(self, item_id: int) -> list[int]:

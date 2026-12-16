@@ -41,6 +41,8 @@ export interface WorldCard {
   asksArea?: string;
   /** The recipient of a drafted message, when the card has one. */
   draftTo?: string;
+  /** For a proposal that came from a mail: that mail, linked beside the answers (BRF-023). */
+  goesTo?: { place: Place; id: string };
   sources: { place: Place; id: string; title: string }[];
 }
 

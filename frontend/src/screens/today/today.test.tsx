@@ -173,6 +173,34 @@ spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
   expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
+spec(["BRF-023.a"], "a proposal from a mail links to that mail", async () => {
+  const away: WorldCard = {
+    ...fog,
+    id: "away",
+    area: "household",
+    kind: "question",
+    title: "Put the mail “School closed” away?",
+    why: "The school is closed on Friday.",
+    answers: ["Yes", "No"],
+    stamp: "noted",
+    goesTo: { place: "mail", id: "beer" },
+    sources: [],
+  };
+  resetTodayMock([away, { ...away, id: "plain", title: "Add the todo?", goesTo: undefined }]);
+  render(<TestApp at="/" />);
+  const card = await screen.findByRole("heading", { name: away.title });
+  const sheet = card.closest("[data-card]") as HTMLElement;
+  expect(within(sheet).getByRole("button", { name: "Yes" })).toBeInTheDocument();
+  expect(within(sheet).getByRole("link", { name: /Look at the mail/ })).toHaveAttribute(
+    "href",
+    "/mail/beer",
+  );
+  const plain = (await screen.findByRole("heading", { name: "Add the todo?" })).closest(
+    "[data-card]",
+  ) as HTMLElement;
+  expect(within(plain).queryByRole("link", { name: /Look at the mail/ })).toBeNull();
+});
+
 spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);

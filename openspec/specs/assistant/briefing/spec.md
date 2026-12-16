@@ -294,3 +294,12 @@ SHALL take back what the answer did to each step (BRF-011). Any other proposal S
 - **GIVEN** that card
 - **WHEN** a user answers Yes, then presses Undo
 - **THEN** all three proposals SHALL be approved, and after Undo SHALL be undone
+
+### Requirement: BRF-023 A proposal links to the mail it came from
+The card of a proposed action (ACT-008) or of a mail's mailbox steps (BRF-022) whose action was requested for a mail
+SHALL link to that mail beside its answers. A proposal that came from no mail SHALL have no such link.
+
+#### Scenario: BRF-023.a Look at the mail first
+- **GIVEN** a proposal to move the mail `School closed`, and a proposal to add the todo `Pay the rent` that came from no mail
+- **WHEN** a user opens Today
+- **THEN** the card of `School closed` SHALL link to that mail beside Yes and No, and the card of `Pay the rent` SHALL NOT
