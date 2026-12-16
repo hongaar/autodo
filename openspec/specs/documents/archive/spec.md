@@ -476,3 +476,11 @@ When a paper changed both in the app and in the copy since the last update, the 
 - **GIVEN** the paper of ARC-034.a moved to `Contracts / Energy` by `job:paper-copy`
 - **WHEN** `alex` presses `Put it back` on that action in What I did, and the next update runs
 - **THEN** the paper SHALL sit in `Bills / Energy` again, and its file SHALL be at `/papers/Household/Bills/Energy/Eneco November.pdf`
+
+### Requirement: ARC-039 An unsure reading keeps its folder
+When the answer of `document.extract_fields` is unsure or has a refused field, so that the document is filed without fields (ARC-003.b), the document SHALL still be filed in the folder the answer named, when that folder is valid (ARC-008). An answer that never came or has the wrong shape SHALL file it in `Unsorted`.
+
+#### Scenario: ARC-039.a An unsure answer keeps its folder
+- **GIVEN** `Household` with the folder `Receipts`, and fake models that answer folder `Receipts` with confidence `0.3`, or with an amount `12,3.4`
+- **WHEN** a PDF is filed for each
+- **THEN** both SHALL sit in `Receipts`, with type `other`, no extracted fields, and marked `needs review`
