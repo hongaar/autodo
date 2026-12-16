@@ -18,9 +18,9 @@ An all-day event SHALL be able to have a last day, after its first day and at mo
 - **THEN** it SHALL hold one all-day event `Casa Example, Lisbon` starting `2026-12-19` and ending `2026-12-27`
 
 #### Scenario: EVT-013.d A stay on Today
-- **GIVEN** today is `2026-12-20` and that stay
+- **GIVEN** today is `2026-12-09` and the planned all-day event `Hotel De Zwaan, Utrecht` from `2026-12-08` to `2026-12-10`
 - **WHEN** `alex` opens Today
-- **THEN** the Today block SHALL list `Casa Example, Lisbon` as `Day 2 of 8`
+- **THEN** the Today block SHALL list `Hotel De Zwaan, Utrecht` as `Day 2 of 3`
 
 #### Scenario: EVT-013.e One bar on the Calendar
 - **GIVEN** the planned all-day event `Hotel De Zwaan, Utrecht` from `2026-12-08` to `2026-12-10`

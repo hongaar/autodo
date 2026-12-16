@@ -47,6 +47,8 @@ class Triaged:
     """Subject → (category, confidence, reason); others are ``fyi`` at 0.9."""
     gists: dict[str, str] = field(default_factory=dict[str, str])
     """Subject → the gist ``mail.triage`` answers (MTR-020); others get none."""
+    records: set[str] = field(default_factory=set[str])
+    """Subjects whose text ``mail.triage`` answers is itself a bill or receipt (MTR-037)."""
     places: dict[str, int] = field(default_factory=dict[str, int])
     """Subject → scope id that ``scope.assign`` answers; others stay in the default scope."""
     sure: dict[str, float] = field(default_factory=dict[str, float])
@@ -121,6 +123,8 @@ class Triaged:
         answer: dict[str, Any] = {"category": category, "reason": reason, "confidence": confidence}
         if subject in self.gists:
             answer["gist"] = self.gists[subject]
+        if subject in self.records:
+            answer["record"] = True
         return answer
 
     def add(

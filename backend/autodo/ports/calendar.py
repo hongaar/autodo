@@ -23,6 +23,8 @@ class CalendarEntry:
     ends_at: datetime | None = None
     zone: str | None = None
     place: str | None = None
+    last_day: date | None = None
+    """The last day of an all-day event over several days (EVT-013.c)."""
 
 
 class CalendarSink(Protocol):

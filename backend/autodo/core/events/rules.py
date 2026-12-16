@@ -4,15 +4,24 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime, time, timedelta
+from typing import Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from autodo.ports.events import Event, EventState, When
+from autodo.ports.events import AtHand, Event, EventState, When
 
 EVENT_KIND = "event"
 TITLE_MAX = 120
 PLACE_MAX = 200
+SPAN_MAX = 30
+"""A last day comes at most this many days after the first (EVT-013)."""
+NOTE_MAX = 160
+COPY_MAX = 5
+LABEL_MAX = 40
+VALUE_MAX = 80
+LINK_MAX = 200
 CREATE, CHANGE, REMOVE = "event.create", "event.change", "event.remove"
 CLOCK = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
@@ -73,19 +82,148 @@ def _moment(raw: str, day: date, tz: ZoneInfo, field: str) -> datetime:
     return local.replace(tzinfo=tz)
 
 
-def check_when(day: str, start: str | None, end: str | None, zone_name: str) -> When:
-    """An all-day date, or a start and an end after it, in ``zone_name`` (EVT-001, EVT-010)."""
+def check_when(
+    day: str, start: str | None, end: str | None, zone_name: str, last_day: str | None = None
+) -> When:
+    """An all-day date, maybe to a last day, or a start and an end after it, in ``zone_name``
+    (EVT-001, EVT-010, EVT-013)."""
     on = parse_day(day)
     tz = zone(zone_name)
+    last = parse_day(last_day) if (last_day or "").strip() else None
+    if last is not None and (start or "").strip():
+        raise EventRejected("only an event that lasts all day has a last day", "last_day")
+    if last is not None and last <= on:
+        raise EventRejected("the last day comes after the first day", "last_day", "too_small")
+    if last is not None and (last - on).days > SPAN_MAX:
+        raise EventRejected(
+            f"an event lasts at most {SPAN_MAX + 1} days", "last_day", "too_large"
+        )
     if not (start or "").strip():
         if (end or "").strip():
             raise EventRejected("an event with an end time needs a start time", "start", "missing")
-        return When(on, zone=zone_name)
+        return When(on, zone=zone_name, last=last)
     starts = _moment(str(start), on, tz, "start")
     ends = _moment(str(end), on, tz, "end") if (end or "").strip() else starts + timedelta(hours=1)
     if ends <= starts:
         raise EventRejected("an event ends after it starts", "end", "too_small")
     return When(starts.date(), starts, ends, zone_name)
+
+
+def _text(raw: object, name: str, field: str, limit: int) -> str | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise EventRejected(f"{name} is not text", field)
+    text = " ".join(raw.split())
+    if len(text) > limit:
+        raise EventRejected(f"{name} has at most {limit} characters", field, "too_long")
+    return text or None
+
+
+def _link(raw: object) -> str | None:
+    """A web address the person may open: ``http`` or ``https`` with a host (EVT-014.b)."""
+    text = _text(raw, "the link", "link", LINK_MAX)
+    if text is None:
+        return None
+    parts = urlsplit(text)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise EventRejected("the link is not a web address (http or https)", "link")
+    return text
+
+
+def _copy(raw: object) -> tuple[tuple[str, str], ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise EventRejected("the values to copy are not a list", "copy")
+    entries: list[Any] = list(raw)  # pyright: ignore[reportUnknownArgumentType]
+    if len(entries) > COPY_MAX:
+        raise EventRejected(f"an event has at most {COPY_MAX} values to copy", "copy", "too_long")
+    found: list[tuple[str, str]] = []
+    for entry in entries:
+        pair: Mapping[str, Any] = entry if isinstance(entry, Mapping) else {}  # pyright: ignore[reportUnknownVariableType]
+        label = _text(pair.get("label"), "a value's label", "copy", LABEL_MAX)
+        value = _text(pair.get("value"), "a value", "copy", VALUE_MAX)
+        if not label or not value:
+            raise EventRejected("a value to copy needs a label and a value", "copy", "missing")
+        found.append((label, value))
+    return tuple(found)
+
+
+AT_HAND_FIELDS = ("note", "copy", "link", "link_label")
+_CHECKS = {
+    "note": lambda raw: _text(raw, "the note", "note", NOTE_MAX),
+    "copy": _copy,
+    "link": _link,
+    "link_label": lambda raw: _text(raw, "the link's label", "link_label", LABEL_MAX),
+}
+AT_HAND_SCHEMA: dict[str, Any] = {
+    "note": {"type": "string", "maxLength": NOTE_MAX},
+    "copy": {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "label": {"type": "string", "maxLength": LABEL_MAX},
+                "value": {"type": "string", "maxLength": VALUE_MAX},
+            },
+            "required": ["label", "value"],
+            "additionalProperties": False,
+        },
+        "maxItems": COPY_MAX,
+    },
+    "link": {"type": "string", "maxLength": LINK_MAX, "pattern": "^https?://[^\\s/]+"},
+    "link_label": {"type": "string", "maxLength": LABEL_MAX},
+}
+"""What to have at hand, as properties of a JSON schema, for the event tools and the extraction."""
+
+
+def check_at_hand(raw: Mapping[str, Any]) -> AtHand:
+    """A note, values to copy and a link, checked; the first wrong one is refused by name."""
+    found = {name: _CHECKS[name](raw.get(name)) for name in AT_HAND_FIELDS}
+    return AtHand(**found)
+
+
+def clean_at_hand(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Only what passes its check; a wrong value is left out on its own (MTR-036.b)."""
+    kept: dict[str, Any] = {}
+    for name in AT_HAND_FIELDS:
+        value = raw.get(name)
+        if value is None or value in ("", []):
+            continue
+        if name == "copy" and isinstance(value, list):
+            good: list[Any] = []
+            for entry in value:  # pyright: ignore[reportUnknownVariableType]
+                try:
+                    _copy([entry])
+                except EventRejected:
+                    continue
+                good.append(entry)
+            value = good[:COPY_MAX]
+            if not value:
+                continue
+        try:
+            _CHECKS[name](value)
+        except EventRejected:
+            continue
+        kept[name] = value
+    if "link" not in kept:
+        kept.pop("link_label", None)
+    return kept
+
+
+def at_hand_inputs(at_hand: AtHand) -> dict[str, Any]:
+    """An ``AtHand`` as the tools' inputs."""
+    found: dict[str, Any] = {}
+    if at_hand.note:
+        found["note"] = at_hand.note
+    if at_hand.copy:
+        found["copy"] = [{"label": k, "value": v} for k, v in at_hand.copy]
+    if at_hand.link:
+        found["link"] = at_hand.link
+        if at_hand.link_label:
+            found["link_label"] = at_hand.link_label
+    return found
 
 
 def normalise(title: str) -> str:

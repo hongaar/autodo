@@ -43,6 +43,7 @@ def event_line(instance: Instance, e: Event, areas: Areas) -> EventLine:
             "start": _clock(w.starts_at),
             "end": _clock(w.ends_at),
             "end_day": ends if ends is not None and ends != w.day else None,
+            "last_day": w.last,
             "place": e.place,
             "state": e.state.value,
             "area": areas.area_of(e.scope_id),

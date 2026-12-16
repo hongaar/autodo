@@ -349,6 +349,8 @@ class Triage:
     """Why an action mail got no todo (MTR-010, MTR-016)."""
     gist: str | None = None
     """What the mail is about, in one sentence from its triage (MTR-020)."""
+    record: bool = False
+    """Its own text is a bill, receipt or order confirmation to file as a paper (MTR-037)."""
 
 
 @dataclass(frozen=True, slots=True)

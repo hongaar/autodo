@@ -11,23 +11,45 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from autodo.core.events.rules import EventRejected, check_place, check_title, parse_day
+from autodo.core.events.rules import (
+    AT_HAND_SCHEMA,
+    EventRejected,
+    check_place,
+    check_title,
+    clean_at_hand,
+    parse_day,
+)
 
 MAX_EVENTS = 3
 NEW, MOVED, CANCELLED = "new", "moved", "cancelled"
 CHANGES = (NEW, MOVED, CANCELLED)
+
+WRITTEN_AT_HAND_SCHEMA: dict[str, Any] = {
+    "note": {"type": "string"},
+    "copy": {
+        "type": "array",
+        "items": AT_HAND_SCHEMA["copy"]["items"]
+        | {"properties": {"label": {"type": "string"}, "value": {"type": "string"}}},
+    },
+    "link": {"type": "string"},
+    "link_label": {"type": "string"},
+}
+"""What to have at hand as a model writes it: checked one by one afterwards, and a wrong value is
+left out on its own (MTR-036.b)."""
 
 EVENT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
         "title": {"type": "string"},
         "day": {"type": "string"},
+        "last_day": {"type": "string"},
         "start": {"type": "string"},
         "end": {"type": "string"},
         "place": {"type": "string"},
         "change": {"type": "string", "enum": list(CHANGES)},
         "todo": {"type": "integer"},
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        **WRITTEN_AT_HAND_SCHEMA,
     },
     "required": ["title", "day", "start", "end", "change", "confidence"],
 }
@@ -46,7 +68,14 @@ INSTRUCTIONS = (
     "relative dates like 'next Tuesday' against the date of the {source}. Set `change` to "
     "`new`, or to `moved` or `cancelled` when it moves or cancels an event named earlier, with "
     "that event's title. A due date is not an event. When a todo prepares for an event, give "
-    "the todo's position in `todos` (from 0) as the event's `todo`."
+    "the todo's position in `todos` (from 0) as the event's `todo`. A stay, holiday or car hire "
+    "lasts all day from its `day` to its `last_day`. Give each event what to have at hand on the "
+    "day: a short `note` (when to be there, what to bring, an arrival in local time), `copy` with "
+    "up to five values to copy, each a `label` and a `value` (a booking reference, flight or train "
+    "number, seats, a tracking or pick-up code), and one web `link` with its `link_label` (check "
+    "in, manage the booking, track the parcel). A flight or train is one event per leg, with "
+    "times in the time of departure and the arrival's local time in the note. A title holds no "
+    "codes."
 )
 
 
@@ -62,6 +91,9 @@ class Found:
     change: str
     confidence_pm: int
     todo: int | None
+    last_day: str | None = None
+    at_hand: Mapping[str, Any] | None = None
+    """What to have at hand, as the tools' inputs; wrong values left out (MTR-036.b)."""
 
 
 def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
@@ -78,6 +110,8 @@ def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
             title = check_title(str(e.get("title") or ""))
             day = parse_day(str(e.get("day") or "")).isoformat()
             place = check_place(str(e.get("place") or ""))
+            last = str(e.get("last_day") or "").strip()
+            last_day = parse_day(last).isoformat() if last and last != day else None
         except EventRejected:
             continue
         own = e.get("confidence")
@@ -94,6 +128,8 @@ def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
                 change if change in CHANGES else NEW,
                 pm,
                 todo if isinstance(todo, int) and not isinstance(todo, bool) else None,
+                last_day,
+                clean_at_hand(e),
             )
         )
     return kept

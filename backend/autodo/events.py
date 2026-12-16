@@ -20,7 +20,7 @@ from autodo.core.events.extract import CANCELLED, MOVED, Found
 from autodo.core.events.rules import CHANGE, CREATE, EVENT_KIND, REMOVE, EventRejected
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import FOLLOWS_UP
-from autodo.ports.events import SHOWN, Event, EventState, EventValues, When
+from autodo.ports.events import SHOWN, AtHand, Event, EventState, EventValues, When
 from autodo.ports.scopes import Outcome
 from autodo.scopes import ActionRefused
 from autodo.settings.region import time_zone
@@ -37,9 +37,11 @@ TODO_LINK = "event_todo"
 STATES = [s.value for s in EventState]
 WHEN_SCHEMA: dict[str, Any] = {
     "day": {"type": "string"},
+    "last_day": {"type": "string"},
     "start": {"type": "string"},
     "end": {"type": "string"},
     "place": {"type": "string", "maxLength": rules.PLACE_MAX},
+    **rules.AT_HAND_SCHEMA,
 }
 
 
@@ -48,7 +50,8 @@ def _refuse(exc: EventRejected) -> ActionRefused:
 
 
 def _clock(when: When) -> tuple[str, str | None, str | None]:
-    """A ``When`` as the tools' inputs: the day and the local start and end."""
+    """A ``When`` as the tools' inputs: the day and the local start and end (the last day of an
+    all-day event is ``when.last``)."""
     if when.starts_at is None or when.ends_at is None:
         return when.day.isoformat(), None, None
     return (
@@ -59,7 +62,9 @@ def _clock(when: When) -> tuple[str, str | None, str | None]:
 
 
 def _values(found: Event) -> EventValues:
-    return EventValues(found.title, found.when, found.place, found.state, found.todo_id)
+    return EventValues(
+        found.title, found.when, found.place, found.state, found.todo_id, found.at_hand
+    )
 
 
 def _dump(values: EventValues, scope_id: int) -> dict[str, Any]:
@@ -67,6 +72,7 @@ def _dump(values: EventValues, scope_id: int) -> dict[str, Any]:
     return {
         "title": values.title,
         "day": day,
+        "last_day": None if values.when.last is None else values.when.last.isoformat(),
         "start": start,
         "end": end,
         "zone": values.when.zone,
@@ -74,13 +80,21 @@ def _dump(values: EventValues, scope_id: int) -> dict[str, Any]:
         "state": values.state.value,
         "todo_id": values.todo_id,
         "scope_id": scope_id,
+        "at_hand": rules.at_hand_inputs(values.at_hand),
     }
 
 
 def _load(raw: Mapping[str, Any]) -> EventValues:
-    when = rules.check_when(str(raw["day"]), raw.get("start"), raw.get("end"), str(raw["zone"]))
+    when = rules.check_when(
+        str(raw["day"]), raw.get("start"), raw.get("end"), str(raw["zone"]), raw.get("last_day")
+    )
     return EventValues(
-        str(raw["title"]), when, raw.get("place"), EventState(str(raw["state"])), raw.get("todo_id")
+        str(raw["title"]),
+        when,
+        raw.get("place"),
+        EventState(str(raw["state"])),
+        raw.get("todo_id"),
+        rules.check_at_hand(raw.get("at_hand") or {}),
     )
 
 
@@ -96,6 +110,7 @@ class EventInput:
     title: str
     when: When
     place: str | None
+    at_hand: AtHand = AtHand()
 
 
 class EventService:
@@ -119,12 +134,15 @@ class EventService:
         end: str | None,
         place: str | None,
         zone: str | None = None,
+        last_day: str | None = None,
+        at_hand: Mapping[str, Any] | None = None,
     ) -> EventInput:
         try:
             return EventInput(
                 rules.check_title(title),
-                rules.check_when(day, start, end, zone or self.zone()),
+                rules.check_when(day, start, end, zone or self.zone(), last_day),
                 rules.check_place(place),
+                rules.check_at_hand(at_hand or {}),
             )
         except EventRejected as exc:
             raise _refuse(exc) from None
@@ -162,7 +180,7 @@ class EventService:
             days.append(
                 WeekDay(
                     day,
-                    [e for e in found if e.when.day == day and view.keeps(e.scope_id)],
+                    [e for e in found if e.when.spans(day) and view.keeps(e.scope_id)],
                     [c for c in due if c.day == day],
                 )
             )
@@ -187,10 +205,12 @@ class EventService:
         start: str | None = None,
         end: str | None = None,
         place: str | None = None,
+        last_day: str | None = None,
     ) -> int:
-        self.check(title, day, start, end, place)
+        self.check(title, day, start, end, place, last_day=last_day)
         inputs: dict[str, Any] = {"title": title, "day": day}
-        inputs |= {k: v for k, v in (("start", start), ("end", end), ("place", place)) if v}
+        given = (("start", start), ("end", end), ("place", place), ("last_day", last_day))
+        inputs |= {k: v for k, v in given if v}
         done = self._as_user(by, CREATE, scope_id, inputs)
         assert done.result is not None  # noqa: S101 - a user's call is applied or raises
         return int(done.result["event_id"])
@@ -245,7 +265,7 @@ class EventService:
     def _one(self, source: Source, entry: Found) -> Requested | None:
         zone = self.zone()
         try:
-            when = rules.check_when(entry.day, entry.start, entry.end, zone)
+            when = rules.check_when(entry.day, entry.start, entry.end, zone, entry.last_day)
         except EventRejected:
             return None
         unsure = entry.confidence_pm < source.threshold_pm
@@ -265,6 +285,9 @@ class EventService:
                     inputs |= {"day": day} | (
                         {"start": start, "end": end} if start and end else {"all_day": True}
                     )
+                    if entry.last_day:
+                        inputs["last_day"] = entry.last_day
+                inputs |= entry.at_hand or {}
                 return assistant.request(
                     CHANGE,
                     source.scope_id,
@@ -288,6 +311,9 @@ class EventService:
         inputs |= {k: v for k, v in (("start", entry.start), ("end", entry.end)) if v}
         if entry.place:
             inputs["place"] = entry.place
+        if entry.last_day:
+            inputs["last_day"] = entry.last_day
+        inputs |= entry.at_hand or {}
         if source.call_ids:
             inputs["call_id"] = source.call_ids[-1]
         if entry.todo is not None and 0 <= entry.todo < len(source.todos):
@@ -341,6 +367,8 @@ class EventService:
             i.get("end"),
             i.get("place"),
             time_zone(session),
+            i.get("last_day"),
+            i,
         )
         state = EventState(str(i.get("state") or EventState.PLANNED.value))
         if state not in (EventState.PLANNED, EventState.PROPOSED):
@@ -358,7 +386,7 @@ class EventService:
             call.scope_id, EVENT_KIND, new.title, source, call.actor, call.at
         )
         todo = todo_id if isinstance(todo_id, int) else None
-        values = EventValues(new.title, new.when, new.place, state, todo)
+        values = EventValues(new.title, new.when, new.place, state, todo, new.at_hand)
         session.add_calendar_event(
             item_id, values, source, str(call_id) if call_id else None, print_, call.at
         )
@@ -399,17 +427,23 @@ class EventService:
                 moved = self.check(found.title, str(i.get("day", day)), start, None, None)
                 assert moved.when.starts_at is not None  # noqa: S101 - a start was given
                 end = (moved.when.starts_at + (w.ends_at - w.starts_at)).isoformat()
+        new_day = str(i.get("day", day))
+        last_day = self._last_day(found, i, new_day, start)
+        hand = rules.at_hand_inputs(found.at_hand)
+        hand |= {k: i[k] for k in rules.AT_HAND_FIELDS if k in i}
         new = self.check(
             str(i.get("title", found.title)),
-            str(i.get("day", day)),
+            new_day,
             start,
             end,
             i.get("place", found.place),
             found.when.zone if not timed and "day" not in i else time_zone(session),
+            last_day,
+            hand,
         )
         state = EventState(str(i.get("state", found.state.value)))
         before = _dump(_values(found), found.scope_id)
-        values = EventValues(new.title, new.when, new.place, state, found.todo_id)
+        values = EventValues(new.title, new.when, new.place, state, found.todo_id, new.at_hand)
         session.change_calendar_event(found.item_id, values, call.at)
         scope_id = i.get("area")
         if isinstance(scope_id, int) and scope_id != found.scope_id:
@@ -422,6 +456,20 @@ class EventService:
             "before": before,
             "links": links,
         }
+
+    @staticmethod
+    def _last_day(found: Event, i: Mapping[str, Any], day: str, start: str | None) -> str | None:
+        """The last day after a change: the one given, none for a timed event, else the same
+        number of days from the (new) first day (EVT-013)."""
+        if "last_day" in i:
+            return i["last_day"] or None
+        if start or found.when.last is None:
+            return None
+        try:
+            first = rules.parse_day(day)
+        except EventRejected:
+            return None
+        return (first + timedelta(days=found.when.days - 1)).isoformat()
 
     def _unchange(self, call: Call, result: Mapping[str, Any]) -> None:
         session: SqliteSession = call.session

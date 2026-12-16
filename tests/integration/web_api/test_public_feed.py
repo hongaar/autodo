@@ -2,7 +2,7 @@
 
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
-``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. The listener
+``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. EVT-014.c: no booking details in either feed. The listener
 runs for real on a free port; the internet is a ``client`` address. Synthetic only.
 """
 
@@ -31,7 +31,7 @@ from tests.fixtures.ics import events as events_of
 from tests.fixtures.site import ORIGIN, Site
 from tests.fixtures.tailscale import HOST, FakeTailscale
 from tests.integration.web_api.conftest import app_client, log_in
-from tests.integration.web_api.test_calendar_api import WED, home
+from tests.integration.web_api.test_calendar_api import WED, flight, home
 
 INTERNET = "203.0.113.7"
 KEY = "tskey-" + "auth-test-0123456789"
@@ -467,3 +467,17 @@ def test_paused_is_healthy(s: Site, app: Any, listener: PublicFeedListener) -> N
     (check,) = [r for r in HealthService(s.instance).run().results if r.name == "calendar-feed"]
     assert check.status is Status.OK
     assert [said.code for said in check.says] == ["feed.paused"]
+
+
+@pytest.mark.spec("EVT-014.c")
+def test_details_never_in_the_feed(s: Site, app: Any) -> None:
+    flight(s)
+    token = token_of(go_public(app)["url"])
+    for feed in (
+        internet(s).get(f"/feed/{token}.ics").content,
+        s.client().get(f"/calendar/{token}.ics").content,
+    ):
+        (found,) = events_of(feed)
+        assert found.summary == "Flight EX 1693 to Lisbon"
+        for secret in (b"K7QX2M", b"Lands at 09:20", b"airline.example.com"):
+            assert secret not in feed

@@ -106,7 +106,7 @@ def _when(entry: CalendarEntry) -> list[str]:
     if entry.starts_at is None or entry.ends_at is None or entry.zone is None:
         return [
             f"DTSTART;VALUE=DATE:{_day(entry.day)}",
-            f"DTEND;VALUE=DATE:{_day(entry.day + timedelta(days=1))}",
+            f"DTEND;VALUE=DATE:{_day((entry.last_day or entry.day) + timedelta(days=1))}",
         ]
     tz = ZoneInfo(entry.zone)
     return [

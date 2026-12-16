@@ -53,10 +53,27 @@ class Week(Model):
     """Monday to Sunday."""
 
 
+class CopyValue(Model):
+    """A value to copy, with its label (EVT-014)."""
+
+    label: str
+    value: str
+
+
+class AtHand(Model):
+    """What to have at hand for an event (EVT-014)."""
+
+    note: str | None
+    copy_values: list[CopyValue]
+    link: str | None
+    link_label: str | None
+
+
 class Event(Model):
     """An opened event (EVT-008)."""
 
     event: EventLine
+    at_hand: AtHand
     time_zone: str
     sources: list[Link]
     """The mail and papers it came from, oldest first."""
@@ -69,6 +86,7 @@ class NewEvent(Model):
 
     title: str
     day: date
+    last_day: date | None = None
     start: str | None = None
     end: str | None = None
     place: str | None = None
@@ -81,6 +99,7 @@ class EventChange(Model):
 
     title: str | None = None
     day: date | None = None
+    last_day: date | None = None
     start: str | None = None
     end: str | None = None
     all_day: bool | None = None

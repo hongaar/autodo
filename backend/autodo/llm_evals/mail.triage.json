@@ -307,6 +307,93 @@
         "category": "document"
       },
       "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Shop <orders@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your order 4471",
+          "date": "2026-11-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Thank you for your order 4471. Bosch dishwasher SMS4EVI14E, 1 x EUR 649.00. Total paid EUR 649.00 by iDEAL. It ships within two days."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "record": true
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Plumbing <billing@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Invoice 2026-118",
+          "date": "2026-11-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Invoice 2026-118 for repairing the kitchen tap on 28 October: labour EUR 85.00, parts EUR 12.40, VAT EUR 20.45, total EUR 117.85. Please pay within 14 days."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "category": "action",
+        "record": true
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Webwinkel <bestellingen@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Bevestiging bestelling 9902",
+          "date": "2026-11-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Bedankt voor je bestelling 9902. 1 x Philips airfryer, EUR 129,99. Totaal betaald: EUR 129,99. We verzenden binnen twee werkdagen."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "record": true
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Shop <orders@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your order has shipped",
+          "date": "2026-11-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Your order 4471 is on its way. Track it with the link in your account."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "record": false
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Energy <billing@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your invoice is ready",
+          "date": "2026-11-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Your November invoice is ready. Log in to your account to see and download it."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "record": false
+      }
     }
   ]
 }

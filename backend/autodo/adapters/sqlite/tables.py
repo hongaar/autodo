@@ -663,6 +663,7 @@ mail_triage = Table(
     Column("answered", Text),
     Column("no_todo", Text),
     Column("gist", Text),
+    Column("record", Integer, nullable=False, server_default=text("0")),
     sqlite_strict=True,
 )
 Index(
@@ -739,6 +740,7 @@ calendar_event = Table(
     Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
     Column("title", Text, nullable=False),
     Column("day", Text, nullable=False),
+    Column("last_day", Text),
     Column("starts_at", Text),
     Column("ends_at", Text),
     Column("time_zone", Text, nullable=False),
@@ -748,6 +750,7 @@ calendar_event = Table(
     Column("call_id", Text),
     Column("fingerprint", Text),
     Column("todo_id", Integer),
+    Column("at_hand", Text),
     Column("created_at", Text, nullable=False),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),

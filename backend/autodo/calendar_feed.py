@@ -297,6 +297,7 @@ class CalendarService:
                 e.when.ends_at,
                 e.when.zone if e.when.starts_at is not None else None,
                 e.place,
+                e.when.last,
             )
             for e in found
         ]

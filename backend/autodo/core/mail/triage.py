@@ -53,7 +53,9 @@ MAIL_TRIAGE = Workload(
         "sign, decide or do something) or document (a record to keep: an invoice, contract, "
         "statement, policy or receipt). Use the scope's context. Give a one-line reason. Also "
         "give a gist: one sentence of at most 160 characters that tells the reader what the "
-        "mail is about for them."
+        "mail is about for them. Set record to true when the mail's own text is a bill, a "
+        "receipt or an order confirmation with what was bought and its price, whatever its "
+        "category; a mail that only mentions an order or links to an invoice is no record."
     ),
     input_schema=tunable_schema(
         {
@@ -93,6 +95,7 @@ MAIL_TRIAGE = Workload(
             "category": {"type": "string", "enum": list(CATEGORIES)},
             "reason": {"type": "string"},
             "gist": {"type": "string"},
+            "record": {"type": "boolean"},
         },
         ["category", "reason"],
     ),
@@ -234,6 +237,11 @@ def summary(
         "attachments": [{"name": n, "type": m} for n, m in attachments],
         "text": text[:TEXT_LIMIT],
     }
+
+
+def record(output: dict[str, Any]) -> bool:
+    """Whether a triage answer says the mail's own text is a record to file (MTR-037)."""
+    return output.get("record") is True
 
 
 def gist(output: dict[str, Any]) -> str | None:
