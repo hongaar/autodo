@@ -26,12 +26,14 @@ from autodo.adapters.web.api.contracts.money import (
     PaymentRow,
     Payments,
     Plan,
+    PlanContract,
     PlanDates,
     PlanDetail,
     PlanPayment,
     Pressed,
     Sentence,
     SetDates,
+    SetTerms,
     Undo,
 )
 from autodo.adapters.web.api.contracts.office import SubjectRef
@@ -43,7 +45,7 @@ from autodo.money import Plan as Found
 from autodo.ports.archive import Document
 from autodo.reconciliation import ActionRefused
 from autodo.scopes import ActionRefused as LinkRefused
-from autodo.subscriptions import DATES, DISMISS, STOP
+from autodo.subscriptions import DATES, DISMISS, STOP, TERMS
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -125,11 +127,13 @@ def _plan(found: Found, areas: _deps.Areas) -> Plan:
         area=areas.area_of(sub.scope_id),
         who=sub.name,
         what=found.what,
+        kind=sub.kind,  # type: ignore[arg-type]
         every=sub.cadence,  # type: ignore[arg-type]
         next=found.next,
         amount=_money(sub.minor, sub.currency),
         tag=found.tag,  # type: ignore[arg-type]
         cancel_by=sub.cancel_by,
+        fixed_until=sub.fixed_until if sub.kind else None,
     )
 
 
@@ -282,6 +286,18 @@ def plan(plan: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) 
             cancel_from=sub.cancel_from,  # type: ignore[arg-type]
             todo=opened.date_todo,
         ),
+        contract=None
+        if sub.kind is None
+        else PlanContract(
+            kind=sub.kind,  # type: ignore[arg-type]
+            fixed_until=sub.fixed_until,
+            fixed_from=sub.fixed_from,  # type: ignore[arg-type]
+            notice=sub.notice,
+            after_term=sub.after_term,  # type: ignore[arg-type]
+            device_paid_off=sub.device_paid_off,
+            compare_on=opened.compare_on,
+            paid_off_todo=opened.paid_off_todo,
+        ),
         about=[SubjectRef(id=str(s.item_id), name=s.name) for s in opened.about],
         payments=[
             PlanPayment(
@@ -326,6 +342,21 @@ def plan_dates(plan: int, body: SetDates, user: _deps.User, instance: Inst) -> P
         plan,
         renews_on=body.renews_on.isoformat() if body.renews_on else "",
         cancel_by=body.cancel_by.isoformat() if body.cancel_by else "",
+    )
+
+
+@router.post("/money/plans/{plan}/terms", response_model=Pressed)
+def plan_terms(plan: int, body: SetTerms, user: _deps.User, instance: Inst) -> Pressed:
+    """Change the contract: the end of its fixed term, the notice, a phone's paid-off date
+    (SUB-016)."""
+    return _answer(
+        user,
+        instance,
+        TERMS,
+        plan,
+        fixed_until=body.fixed_until.isoformat() if body.fixed_until else "",
+        notice=body.notice or "",
+        device_paid_off=body.device_paid_off.isoformat() if body.device_paid_off else "",
     )
 
 

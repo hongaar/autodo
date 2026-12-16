@@ -332,9 +332,15 @@
     },
     "ARC-004.a": {
       "tests": {
-        "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "bed2abff2a7854d6"
+        "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "d412dee416ad9720"
       },
-      "text": "5bdb8d2bba807f10"
+      "text": "6c03b0e05dfb02b0"
+    },
+    "ARC-004.b": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_an_energy_contract_gets_no_renewal_deadline": "3f921baccc4c8096"
+      },
+      "text": "673190eb42166a01"
     },
     "ARC-005.a": {
       "tests": {
@@ -4222,21 +4228,21 @@
     },
     "LED-016.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
         "tests/integration/test_money.py::test_business_in_view": "e4bdfd44c4628e30"
       },
       "text": "91cfcbd8aece1b9c"
     },
     "LED-017.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
         "tests/integration/test_money.py::test_an_account_and_its_payments": "0d521797dd6e4b1e"
       },
       "text": "82f6d2c1adeb0cdf"
     },
     "LED-018.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
         "tests/integration/test_money.py::test_four_states": "4d4df42f1bc8feaf"
       },
       "text": "0c99ecb743b30b11"
@@ -4255,7 +4261,7 @@
     },
     "LED-020.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "7e1b79756c5557d7",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
         "tests/integration/test_money.py::test_opened": "070e337c2174a1c8"
       },
       "text": "06020ccd31b71e26"
@@ -4283,9 +4289,9 @@
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "14e1dafefdf95b4b"
+        "tests/integration/test_money.py::test_money_never_pays": "222028b91a62b923"
       },
-      "text": "a4e47a0ce2a75236"
+      "text": "21278fba7287202d"
     },
     "LED-025.a": {
       "tests": {
@@ -7980,26 +7986,114 @@
     },
     "SUB-008.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::what comes back: the sentence, How so and the list with its tags": "e81dcf5e1552906c",
-        "tests/e2e/whole/test_daily.py::test_what_comes_back": "e84835f52cf21238",
-        "tests/integration/test_money.py::test_the_sentence_and_the_list": "0266470c7cf0c762"
+        "frontend/src/screens/money/money.test.tsx::what comes back: the sentence, How so and the list with its tags": "49d9f2b7025057f7",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
+        "tests/integration/test_money.py::test_the_sentence_and_the_list": "0d3356b5c80541b6"
       },
-      "text": "499be571f74bc609"
+      "text": "be0b629f4f13d4b9"
+    },
+    "SUB-008.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::what comes back: the sentence, How so and the list with its tags": "49d9f2b7025057f7",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
+        "tests/integration/test_money.py::test_contract_tags": "f927cdc80415f63f"
+      },
+      "text": "5feac5b809399e07"
     },
     "SUB-009.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "b42710fc1140481f",
-        "tests/e2e/whole/test_daily.py::test_what_comes_back": "e84835f52cf21238",
+        "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
       "text": "ca21d1b1c59c4e0b"
     },
+    "SUB-009.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::a phone contract opened: Contract instead of Dates, and who it is for": "1a6627b476f02cda",
+        "tests/integration/test_money.py::test_a_phone_contract_opened": "32810ab58471ebfb"
+      },
+      "text": "95b5c04e89b0cb30"
+    },
     "SUB-010.a": {
       "tests": {
-        "tests/integration/test_money.py::test_money_never_pays": "14e1dafefdf95b4b",
-        "tests/integration/test_subscriptions.py::test_only_internal_effects": "ec9cc1d80923c926"
+        "tests/integration/test_money.py::test_money_never_pays": "222028b91a62b923",
+        "tests/integration/test_subscriptions.py::test_only_internal_effects": "6b8cbe365142f1c6"
       },
-      "text": "d7a27eacc8b30fc9"
+      "text": "8ec36be6000c4598"
+    },
+    "SUB-011.a": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_an_energy_contracts_terms": "26e10bbae4c861db"
+      },
+      "text": "eb6fc3d8549186f2"
+    },
+    "SUB-011.b": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_a_bad_value_is_dropped_alone": "13b27d94318c5aa7"
+      },
+      "text": "e90c36efd4bdd9ee"
+    },
+    "SUB-011.c": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_a_policy_counts_as_an_insurance_contract": "25c6da30e8868c91"
+      },
+      "text": "4f20417e1abc436c"
+    },
+    "SUB-012.a": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_the_paper_comes_first": "2423484a3f4effee"
+      },
+      "text": "1fbce68bb9c29d88"
+    },
+    "SUB-012.b": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_the_payments_come_first": "c9a13c3580983120"
+      },
+      "text": "f13d730c83c8ef74"
+    },
+    "SUB-013.a": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_before_the_fixed_term_ends": "dfa2f30a290a8945"
+      },
+      "text": "d5f3fd58a78a61e9"
+    },
+    "SUB-013.b": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_energy_that_runs_on_once_a_year": "7abd750e7c325d9c"
+      },
+      "text": "ff12810e34a54b65"
+    },
+    "SUB-013.c": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_internet_that_runs_on_gets_none": "8e7c6a637d8df48c"
+      },
+      "text": "ecb92b05788775ef"
+    },
+    "SUB-014.a": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_one_todo_before_it_is_paid_off": "3be9132dc11ece1c"
+      },
+      "text": "31d1ed61cfbb0a53"
+    },
+    "SUB-015.a": {
+      "tests": {
+        "tests/integration/test_utility_contracts.py::test_a_phone_for_sam_energy_for_the_house": "5070f334581b3c2c"
+      },
+      "text": "1bb1a8d4389034f5"
+    },
+    "SUB-016.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Change the contract: a later end, then Undo": "c8de6f17c6dd3154",
+        "tests/integration/test_utility_contracts.py::test_a_later_end_then_undo": "6bafa439c270f8b3"
+      },
+      "text": "e05d837b711295f3"
+    },
+    "SUB-016.b": {
+      "tests": {
+        "tests/integration/test_money.py::test_compare_offers_in_the_sheet": "39c8fbb7685fe834"
+      },
+      "text": "ec0d83989b6903f1"
     },
     "TDO-001.a": {
       "tests": {

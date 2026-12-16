@@ -1461,6 +1461,32 @@ def subbody(panel, head=True):
       <sc-if value="{{{{subAskDone}}}}" hint-placeholder-val="{{{{false}}}}">
         {doneline("Noted", "subAskSaid", "undoSubAsk")}
       </sc-if>
+      <sc-if value="{{{{hasContract}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div data-sub-contract style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_PAPER, "Contract")}
+        <sc-if value="{{{{termsOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div style="background: {panel}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Fixed until<input type="text" value="{{{{termFixed}}}}" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label>
+            <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Notice<input type="text" value="{{{{termNotice}}}}" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label>
+            <sc-if value="{{{{isPhone}}}}" hint-placeholder-val="{{{{false}}}}"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Phone paid off<input type="text" value="{{{{termDevice}}}}" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label></sc-if>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <button onClick="{{{{saveTerms}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>
+              <button onClick="{{{{stopTerms}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{{{termsShut}}}}" hint-placeholder-val="{{{{true}}}}">
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <sc-for list="{{{{contractRows}}}}" as="cr" hint-placeholder-count="4">
+            <div style="display: flex; gap: 12px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span style="flex: 0 0 112px; opacity: .75">{{{{cr.k}}}}</span><span>{{{{cr.v}}}}</span></div>
+          </sc-for>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{contractFrom}}}} {{{{contractNote}}}}</p>
+        <button onClick="{{{{startTerms}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Change the contract</button>
+        </sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{{{noContract}}}}" hint-placeholder-val="{{{{true}}}}">
       <div data-sub-dates style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_CAL, "Dates")}
         <sc-if value="{{{{dating}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -1483,6 +1509,7 @@ def subbody(panel, head=True):
         <button onClick="{{{{startDates}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Set the dates</button>
         </sc-if>
       </div>
+      </sc-if>
       <sc-if value="{{{{hasAbout}}}}" hint-placeholder-val="{{{{false}}}}">
       <div style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_ABOUT, "For")}
@@ -1606,7 +1633,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "vodafone", "dating": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 

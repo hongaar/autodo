@@ -119,14 +119,30 @@ function row(p: WorldPayment): PaymentRow {
 // ── what comes back (SUB-008, SUB-009) ──────────────────────────────────────
 type WorldPlan = (typeof world.subscriptions)[number];
 
-/** The answers given in the mock: plans left out, and the dates set. */
+/** The answers given in the mock: plans left out, the dates set and the contracts changed. */
 const plans: {
   gone: Map<string, string>;
   dates: Map<string, { renews: string | null; cancel: string | null }>;
+  terms: Map<string, { fixed: string | null; notice: string | null; device: string | null }>;
 } = {
   gone: new Map(),
   dates: new Map(),
+  terms: new Map(),
 };
+
+/** A plan's contract with what was changed here, or `null` without one (SUB-011, SUB-016). */
+function termsOf(p: WorldPlan) {
+  if (!p.contract) return null;
+  const changed = plans.terms.get(p.id);
+  return {
+    kind: p.contract.kind,
+    fixed: changed ? changed.fixed : p.contract.fixedUntil,
+    notice: changed ? changed.notice : p.contract.notice,
+    after: p.contract.after,
+    device: changed ? changed.device : p.contract.device,
+    from: "user" as const,
+  };
+}
 
 const MONTHS = { month: 1, quarter: 3, year: 12 } as const;
 
@@ -157,23 +173,30 @@ function wentUp(p: WorldPlan): number | null {
 function planRow(p: WorldPlan): Plan {
   const [day, amount] = last(p);
   const dates = datesOf(p);
+  const terms = termsOf(p);
   const tag = p.isNew
     ? "new"
     : wentUp(p) !== null
       ? "went_up"
       : p.every !== "month" && dates.cancel
         ? "cancel_by"
-        : null;
+        : terms?.fixed
+          ? terms.fixed >= world.today
+            ? "fixed_until"
+            : "runs_on"
+          : null;
   return {
     id: p.id,
     area: areaId(areaOfPlan(p)),
     who: p.who,
     what: p.about.join(", ") || null,
+    kind: terms?.kind ?? null,
     every: p.every,
     next: nextDay(day, MONTHS[p.every]),
     amount: eur(amount),
     tag,
     cancel_by: dates.cancel,
+    fixed_until: terms?.fixed ?? null,
   };
 }
 
@@ -226,6 +249,7 @@ function planDetail(p: WorldPlan): PlanDetail {
   const paid = [...p.paid].reverse().slice(0, 4);
   const from = plans.dates.has(p.id) ? "user" : null;
   const ask = riseCard(p);
+  const terms = termsOf(p);
   return {
     row: planRow(p),
     since: p.paid[0]?.[0] ?? world.today,
@@ -238,6 +262,16 @@ function planDetail(p: WorldPlan): PlanDetail {
       cancel_by: dates.cancel,
       cancel_from: dates.cancel ? (from ?? "user") : null,
       todo: p.every !== "month" && Boolean(dates.renews || dates.cancel),
+    },
+    contract: terms && {
+      kind: terms.kind,
+      fixed_until: terms.fixed,
+      fixed_from: terms.fixed ? terms.from : null,
+      notice: terms.notice,
+      after_term: terms.after,
+      device_paid_off: terms.device,
+      compare_on: terms.fixed && terms.fixed >= world.today ? terms.fixed : null,
+      paid_off_todo: Boolean(terms.device && terms.device >= world.today),
     },
     about: p.about.map((name) => ({ id: name, name })),
     payments: paid.map(([day, amount], i) => {
@@ -364,6 +398,15 @@ export const mock: Mocks<Endpoints> = {
     plans.dates.set(id, { renews: body.renews_on, cancel: body.cancel_by });
     return { undo: before ? `plan:dates:${id}` : `plan:nodates:${id}` };
   },
+  "money.plan_terms": ({ params, body }) => {
+    const id = String(params.plan);
+    plans.terms.set(id, {
+      fixed: body.fixed_until ?? null,
+      notice: body.notice ?? null,
+      device: body.device_paid_off ?? null,
+    });
+    return { undo: `plan:terms:${id}` };
+  },
   "money.payments": ({ query }) => payments(query?.area, query?.account, query?.offset ?? 0),
   "money.get": ({ params }) => {
     const p = all().find((x) => x.id === params.payment) ?? world.payments[0];
@@ -413,6 +456,7 @@ export const mock: Mocks<Endpoints> = {
     if (kind === "plan") {
       const [what = "", id = ""] = body.undo.split(":").slice(1);
       if (what === "gone") plans.gone.delete(id);
+      else if (what === "terms") plans.terms.delete(id);
       else plans.dates.delete(id);
     }
     return { ok: true as const };

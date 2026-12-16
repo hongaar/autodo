@@ -14,31 +14,39 @@ from dataclasses import asdict
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.archive.fields import CONTRACT
-from autodo.core.assistant.links import CONFIRMED, LinkType
+from autodo.core.archive.fields import CONTRACT_KINDS as KINDS
+from autodo.core.archive.fields import CONTRACT_TYPES, contract_kind
+from autodo.core.assistant.links import ABOUT, CONFIRMED, SUBJECT_KIND, LinkType
+from autodo.core.assistant.subjects import SubjectRejected, check_name
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.subscriptions import (
     ACTIVE,
     ANSWERS,
+    DEVICE_PAID_OFF,
     DISMISSED,
+    FIXED_UNTIL,
     KEYS,
     KIND,
     MODULE,
+    MONTH,
     PAPER,
     STOPPED,
     USER,
     Payment,
     clean_name,
+    compare_on,
     deadline,
     find,
     group_key,
+    paid_off_on,
     per_month,
     went_up,
 )
 from autodo.core.todos.rules import CREATE
 from autodo.find import amount_text
 from autodo.ports.assistant import ASSISTANT
+from autodo.ports.scopes import Source
 from autodo.ports.subscriptions import Subscription
 from autodo.scopes import ActionRefused
 
@@ -53,7 +61,10 @@ FIND = "subscription.find"
 DISMISS = "subscription.dismiss"
 STOP = "subscription.stop"
 DATES = "subscription.set_dates"
-ANSWER_TOOLS = (DISMISS, STOP, DATES)
+TERMS = "subscription.set_terms"
+ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS)
+FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "internet": "house"}
+"""The kind of a subject a contract names when there is none yet (SUB-015)."""
 SOURCE = "subscriptions"
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
@@ -61,6 +72,12 @@ NEW_TODO = "New subscription: {name}. Keep it?"
 PERIODS = {"month": "month", "quarter": "quarter", "year": "year"}
 NO_SUCH = "there is no such subscription"
 REQUESTED = ("applied", "proposed")
+LABELS = {
+    "subscription.cancel_by": "Cancel by",
+    "subscription.renews_on": "Renews on",
+    FIXED_UNTIL: "Fixed until",
+    DEVICE_PAID_OFF: "Phone paid off",
+}
 
 
 def _dump(sub: Subscription) -> dict[str, Any]:
@@ -70,7 +87,14 @@ def _dump(sub: Subscription) -> dict[str, Any]:
 
 def _load(raw: Mapping[str, Any]) -> Subscription:
     values: dict[str, Any] = dict(raw)
-    for key in ("first_paid", "last_paid", "renews_on", "cancel_by"):
+    for key in (
+        "first_paid",
+        "last_paid",
+        "renews_on",
+        "cancel_by",
+        "fixed_until",
+        "device_paid_off",
+    ):
         if values.get(key):
             values[key] = date.fromisoformat(str(values[key]))
     return Subscription(**values)
@@ -125,7 +149,9 @@ class SubscriptionService:
         return found
 
     def payments(self, sub: Subscription) -> list[Transaction]:
-        """The payments of its group, newest first."""
+        """The payments of its group, newest first; none for a plan made from a paper."""
+        if sub.account_id is None:
+            return []
         with self._session() as session:
             txs = session.bank_transactions(sub.account_id)
         return [
@@ -187,18 +213,33 @@ class SubscriptionService:
                 continue
             if old.state == DISMISSED:
                 continue
-            state = ACTIVE if old.state == ACTIVE or found.last > old.last_paid else old.state
-            new = old.changed(
-                name=found.name,
-                cadence=found.cadence,
-                minor=found.minor,
-                previous=found.previous,
-                last_paid=found.last,
-                state=state,
-            )
+            new = self._found_again(old, found)
             if new != old:
                 changes.append(new)
         return changes
+
+    @staticmethod
+    def _found_again(old: Subscription, found: Any) -> Subscription:
+        """A group found again: its latest payment, and active again after a new one (SUB-007)."""
+        newer = old.last_paid is None or found.last > old.last_paid
+        state = ACTIVE if old.state == ACTIVE or newer else old.state
+        return old.changed(
+            name=old.name if old.kind else found.name,
+            cadence=found.cadence,
+            minor=found.minor,
+            previous=found.previous,
+            last_paid=found.last,
+            state=state,
+        )
+
+    @staticmethod
+    def _paper_plan(session: SqliteSession, call: Call, name: str) -> Subscription | None:
+        """An active plan made from a paper with no payments yet, named as the group (SUB-012)."""
+        want = clean_name(name)
+        for sub in session.subscriptions([call.scope_id]):
+            if sub.account_id is None and sub.state == ACTIVE and clean_name(sub.name) == want:
+                return sub
+        return None
 
     def after_import(self, added: list[int]) -> None:
         """Look again at the accounts an import added payments to (SUB-002)."""
@@ -215,7 +256,24 @@ class SubscriptionService:
             accounts = [a.id for a in session.bank_accounts()]
         found = self._find(accounts, "payments that come back, in the daily look")
         asked = self._follow_up()
-        return f"{found} subscription finds, {asked} follow-ups"
+        rolled = self._roll()
+        return f"{found} subscription finds, {asked} follow-ups, {rolled} contract dates"
+
+    def _roll(self) -> int:
+        """Keep the contract dates of energy, phone and internet plans in step with today: the
+        next Compare offers of energy that runs on (SUB-013, SUB-014)."""
+        rolled = 0
+        with self._session() as session:
+            due = [s for s in self.listed() if s.kind and self._facts_differ(session, s)]
+        for sub in due:
+            done = self.instance.assistant.request(
+                TERMS,
+                sub.scope_id,
+                {"subscription_id": sub.item_id},
+                f"the contract dates of {sub.name} moved on with the calendar",
+            )
+            rolled += done.error is None
+        return rolled
 
     def _find(self, account_ids: Sequence[int], reason: str) -> int:
         by_scope: dict[int, list[int]] = {}
@@ -239,6 +297,25 @@ class SubscriptionService:
                 continue
             for found in find(self._outgoing(session, account_id)):
                 old = session.subscription_by_key(account_id, found.key)
+                paper = None if old is not None else self._paper_plan(session, call, found.name)
+                if paper is not None:
+                    self._put(
+                        session,
+                        paper.changed(
+                            account_id=account_id,
+                            key=found.key,
+                            cadence=found.cadence,
+                            minor=found.minor,
+                            currency=found.currency,
+                            previous=found.previous,
+                            first_paid=found.first,
+                            last_paid=found.last,
+                        ),
+                        call.at,
+                        facts,
+                    )
+                    changed.append(_dump(paper))
+                    continue
                 if old is None:
                     item = session.add_item(
                         call.scope_id, KIND, found.name, SOURCE, call.actor, call.at
@@ -262,15 +339,7 @@ class SubscriptionService:
                     continue
                 if old.state == DISMISSED:
                     continue
-                state = ACTIVE if old.state == ACTIVE or found.last > old.last_paid else old.state
-                new = old.changed(
-                    name=found.name,
-                    cadence=found.cadence,
-                    minor=found.minor,
-                    previous=found.previous,
-                    last_paid=found.last,
-                    state=state,
-                )
+                new = self._found_again(old, found)
                 if new == old:
                     continue
                 self._put(session, new, call.at, facts)
@@ -332,32 +401,62 @@ class SubscriptionService:
 
     # ── filed contracts (SUB-003) ───────────────────────────────────────────
     def after_filing(self, document_id: int) -> None:
+        """A filed contract or policy joins the plan of its counterparty with its terms, or makes
+        one when it states a monthly amount (SUB-003, SUB-011, SUB-012)."""
         with self._session() as session:
             doc = session.get_document(document_id)
-            if doc is None or doc.doc_type != CONTRACT or doc.end_date is None:
+            if doc is None or doc.doc_type not in CONTRACT_TYPES:
                 return
+            terms = session.extracted_terms(document_id) or {}
             name = clean_name(doc.counterparty)
-            if not name:
+            if not name or doc.counterparty is None:
                 return
             key = group_key(doc.counterparty, None)
+            subs = session.subscriptions([doc.scope_id])
+            if any(session.find_link(document_id, s.item_id, CONTRACT_OF) for s in subs):
+                return
             matches = [
                 s
-                for s in session.subscriptions([doc.scope_id])
-                if s.state == ACTIVE
-                and (clean_name(s.name) == name or s.key == key)
-                and (s.renews_on, s.renews_from) != (doc.end_date, PAPER)
+                for s in subs
+                if s.state == ACTIVE and (clean_name(s.name) == name or s.key == key)
             ]
-        for sub in matches:
+        inputs: dict[str, Any] = {
+            "document_id": document_id,
+            "kind": contract_kind(doc.doc_type, terms) or "other",
+        }
+        if doc.end_date is not None:
+            inputs["fixed_until"] = doc.end_date.isoformat()
+        for field, given in (
+            ("notice", "notice"),
+            ("after_term", "after"),
+            ("device_paid_off", "device_paid_off"),
+            ("for", "for"),
+        ):
+            if terms.get(given):
+                inputs[field] = terms[given]
+        reason = f"the filed {doc.doc_type} {doc.title} sets the terms"
+        if matches:
+            for sub in matches:
+                self.instance.assistant.request(
+                    TERMS,
+                    sub.scope_id,
+                    {"subscription_id": sub.item_id, **inputs},
+                    reason,
+                    context_items=(document_id, sub.item_id),
+                )
+            return
+        if isinstance(terms.get("monthly"), int) and terms.get("currency"):
+            inputs |= {
+                "name": doc.counterparty,
+                "monthly": terms["monthly"],
+                "currency": terms["currency"],
+            }
             self.instance.assistant.request(
-                DATES,
-                sub.scope_id,
-                {
-                    "subscription_id": sub.item_id,
-                    "renews_on": doc.end_date.isoformat(),
-                    "document_id": document_id,
-                },
-                f"the filed contract {doc.title} ends {doc.end_date.isoformat()}",
-                context_items=(document_id, sub.item_id),
+                TERMS,
+                doc.scope_id,
+                inputs,
+                f"the filed {doc.doc_type} {doc.title} is paid every month",
+                context_items=(document_id,),
             )
 
     # ── a user's answers (SUB-007) ──────────────────────────────────────────
@@ -422,6 +521,138 @@ class SubscriptionService:
         self._put(session, new, call.at, facts)
         return {"item_id": old.item_id, "before": _dump(old), "facts": facts, "link": link}
 
+    def _run_terms(self, call: Call) -> dict[str, Any]:
+        """A contract's terms on its plan, from its paper or a user; a paper with a monthly
+        amount and no plan makes one (SUB-011, SUB-012, SUB-015, SUB-016)."""
+        session: SqliteSession = call.session
+        i = call.inputs
+        document = i.get("document_id")
+        source = PAPER if isinstance(document, int) else USER
+        created = False
+        if isinstance(i.get("subscription_id"), int):
+            old = self._live(session, call)
+            if old.state != ACTIVE:
+                raise ActionRefused("that subscription is no longer in the list")
+        else:
+            if not isinstance(document, int) or not i.get("name") or not i.get("monthly"):
+                raise ActionRefused(NO_SUCH)
+            name = " ".join(str(i["name"]).split())
+            key = group_key(name, None)
+            if key is None:
+                raise ActionRefused("a plan needs a name")
+            old = Subscription(
+                0,
+                call.scope_id,
+                name,
+                None,
+                key,
+                MONTH,
+                int(i["monthly"]),
+                str(i["currency"]),
+                None,
+                None,
+                None,
+                ACTIVE,
+                todo_asked=True,
+            )
+            item = session.add_item(call.scope_id, KIND, name, SOURCE, call.actor, call.at)
+            old = old.changed(item_id=item)
+            session.add_subscription(old, call.at)
+            created = True
+        new = old
+        if i.get("kind") in KINDS:
+            new = new.changed(kind=str(i["kind"]))
+        if "fixed_until" in i:
+            when = _day(i["fixed_until"])
+            new = new.changed(fixed_until=when, fixed_from=source if when else None)
+            if source == PAPER and when is not None:
+                new = new.changed(renews_on=when, renews_from=PAPER)
+        if "notice" in i:
+            new = new.changed(notice=" ".join(str(i["notice"] or "").split())[:40] or None)
+        if "after_term" in i and i["after_term"] in ("monthly", "renews"):
+            new = new.changed(after_term=str(i["after_term"]))
+        if "device_paid_off" in i:
+            when = _day(i["device_paid_off"])
+            new = new.changed(device_paid_off=when, device_from=source if when else None)
+        links: list[int] = []
+        if (
+            isinstance(document, int)
+            and session.find_link(document, new.item_id, CONTRACT_OF) is None
+        ):
+            links.append(
+                session.add_link(document, new.item_id, CONTRACT_OF, 1000, CONFIRMED, call.at)
+            )
+        subjects: list[int] = []
+        names: list[Any] = list(i.get("for") or [])
+        for name in [str(n) for n in names]:
+            subject, made = self._subject(session, call, name, new.kind)
+            if subject is None:
+                continue
+            if made:
+                subjects.append(subject)
+            for item in (new.item_id, document):
+                if isinstance(item, int) and session.find_link(item, subject, ABOUT) is None:
+                    links.append(session.add_link(item, subject, ABOUT, 1000, CONFIRMED, call.at))
+        if new == old and not links and not created and not self._facts_differ(session, new):
+            raise ActionRefused("those are its terms already")
+        facts = _empty_facts()
+        self._put(session, new, call.at, facts)
+        return {
+            "item_id": new.item_id,
+            "created": created,
+            "before": None if created else _dump(old),
+            "facts": facts,
+            "links": links,
+            "subjects": subjects,
+        }
+
+    @staticmethod
+    def _subject(
+        session: SqliteSession, call: Call, name: str, kind: str | None
+    ) -> tuple[int | None, bool]:
+        """The one subject in the area with this name, or a new one (SUB-015, as IDD-004)."""
+        try:
+            name = check_name(name)
+        except SubjectRejected:
+            return None, False
+        want = name.casefold()
+        hits = [
+            s.item_id
+            for s in session.subjects()
+            if s.scope_id == call.scope_id
+            and s.merged_into is None
+            and (s.name.casefold() == want or any(a.casefold() == want for a in s.aliases))
+        ]
+        if len(hits) == 1:
+            return hits[0], False
+        if hits:
+            return None, False
+        kind_name = FOR_KINDS.get(kind or "", "thing")
+        found = session.kind_by_name(kind_name)
+        kind_id = found.id if found else session.add_kind(kind_name, call.at)
+        source = "assistant" if call.actor == ASSISTANT else Source.USER.value
+        item_id = session.add_item(call.scope_id, SUBJECT_KIND, name, source, call.actor, call.at)
+        session.add_subject(item_id, kind_id, None)
+        return item_id, True
+
+    def _undo_terms(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        self._undo_facts(session, call.at, result.get("facts") or {})
+        for link in result.get("links", []):
+            session.remove_link(int(link))
+        item_id = int(result["item_id"])
+        if result.get("created"):
+            sub = session.subscription(item_id)
+            for fact in (sub.fact_item, sub.compare_fact, sub.device_fact) if sub else ():
+                if fact is not None:
+                    session.delete_item(fact, call.at.at)
+            session.remove_subscription(item_id)
+            session.delete_item(item_id, call.at.at)
+        else:
+            session.put_subscription(_load(result["before"]), call.at)
+        for subject in result.get("subjects", []):
+            session.delete_item(int(subject), call.at.at)
+
     def _undo_answer(self, call: Call, result: Mapping[str, Any]) -> None:
         session: SqliteSession = call.session
         self._undo_facts(session, call.at, result.get("facts") or {})
@@ -430,6 +661,38 @@ class SubscriptionService:
             session.remove_link(int(result["link"]))
 
     # ── the date facts (SUB-004) ────────────────────────────────────────────
+    def _wanted(
+        self, session: SqliteSession, sub: Subscription
+    ) -> dict[str, tuple[str, date] | None]:
+        """The date facts a plan keeps, by slot: its deadline (SUB-004), Compare offers
+        (SUB-013) and the phone paid off (SUB-014); none once it is not active."""
+        today = self.instance.clock().date()
+
+        def value(fact_item: int | None) -> date | None:
+            fact = session.get_fact(fact_item) if fact_item is not None else None
+            return _day(fact.value) if fact is not None else None
+
+        if sub.state != ACTIVE:
+            return {"fact_item": None, "compare_fact": None, "device_fact": None}
+        compare = compare_on(
+            sub.kind, sub.fixed_until, sub.after_term, today, value(sub.compare_fact)
+        )
+        paid = paid_off_on(sub.kind, sub.device_paid_off, today, value(sub.device_fact))
+        return {
+            "fact_item": deadline(sub.cadence, sub.state, sub.cancel_by, sub.renews_on),
+            "compare_fact": (FIXED_UNTIL, compare) if compare else None,
+            "device_fact": (DEVICE_PAID_OFF, paid) if paid else None,
+        }
+
+    def _facts_differ(self, session: SqliteSession, sub: Subscription) -> bool:
+        for slot, wanted in self._wanted(session, sub).items():
+            item = getattr(sub, slot)
+            current = session.get_fact(item) if item is not None else None
+            now = None if current is None else (current.fact_key, current.value)
+            if now != (None if wanted is None else (wanted[0], wanted[1].isoformat())):
+                return True
+        return False
+
     def _put(
         self,
         session: SqliteSession,
@@ -437,21 +700,33 @@ class SubscriptionService:
         at: Attribution,
         facts: dict[str, list[int]],
     ) -> None:
-        """Store a subscription and keep its date fact in step: a new value replaces the old one,
-        so its deadline todo settles (TSK-005); no date or a monthly plan keeps none."""
-        wanted = deadline(sub.cadence, sub.state, sub.cancel_by, sub.renews_on)
-        current = session.get_fact(sub.fact_item) if sub.fact_item is not None else None
+        """Store a subscription and keep its date facts in step: a new value replaces the old one,
+        so its deadline todo settles (TSK-005); a slot with no date keeps no fact."""
+        for slot, wanted in self._wanted(session, sub).items():
+            sub = sub.changed(**{slot: self._keep(session, sub, slot, wanted, at, facts)})
+        session.put_subscription(sub, at)
+
+    @staticmethod
+    def _keep(
+        session: SqliteSession,
+        sub: Subscription,
+        slot: str,
+        wanted: tuple[str, date] | None,
+        at: Attribution,
+        facts: dict[str, list[int]],
+    ) -> int | None:
+        item: int | None = getattr(sub, slot)
+        current = session.get_fact(item) if item is not None else None
         same = wanted is not None and (wanted[0], wanted[1].isoformat())
         if current is not None and same == (current.fact_key, current.value):
-            session.put_subscription(sub, at)
-            return
+            return current.item_id
         fact_item: int | None = None
         if wanted is not None:
             key, when = wanted
             fact_item = session.add_item(
-                sub.scope_id, FACT_KIND, sub.name, f"{KIND}:{sub.item_id}", at.actor, at
+                sub.scope_id, FACT_KIND, sub.title, f"{KIND}:{sub.item_id}", at.actor, at
             )
-            label = "Cancel by" if key.endswith("cancel_by") else "Renews on"
+            label = LABELS.get(key, "Renews on")
             session.add_fact(
                 fact_item,
                 f"{sub.name}: {label} {when.isoformat()}",
@@ -470,7 +745,7 @@ class SubscriptionService:
             else:
                 session.delete_item(current.item_id, at.at)
                 facts["deleted"].append(current.item_id)
-        session.put_subscription(sub.changed(fact_item=fact_item), at)
+        return fact_item
 
     @staticmethod
     def _undo_facts(session: SqliteSession, at: Attribution, facts: Mapping[str, Any]) -> None:
@@ -539,6 +814,23 @@ class SubscriptionService:
             "required": ["subscription_id"],
             "additionalProperties": False,
         }
+        terms = {
+            "type": "object",
+            "properties": {
+                "subscription_id": {"type": "integer", "minimum": 1},
+                "document_id": {"type": "integer", "minimum": 1},
+                "name": {"type": "string", "minLength": 1, "maxLength": 200},
+                "monthly": {"type": "integer", "minimum": 1},
+                "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+                "kind": {"type": "string", "enum": list(KINDS)},
+                "fixed_until": day,
+                "notice": {"type": "string", "maxLength": 40},
+                "after_term": {"type": "string", "enum": ["monthly", "renews"]},
+                "device_paid_off": day,
+                "for": {"type": "array", "maxItems": 5, "items": {"type": "string"}},
+            },
+            "additionalProperties": False,
+        }
         made = [
             (
                 DISMISS,
@@ -554,7 +846,7 @@ class SubscriptionService:
                 self._run_dates,
             ),
         ]
-        return [
+        tools = [
             Tool(
                 name,
                 text,
@@ -570,3 +862,21 @@ class SubscriptionService:
             )
             for name, text, schema, run in made
         ]
+        tools.append(
+            Tool(
+                TERMS,
+                "Sets the terms of a subscription's contract: its kind, the end of its fixed term, "
+                "the notice, what follows the term, a phone's paid-off date and who it is for; "
+                "a filed contract with a monthly amount makes its plan.",
+                terms,
+                Kind.ACT,
+                self._run_terms,
+                module=MODULE,
+                effect=Effect.INTERNAL,
+                default_level=Level.ACT,
+                inverse=self._undo_terms,
+                describe=self._describe,
+                after=self._after,
+            )
+        )
+        return tools

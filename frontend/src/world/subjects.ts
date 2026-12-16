@@ -9,7 +9,7 @@ export const subjects: WorldSubject[] = [
     area: "household",
     facts: [
       { text: "Customer number 55 20 183", sensitive: false },
-      { text: "Contract until 31 Dec 2026", sensitive: false },
+      { text: "Contract fixed until 1 Feb 2027", sensitive: false },
       { text: "Usually about € 147 a month", sensitive: false },
       { text: "Portal password hint: the blue mug", sensitive: true },
     ],

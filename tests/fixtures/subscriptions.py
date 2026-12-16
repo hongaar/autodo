@@ -66,8 +66,16 @@ class Subs:
         result = self.instance.assistant.action(done.action_id).result if done.action_id else None
         return [int(i) for i in (result or {}).get("added") or []]
 
-    def contract(self, counterparty: str, title: str, end: str) -> int:
-        """File a contract through ``archive.file`` as ``alex``; its item id."""
+    def contract(
+        self,
+        counterparty: str,
+        title: str,
+        end: str,
+        terms: dict[str, Any] | None = None,
+        doc_type: str = "contract",
+    ) -> int:
+        """File a contract through ``archive.file`` as ``alex``, with the terms an extraction
+        would give (SUB-011); its item id."""
         n = next(_serial)
         source = self.instance.scopes.add_item(
             "user:alex", self.household, "note", f"Synthetic note {n}", "user"
@@ -82,7 +90,7 @@ class Subs:
             "object_sha": sha,
             "size": len(data),
             "fields": {
-                "type": "contract",
+                "type": doc_type,
                 "title": title,
                 "date": "2026-02-01",
                 "counterparty": counterparty,
@@ -91,6 +99,8 @@ class Subs:
                 "end_date": end,
             },
         }
+        if terms is not None:
+            inputs["terms"] = terms
         done = self.instance.assistant.request(FILE, self.household, inputs, actor="user:alex")
         assert done.result is not None, done.error
         return int(done.result["document_id"])

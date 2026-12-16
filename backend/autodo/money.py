@@ -39,6 +39,7 @@ CHANGE_DAYS = 30
 COMES_BACK = "comes_back"
 """The sentence of what goes out every month on subscriptions (SUB-008)."""
 NEW, WENT_UP, CANCEL_BY = "new", "went_up", "cancel_by"
+FIXED_UNTIL, RUNS_ON = "fixed_until", "runs_on"
 LATEST = 4
 """Payments an opened subscription shows (SUB-009)."""
 
@@ -113,10 +114,11 @@ class Plan:
 
     subscription: Subscription
     what: str | None
-    """What it is: its contract's title, else who it is about."""
-    next: date
+    """What it is: its contract's title, else who it is about; a contract's kind says it first."""
+    next: date | None
+    """``None`` for a plan made from a paper that has no payments yet (SUB-012)."""
     tag: str | None
-    """``new``, ``went_up`` or ``cancel_by``; at most one."""
+    """``new``, ``went_up``, ``cancel_by``, ``fixed_until`` or ``runs_on``; at most one."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +140,10 @@ class OpenedPlan:
     papers: tuple[Document, ...]
     date_todo: bool
     """Whether its dates bring a todo: it is not monthly and has a date (SUB-004)."""
+    compare_on: date | None = None
+    """When its Compare offers todo falls, if one comes (SUB-013)."""
+    paid_off_todo: bool = False
+    """Whether a todo comes before its phone is paid off (SUB-014)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,7 +437,7 @@ class MoneyView:
         with self.instance.store.session() as session:
             papers = [d for i in service.contracts(sub) if (d := session.get_document(i))]
         about = [s.name for s in self.instance.subjects.about(sub.item_id)]
-        what = papers[0].title if papers else ", ".join(about) or None
+        what = (papers[0].title if papers else None) or ", ".join(about) or None
         new = any(
             not t.closed and t.source == "subscriptions"
             for t in self.instance.todos.following(sub.item_id)
@@ -442,9 +448,12 @@ class MoneyView:
             tag = WENT_UP
         elif sub.cadence != MONTH and sub.cancel_by is not None:
             tag = CANCEL_BY
+        elif sub.kind is not None and sub.fixed_until is not None:
+            tag = FIXED_UNTIL if sub.fixed_until >= self.instance.clock().date() else RUNS_ON
         else:
             tag = None
-        return Plan(sub, what, next_date(sub.last_paid, sub.cadence), tag)
+        last = sub.last_paid
+        return Plan(sub, what, None if last is None else next_date(last, sub.cadence), tag)
 
     def opened_plan(self, item_id: int) -> OpenedPlan | None:
         service = self.instance.subscriptions
@@ -452,7 +461,7 @@ class MoneyView:
             sub = service.get(item_id)
         except ActionRefused:
             return None
-        account = self.instance.ledger.account(sub.account_id)
+        account = None if sub.account_id is None else self.instance.ledger.account(sub.account_id)
         txs = service.payments(sub)[:LATEST]
         older = [*(-t.amount_minor for t in txs[1:]), None]
         payments = tuple(
@@ -462,6 +471,9 @@ class MoneyView:
         with self.instance.store.session() as session:
             papers = tuple(d for i in service.contracts(sub) if (d := session.get_document(i)))
         date_todo = sub.cadence != MONTH and (sub.cancel_by or sub.renews_on) is not None
+        with self.instance.store.session() as session:
+            compare = session.get_fact(sub.compare_fact) if sub.compare_fact else None
+            paid = session.get_fact(sub.device_fact) if sub.device_fact else None
         return OpenedPlan(
             self._plan(sub),
             last_four(account.iban) if account else "",
@@ -469,6 +481,8 @@ class MoneyView:
             payments,
             papers,
             date_todo,
+            date.fromisoformat(compare.value) if compare and compare.value else None,
+            paid is not None,
         )
 
     # ── a payment, opened (LED-020) ────────────────────────────────────────

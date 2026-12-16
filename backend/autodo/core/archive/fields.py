@@ -51,6 +51,15 @@ ITEM_KIND_MAX = 40
 ITEM_TYPES = ("invoice", "receipt", "manual")
 """The types whose answer may name the thing they are about (ARC-032)."""
 WARRANTY_TYPES = ("invoice", "receipt")
+POLICY = "policy"
+CONTRACT_TYPES = (CONTRACT, POLICY)
+"""Papers that count as a contract; a policy is one of kind ``insurance`` (SUB-011)."""
+CONTRACT_KINDS = ("energy", "phone", "internet", "insurance", "other")
+UTILITY_KINDS = ("energy", "phone", "internet")
+"""Contracts that get Compare offers instead of Decide on renewal (ARC-004, SUB-013)."""
+AFTER_TERM = ("monthly", "renews")
+NOTICE_MAX = 40
+FOR_MAX = 5
 
 
 class FieldRejected(Exception):
@@ -205,6 +214,9 @@ class Extracted:
     """The direction and VAT lines of an invoice or receipt (ARC-013)."""
     item: dict[str, str] | None = None
     """The durable good it is about: ``name``, ``kind`` and a stated ``until`` (ARC-032)."""
+    terms: dict[str, Any] | None = None
+    """A contract's terms (SUB-011): ``kind``, and as stated ``notice``, ``after``, ``monthly``
+    with ``currency``, ``device_paid_off`` and ``for``."""
 
 
 def interpret_item(output: dict[str, Any], doc_type: str) -> dict[str, str] | None:
@@ -224,6 +236,57 @@ def interpret_item(output: dict[str, Any], doc_type: str) -> dict[str, str] | No
     return found
 
 
+def contract_kind(doc_type: str, terms: dict[str, Any] | None) -> str | None:
+    """A contract's kind: a policy is ``insurance``, a contract its stated kind or ``other``."""
+    if doc_type == POLICY:
+        return "insurance"
+    if doc_type != CONTRACT:
+        return None
+    kind = (terms or {}).get("kind")
+    return kind if kind in CONTRACT_KINDS else "other"
+
+
+def is_utility(doc_type: str, terms: dict[str, Any] | None) -> bool:
+    """Energy, phone and internet contracts get Compare offers (SUB-013), not ARC-004."""
+    return contract_kind(doc_type, terms) in UTILITY_KINDS
+
+
+def interpret_terms(output: dict[str, Any], doc_type: str) -> dict[str, Any] | None:
+    """The terms of a contract or policy; a value that does not parse is dropped alone (SUB-011)."""
+    if doc_type not in CONTRACT_TYPES:
+        return None
+    raw_kind = str(output.get("contract_kind") or "").strip().lower()
+    terms: dict[str, Any] = {
+        "kind": contract_kind(doc_type, {"kind": raw_kind}),
+    }
+    notice = " ".join(str(output.get("notice") or "").split())
+    if notice:
+        terms["notice"] = notice[:NOTICE_MAX]
+    after = str(output.get("after_term") or "").strip().lower()
+    if after in AFTER_TERM:
+        terms["after"] = after
+    amount = str(output.get("monthly_amount") or "").strip()
+    currency = str(output.get("monthly_currency") or output.get("currency") or "").strip().upper()
+    if amount:
+        with contextlib.suppress(FieldRejected):
+            terms["monthly"] = minor_units(amount, currency)
+            terms["currency"] = currency
+    paid = str(output.get("device_paid_off") or "").strip()
+    if paid and terms["kind"] == "phone":
+        with contextlib.suppress(ValueError):
+            terms["device_paid_off"] = date.fromisoformat(paid).isoformat()
+    raw_for = output.get("for")
+    names: list[str] = []
+    if isinstance(raw_for, list):
+        for entry in raw_for[:FOR_MAX]:  # pyright: ignore[reportUnknownVariableType]
+            name = " ".join(str(entry).split())[:ITEM_MAX]  # pyright: ignore[reportUnknownArgumentType]
+            if name and name.lower() not in {n.lower() for n in names}:
+                names.append(name)
+    if names:
+        terms["for"] = names
+    return terms
+
+
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
     """An answer becomes fields, or ``other`` with ``needs review`` (ARC-003.b)."""
     confidence = round(float(output.get("confidence", 0)) * 1000)
@@ -237,7 +300,10 @@ def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
     supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
     vat = interpret_vat(output, found.currency) if found.doc_type in VATABLE else None
     item = interpret_item(output, found.doc_type)
-    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes, vat, item)
+    terms = interpret_terms(output, found.doc_type)
+    return Extracted(
+        found, None, str(output.get("folder") or "")[:400], supersedes, vat, item, terms
+    )
 
 
 _SUMMARY = {
@@ -278,7 +344,15 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         "that thing as `item`, a short name with its brand like `Bosch dishwasher`, and its "
         "`item_kind`, one word like `appliance`. Leave `item` empty for food, travel, bills, "
         "services, subscriptions and things used up. When an invoice or receipt states until when"
-        " the warranty runs, give that date as `warranty_until` (YYYY-MM-DD). "
+        " the warranty runs, give that date as `warranty_until` (YYYY-MM-DD). For a contract or a "
+        "policy, give its `contract_kind` (`energy` for gas or electricity, `phone` for a mobile "
+        "plan, `internet` for internet or TV, `insurance`, else `other`); the `end_date` is the "
+        "end of its fixed term. Give as stated: the `notice` period as short text like `30 days`"
+        ", `after_term` (`monthly` when it then runs on month by month, `renews` when it renews "
+        "for another term), the `monthly_amount` it costs as a decimal with its "
+        "`monthly_currency`, for a phone plan with a handset the date the handset is paid off as"
+        " `device_paid_off` (YYYY-MM-DD), and in `for` the names of the people it is for or, for"
+        " energy or internet, the address it supplies. "
         + EVENT_INSTRUCTIONS.format(source="document").replace(
             " When a todo prepares for an event, give the todo's position in `todos` (from 0) "
             "as the event's `todo`.",
@@ -347,6 +421,13 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
             "item": {"type": "string"},
             "item_kind": {"type": "string"},
             "warranty_until": {"type": "string"},
+            "contract_kind": {"type": "string", "enum": list(CONTRACT_KINDS)},
+            "notice": {"type": "string"},
+            "after_term": {"type": "string", "enum": list(AFTER_TERM)},
+            "monthly_amount": {"type": "string"},
+            "monthly_currency": {"type": "string"},
+            "device_paid_off": {"type": "string"},
+            "for": {"type": "array", "maxItems": FOR_MAX, "items": {"type": "string"}},
         },
         ["type", "title"],
     ),
@@ -360,6 +441,8 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         "vat_lines",
         "events",
         "item",
+        "contract_kind",
+        "device_paid_off",
     ),
 )
 

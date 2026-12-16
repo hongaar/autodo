@@ -26,6 +26,9 @@ class Component extends DCLogic {
       spotify: { id: 'spotify', area: 'Household', kind: 'task', due: 4, title: 'New subscription: Spotify. Keep it?', why: '€ 17,99 every month since October. Cancel it with Spotify if you don\u2019t want it.',
         steps: ['Want to keep it? Press I keep it, and I stop asking.', 'Not wanted? Cancel it in your Spotify account, under Manage your plan.', "I'll see when the payments stop."], go: '', sources: ['3 payments to Spotify on the current account, since 3 Oct'], copy: [],
         meta: 'Subscription · Household', body: 'I saw this one for the first time: three payments of € 17,99, a month apart. I can only look; I never cancel anything.', facts: 'Amount   € 17,99 a month\nSince    3 Oct 2026\nNext     3 Jan', done: 'I keep it', stamp: 'Kept', said: 'Spotify stays in Comes back.' },
+      eneco: { id: 'eneco', area: 'Household', kind: 'task', due: 48, title: 'Compare offers: Eneco, energy', why: 'Your fixed price ends on 1 February. After that it runs on monthly at their variable price.',
+        steps: ['Compare offers on a comparison site you trust. You pay € 142,10 a month; your yearly statement from Eneco says how much you use.', 'Switching? The new supplier cancels Eneco for you. The notice is 30 days.', "Press Done when you have decided."], go: '', sources: ['Eneco, energy contract 2025, in Papers', 'Eneco in Comes back, € 142,10 every month'], copy: [],
+        meta: 'Energy contract · Household', body: 'I can only look: I never compare prices online or switch anything for you.', facts: 'Fixed until  1 Feb 2027\nNotice       30 days\nFor          Home', done: 'Done', stamp: 'Done', said: 'Compared the Eneco offers.' },
       passport: { id: 'passport', area: 'Household', kind: 'task', due: 108, title: 'Renew passport: Noor', why: "It runs out on 2 April 2027. Renewing takes a few weeks.",
         steps: ['Make an appointment with your municipality.', 'Take a recent passport photo and the old passport along.', "Add a scan of the new one to Papers, or tell me its date. I'll close this card."], go: '', sources: ['Passport Noor, scan of 11 Dec, in Papers'], copy: [],
         meta: 'Passport · Household', body: "Many countries want a passport that is valid for 3 to 6 months after you travel, so I put this card here 4 months ahead.", facts: 'Runs out  2 Apr 2027\nFor       Noor', done: "I've renewed it", stamp: 'Done', said: 'Passport renewal noted.' },
@@ -35,7 +38,7 @@ class Component extends DCLogic {
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
