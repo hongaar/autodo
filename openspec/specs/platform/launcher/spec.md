@@ -325,3 +325,20 @@ Run as a script block in the user's PowerShell session, as `irm https://autodo.n
 #### Scenario: LCH-022.b A folder that does not exist
 - **WHEN** `autodo papers /tmp/does-not-exist` runs
 - **THEN** it SHALL exit non-zero saying the folder does not exist, and record no runtime call
+
+### Requirement: LCH-023 LAN access after the install
+`autodo lan on` SHALL publish an installed instance on all addresses and `autodo lan off` on `127.0.0.1` only, by recreating its container from the same digest with the saved flags, and SHALL record the choice in the settings file. The state volume SHALL not be touched. When the instance is already in the asked state, the launcher SHALL say so and change nothing. `lan on` SHALL say that other devices reach autodo only once it is allowed in the app.
+
+#### Scenario: LCH-023.a Turning LAN access on and off
+- **GIVEN** an installed instance on port `8443` without LAN access
+- **WHEN** `autodo lan on` runs, and then `autodo lan off`
+- **THEN** the first SHALL recreate the container from the same digest with `-p 8443:8443` and the saved flags, record lan `1` and mention the app's setting, the second SHALL recreate it with `-p 127.0.0.1:8443:8443` and record lan `0`, and the state volume SHALL be unchanged
+
+#### Scenario: LCH-023.b Already in that state
+- **GIVEN** an installed instance without LAN access
+- **WHEN** `autodo lan off` runs
+- **THEN** it SHALL exit 0 saying LAN access is already off, and record no `rm` and no `run`
+
+#### Scenario: LCH-023.c A wrong argument
+- **WHEN** `autodo lan`, or `autodo lan maybe`, runs
+- **THEN** it SHALL exit non-zero naming `autodo lan on` and `autodo lan off`, and record no runtime call

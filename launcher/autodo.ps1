@@ -7,6 +7,7 @@
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
 #   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
+#   autodo lan on | off   let other devices at home reach autodo, or only this computer
 #   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -391,7 +392,8 @@ function Invoke-Status {
     Say "image    $($S.image)@sha256:$short"
     Say "state    $state$health"
     Say "url      $(Get-Url)"
-    if ($S.lan -eq '1') { Say "lan      published on all addresses (port $($S.port))" }
+    if ($S.lan -eq '1') { Say "lan      on: published on all addresses (port $($S.port))" }
+    else { Say 'lan      off: this computer only' }
 }
 
 function Invoke-Token {
@@ -433,6 +435,34 @@ function Invoke-Papers([string[]]$Options) {
         Say "autodo keeps a readable copy of the papers in $folder once you turn it on in the app."
     } else {
         Say 'autodo no longer has a papers folder on this computer. Files it wrote there are left as they are.'
+    }
+}
+
+# LCH-023: publish on all addresses, or on 127.0.0.1 only, by recreating the container from the
+# same digest with the saved flags. The state volume is not touched.
+function Invoke-Lan([string[]]$Options) {
+    $lan = ''
+    if ($Options.Count -eq 1 -and $Options[0] -ceq 'on') { $lan = '1' }
+    if ($Options.Count -eq 1 -and $Options[0] -ceq 'off') { $lan = '0' }
+    if (-not $lan) { Die 'use `autodo lan on` or `autodo lan off`' }
+    Read-Settings
+    if ($S.lan -eq $lan) {
+        Say "LAN access is already $($Options[0])."
+        return
+    }
+    Find-Runtime
+    Assert-OwnContainer
+    $S.lan = $lan
+    Remove-Container
+    Start-Container "$($S.image)@$($S.digest)"
+    Save-Settings
+    if (-not (Wait-Healthy)) { Die "autodo did not become healthy within $HealthTimeout seconds; see ``autodo logs``" }
+    if ($lan -eq '1') {
+        Say "autodo now listens on all addresses of this computer (port $($S.port))."
+        Say 'Other devices reach it once Open on the home network is on in the Back office, under Settings:'
+        Say '  https://autodo.now/docs/getting-started#phone'
+    } else {
+        Say "autodo now listens on this computer only: $(Get-Url)"
     }
 }
 
@@ -679,6 +709,7 @@ switch -CaseSensitive ($command) {
     'upgrade' { Invoke-Upgrade $rest }
     'rollback' { Invoke-Rollback }
     'papers' { Invoke-Papers $rest }
+    'lan' { Invoke-Lan $rest }
     'uninstall' { Invoke-Uninstall $rest }
     'self-update' { Invoke-SelfUpdate }
     { $_ -in @('help', '-h', '--help') } { Show-Usage }
