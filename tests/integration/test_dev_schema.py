@@ -81,3 +81,23 @@ def test_an_up_to_date_database_is_left_alone(tmp_path: Path) -> None:
         assert reconcile(store.engine) == []
     finally:
         store.close()
+
+
+@pytest.mark.spec("DEV-007.a")
+def test_a_table_whose_name_is_stored_quoted(tmp_path: Path) -> None:
+    """A table a batch migration remade is stored as ``CREATE TABLE "name"``; it is rebuilt too."""
+    path = tmp_path / "db" / "autodo.db"
+    store = SqliteStore.open(path, KEY)
+    with store.engine.connect() as c:
+        made = c.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE name = 'mail_triage'"
+        ).scalar()
+        assert str(made).startswith('CREATE TABLE "mail_triage"')
+        c.exec_driver_sql('ALTER TABLE mail_triage DROP COLUMN "record"')
+        c.commit()
+    store.close()
+    store = SqliteStore.open(path, KEY, reconcile=True)
+    try:
+        assert "record" in _columns(store, "mail_triage")
+    finally:
+        store.close()
