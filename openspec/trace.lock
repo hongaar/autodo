@@ -5239,9 +5239,9 @@
     },
     "MBX-008.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "00f2c621350deadc"
+        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "69fa03081e3468cc"
       },
-      "text": "4477ea9d8e747d5c"
+      "text": "ce09bd43a263a6ea"
     },
     "MBX-009.a": {
       "tests": {
