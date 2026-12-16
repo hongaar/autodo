@@ -91,8 +91,13 @@ Replaces Activity and "What the assistant did" as the daily view. It is a child 
 
 Replaces the Mail page and the mail parts of each area.
 
-- One sentence on top says the state. Three folders: Needs you, For reading, Put away.
+- One sentence on top says the state. Four folders: Needs you, For reading, Waiting, Put away.
 - A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
+- Waiting holds the mails you sent that ask something and have no answer yet. Their row says "You, to …" and
+  how long it has waited. Opened, "Waiting for an answer" says what you asked and the day a follow-up todo comes,
+  with "They answered" and "No answer needed" (both put it away, with Undo). An answer that comes in ends the
+  wait by itself. With no answer after the days in Settings ("Follow up on mail you sent", 5 by default, or
+  Off), a todo "Follow up: …" comes on Today and the mail moves to Needs you.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
   wrote a summary); its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
   how" opens the todo in the same sheet, with the subject as the way back); or, for a mail autodo was unsure

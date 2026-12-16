@@ -93,6 +93,26 @@ def test_put_away_and_back(world: World) -> None:
     expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
 
 
+@pytest.mark.spec("MTR-039.c")
+def test_a_mail_you_sent_waits_for_an_answer(world: World) -> None:
+    page = world.open("/mail")
+    state = page.locator("[data-mail-state]")
+    expect(state).to_contain_text("2 mails you sent wait for an answer.")
+    page.get_by_role("radio", name=re.compile("^Waiting")).click()
+    waiting = page.get_by_role("list", name="Waiting")
+    expect(waiting.get_by_role("listitem")).to_have_count(2)
+    waiting.get_by_role("link", name=re.compile("^You, to Gemeente")).click()
+    opened = page.get_by_role("region", name="Parking permit for the new car")
+    question = opened.get_by_role("region", name="A question for you")
+    expect(question).to_contain_text("Waiting for an answer")
+    question.get_by_role("button", name="They answered").click()
+    line = opened.get_by_role("status").filter(has_text="Put away. I stopped waiting.")
+    expect(line).to_be_visible()
+    expect(state).to_contain_text("1 mail you sent waits for an answer.")
+    line.get_by_role("button", name="Undo").click()
+    expect(state).to_contain_text("2 mails you sent wait for an answer.")
+
+
 @pytest.mark.spec("MTR-027.a")
 def test_a_shops_mail_reads_well(world: World) -> None:
     item = shop_mail(world.instance)

@@ -1,6 +1,6 @@
 """Cards from mail: bookings with what to have at hand, and bills or receipts in the mail's text.
 
-MTR-036.a/b/c, MTR-037.a/b/c.
+MTR-040.a/b/c, MTR-041.a/b/c.
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ def _stay(**more: Any) -> dict[str, Any]:
     } | more
 
 
-# ── bookings (MTR-036) ──────────────────────────────────────────────────────
-@pytest.mark.spec("MTR-036.a")
+# ── bookings (MTR-040) ──────────────────────────────────────────────────────
+@pytest.mark.spec("MTR-040.a")
 def test_a_stay_from_a_booking_mail(t: Triaged) -> None:
     subject = "Booking confirmed"
     t.gists[subject] = "Your stay in Lisbon from 19 to 26 December is confirmed."
@@ -74,7 +74,7 @@ def test_a_stay_from_a_booking_mail(t: Triaged) -> None:
     assert t.instance.events.sources(found.item_id) == [t.mail(subject).item_id]
 
 
-@pytest.mark.spec("MTR-036.b")
+@pytest.mark.spec("MTR-040.b")
 def test_a_bad_detail_is_left_out(t: Triaged) -> None:
     subject = "Your parcel arrives Wednesday"
     t.gists[subject] = "Your washing machine comes on Wednesday 9 December."
@@ -98,7 +98,7 @@ def test_a_bad_detail_is_left_out(t: Triaged) -> None:
     assert found.at_hand.link is None and found.at_hand.link_label is None
 
 
-@pytest.mark.spec("MTR-036.c")
+@pytest.mark.spec("MTR-040.c")
 def test_the_eval_set_covers_bookings() -> None:
     cases = packaged_eval_set("mail.extract_actions") or []
     bookings = [
@@ -129,8 +129,8 @@ BOOKINGS = {
 }
 
 
-# ── bills and receipts in the mail's text (MTR-037) ─────────────────────────
-@pytest.mark.spec("MTR-037.a")
+# ── bills and receipts in the mail's text (MTR-041) ─────────────────────────
+@pytest.mark.spec("MTR-041.a")
 def test_an_order_confirmation_in_the_text(t: Triaged) -> None:
     subject = "Your order 4471"
     t.records.add(subject)
@@ -152,7 +152,7 @@ def test_an_order_confirmation_in_the_text(t: Triaged) -> None:
     assert "Bosch dishwasher" in names
 
 
-@pytest.mark.spec("MTR-037.b")
+@pytest.mark.spec("MTR-041.b")
 def test_an_attachment_goes_first(t: Triaged) -> None:
     subject = "Invoice 2026-118"
     t.decisions[subject] = ("action", 0.9, "a bill to pay")
@@ -164,7 +164,7 @@ def test_an_attachment_goes_first(t: Triaged) -> None:
     assert paper.item_id
 
 
-@pytest.mark.spec("MTR-037.c")
+@pytest.mark.spec("MTR-041.c")
 def test_not_a_record(t: Triaged) -> None:
     subject = "Your order has shipped"
     t.deliver(subject)

@@ -240,7 +240,7 @@ def summary(
 
 
 def record(output: dict[str, Any]) -> bool:
-    """Whether a triage answer says the mail's own text is a record to file (MTR-037)."""
+    """Whether a triage answer says the mail's own text is a record to file (MTR-041)."""
     return output.get("record") is True
 
 

@@ -20,6 +20,7 @@ from autodo.ports.mail import (
     NewMail,
     Security,
     Triage,
+    Wait,
     WaitingAction,
 )
 from autodo.ports.store import Attribution
@@ -122,6 +123,25 @@ def _mail(row: Row[Any]) -> MailRecord:
         int(m["size"]),
         bool(m["backfill"]),
         _req(m["imported_at"]),
+        m["in_reply_to"],
+        m["refs"],
+    )
+
+
+def _wait(row: Row[Any]) -> Wait:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return Wait(
+        int(m["item_id"]),
+        int(m["connection_id"]),
+        str(m["state"]),
+        _req(m["sent_at"]),
+        m["ask"],
+        m["reason"],
+        m["call_id"],
+        m["answer_item_id"],
+        m["todo_action_id"],
+        m["ended_by"],
+        _dt(m["ended_at"]),
     )
 
 
@@ -439,6 +459,8 @@ class MailStoreMixin:
                 size=mail.size,
                 backfill=int(mail.backfill),
                 imported_at=_ts(by.at),
+                in_reply_to=mail.in_reply_to,
+                refs=mail.references,
             )
         )
         return item_id
@@ -745,3 +767,65 @@ class MailStoreMixin:
                 t.mail_waiting.c.mailbox == mailbox,
             )
         )
+
+    # ── waiting for an answer (MTR-036 to MTR-039) ─────────────────────────
+    def add_reply_wait(self, item_id: int, connection_id: int, sent_at: datetime) -> None:
+        self.c.execute(
+            insert(t.mail_wait)
+            .values(
+                item_id=item_id, connection_id=connection_id, state="check", sent_at=_ts(sent_at)
+            )
+            .prefix_with("OR IGNORE")
+        )
+
+    def reply_wait(self, item_id: int) -> Wait | None:
+        row = self.c.execute(select(t.mail_wait).where(t.mail_wait.c.item_id == item_id)).first()
+        return None if row is None else _wait(row)
+
+    def reply_waits(
+        self, connection_id: int | None, states: tuple[str, ...], limit: int | None = None
+    ) -> list[Wait]:
+        query = (
+            select(t.mail_wait)
+            .where(t.mail_wait.c.state.in_(states))
+            .order_by(t.mail_wait.c.sent_at, t.mail_wait.c.item_id)
+        )
+        if connection_id is not None:
+            query = query.where(t.mail_wait.c.connection_id == connection_id)
+        if limit is not None:
+            query = query.limit(limit)
+        return [_wait(r) for r in self.c.execute(query)]
+
+    def save_reply_wait(self, w: Wait) -> None:
+        self.c.execute(
+            update(t.mail_wait)
+            .where(t.mail_wait.c.item_id == w.item_id)
+            .values(
+                state=w.state,
+                ask=w.ask,
+                reason=w.reason,
+                call_id=w.call_id,
+                answer_item_id=w.answer_item_id,
+                todo_action_id=w.todo_action_id,
+                ended_by=w.ended_by,
+                ended_at=None if w.ended_at is None else _ts(w.ended_at),
+            )
+        )
+
+    def connection_message_ids(self, connection_id: int) -> set[str]:
+        query = select(t.mail_message.c.message_id).where(
+            t.mail_message.c.connection_id == connection_id,
+            t.mail_message.c.message_id.is_not(None),
+        )
+        return {str(r[0]) for r in self.c.execute(query)}
+
+    def inbox_mails_since(self, connection_id: int, since: datetime) -> list[MailRecord]:
+        """Mail of the connection imported from INBOX, dated at or after ``since`` (MTR-037)."""
+        when = func.coalesce(t.mail_message.c.sent_at, t.mail_message.c.internal_date)
+        query = (
+            self._mail_query(None, connection_id)
+            .join(t.mail_triage, t.mail_triage.c.item_id == t.mail_message.c.item_id)
+            .where(t.mail_triage.c.categorise == 1, when >= _ts(since))
+            .order_by(when, t.mail_message.c.item_id)
+        )
+        return [_mail(r) for r in self.c.execute(query)]

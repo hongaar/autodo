@@ -1,6 +1,6 @@
 /**
  * Mail (screens.md 4, MTR-024): everything that came in by mail, already sorted, for looking things up.
- * One sentence with the counts, three folders, rows with autodo's line, and an opened mail with
+ * One sentence with the counts, four folders (a mail you sent that waits for an answer in Waiting, MTR-039), rows with autodo's line, and an opened mail with
  * "Read it, put it away" for reading mail. Nothing here sends: a reply starts in the person's own mail app.
  */
 
@@ -21,13 +21,13 @@ import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/
 import { Title } from "../../ui/Type";
 import { Waiting } from "../../ui/Waiting";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
-import { type Endpoints, endpoints, type MadeTodo, type MailRow } from "./contract";
+import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
 import styles from "./Mail.module.css";
 
 const api = client<Endpoints>(endpoints);
 
-type Folder = "needs_you" | "for_reading" | "put_away";
-const FOLDERS: Folder[] = ["needs_you", "for_reading", "put_away"];
+type Folder = "needs_you" | "for_reading" | "waiting" | "put_away";
+const FOLDERS: Folder[] = ["needs_you", "for_reading", "waiting", "put_away"];
 
 interface Note {
   id: string;
@@ -42,12 +42,22 @@ function day(at: string, language: Language): string {
   return new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(at));
 }
 
-function State({ needs, reading }: { needs: number; reading: number }) {
+/** Whole days since a mail was sent, by the calendar. */
+function daysSince(at: string): number {
+  const start = new Date(at);
+  const now = new Date();
+  const day0 = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const day1 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.round((day1 - day0) / 86_400_000));
+}
+
+function State({ needs, reading, waiting }: { needs: number; reading: number; waiting: number }) {
   const t = useT();
   return (
     <p className={styles.state} data-mail-state>
       {needs ? t("mail.state.needs", { count: needs }) : t("mail.state.needs.none")}{" "}
       {reading ? t("mail.state.reading", { count: reading }) : t("mail.state.reading.none")}{" "}
+      {waiting > 0 && `${t("mail.state.waiting", { count: waiting })} `}
       {t("mail.state.rest")}
     </p>
   );
@@ -68,21 +78,29 @@ function Row({
   const language = useContext(LanguageContext);
   const shell = useShell();
   const area = shell.several ? shell.areaById(row.area)?.name : undefined;
+  const waits = folder === "waiting" ? daysSince(row.at) : undefined;
   return (
     <li>
       <Card area={row.area} current={current} className={styles.row}>
         <Link to={open} className={styles.rowLink} data-mail-row={row.id}>
           <span className={styles.top}>
-            <span className={styles.sender}>{row.sender}</span>
+            <span className={styles.sender}>
+              {row.sent ? t("mail.sent.to", { who: row.sender }) : row.sender}
+            </span>
             <time className={styles.date} dateTime={row.at}>
               {day(row.at, language)}
             </time>
           </span>
           <span className={styles.summary}>{row.summary}</span>
-          {((row.on_today && folder === "needs_you") || area) && (
+          {((row.on_today && folder === "needs_you") || area || waits !== undefined) && (
             <span className={styles.meta}>
               {row.on_today && folder === "needs_you" && <Tag>{t("mail.on_today")}</Tag>}
               {area && <span className={styles.area}>{area}</span>}
+              {waits !== undefined && (
+                <span className={styles.area} data-mail-waits>
+                  {waits ? t("mail.waiting.days", { count: waits }) : t("mail.waiting.today")}
+                </span>
+              )}
             </span>
           )}
         </Link>
@@ -167,6 +185,17 @@ function MoveArea({
 type Kind = "action" | "fyi" | "noise";
 const KINDS: Kind[] = ["action", "fyi", "noise"];
 
+type Ended = EndWait["ended"];
+const ENDINGS: Ended[] = ["answered", "not_needed"];
+
+/** The day a follow-up todo comes when no answer came (MTR-038). */
+function followUpDay(waits: Waits, language: Language): string | undefined {
+  if (waits.follow_up_days === null) return undefined;
+  const by = new Date(waits.since);
+  by.setDate(by.getDate() + waits.follow_up_days);
+  return day(by.toISOString(), language);
+}
+
 function OpenedMail({
   id,
   onClose,
@@ -185,6 +214,7 @@ function OpenedMail({
   const [refused, setRefused] = useState<string>();
   const [answered, setAnswered] = useState<Kind>();
   const [made, setMade] = useState<MadeTodo>();
+  const [ended, setEnded] = useState<Ended>();
   const [making, setMaking] = useState(false);
   const changed = () => {
     reload();
@@ -252,6 +282,28 @@ function OpenedMail({
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
   };
+  /** They answered, or no answer needed (MTR-039): the wait ends and the mail is put away; Undo takes it back. */
+  const endWait = async (how: Ended) => {
+    setRefused(undefined);
+    try {
+      await api.call("mail.end_wait", { params: { mail: id }, body: { ended: how } });
+      setEnded(how);
+      onMoved();
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  const undoWait = async () => {
+    setRefused(undefined);
+    try {
+      await api.call("mail.wait_undo", { params: { mail: id } });
+      setEnded(undefined);
+      changed();
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  const by = data.waits ? followUpDay(data.waits, language) : undefined;
   const related: RelatedItem[] = [
     ...data.attachments.map((a) => ({
       key: `paper:${a.name}`,
@@ -348,6 +400,31 @@ function OpenedMail({
           )}
         </Section>
       )}
+      {(data.waits || ended) && (
+        <Section icon="question" label={t("side.question")} data-mail-wait>
+          {ended ? (
+            <DoneLine stamp="put_away" text={t(`mail.wait.line.${ended}`)} onUndo={() => void undoWait()} />
+          ) : (
+            data.waits && (
+              <div className={styles.question}>
+                <p className={styles.questionText}>{t("mail.wait.question")}</p>
+                <p className={styles.questionWhy}>
+                  {data.waits.ask && `${t("mail.wait.asked", { ask: data.waits.ask })} `}
+                  {t("mail.wait.self")}
+                  {by && ` ${t("mail.wait.by", { by })}`}
+                </p>
+                <div className={styles.answers}>
+                  {ENDINGS.map((how) => (
+                    <Button key={how} kind="act" onClick={() => void endWait(how)} data-wait-end={how}>
+                      {t(`mail.wait.${how}`)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+        </Section>
+      )}
       {data.body.length > 0 && (
         <Section icon="article" label={t("side.the_mail")}>
           <MailText blocks={data.body} />
@@ -414,7 +491,7 @@ export function Mail() {
   return (
     <section className={styles.mail}>
       <Title>{t("place.mail")}</Title>
-      {counts && <State needs={counts.needs_you} reading={counts.for_reading} />}
+      {counts && <State needs={counts.needs_you} reading={counts.for_reading} waiting={counts.waiting} />}
       <div className={styles.tabs}>
         <FilterRow<Folder>
           label={t("mail.folders")}

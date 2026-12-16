@@ -2471,6 +2471,12 @@
       },
       "text": "08ad5af766f3d7a1"
     },
+    "CON-008.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_sent_is_swept_by_default": "922c473809df4284"
+      },
+      "text": "46e2b6b9a76c1dd8"
+    },
     "CON-009.a": {
       "tests": {
         "tests/contract/test_imap_contract.py::test_a_self_signed_certificate_is_used_once_its_fingerprint_is_trusted": "f05b5c65810c161c"
@@ -5744,14 +5750,15 @@
     "MTR-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "ff8f9bd0a07f9da9",
-        "tests/integration/web_api/test_mail_api.py::test_each_mail_in_its_folder": "22ec09513ab7b531"
+        "tests/integration/test_mail_waiting.py::test_each_mail_in_its_folder": "78c1013942f7509e",
+        "tests/integration/web_api/test_mail_api.py::test_each_mail_in_its_folder": "c90ec432c83bea4f"
       },
-      "text": "4727f0f88c6e1e05"
+      "text": "98f09b6670cd4560"
     },
     "MTR-021.b": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "ff8f9bd0a07f9da9",
-        "tests/integration/web_api/test_mail_api.py::test_narrowed_to_an_area": "d52e230007436a5a"
+        "tests/integration/web_api/test_mail_api.py::test_narrowed_to_an_area": "81de4d4eabd56d3b"
       },
       "text": "2a70c6691a7a5bfe"
     },
@@ -5785,7 +5792,8 @@
     "MTR-024.a": {
       "tests": {
         "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "31b7edcb419ef5e7",
-        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634"
+        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634",
+        "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
       },
       "text": "fced201ed831a3bc"
     },
@@ -5936,39 +5944,125 @@
     },
     "MTR-036.a": {
       "tests": {
-        "tests/integration/test_mail_cards.py::test_a_stay_from_a_booking_mail": "32ae605f97a69bfb"
+        "tests/integration/test_mail_waiting.py::test_a_question_waits": "5ea2cbcfa20c4ceb"
       },
-      "text": "e0fbf930d1ab533b"
+      "text": "262a11bface1f5c2"
     },
     "MTR-036.b": {
       "tests": {
-        "tests/integration/test_mail_cards.py::test_a_bad_detail_is_left_out": "4f9ef51d44f6aeeb"
+        "tests/integration/test_mail_waiting.py::test_nothing_asked_or_unsure_does_not_wait": "51ae34ea4bc12ddb"
       },
-      "text": "fb801cb1ed7347b3"
+      "text": "b079fdd291eb91ba"
     },
     "MTR-036.c": {
       "tests": {
-        "tests/integration/test_mail_cards.py::test_the_eval_set_covers_bookings": "de539b5c4c09f22b"
+        "tests/integration/test_mail_waiting.py::test_off_reads_nothing": "01671d934e7a5e51"
       },
-      "text": "764f3578b0dcdd6b"
+      "text": "30a609a1fe22b58c"
+    },
+    "MTR-036.d": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_the_eval_set": "7d106597ae2d07eb"
+      },
+      "text": "4e42545b35a93f1f"
     },
     "MTR-037.a": {
       "tests": {
-        "tests/integration/test_mail_cards.py::test_an_order_confirmation_in_the_text": "dfe5429df7695a03"
+        "tests/integration/test_mail_waiting.py::test_an_answer_in_the_thread": "be242218e6782726"
       },
-      "text": "cbd8b1a7d329b8fb"
+      "text": "5709be2525b43a34"
     },
     "MTR-037.b": {
       "tests": {
-        "tests/integration/test_mail_cards.py::test_an_attachment_goes_first": "94fe1661d084572f"
+        "tests/integration/test_mail_waiting.py::test_an_answer_by_subject_and_sender": "0e97ee1bcae85ecc"
       },
-      "text": "60d51c4372ff9c9d"
+      "text": "537f7d058c8df0c6"
     },
     "MTR-037.c": {
       "tests": {
+        "tests/integration/test_mail_waiting.py::test_an_answer_closes_the_follow_up": "c87128c82f9acda1"
+      },
+      "text": "c9a8baf7a7ebb9e6"
+    },
+    "MTR-037.d": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_mail_from_before_does_not_count": "58b2389eeee2e201"
+      },
+      "text": "e114b014316878c9"
+    },
+    "MTR-038.a": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_five_days_without_an_answer": "52eaa0d5f586ae29"
+      },
+      "text": "caeed93559e0d5c7"
+    },
+    "MTR-038.b": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_not_yet": "a2fc6cee2cf3f3e8"
+      },
+      "text": "b81574910d4a5171"
+    },
+    "MTR-038.c": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_the_setting_decides_when": "a5433c9583395243"
+      },
+      "text": "5e396f625a53dbda"
+    },
+    "MTR-039.a": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_they_answered_and_undo": "2361d8dd1016702b",
+        "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
+      },
+      "text": "37e141c9cdd4f895"
+    },
+    "MTR-039.b": {
+      "tests": {
+        "tests/integration/test_mail_waiting.py::test_no_answer_needed": "6825029da7f08c04"
+      },
+      "text": "e55b2621ed1878f2"
+    },
+    "MTR-039.c": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::a mail you sent waits for an answer, and They answered ends the wait": "3f5db22ef9eb1fa7",
+        "tests/e2e/whole/test_daily.py::test_a_mail_you_sent_waits_for_an_answer": "0e6d806c0ff71203"
+      },
+      "text": "528650aff6d8aa57"
+    },
+    "MTR-040.a": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_a_stay_from_a_booking_mail": "32ae605f97a69bfb"
+      },
+      "text": "82e9af167b13f18c"
+    },
+    "MTR-040.b": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_a_bad_detail_is_left_out": "4f9ef51d44f6aeeb"
+      },
+      "text": "149934027ae6342c"
+    },
+    "MTR-040.c": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_the_eval_set_covers_bookings": "de539b5c4c09f22b"
+      },
+      "text": "3b3730fd73fe4966"
+    },
+    "MTR-041.a": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_an_order_confirmation_in_the_text": "dfe5429df7695a03"
+      },
+      "text": "9a7bd7e0f58da8c6"
+    },
+    "MTR-041.b": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_an_attachment_goes_first": "94fe1661d084572f"
+      },
+      "text": "cc62ba4ff4d0ea60"
+    },
+    "MTR-041.c": {
+      "tests": {
         "tests/integration/test_mail_cards.py::test_not_a_record": "dea4171b2dce3a49"
       },
-      "text": "d79fbb1e57880a21"
+      "text": "337bd7a03c34b63b"
     },
     "NW-001.a": {
       "tests": {

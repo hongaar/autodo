@@ -101,3 +101,24 @@ spec(["MTR-033.a", "MTR-033.b"], "make a todo from a mail for reading, and undo 
   );
   expect(await within(opened).findByRole("button", { name: "Make a todo from this" })).toBeInTheDocument();
 });
+
+spec(["MTR-039.c"], "a mail you sent waits for an answer, and They answered ends the wait", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail" />);
+  await waitFor(() => expect(state()).toHaveTextContent("2 mails you sent wait for an answer."));
+  await user.click(screen.getByRole("radio", { name: /Waiting/ }));
+  const list = await screen.findByRole("list", { name: "Waiting" });
+  expect(within(list).getByText("You, to Gemeente")).toBeInTheDocument();
+  await user.click(within(list).getByText(/whether the permit can move/));
+  const opened = await screen.findByRole("region", { name: "Parking permit for the new car" });
+  const wait = within(opened).getByRole("region", { name: "A question for you" });
+  expect(within(wait).getByText("Waiting for an answer")).toBeInTheDocument();
+  expect(within(wait).getByText(/You asked whether the parking permit can move/)).toBeInTheDocument();
+  expect(within(opened).queryByRole("button", { name: "Make a todo from this" })).toBeNull();
+  await user.click(within(wait).getByRole("button", { name: "They answered" }));
+  const line = await within(opened).findByRole("status");
+  expect(line).toHaveTextContent("Put away. I stopped waiting.");
+  await waitFor(() => expect(state()).toHaveTextContent("1 mail you sent waits for an answer."));
+  await user.click(within(line).getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(state()).toHaveTextContent("2 mails you sent wait for an answer."));
+});

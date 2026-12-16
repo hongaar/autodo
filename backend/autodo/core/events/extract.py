@@ -35,7 +35,7 @@ WRITTEN_AT_HAND_SCHEMA: dict[str, Any] = {
     "link_label": {"type": "string"},
 }
 """What to have at hand as a model writes it: checked one by one afterwards, and a wrong value is
-left out on its own (MTR-036.b)."""
+left out on its own (MTR-040.b)."""
 
 EVENT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -93,7 +93,7 @@ class Found:
     todo: int | None
     last_day: str | None = None
     at_hand: Mapping[str, Any] | None = None
-    """What to have at hand, as the tools' inputs; wrong values left out (MTR-036.b)."""
+    """What to have at hand, as the tools' inputs; wrong values left out (MTR-040.b)."""
 
 
 def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:

@@ -197,7 +197,7 @@ def check_at_hand(raw: Mapping[str, Any]) -> AtHand:
 
 
 def clean_at_hand(raw: Mapping[str, Any]) -> dict[str, Any]:
-    """Only what passes its check; a wrong value is left out on its own (MTR-036.b)."""
+    """Only what passes its check; a wrong value is left out on its own (MTR-040.b)."""
     kept: dict[str, Any] = {}
     for name in AT_HAND_FIELDS:
         value = raw.get(name)

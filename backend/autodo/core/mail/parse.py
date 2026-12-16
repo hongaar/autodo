@@ -34,6 +34,9 @@ class Headers:
     subject: str
     date: datetime | None
     message_id: str | None
+    in_reply_to: str | None = None
+    references: str | None = None
+    """The thread headers, kept to see which sent mail a mail answers (MTR-037)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +79,8 @@ def headers(raw: bytes) -> Headers:
         _header(msg, "Subject"),
         date,
         _header(msg, "Message-ID") or None,
+        _header(msg, "In-Reply-To") or None,
+        _header(msg, "References") or None,
     )
 
 

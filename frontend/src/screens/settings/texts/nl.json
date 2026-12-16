@@ -127,5 +127,12 @@
   "settings.option.region.time_format.24h": "24 uur",
   "settings.option.region.time_format.12h": "12 uur",
   "setting.region.time_format.name": "Tijdnotatie",
-  "setting.region.time_format.help": "13:30 of 1:30 PM, op elk scherm."
+  "setting.region.time_format.help": "13:30 of 1:30 PM, op elk scherm.",
+  "setting.mail.follow_up_days.name": "Navragen bij mail die je stuurde",
+  "setting.mail.follow_up_days.help": "Vraagt een mail die je stuurde iets, en komt er zoveel dagen geen antwoord, dan zet ik een todo op Vandaag. Uit: ik wacht niet op antwoorden.",
+  "settings.option.mail.follow_up_days.off": "Uit",
+  "settings.option.mail.follow_up_days.3": "3 dagen",
+  "settings.option.mail.follow_up_days.5": "5 dagen",
+  "settings.option.mail.follow_up_days.7": "7 dagen",
+  "settings.option.mail.follow_up_days.14": "14 dagen"
 }

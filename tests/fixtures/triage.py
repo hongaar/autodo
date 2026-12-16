@@ -48,7 +48,7 @@ class Triaged:
     gists: dict[str, str] = field(default_factory=dict[str, str])
     """Subject → the gist ``mail.triage`` answers (MTR-020); others get none."""
     records: set[str] = field(default_factory=set[str])
-    """Subjects whose text ``mail.triage`` answers is itself a bill or receipt (MTR-037)."""
+    """Subjects whose text ``mail.triage`` answers is itself a bill or receipt (MTR-041)."""
     places: dict[str, int] = field(default_factory=dict[str, int])
     """Subject → scope id that ``scope.assign`` answers; others stay in the default scope."""
     sure: dict[str, float] = field(default_factory=dict[str, float])
@@ -76,6 +76,11 @@ class Triaged:
     how: list[str] = field(default_factory=lambda: ["Open the mail.", "Do what it asks."])
     """The steps ``todo.how`` answers (TDO-012)."""
     how_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    asks: dict[str, tuple[bool, float, str]] = field(
+        default_factory=dict[str, tuple[bool, float, str]]
+    )
+    """Subject → (asks, confidence, ask) that ``mail.awaits_reply`` answers; others ask nothing."""
+    wait_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     mark: int = 0
 
     @property
@@ -105,6 +110,10 @@ class Triaged:
             if subject in self.events:
                 answer["events"] = self.events[subject]
             return answer
+        if request.workload == "mail.awaits_reply":
+            self.wait_requests.append(data)
+            asks, confidence, ask = self.asks.get(data["mail"]["subject"], (False, 0.9, ""))
+            return {"asks": asks, "ask": ask, "reason": "synthetic", "confidence": confidence}
         if request.workload == "todo.how":
             self.how_requests.append(data)
             return {"steps": self.how, "confidence": 0.9}
