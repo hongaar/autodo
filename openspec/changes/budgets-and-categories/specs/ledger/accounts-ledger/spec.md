@@ -19,7 +19,7 @@ The Money API SHALL list the transactions of the areas in view, newest first, 50
 - **THEN** each payment SHALL carry its category, and the second list SHALL hold only the payment to `Supermarkt Groen`
 
 ### Requirement: LED-022 The Money screen
-The app SHALL have a Money place: the figures as sentences, each with a highlighted figure and `How so?` unfolding what is behind it; `In and out`, with on its heading line an account picker, unlike a payment row, showing `All accounts` or the picked account, each with its balance, that narrows the payments; what comes back (SUB-008); and where the money went (BUD-003). An opened payment SHALL show its amount, state, what the bank says and where it was put. There SHALL be no chart.
+The app SHALL have a Money place: the figures as sentences, each with a highlighted figure and `How so?` unfolding what is behind it; `In and out`, with on its heading line a category filter and an account picker, unlike a payment row, showing `All accounts` or the picked account with its balance; what comes back (SUB-008); and where the money went (BUD-003). An opened payment SHALL show its amount, state, what the bank says and where it was put. There SHALL be no chart.
 
 #### Scenario: LED-022.a How so, and one account
 - **GIVEN** the synthetic world
@@ -29,7 +29,12 @@ The app SHALL have a Money place: the figures as sentences, each with a highligh
 #### Scenario: LED-022.b Where it went, and one category
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Money, presses `How so?` on what went out this month, and presses `Groceries`
-- **THEN** every category with spending this month SHALL be listed with its amount, In and out SHALL show `Groceries` beside its heading and only payments in `Groceries`, and pressing `Groceries` there again SHALL show every payment
+- **THEN** every category with spending this month SHALL be listed with its amount, the page SHALL scroll to In and out, which SHALL show `Groceries` under its heading and only payments in `Groceries`, and pressing `Groceries` there again SHALL show every payment
+
+#### Scenario: LED-022.c A category from the filter button
+- **GIVEN** the synthetic world
+- **WHEN** a user opens Money, presses the filter button beside `In and out` and picks `Eating out`
+- **THEN** the list SHALL hold `Every category` and every category with spending this month with its amount, and In and out SHALL show only payments in `Eating out`
 
 ### Requirement: LED-023 A payment's sheet
 An opened payment SHALL show, in this order: its amount and state; In short, why; the question cards on Today about it, answered right there through Today, except a proposed `pays` link; `Could it be?`, its proposed papers (LED-025); what the bank says; Related, the papers it pays; `Link a paper` when it pays none (LED-026); its category, why it is there and `Change` (CAT-004); and where it was put.

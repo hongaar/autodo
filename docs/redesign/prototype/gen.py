@@ -17,7 +17,7 @@ def ico(name, size=16):
 I_CHECK='check-circle'; I_CLOCK='alarm'; I_MAIL='envelope-simple'; I_PAPER='file-text'; I_SHORT='sparkle'
 I_HOW='signpost'; I_WITH='paperclip'; I_READ='eye'; I_TODO='check-circle'; I_ASK='question'; I_FOLDER='folder-simple'
 I_REPLY='arrow-bend-up-left'; I_NEXT='caret-right'; I_TEXT='article'; I_MONEY='coins'; I_GO='arrow-right'; I_LEARN='graduation-cap'
-I_CAL='calendar-blank'; I_ABOUT='user'; I_DOWN='caret-down'; I_CLOSE='x'; I_CAT='tag'
+I_CAL='calendar-blank'; I_ABOUT='user'; I_DOWN='caret-down'; I_CLOSE='x'; I_CAT='tag'; I_FILTER='funnel-simple'
 def sec(icon, text):
     """A section's label: always above its box, an icon and the words, the same everywhere (#323)."""
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
@@ -1287,7 +1287,7 @@ def sentences(px):
 def accpicker(px):
     """Which account's payments In and out shows: a pill control on the In and out line, not a card; its list
     shows every account with its balance (#14)."""
-    return f"""<div data-account-picker style="position: relative">
+    return f"""<div data-account-picker style="position: relative; margin-left: auto">
       <button onClick="{{{{toggleAccs}}}}" aria-haspopup="listbox" aria-expanded="{{{{accOpen}}}}" style="display: inline-flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px 6px 14px; min-height: 44px; box-sizing: border-box; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">
         <span aria-hidden="true" style="width: 11px; height: 11px; border-radius: 3px; background: {{{{accDot}}}}"></span>{{{{accName}}}}<span style="font-family: 'DM Mono', monospace; font-weight: 400; font-size: 13px">{{{{accBal}}}}</span>{ico(I_DOWN, 16)}
       </button>
@@ -1306,17 +1306,33 @@ def accpicker(px):
         </div>
       </sc-if>
     </div>"""
+def catfilter():
+    """The filter button beside In and out: its list holds this month's categories, as the Where it went rows do."""
+    return f"""<div data-category-filter>
+            <button class="h-pill" onClick="{{{{toggleCatList}}}}" aria-haspopup="listbox" aria-expanded="{{{{catListOpen}}}}" aria-label="Show one category" title="Show one category" style="display: inline-flex; align-items: center; justify-content: center; background: {{{{catFilterBg}}}}; color: {{{{catFilterInk}}}}; border: 0; border-radius: 999px; width: 40px; height: 40px; padding: 0">{ico(I_FILTER, 20)}</button>
+            <sc-if value="{{{{catListOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div role="listbox" aria-label="Categories" class="a-in" style="position: absolute; left: 0; top: 46px; z-index: 6; width: 300px; max-width: calc(100vw - 40px); max-height: 380px; overflow-y: auto; box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 24px rgba(0,0,0,.2)">
+                <sc-for list="{{{{catList}}}}" as="c" hint-placeholder-count="6">
+                  <button role="option" aria-selected="{{{{c.on}}}}" onClick="{{{{c.pick}}}}" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{c.bg}}}}; color: {{{{ink}}}}; border: 0; border-radius: 12px; padding: 9px 10px; min-height: 44px; font-family: inherit">
+                    <span style="font-weight: {{{{c.weight}}}}; font-size: 15px">{{{{c.name}}}}</span>
+                    <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 13px">{{{{c.amt}}}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>"""
 def moves(px):
-    return f"""<div style="display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-left: 4px">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0">
-          <div style="{M}">In and out</div>
-          <sc-if value="{{{{catOn}}}}" hint-placeholder-val="{{{{false}}}}">
-            <button data-category-chip onClick="{{{{clearCat}}}}" aria-label="Show every category" style="display: inline-flex; align-items: center; gap: 6px; background: {{{{hl}}}}; color: {{{{hlText}}}}; border: 0; border-radius: 999px; padding: 4px 8px 4px 12px; min-height: 36px; font-family: inherit; font-weight: 600; font-size: 14px">{{{{catChip}}}}{ico(I_CLOSE, 14)}</button>
-          </sc-if>
+    return f"""<div data-moves style="display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 12px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; padding-left: 4px">
+        <div style="position: relative; display: flex; align-items: center; gap: 6px; min-width: 0">
+          <div style="{M}; white-space: nowrap">In and out</div>
+          {catfilter()}
         </div>
         {accpicker(px)}
       </div>
+      <sc-if value="{{{{catOn}}}}" hint-placeholder-val="{{{{false}}}}">
+        <button data-category-chip onClick="{{{{clearCat}}}}" aria-label="Show every category" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: {{{{hl}}}}; color: {{{{hlText}}}}; border: 0; border-radius: 999px; padding: 4px 8px 4px 12px; min-height: 36px; font-family: inherit; font-weight: 600; font-size: 14px">{{{{catChip}}}}{ico(I_CLOSE, 14)}</button>
+      </sc-if>
       <sc-if value="{{{{catOn}}}}" hint-placeholder-val="{{{{false}}}}">
         <div data-category-sum class="a-in" style="padding: 2px 4px 6px; display: flex; flex-direction: column; gap: 4px">
           <p style="margin: 0; font-size: {px}px; line-height: 1.4">{{{{catSum}}}}</p>
@@ -1712,7 +1728,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs"}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 

@@ -139,7 +139,7 @@ class Component extends DCLogic {
     const clause = over ? ' ' + name(over.r.id) + ' is ' + eur(over.l.left) + ' over its limit.' : near ? ' ' + eur(near.l.left) + ' is left for ' + name(near.r.id).toLowerCase() + '.' : '';
     const text = 'went out this month' + (top.length ? ', most of it on ' + top.join(', then on ') : '') + '.' + clause;
     const catRows = rows.map((r) => { const l = limitLine(r); const u = usualOf(r.id); const c = this.catList(s).find((x) => x.id === r.id);
-      return { name: name(r.id), amt: eur(r.amt), isNew: !!(c && c.isNew), over: !!(l && l.over), meta: l ? (l.over ? eur(l.left) + ' over your ' + round(l.lim) + ' limit' : eur(l.left) + ' left of ' + round(l.lim)) : u ? 'Usually about ' + round(u) : 'New this month', on: s.cat === r.id, pick: () => this.put({ cat: r.id, acc: null, limiting: false, flip: s.flip + 1 }) }; });
+      return { name: name(r.id), amt: eur(r.amt), isNew: !!(c && c.isNew), over: !!(l && l.over), meta: l ? (l.over ? eur(l.left) + ' over your ' + round(l.lim) + ' limit' : eur(l.left) + ' left of ' + round(l.lim)) : u ? 'Usually about ' + round(u) : 'New this month', on: s.cat === r.id, pick: () => { this.put({ cat: r.id, acc: null, limiting: false, flip: s.flip + 1 }); this.toMoves(); } }; });
     // One category in view: its figure, what is usual, and its limit.
     const cat = s.cat, r = cat ? (t[cat] || { amt: 0, areas: {} }) : null;
     const l = cat ? limitLine({ id: cat, ...r }) : null, u = cat ? usualOf(cat) : null;
@@ -148,6 +148,8 @@ class Component extends DCLogic {
     const key = limArea + ':' + cat;
     return {
       spent: { figure: eur(total), text, catRows },
+      catListOpen: !!s.catListOpen, toggleCatList: () => this.put({ catListOpen: !s.catListOpen, accOpen: false }),
+      catList: [{ id: null, amt: total }, ...rows].map((r) => ({ name: r.id ? name(r.id) : 'Every category', amt: eur(r.amt), on: s.cat === r.id, weight: s.cat === r.id ? 700 : 500, bg: s.cat === r.id ? 'rgba(0,0,0,.06)' : 'transparent', pick: () => this.put({ cat: r.id, acc: r.id ? null : s.acc, catListOpen: false, limiting: false, flip: s.flip + 1 }) })),
       catOn: !!cat, catOff: !cat, catChip: cat ? name(cat) : '', clearCat: () => this.put({ cat: null, limiting: false, flip: s.flip + 1 }),
       catSum: cat ? eur(r.amt) + ' on ' + name(cat).toLowerCase() + ' this month.' + (u ? ' Usually about ' + round(u) + ' a month.' : '') : '',
       catLimit: l ? (l.over ? eur(l.left) + ' over your limit of ' + round(l.lim) + '.' : eur(l.left) + ' left of your limit of ' + round(l.lim) + '.') : '', hasLimit: !!l, catOver: !!(l && l.over),
@@ -222,9 +224,20 @@ class Component extends DCLogic {
     if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
     this.put({ decided });
   }
-  cur() { return { area: 'Everything', line: null, acc: null, cat: null, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
+  /** Brings In and out into view once a category is picked in Where it went: only its own scroll area moves. */
+  toMoves() {
+    this.after(80, () => {
+      const el = document.querySelector('[data-moves]'); if (!el) return;
+      let box = el.parentElement;
+      while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+      const root = box || document.scrollingElement;
+      const top = el.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : 0) + root.scrollTop - 12;
+      root.scrollTo({ top, behavior: 'smooth' });
+    });
+  }
   close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, catPicking: false, closing: false })); }
   /** The opened payment's matches: Could it be? with Confirm and Not this, and Link a paper with its picker (#246). */
   sheetVals(open, s, eur) {
@@ -277,11 +290,11 @@ class Component extends DCLogic {
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
-      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', catFilterBg: s.cat ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', catFilterInk: s.cat ? (night ? '#FFF04D' : '#1F2DBA') : ink, act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0', isSpent: l.id === 'spent', notSpent: l.id !== 'spent', catRows: l.id === 'spent' ? sp.spent.catRows : [] })),
       ...sp,
       accounts: [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }, ...accs].map((a) => ({ dot: a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : '#FF6F91', name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, weight: s.acc === a.id ? 700 : 500, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, flip: s.flip + 1 }) })),
-      accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen }),
+      accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen, catListOpen: false }),
       accName: s.acc ? accName(s.acc) : 'All accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
       accDot: s.acc ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : '#FF6F91',
       moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),

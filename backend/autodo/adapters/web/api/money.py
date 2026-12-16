@@ -16,8 +16,11 @@ from autodo.adapters.web.api.contracts.money import (
     Account,
     BankSays,
     Behind,
+    Categories,
+    CategoryRef,
     Choice,
     Choices,
+    Left,
     LinkPaper,
     Maybe,
     MoneyHome,
@@ -32,17 +35,23 @@ from autodo.adapters.web.api.contracts.money import (
     PlanPayment,
     Pressed,
     Sentence,
+    SetCategory,
     SetDates,
+    SetLimit,
     SetTerms,
+    Spent,
+    SpentLine,
     Undo,
 )
 from autodo.adapters.web.api.contracts.office import SubjectRef
 from autodo.adapters.web.api.today import asking_about, todos_following
+from autodo.categories import Spending
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
 from autodo.money import Figure, Holder, MoneyView, Page, Row
 from autodo.money import Plan as Found
 from autodo.ports.archive import Document
+from autodo.ports.categories import Category
 from autodo.reconciliation import ActionRefused
 from autodo.scopes import ActionRefused as LinkRefused
 from autodo.subscriptions import DATES, DISMISS, STOP, TERMS
@@ -82,6 +91,43 @@ def _sentence(figure: Figure) -> Sentence:
     )
 
 
+def _category(instance: Instance, category: Category) -> CategoryRef:
+    return CategoryRef(
+        id=category.id,
+        key=category.key,
+        name=category.name,
+        fixed=category.origin == "fixed",
+        new=instance.categories.is_new(category),
+        spending=category.spending,
+    )
+
+
+def _spent(instance: Instance, found: Spending | None, areas: _deps.Areas) -> Spent | None:
+    if found is None:
+        return None
+    currency = found.currency
+    return Spent(
+        amount=_money(found.minor, currency),
+        lines=[
+            SpentLine(
+                category=None if line.category is None else _category(instance, line.category),
+                amount=_money(line.minor, currency),
+                usual=None if line.usual is None else _money(line.usual, currency),
+                left=None
+                if line.left is None or line.limit_scope is None
+                else Left(
+                    limit=_money(line.left.limit, currency),
+                    left=_money(line.left.left, currency),
+                    area=line.limit_scope,
+                ),
+                areas=[a for a in line.areas if areas.area_of(a) is not None],
+            )
+            for line in found.lines
+        ],
+        other=[_money(minor, c) for c, minor in found.other],
+    )
+
+
 def _account(holder: Holder, areas: _deps.Areas) -> Account:
     return Account(
         id=holder.id,
@@ -94,9 +140,10 @@ def _account(holder: Holder, areas: _deps.Areas) -> Account:
     )
 
 
-def _row(row: Row, areas: _deps.Areas) -> PaymentRow:
+def _row(row: Row, areas: _deps.Areas, instance: Instance) -> PaymentRow:
     t = row.transaction
     return PaymentRow(
+        category=None if row.category is None else _category(instance, row.category),
         id=str(t.item_id),
         account=f"bank:{t.account_id}",
         area=areas.area_of(t.scope_id),
@@ -157,8 +204,9 @@ def _choice(document: Document, amount: int, areas: _deps.Areas) -> Choice:
     )
 
 
-def _page(page: Page, areas: _deps.Areas) -> Payments:
-    return Payments(rows=[_row(r, areas) for r in page.rows], more=page.more, next=page.next)
+def _page(page: Page, areas: _deps.Areas, instance: Instance) -> Payments:
+    rows = [_row(r, areas, instance) for r in page.rows]
+    return Payments(rows=rows, more=page.more, next=page.next)
 
 
 @router.get("/money", response_model=MoneyHome)
@@ -166,9 +214,10 @@ def home(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> MoneyHom
     view = MoneyView(instance)
     ids = in_view(areas)
     return MoneyHome(
+        spent=_spent(instance, view.spent(ids), areas),
         sentences=[_sentence(f) for f in view.figures(ids)],
         accounts=[_account(h, areas) for h in view.accounts(ids)],
-        payments=_page(view.payments(ids), areas),
+        payments=_page(view.payments(ids), areas, instance),
         plans=[_plan(p, areas) for p in view.plans(ids)],
     )
 
@@ -180,8 +229,10 @@ def payments(
     areas: _deps.AreaFilter,
     account: Annotated[str | None, Query()] = None,
     offset: Annotated[int, Query(ge=0)] = 0,
+    category: Annotated[int | None, Query()] = None,
 ) -> Payments:
-    return _page(MoneyView(instance).payments(in_view(areas), account, offset), areas)
+    found = MoneyView(instance).payments(in_view(areas), account, offset, category)
+    return _page(found, areas, instance)
 
 
 @router.get("/money/payments/{payment}", response_model=PaymentDetail)
@@ -193,7 +244,9 @@ def payment(
         raise ApiError(404, "not_found")
     t = opened.row.transaction
     return PaymentDetail(
-        row=_row(opened.row, areas),
+        row=_row(opened.row, areas, instance),
+        placed_by=None if opened.row.placed is None else opened.row.placed.source,  # type: ignore[arg-type]
+        plan=opened.plan,
         bank=BankSays(
             description=t.description,
             counterparty=t.counterparty,
@@ -360,6 +413,41 @@ def plan_terms(plan: int, body: SetTerms, user: _deps.User, instance: Inst) -> P
     )
 
 
+@router.get("/money/categories", response_model=Categories)
+def categories(_user: _deps.User, instance: Inst) -> Categories:
+    found = instance.categories.categories()
+    return Categories(categories=[_category(instance, c) for c in found])
+
+
+@router.post("/money/payments/{payment}/category", response_model=Pressed)
+def set_category(payment: int, body: SetCategory, user: _deps.User, instance: Inst) -> Pressed:
+    """Put a payment, and every payment to the same name, in a category (CAT-004)."""
+    if body.category is None and not (body.new or "").strip():
+        raise ApiError(422, "invalid", {"category": "required"})
+    try:
+        action = instance.categories.set(user, payment, body.category, body.new or "")
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"category:{action}")
+
+
+@router.post("/money/limits", response_model=Pressed)
+def set_limit(body: SetLimit, user: _deps.User, instance: Inst) -> Pressed:
+    """Set, change or remove a category's monthly limit in an area (BUD-002)."""
+    amount = body.amount
+    try:
+        action = instance.categories.set_limit(
+            user,
+            body.area,
+            body.category,
+            None if amount is None else amount.minor,
+            "" if amount is None else amount.currency,
+        )
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"category:{action}")
+
+
 @router.post("/money/undo", response_model=Done)
 def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
     """Take a press back: the proposal or the payment is as it was (LED-025.c, LED-026.b)."""
@@ -376,6 +464,8 @@ def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
             reconciliation.unlink(user, int(key))
         elif kind == "plan":
             instance.subscriptions.undo(user, int(key))
+        elif kind == "category":
+            instance.categories.undo(user, int(key))
         else:
             raise ApiError(422, "invalid", {"undo": "unknown"})
     except (ActionRefused, LinkRefused):

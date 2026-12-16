@@ -68,6 +68,8 @@ class Inboxed:
             name = data["file"]["name"]
             fields = self.fields.get(name, {"type": "other", "title": name})
             return {"confidence": 0.9, **fields}
+        if request.workload == "ledger.categorise":
+            return {"placed": [], "confidence": 0.9}
         raise AssertionError(f"unexpected workload {request.workload}")
 
     # ── cloud storage and the inbox folder ──────────────────────────────────
