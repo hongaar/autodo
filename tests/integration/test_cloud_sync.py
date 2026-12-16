@@ -212,10 +212,14 @@ def test_following_the_sign_in_does_not_wait(
     driver = instance.cloud.drivers["google_drive"]
     opening = driver.open
     release = threading.Event()
+    opened = threading.Event()
 
     def slow_open(*args: object, **kwargs: object) -> object:
-        release.wait(10)
-        return opening(*args, **kwargs)  # type: ignore[arg-type]
+        release.wait(30)
+        try:
+            return opening(*args, **kwargs)  # type: ignore[arg-type]
+        finally:
+            opened.set()
 
     monkeypatch.setattr(driver, "open", slow_open)
     instance.cloud.start("google_drive", "alex")
@@ -224,9 +228,8 @@ def test_following_the_sign_in_does_not_wait(
         assert not instance.cloud.poll()
         assert time.monotonic() - started < 5
     site = make_site(instance, cloudy.clock)
-    asked = time.monotonic()
     answer = site.logged_in().get("/api/office/connections/storage").json()
-    assert time.monotonic() - asked < 1
+    assert not opened.is_set(), "the answer waited for the sign-in to finish"
     assert answer["connecting"] is True
     release.set()
     for _ in range(400):
