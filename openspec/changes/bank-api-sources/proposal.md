@@ -49,7 +49,7 @@ Violates none.
 
 Added: SEB-001.a–b, SEB-002.a–c, SEB-003.a–c, SEB-004.a, SEB-005.a–c, SEB-006.a, SEB-007.a–b; SRB-001.a–b,
 SRB-002.a, SRB-003.a; CON-023.a–b, CON-024.a, CON-025.a; LED-027.a–b, LED-028.a–b, LED-029.a–b, LED-030.a.
-Modified: JOB-004 (adds JOB-004.d).
+Modified: JOB-004 (adds JOB-004.d); CFG-011 (CFG-011.g: no bank yet offers Connect a bank).
 Removed: none.
 
 ## Impact

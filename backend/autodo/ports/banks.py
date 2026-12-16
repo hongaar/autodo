@@ -1,0 +1,54 @@
+"""Banks read through an API: their accounts and booked payments (constitution P3, P6).
+
+A bank source only reads. It lists the accounts a permission covers and fetches an account's booked
+balance and booked entries since a day. Amounts are integer minor units with an ISO 4217 currency
+(P10), signed like statement entries. ``raw`` keeps the bank's answers as they came, for the raw
+object of the import (P4).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from typing import Protocol
+
+from autodo.ports.statements import Balance, Entry
+
+
+class BankError(Exception):
+    """A bank or provider that refused or could not be reached. The message is user-facing and
+    never holds a key or token."""
+
+
+class BankRefused(BankError):
+    """A credential or permission the bank refused: the person has to act."""
+
+
+@dataclass(frozen=True, slots=True)
+class BankAccount:
+    uid: str
+    """The provider's own id for the account."""
+    iban: str
+    currency: str
+    name: str
+    business: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Fetched:
+    balance: Balance
+    """The booked balance the bank reports, with its date."""
+    entries: tuple[Entry, ...]
+    """Booked entries only, oldest first."""
+    raw: bytes
+    """The bank's answers, as one JSON document."""
+
+
+class BankSource(Protocol):
+    name: str
+    version: str
+    host: str
+
+    def accounts(self) -> list[BankAccount]: ...
+
+    def fetch(self, account: BankAccount, since: date) -> Fetched: ...
