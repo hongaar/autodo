@@ -29,7 +29,7 @@ class Component extends DCLogic {
       ? ['Reading your mail. 212 mails in the last month.', 'Found 9 papers in them, and filed them.', 'Put 38 mails away. 3 things need you.']
       : ['Looking for mail. There is no mailbox yet.', 'Looking for papers. Nothing yet.', 'That was quick.'];
     return {
-      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       isS0: s.step === 0, isS1: s.step === 1, isS2: s.step === 2, isS3: s.step === 3, isS4: s.step === 4, isS5: s.step === 5, isS6: s.step === 6,
       isQuestion: s.step >= 1 && s.step <= 5, stepLine: 'Question ' + s.step + ' of 5',
       steps: names.map((n, i) => ({ name: n, isDone: s.step > i + 1, isNow: s.step === i + 1, op: s.step >= i + 1 ? 1 : 0.55, weight: s.step === i + 1 ? 600 : 400, mark: s.step > i + 1 ? ((i === 1 && !hasMail) || (i === 2 && !hasBk) ? '–' : '✓') : String(i + 1) })),

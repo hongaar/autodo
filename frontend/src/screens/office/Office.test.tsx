@@ -184,13 +184,35 @@ spec(["CFG-010.c"], "telling autodo something with Household chosen", async () =
   await screen.findByText(/energy contract ends/);
   await user.type(screen.getByLabelText("What should I remember?"), "The bins go out on Tuesday{Enter}");
   const first = await waitFor(() => {
-    const found = document.querySelector<HTMLElement>("[data-row]");
+    const found = document.querySelector<HTMLElement>('[data-row]:not([data-row^="summary-"])');
     expect(found).toHaveTextContent("The bins go out on Tuesday");
     return found as HTMLElement;
   });
   expect(within(first).getByText("Remembered")).toBeInTheDocument();
   const stored = (await api.call("office.know", { query: { area: null } })).facts[0];
   expect([stored?.text, stored?.area, stored?.source.kind]).toEqual(["The bins go out on Tuesday", 1, "you"]);
+});
+
+spec(["CFG-044.a"], "the summary on top of Facts, and what it's made from", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Facts/ }));
+  await screen.findByText(/A family of four/);
+  expect(row("summary-1")).toHaveTextContent("Made from 3 facts and 1 rule");
+  expect(within(row("summary-1")).queryByRole("button", { name: "Forget this" })).toBeNull();
+  await user.click(within(row("summary-1")).getByRole("button", { name: "What it's made from" }));
+  const sheet = await screen.findByRole("region", { name: "What the summary is made from" });
+  expect(within(sheet).getByText(/instead of these 4/)).toBeInTheDocument();
+  expect(within(sheet).getByText("Mail from Eneco with a bill goes to Bills, Energy.")).toBeInTheDocument();
+  expect(within(sheet).getByText("The spare key is with the neighbours at number 12.")).toBeInTheDocument();
+});
+
+test("no summary on Rules", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Rules/ }));
+  await screen.findByText(/Mail from Eneco/);
+  expect(screen.queryByText(/A family of four/)).toBeNull();
 });
 
 spec(["CFG-035.a"], "changing a fact: its text and its area, saved together", async () => {

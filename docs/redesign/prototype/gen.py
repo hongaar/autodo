@@ -11,8 +11,12 @@ OUTS=OUT.replace('width="16" height="16"','width="13" height="13"')
 def ico(name, size=16):
     """An icon from Phosphor (MIT, icons/), duotone: its second layer is filled with the highlight yellow (#323)."""
     svg = open(f"icons/{name}.svg").read().strip()
-    svg = svg.replace('opacity="0.2"', 'fill="#FFF04D" opacity="1"', )
-    return svg.replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">', f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 256 256" fill="currentColor" style="flex: none">', 1)
+    # Bright yellow on every surface: ink line on a solid yellow layer on a light surface, a yellow line with no
+    # layer on a dark one (--il, --io: set per board and on solid buttons). Carets and arrows keep the words' colour.
+    duotone = 'opacity="0.2"' in svg
+    svg = svg.replace('opacity="0.2"', 'style="fill: var(--it, #FFF04D); opacity: var(--io, 1)"')
+    line = "; fill: var(--il, currentColor)" if duotone else ""
+    return svg.replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">', f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 256 256" fill="currentColor" style="flex: none{line}">', 1)
 # One icon per kind of thing, the same in every side sheet (#323).
 I_CHECK='check-circle'; I_CLOCK='alarm'; I_MAIL='envelope-simple'; I_PAPER='file-text'; I_SHORT='sparkle'
 I_HOW='signpost'; I_WITH='paperclip'; I_READ='eye'; I_TODO='check-circle'; I_ASK='question'; I_FOLDER='folder-simple'
@@ -71,7 +75,7 @@ SQ_ANS='<sc-if value="{{ans.isArea}}" hint-placeholder-val="{{false}}"><span ari
 def btn(kind, click, label, extra=""):
     st={"ink":"background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
-        "hl":"background: {{act}}; color: {{actText}}; border: 0; padding: 12px 20px"}[kind]
+        "hl":"background: {{act}}; color: {{actText}}; --il: {{solidLine}}; --io: {{solidOp}}; border: 0; padding: 12px 20px"}[kind]
     cls={"ink":"h-ink","line":"h-pill","hl":"h-hl"}[kind]
     return f'<button class="{cls}" onClick="{{{{{click}}}}}" style="{st}; border-radius: 12px; font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; gap: 8px; {extra}">{label}</button>'
 def quiet(click,label,extra=""):
@@ -183,7 +187,7 @@ CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}
             <div style="{M}">How I do this from now on</div>
             <div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
               <input type="text" aria-label="How I do this from now on" value="{{{{rule}}}}" onChange="{{{{typeRule}}}}" placeholder="Sign in the portal, never by mail" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
-              <button onClick="{{{{saveRule}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{ruleOp}}}}">Remember</button>
+              <button onClick="{{{{saveRule}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{ruleOp}}}}">Remember</button>
             </div>
           </div>
           </sc-if>
@@ -287,9 +291,9 @@ def detail(panel_bg, drop=True, head=True):
         </sc-if>
         {tail}'''
 def donebar(text_on):
-    return f'''<button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
+    return f'''<button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
-          <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></sc-if></span>
+          <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></sc-if></span>
         </sc-if>'''
 import re
 FIELD=re.compile(r'<label style="([^"]*)">\s*(<svg.*?</svg>)\s*<span[^>]*>[^<]*</span>\s*<input type="text" placeholder="([^"]*)"[^>]*>\s*</label>', re.S)
@@ -315,7 +319,7 @@ def page(title, body, w, h, js=None, props=None, views=None):
 <helmet>
 {HEAD}
 </helmet>
-{body}
+<div style="display: contents; --il: {{{{iconLine}}}}; --io: {{{{iconOp}}}}">{body}</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{{{props},"$preview":{{"width":{w},"height":{h}}}}}'>
 {js}</script>
@@ -458,9 +462,9 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
         {detail("{{paper}}", False, False)}
       </div>
       <div style="margin: 0 10px 10px; padding: 10px; background: {{{{paper}}}}; border-radius: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; transition: background-color .4s">
-        <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
+        <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
-          <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></sc-if></span>
+          <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></sc-if></span>
         </sc-if>
 
       </div>
@@ -767,7 +771,7 @@ def reviewpart(panel):
           <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{reviewWhy}}}}</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <sc-for list="{{{{reviewAnswers}}}}" as="ra" hint-placeholder-count="3">
-              <button onClick="{{{{ra.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px"><sc-if value="{{{{ra.isArea}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{ra.strong}}}}"></span></sc-if>{{{{ra.label}}}}</button>
+              <button onClick="{{{{ra.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px"><sc-if value="{{{{ra.isArea}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{ra.strong}}}}"></span></sc-if>{{{{ra.label}}}}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -831,20 +835,20 @@ def mailbody(panel, today, head=True):
 def todosheet(panel, back_icon=I_MAIL, buttons=False, head=True):
     """A todo opened from where it came from: the same as on Today, with a way back (#323)."""
     bar = f"""<div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px">
-          <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
-          <span class="later" style="position: relative; display: flex"><button onClick="{{{{laterOpenTodo}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CLOCK, 18)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span>
+          <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
+          <span class="later" style="position: relative; display: flex"><button onClick="{{{{laterOpenTodo}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CLOCK, 18)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span>
         </div>""" if buttons else ""
     return f"""<button onClick="{{{{backToMail}}}}" style="align-self: flex-start; display: flex; align-items: center; gap: 7px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 40px; font-family: inherit; font-size: 15px">{BACK}{ico(back_icon, 16)}<span style="text-decoration: underline">{{{{backLabel}}}}</span></button>
         {detail(panel, False, head)}
         {bar}"""
 def mailbar():
     return f"""<sc-if value="{{{{todoView}}}}" hint-placeholder-val="{{{{false}}}}">
-        <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
-        <span class="later" style="position: relative; display: flex"><button onClick="{{{{laterOpenTodo}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span>
+        <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
+        <span class="later" style="position: relative; display: flex"><button onClick="{{{{laterOpenTodo}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span>
       </sc-if>
       <sc-if value="{{{{mailView}}}}" hint-placeholder-val="{{{{true}}}}">
       <sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
-        <button onClick="{{{{openPutAway}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">Read it, put it away</button>
+        <button onClick="{{{{openPutAway}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">Read it, put it away</button>
       </sc-if>
       <sc-if value="{{{{openIsAway}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">Put away. Nothing to do.</span>
@@ -998,7 +1002,7 @@ def papershome(px, cols):
                 <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.text}}}}</span>
                 <sc-if value="{{{{row.notAsking}}}}" hint-placeholder-val="{{{{false}}}}">
                   <span style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px">
-                    <button onClick="{{{{row.yes}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{row.yesLabel}}}}</button>
+                    <button onClick="{{{{row.yes}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{row.yesLabel}}}}</button>
                     <button class="h-ink" onClick="{{{{row.startAsk}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move to another area</button>
                   </span>
                 </sc-if>
@@ -1383,7 +1387,7 @@ def moves(px):
           </button>
           <sc-if value="{{{{m.hasOne}}}}" hint-placeholder-val="{{{{false}}}}">
             <div data-match-row style="display: flex; gap: 8px; align-items: center; padding: 0 14px 12px">
-              <button onClick="{{{{m.confirmOne}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 40px">Confirm</button>
+              <button onClick="{{{{m.confirmOne}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 40px">Confirm</button>
               <button class="h-pill" onClick="{{{{m.notOne}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 8px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 40px">Not this</button>
             </div>
           </sc-if>
@@ -1408,7 +1412,7 @@ def maybepart(panel):
             <div style="font-weight: 600; font-size: 17px; line-height: 1.25">{{{{mr.title}}}}</div>
             <div style="{M}; font-size: 11px">{{{{mr.meta}}}}</div>
             <div style="display: flex; gap: 8px; align-items: center">
-              <button onClick="{{{{mr.confirm}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Confirm</button>
+              <button onClick="{{{{mr.confirm}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Confirm</button>
               <button class="h-pill" onClick="{{{{mr.not}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Not this</button>
             </div>
           </div>
@@ -1561,7 +1565,7 @@ def subbody(panel, head=True):
           <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{subQWhy}}}}</p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             <sc-for list="{{{{subAnswers}}}}" as="sa" hint-placeholder-count="2">
-              <button onClick="{{{{sa.pick}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{sa.label}}}}</button>
+              <button onClick="{{{{sa.pick}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{sa.label}}}}</button>
             </sc-for>
           </div>
         </div>
@@ -1579,7 +1583,7 @@ def subbody(panel, head=True):
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Notice<input type="text" value="{{{{termNotice}}}}" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label>
             <sc-if value="{{{{isPhone}}}}" hint-placeholder-val="{{{{false}}}}"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Phone paid off<input type="text" value="{{{{termDevice}}}}" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label></sc-if>
             <div style="display: flex; gap: 8px; align-items: center">
-              <button onClick="{{{{saveTerms}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>
+              <button onClick="{{{{saveTerms}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>
               <button onClick="{{{{stopTerms}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
             </div>
           </div>
@@ -1603,7 +1607,7 @@ def subbody(panel, head=True):
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Renews on<input type="text" value="22 Apr 2027" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label>
             <label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">Cancel by<input type="text" value="22 Mar 2027" style="font-family: 'DM Mono', monospace; font-size: 14px; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 8px 10px; background: transparent; color: inherit"></label>
             <div style="display: flex; gap: 8px; align-items: center">
-              <button onClick="{{{{saveDates}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>
+              <button onClick="{{{{saveDates}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>
               <button onClick="{{{{stopDates}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
             </div>
           </div>
@@ -1870,7 +1874,7 @@ def toggle(on, click, bg, knob, knobbg, label):
 def urlrow(url, click, label):
     return f"""<div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
           <span style="flex-grow: 1; min-width: 0; font-family: 'DM Mono', monospace; font-size: 12px; overflow-wrap: anywhere">{{{{{url}}}}}</span>
-          <button onClick="{{{{{click}}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px">{{{{{label}}}}}</button>
+          <button onClick="{{{{{click}}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px">{{{{{label}}}}}</button>
         </div>"""
 PLUS='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>'
 def feedlink(px=16, icon=False):
@@ -1898,7 +1902,7 @@ def feedblock(px):
               </label>
               <p style="margin: 0; font-size: 14px; line-height: 1.4; opacity: .85">I keep it locked in the vault and never show it again. Change or remove it in Connections.</p>
               <div style="display: flex; gap: 8px">
-                <button onClick="{{{{saveKey}}}}" disabled="{{{{keyDisabled}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px">Turn it on</button>
+                <button onClick="{{{{saveKey}}}}" disabled="{{{{keyDisabled}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px">Turn it on</button>
                 <button onClick="{{{{cancelKey}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 12px 8px; min-height: 46px; font-size: 15px; text-decoration: underline">Cancel</button>
               </div>
             </div>
@@ -1927,7 +1931,7 @@ def duebody(head=True):
             <sc-for list="{{{{dueSteps}}}}" as="step" hint-placeholder-count="3"><div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div></sc-for>
           </div>
         </div>
-        <button onClick="{{{{finishDue}}}}" style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{dueDone}}}}</button>
+        <button onClick="{{{{finishDue}}}}" style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{dueDone}}}}</button>
       </sc-if>
       <div style="display: flex; flex-direction: column; gap: 4px">
         {sec(I_WITH, "Related")}
@@ -2086,7 +2090,7 @@ def findbody(px):
         <sc-if value="{{{{canAsk}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="a-in" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: {{{{sheet}}}}; border-radius: 18px; padding: 10px 10px 10px 14px">
             <span style="font-size: {px}px; line-height: 1.3; min-width: 0">Ask me this as a question</span>
-            <button onClick="{{{{askNow}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
+            <button onClick="{{{{askNow}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
           </div>
         </sc-if>
         <sc-for list="{{{{groups}}}}" as="g" hint-placeholder-count="2">
@@ -2185,7 +2189,7 @@ def findbody(px):
         <div data-ask-on style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; border-radius: 18px; padding: 6px 6px 6px 14px; transition: background-color .4s">
           <input type="text" aria-label="Ask on" value="{{{{next}}}}" onChange="{{{{typeNext}}}}" onKeyDown="{{{{keyNext}}}}" disabled="{{{{isWorking}}}}" placeholder="Ask on about this" style="border: 0; outline: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: {px}px; color: inherit; flex-grow: 1; min-width: 0; min-height: 40px">
           <sc-if value="{{{{isIdle}}}}" hint-placeholder-val="{{{{true}}}}">
-            <button onClick="{{{{askOn}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
+            <button onClick="{{{{askOn}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
           </sc-if>
           <sc-if value="{{{{isWorking}}}}" hint-placeholder-val="{{{{false}}}}">
             <button onClick="{{{{stop}}}}" style="flex: none; display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 10px; height: 10px; background: currentColor; border-radius: 2px"></span>Stop</button>
@@ -2307,7 +2311,7 @@ def may(px):
                     <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {SEG}">{{{{o.label}}}}</button>
                   </sc-for>
                   <sc-if value="{{{{r.changed}}}}" hint-placeholder-val="{{{{false}}}}">
-                    <button onClick="{{{{r.reset}}}}" class="a-in" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">By hand · reset</button>
+                    <button onClick="{{{{r.reset}}}}" class="a-in" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">By hand · reset</button>
                   </sc-if>
                 </div>
               </sc-if>
@@ -2328,7 +2332,7 @@ def rowsview(px):
       <sc-if value="{{{{hasTell}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
           <input type="text" aria-label="Tell me something to remember" value="{{{{tell}}}}" onChange="{{{{typeTell}}}}" onKeyDown="{{{{tellKey}}}}" placeholder="Tell me something to remember" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
-          <button onClick="{{{{remember}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{tellOp}}}}">Remember</button>
+          <button onClick="{{{{remember}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{tellOp}}}}">Remember</button>
         </div>
       </sc-if>
       <sc-for list="{{{{filters}}}}" as="fl" hint-placeholder-count="1">
@@ -2375,7 +2379,7 @@ def rowsview(px):
                 </span></sc-if>
                 <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
                 <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
-                <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
+                <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
               </div>
             </div>
           </sc-for></div>
@@ -2424,7 +2428,7 @@ def sheet(wide):
                 <div style="display: flex; align-items: center; gap: 8px">
                   <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
                   <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
-                  <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button class="h-hl" onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
+                  <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button class="h-hl" onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
                 </div>
               </div>
             </sc-for></div>
@@ -2433,7 +2437,7 @@ def sheet(wide):
         <sc-if value="{{{{sheetHasFoot}}}}" hint-placeholder-val="{{{{false}}}}"><p style="margin: 0; font-size: 15px; line-height: 1.42; opacity: .8">{{{{sheetFoot}}}}</p></sc-if>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px">
           <sc-for list="{{{{sheetButtons}}}}" as="b" hint-placeholder-count="1">
-            <sc-if value="{{{{b.isPrimary}}}}" hint-placeholder-val="{{{{true}}}}"><button class="h-hl" onClick="{{{{b.go}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 10px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 15px">{{{{b.label}}}}</button></sc-if>
+            <sc-if value="{{{{b.isPrimary}}}}" hint-placeholder-val="{{{{true}}}}"><button class="h-hl" onClick="{{{{b.go}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 10px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 15px">{{{{b.label}}}}</button></sc-if>
             <sc-if value="{{{{b.isLink}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{b.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; font-size: 15px; text-decoration: underline">{{{{b.label}}}}</button></sc-if>
           </sc-for>
         </div>
@@ -2529,7 +2533,8 @@ SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I kn
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
         ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"})]
-KNOW = [("What I know", {"sec": "know"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
+KNOW = [("What I know", {"sec": "know"}), ("Facts, with the summary", {"sec": "know", "kt": "Facts"}),
+        ("What the summary is made from", {"sec": "know", "kt": "Facts", "sheet": "sum:sumH"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
         ("Changing a warranty", {"sec": "know", "sheet": "w:k14"}), ("A warranty that ended", {"sec": "know", "sheet": "p:k15"})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
@@ -2625,7 +2630,7 @@ def allview(px):
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
               {control("r")}
                 <sc-if value="{{{{r.changed}}}}" hint-placeholder-val="{{{{false}}}}">
-                  <button onClick="{{{{r.reset}}}}" title="{{{{r.was}}}}" class="a-in" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">Changed · reset</button>
+                  <button onClick="{{{{r.reset}}}}" title="{{{{r.was}}}}" class="a-in" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">Changed · reset</button>
                 </sc-if>
               </div>
             </div>
@@ -2777,7 +2782,7 @@ def runbody(big, px, today):
           {pills("providers")}
           <sc-if value="{{{{mailNone}}}}" hint-placeholder-val="{{{{true}}}}">
             <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
-              <button onClick="{{{{signIn}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{signInLabel}}}}</button>
+              <button onClick="{{{{signIn}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{signInLabel}}}}</button>
               <p style="{P}; font-size: 15px">You sign in there yourself. I never see your password.</p>
             </div>
           </sc-if>
@@ -2811,7 +2816,7 @@ def runbody(big, px, today):
           {pills("drives")}
           <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
             <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
-              <button onClick="{{{{bkSignIn}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{bkLabel}}}}</button>
+              <button onClick="{{{{bkSignIn}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{bkLabel}}}}</button>
               <p style="{P}; font-size: 15px">You sign in there yourself. I only use a folder of my own there.</p>
             </div>
           </sc-if>
@@ -3049,7 +3054,9 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
     quiet = lambda label, extra="": f'<button style="background: transparent; color: {ink}; border: 0; padding: 6px 2px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
     pill = lambda label, on, extra="": f'<span style="border: 2px solid {ink}; border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 500; background: {ink if on else "transparent"}; color: {sheet if on else ink}; {extra}">{label}</span>'
     stampw = lambda w: f'<span style="{STAMP}; color: {stamp}; border: 2px solid {stamp}">{w}</span>'
-    return f"""<section aria-label="{name}" style="flex: 1 1 0; background: {paper}; color: {ink}; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+    il, io, sl, so = ("#FFF04D", "0", "currentColor", "1") if night else ("currentColor", "1", "#FFF04D", "0")
+    solid = f"--il: {sl}; --io: {so}"
+    return f"""<section aria-label="{name}" style="flex: 1 1 0; background: {paper}; color: {ink}; --il: {il}; --io: {io}; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
   <div style="{M}">{name}</div>
   <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em"><mark style="background: linear-gradient({hl}, {hl}) no-repeat 0 85% / 100% 62%; color: {hlText}; padding: 0 8px; border-radius: 4px">Mostly clear.</mark></h1>
   <p style="margin: 0; font-size: 17px; font-weight: 500">Two small things today, then you're free.</p>
@@ -3057,6 +3064,8 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "I've paid it")}{btn("#0E1670" if ink == "#1F2DBA" else "#FFFFFF", sheet, "Hover")}{btn(ink, sheet, "Pressed", "scale: .96")}{btn(ink, sheet, "Disabled", "opacity: .45")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(sheet, ink, "How to sign" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{btn(paper, ink, "Hover" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="border: 2px solid {ink}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Tomorrow</span><span style="background: {sheet}; border: 2px solid {ink}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px">Next week</span><span style="outline: 3px solid {ink}; outline-offset: 2px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Focus ring</span></div>
+  <div style="{L}">With an icon: yellow-lined on a solid button by day, ink-lined on a light one</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, ico(I_CHECK, 18) + "I've paid it", solid)}{btn(sheet, ink, ico(I_CAL, 18) + "Add to calendar" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet(ico(I_WITH, 17) + "Link a paper", "display: inline-flex; align-items: center; gap: 8px")}</div>
   <div style="{L}">Busy: after 0.4s a small scribble, until the press is done</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "Add a passkey" + MINI, "cursor: progress")}{btn(sheet, ink, "Log in with a passkey" + MINI, f"cursor: progress; outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Remove" + MINI, "display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: progress")}</div>
   <div style="{L}">Pills, tabs and the paper choice</div>
@@ -3075,7 +3084,7 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="{L}">Find or ask</div>
   <label style="display: flex; align-items: center; gap: 10px; background: {sheet}; border-radius: 14px; padding: 0 14px; min-height: 48px">{SEARCH}<span style="opacity: .6">Find in mail, or ask</span></label>
 </section>"""
-kitjs = "class Component extends DCLogic {\n  renderVals() { return {}; }\n}\n"
+kitjs = "class Component extends DCLogic {\n  renderVals() { return { iconLine: 'currentColor', iconOp: '1' }; }\n}\n"
 kitboard = f"""<div style="min-height: 100vh; box-sizing: border-box; background: #FFF; {FONT}; padding: 32px; display: flex; flex-direction: column; gap: 20px">
   <h1 style="margin: 0; font-size: 32px; font-weight: 600; color: #1F2DBA">The kit</h1>
   <p style="margin: 0; font-size: 16px; color: #1F2DBA">The app's component page at /gallery, as a board: every piece in its states, light and night. The page in the app adds a switch that forces hover, focus and pressed, large text, every paper and replay buttons for the motion.</p>

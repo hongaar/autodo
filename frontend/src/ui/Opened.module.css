@@ -156,6 +156,11 @@
   --ink: var(--bar-text);
   /* A solid button on the bar takes the bar's own colour for its words. */
   --solid-text: var(--bar);
+  /* The bar flips light and dark, so a solid button on it is the opposite surface: its icons look as they do
+     on the page. */
+  --solid-line: var(--icon-line);
+  --solid-tone: var(--icon-tone);
+  --solid-tone-opacity: var(--icon-tone-opacity);
 }
 
 .full .actions > :first-child {

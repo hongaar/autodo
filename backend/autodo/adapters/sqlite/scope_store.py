@@ -17,6 +17,7 @@ from autodo.ports.scopes import (
     Episode,
     Fact,
     Item,
+    MemorySummary,
     Outcome,
     Proposal,
     Rule,
@@ -180,6 +181,7 @@ class ScopeStoreMixin:
             t.episode,
             t.memory_proposal,
             t.scope_memory_run,
+            t.memory_summary,
         ):
             self.c.execute(delete(table).where(table.c.scope_id == scope_id))
         self.c.execute(delete(t.scope).where(t.scope.c.id == scope_id))
@@ -688,3 +690,33 @@ class ScopeStoreMixin:
         r = t.scope_memory_run
         self.c.execute(delete(r).where(r.c.scope_id == scope_id))
         self.c.execute(r.insert().values(scope_id=scope_id, last_episode_id=last_episode_id))
+
+    # ── summaries (MEM-015) ─────────────────────────────────────────────────
+    def summary(self, scope_id: int) -> MemorySummary | None:
+        m = t.memory_summary
+        row = self.c.execute(select(m).where(m.c.scope_id == scope_id)).one_or_none()
+        if row is None:
+            return None
+        return MemorySummary(
+            row.scope_id,
+            row.text,
+            tuple(int(i) for i in json.loads(row.item_ids)),
+            _dt(row.made_at),
+            row.call_id,
+        )
+
+    def set_summary(self, found: MemorySummary) -> None:
+        self.drop_summary(found.scope_id)
+        self.c.execute(
+            t.memory_summary.insert().values(
+                scope_id=found.scope_id,
+                text=found.text,
+                item_ids=json.dumps(list(found.item_ids)),
+                made_at=_ts(found.made_at),
+                call_id=found.call_id,
+            )
+        )
+
+    def drop_summary(self, scope_id: int) -> None:
+        m = t.memory_summary
+        self.c.execute(delete(m).where(m.c.scope_id == scope_id))

@@ -251,6 +251,9 @@ sections are a plain menu on the left.
 - Three lists: People and things, Rules, Facts. Every item says where it comes from (a paper, "you told me",
   "I learned this after you did it 4 times") and has "Forget this" with Undo.
 - A field on top, "Tell me something to remember", adds a fact.
+- Facts starts with each area's summary, under "In short, when it doesn't all fit", once its facts and rules have
+  grown too long to send whole: the text, "Made from 176 facts and 12 rules" and "What it's made from", a side
+  sheet listing them. It has no Change and no Forget this: autodo makes it again overnight from the facts and rules.
 - A fact or rule has "Change": the side sheet holds its text and its area ("Move here"), saved together with
   Save. The row then shows the new text and area, stamped Changed.
 - Rules also list the examples learned from what you did ("No todo for mail like “Sale ends tonight” from

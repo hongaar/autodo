@@ -101,7 +101,7 @@ class Component extends DCLogic {
     const canSave = res.errors.length === 0 && nNext > 0;
     const go = (view) => () => this.put({ view, text: null, saved: false, flip: s.flip + 1 });
     return {
-      bg, ink, soft, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
+      bg, ink, soft, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       isAll: s.view === 'all', isText: s.view === 'text',
       goText: go('text'), goTable: go('all'),
       q: s.q, typeQ: (e) => this.put({ q: e.target.value }), hasQ: !!s.q, clearQ: () => this.put({ q: '' }),

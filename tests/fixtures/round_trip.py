@@ -24,7 +24,7 @@ from autodo.ports.categories import Limit
 from autodo.ports.inbox import InboxState
 from autodo.ports.llm import Attempt, ServiceFields
 from autodo.ports.mail import MailboxRecord
-from autodo.ports.scopes import Outcome
+from autodo.ports.scopes import MemorySummary, Outcome
 from autodo.ports.store import Attribution
 from tools.world import fill as fill_world
 from tools.world import load
@@ -77,8 +77,10 @@ class _Seed:
         proposal = s.add_proposal(
             scope, ADD_RULE, None, rule, "synthetic", (episode,), 900, "c1", 1, self.by
         )
-        s.add_rule(self.item(s, "rule", rule), rule, proposal, self.by)
+        rule_item = self.item(s, "rule", rule)
+        s.add_rule(rule_item, rule, proposal, self.by)
         s.set_memory_run(scope, episode)
+        s.set_summary(MemorySummary(scope, "A synthetic summary.", (rule_item,), self.at, "c1"))
         mail = int(_first(s, t.mail_message.c.item_id))
         s.remember_example(
             scope, "triage", mail, "news@example.com", "example.com", {"k": "v"}, "keep", self.by

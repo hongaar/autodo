@@ -105,7 +105,7 @@ def mini(edge, kind, title, why, btn, extra=""):
           <span style="{M}; font-size: 11px">{kind}</span>
           <span style="font-weight: 600; font-size: 18px; line-height: 1.25">{title}</span>
           <span style="font-size: 15px; line-height: 1.35">{why}</span>{extra}
-          <span style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 15px; margin-top: 4px">{btn}</span>
+          <span style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 15px; margin-top: 4px">{btn}</span>
         </div>'''
 
 
@@ -206,7 +206,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
           <h1 style="font-weight: 700; font-size: {84 if wide else 46}px; line-height: 0.98; letter-spacing: -0.03em; margin: 0">Once upon a pile of <span style="background: linear-gradient({{{{hl}}}}, {{{{hl}}}}) no-repeat 0 85% / 100% 62%; color: {{{{hlText}}}}; border-radius: 4px; padding: 0 10px; box-decoration-break: clone; -webkit-box-decoration-break: clone">envelopes.</span></h1>
           <p style="{P}; max-width: 560px">This is the story of a kitchen table, a stack of mail nobody wanted to open, and me. I'm autodo. I read the mail, file the papers and keep an eye on the money, so you get your evenings back.</p>
           <p style="{P}; max-width: 560px">I live on your own computer. No account to make, no cloud of mine, nobody reading along.</p>
-          <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Start reading</a><a href="#">Skip to the happy ending: install me&nbsp;→</a></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Start reading</a><a href="#">Skip to the happy ending: install me&nbsp;→</a></div>
         </div>
         <div style="flex: {"0 0 380px" if wide else "none"}; rotate: {"1.5deg" if wide else "0deg"}; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 24px; padding: 26px; box-shadow: 10px 12px 0 {{{{ink}}}}; display: flex; flex-direction: column; gap: 4px">
           <span style="{M}; padding-bottom: 8px">Contents</span>
@@ -265,7 +265,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
       <span style="{M}">The end (for now)</span>
       <h2 style="{H2}; font-size: {64 if wide else 38}px">Write the next chapter.</h2>
       <p style="{P}; max-width: 600px">I'm open source, built in the open, under the AGPL. Found a bug, a typo, or a better joke than mine? Pull up a chair.</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">autodo on GitHub</a><a href="#">How to contribute&nbsp;→</a></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px"><a href="#" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">autodo on GitHub</a><a href="#">How to contribute&nbsp;→</a></div>
     </div>
     <div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 2px solid {{{{ink}}}}; padding-top: 18px; {M}">
       <span>autodo · open source · no cookies, no scripts, no counting</span>
@@ -352,7 +352,7 @@ def notfound():
       <span style="align-self: flex-start; rotate: -3deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 2px 8px">Not found</span>
       <p style="{P}">There's no page at this address. It may have moved, or the link has a typo.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; font-size: 17px">
-        <a href="SiteHome.dc.html" style="background: {{{{act}}}}; color: {{{{actText}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Go to the home page</a>
+        <a href="SiteHome.dc.html" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border-radius: 12px; padding: 0 18px; min-height: 46px; display: inline-flex; align-items: center; font-weight: 600; text-decoration: none">Go to the home page</a>
         <a href="SiteHome.dc.html">Install me</a><a href="SiteChangelog.dc.html">Changelog</a>
       </div>
     </div>'''
