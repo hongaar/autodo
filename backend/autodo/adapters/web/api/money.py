@@ -137,6 +137,8 @@ def _account(holder: Holder, areas: _deps.Areas) -> Account:
         number=holder.number,
         balance=None if holder.minor is None else _money(holder.minor, holder.currency),
         on=holder.on,
+        fetched_from=holder.fetched_from,
+        fetched_at=holder.fetched_at,
     )
 
 

@@ -1212,3 +1212,74 @@ search_vector = Table(
 
 SEARCH_FTS = "search_fts"
 """The FTS5 table of the search index, made by migration 0023; not a SQLAlchemy table."""
+
+# ── bank connections (sources/enable-banking, sources/revolut-business) ─────
+bank_app = Table(
+    "bank_app",
+    metadata,
+    Column("provider", Text, primary_key=True),
+    Column("app_id", Text),
+    Column("private_key", Text, nullable=False),
+    Column("public_key", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+bank_connection = Table(
+    "bank_connection",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("adapter", Text, nullable=False),
+    Column("bank", Text, nullable=False),
+    Column("country", Text, nullable=False),
+    Column("session_id", Text),
+    Column("secret", Text),
+    Column("valid_until", Text),
+    Column("last_fetch_at", Text),
+    Column("last_error", Text),
+    Column("renew_todo_id", Integer),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("removed_at", Text),
+    sqlite_strict=True,
+)
+
+bank_link = Table(
+    "bank_link",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("connection_id", Integer, ForeignKey("bank_connection.id"), nullable=False),
+    Column("uid", Text, nullable=False),
+    Column("iban", Text, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("business", Integer, nullable=False),
+    Column("scope_id", Integer, ForeignKey("scope.id")),
+    Column("base_minor", Integer),
+    Column("base_day", Text),
+    Column("last_fetch_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_bank_link_connection", bank_link.c.connection_id)
+
+bank_auth = Table(
+    "bank_auth",
+    metadata,
+    Column("state", Text, primary_key=True),
+    Column("bank", Text, nullable=False),
+    Column("country", Text, nullable=False),
+    Column("connection_id", Integer, ForeignKey("bank_connection.id")),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+bank_entry_source = Table(
+    "bank_entry_source",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("statement_row", Integer, ForeignKey("bank_statement.id"), primary_key=True),
+    Column("position", Integer, nullable=False),
+    sqlite_strict=True,
+)

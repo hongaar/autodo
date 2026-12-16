@@ -330,11 +330,89 @@ class Mailbox(Model):
 
 
 class Bank(Model):
+    """An account read from statement files only (CON-023)."""
+
     id: str
     last4: str
     """The last four characters of the account number; the rest is never shown."""
     area: int | None
     last_statement: date | None
+
+
+class BankLine(Model):
+    """An account of a bank connection (SEB-007)."""
+
+    id: int
+    name: str
+    last4: str
+    currency: str
+    area: int | None
+    """``None`` while the account is left out."""
+    business: bool
+    """The bank says it is a business account."""
+
+
+class BankConnectionRow(Model):
+    """A bank connection in Connections (CON-023, CON-024)."""
+
+    id: int
+    bank: str
+    how: Literal["sign_in", "key"]
+    """Signed in at the bank, or a key (Revolut Business)."""
+    accounts: list[BankLine]
+    last_fetch: datetime | None
+    until: datetime | None
+    """When the permission at the bank ends; ``None`` for a key."""
+    state: Literal["fine", "needs_you", "ended"]
+    reason: Literal["off", "refused", "unreachable", "failed", "ends", "ended"] | None
+    off: Money | None
+    """How far a fetch was off the bank's balance, for ``off``."""
+
+
+class BankChoice(Model):
+    name: str
+    country: str
+    how: Literal["sign_in", "key"]
+
+
+class BankChoices(Model):
+    """Every bank to choose from, and whether the one-time setup is done (CON-025, SEB-001)."""
+
+    banks: list[BankChoice]
+    ready: bool
+
+
+class BankSetup(Model):
+    """The one-time setup: the public key to download and the return address to register."""
+
+    public_key: str
+    back: str
+    app_id: str | None
+
+
+class BankAppId(Model):
+    app_id: str
+
+
+class BankStart(Model):
+    name: str
+    country: str = ""
+    connection: int | None = None
+    """Renewing this connection."""
+
+
+class BankAddress(Model):
+    address: str
+    """The address the browser landed on after signing in at the bank."""
+
+
+class BankKey(Model):
+    key: str
+
+
+class BankAreas(Model):
+    areas: dict[str, int | None]
+    """Each account's area by its id; ``None`` leaves it out."""
 
 
 class ModelPrice(Model):
@@ -490,7 +568,9 @@ class TailscaleKey(Model):
 
 class Connections(Model):
     mailboxes: list[Mailbox]
+    bank_connections: list[BankConnectionRow]
     banks: list[Bank]
+    """Accounts read only from statement files."""
     ai: AiState
     services: list[AiService]
     storage: Storage
@@ -1037,6 +1117,42 @@ ENDPOINTS = [
     Endpoint("office.choose_search", "PUT", "/office/connections/ai/search", Done, body=SearchPick),
     Endpoint("office.hide_names", "PUT", "/office/connections/ai/hide-names", Done, body=Switch),
     Endpoint("office.add_service", "POST", "/office/connections/ai", Added, body=NewService),
+    Endpoint("office.bank_choices", "GET", "/office/connections/bank/banks", BankChoices),
+    Endpoint("office.bank_setup", "POST", "/office/connections/bank/setup", BankSetup),
+    Endpoint(
+        "office.bank_app_id", "PUT", "/office/connections/bank/setup", BankSetup, body=BankAppId
+    ),
+    Endpoint(
+        "office.bank_start", "POST", "/office/connections/bank/start", SignInStart, body=BankStart
+    ),
+    Endpoint(
+        "office.bank_address",
+        "POST",
+        "/office/connections/bank/address",
+        BankConnectionRow,
+        body=BankAddress,
+    ),
+    Endpoint(
+        "office.bank_key",
+        "POST",
+        "/office/connections/bank/key",
+        BankConnectionRow,
+        body=BankKey,
+    ),
+    Endpoint(
+        "office.bank_areas",
+        "PUT",
+        "/office/connections/bank/{connection}/areas",
+        BankConnectionRow,
+        body=BankAreas,
+    ),
+    Endpoint(
+        "office.bank_fetch",
+        "POST",
+        "/office/connections/bank/{connection}/fetch",
+        BankConnectionRow,
+    ),
+    Endpoint("office.bank_remove", "DELETE", "/office/connections/bank/{connection}", Done),
     Endpoint("office.sign_in", "POST", "/office/connections/ai/openrouter", SignInStart),
     Endpoint(
         "office.sign_in_code",

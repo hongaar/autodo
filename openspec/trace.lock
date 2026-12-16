@@ -1541,7 +1541,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "b0bd2944751715de",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "52a57f2d951c112f",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1629,9 +1629,9 @@
     },
     "CFG-011.g": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "c52f7b3b1c857e8a"
+        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "ea92f8675cbffdae"
       },
-      "text": "86e364d74c7f5c7b"
+      "text": "956242da950d02be"
     },
     "CFG-011.h": {
       "tests": {
@@ -2052,7 +2052,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "30ba2000e989f6f0",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "b6c717afb2684592",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -2754,6 +2754,34 @@
         "tests/integration/web_api/test_connections.py::test_changing_a_mailbox_keeps_its_web_mail": "eaf9d2ecc4d83ff3"
       },
       "text": "89dbd9bda2ba8836"
+    },
+    "CON-023.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::the Bank group: connections with their accounts, areas and last fetch": "a0ee1f12bc13623e",
+        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "bb30dbc1b0b76976"
+      },
+      "text": "61996a39c76a16b1"
+    },
+    "CON-023.b": {
+      "tests": {
+        "tests/contract/test_bank_sources.py::test_bank_adapters_reach_only_their_host": "bd05679c528caab7"
+      },
+      "text": "37694bce79ee6c53"
+    },
+    "CON-024.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::a fetch that did not add up says Needs you with the reason": "5d48a244b19a11ba",
+        "tests/integration/web_api/test_bank_api.py::test_a_refused_fetch_needs_you": "bb92a1872f7211c8"
+      },
+      "text": "f06fbc4877975735"
+    },
+    "CON-025.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::Connect a bank opens one list of banks, the service behind them unsaid": "e1346811516fe29e",
+        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "69331c346ac90cce",
+        "tests/integration/web_api/test_bank_api.py::test_one_list_of_banks": "0e32daa8eaeab428"
+      },
+      "text": "c48961974296e776"
     },
     "CTR-002.a": {
       "tests": {
@@ -3949,6 +3977,12 @@
       },
       "text": "dffb94c9b2a08af7"
     },
+    "JOB-004.d": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_failed_bank_fetch_is_a_problem_on_today": "8ea7f9102582e2ba"
+      },
+      "text": "bd039ff279699861"
+    },
     "JOB-006.a": {
       "tests": {
         "tests/unit/test_generations_core.py::test_one_failing_sync_is_one_warning": "3b421276f1b0f952"
@@ -4613,6 +4647,50 @@
         "tests/integration/test_money.py::test_linked_with_undo": "c10faf2de7d3cc8e"
       },
       "text": "cb6f1483bc5c5b83"
+    },
+    "LED-027.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_only_what_is_new": "2f1b4187bf63c8ef",
+        "tests/integration/test_banks.py::test_the_same_transactions_fetched_again": "e78585b1317bf76f"
+      },
+      "text": "8bfa73b79f1c7fdc"
+    },
+    "LED-027.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_from_a_fetched_transaction_to_the_banks_answer": "d686d64b2cfa0a2b"
+      },
+      "text": "49a228fd7a3a17df"
+    },
+    "LED-028.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_statement_after_a_fetch": "4eb72fc3e601dcce"
+      },
+      "text": "42e551cc175642de"
+    },
+    "LED-028.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_fetch_after_a_statement": "176cc1e822e3ab05"
+      },
+      "text": "5d8cdec240bd8f59"
+    },
+    "LED-029.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_fetch_that_adds_up": "5d0096614ee56a70"
+      },
+      "text": "3d1bec9279a2b716"
+    },
+    "LED-029.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::a fetch that did not add up says Needs you with the reason": "5d48a244b19a11ba",
+        "tests/integration/test_banks.py::test_a_fetch_that_does_not_add_up": "9bc0022e89efc3d6"
+      },
+      "text": "c6b996f824ab8fca"
+    },
+    "LED-030.a": {
+      "tests": {
+        "tests/integration/web_api/test_bank_api.py::test_where_an_accounts_payments_come_from": "619c69e6b82afca8"
+      },
+      "text": "e3f6ed35937c0594"
     },
     "LLM-001.a": {
       "tests": {
@@ -7239,6 +7317,104 @@
       },
       "text": "fa25cc9258806062"
     },
+    "SEB-001.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "69331c346ac90cce",
+        "tests/integration/test_banks.py::test_only_the_public_key_leaves": "849486aac8ac3ba0",
+        "tests/integration/web_api/test_bank_api.py::test_no_answer_holds_the_private_key": "a16a33408485c232"
+      },
+      "text": "8499868e32cf1b66"
+    },
+    "SEB-001.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_the_application_id_is_kept_for_the_next_bank": "e03a68fbc543c6b4"
+      },
+      "text": "edde9ffaacd9aec0"
+    },
+    "SEB-002.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_two_accounts_at_one_bank": "3361c4678223f193",
+        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "bb30dbc1b0b76976"
+      },
+      "text": "2448eb873b2ea8e4"
+    },
+    "SEB-002.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "tests/integration/test_banks.py::test_the_address_pasted_from_another_device": "c1d64fd6876b0d1e"
+      },
+      "text": "ea4f846e89e02540"
+    },
+    "SEB-002.c": {
+      "tests": {
+        "tests/integration/test_banks.py::test_an_address_that_answers_another_request": "fb0fd6a8ae098ec9"
+      },
+      "text": "b5e394b2d86a61b0"
+    },
+    "SEB-003.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_booked_payments_only": "03d20a459a1a08ec"
+      },
+      "text": "e7bd86ea3728df48"
+    },
+    "SEB-003.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_only_what_is_new": "2f1b4187bf63c8ef"
+      },
+      "text": "80460ee7f56f7d1e"
+    },
+    "SEB-003.c": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::Fetch now says when it was fetched": "90bf8d42b1e67a05",
+        "tests/integration/web_api/test_bank_api.py::test_fetch_now": "3fdf64fd3aa1de5f"
+      },
+      "text": "815607eaa2cfd9e0"
+    },
+    "SEB-004.a": {
+      "tests": {
+        "tests/contract/test_bank_sources.py::test_enable_banking_only_reads": "e462fdc532f51158"
+      },
+      "text": "1c2eaa17a47f7d1a"
+    },
+    "SEB-005.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_card_two_weeks_ahead": "82bfaede4da5fe8f"
+      },
+      "text": "04919750de4d2021"
+    },
+    "SEB-005.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_renewing_keeps_everything": "5c3f261b34ede533"
+      },
+      "text": "4af5c68e9ff15cbd"
+    },
+    "SEB-005.c": {
+      "tests": {
+        "tests/integration/test_banks.py::test_an_ended_permission": "c82c641a8856dc4e"
+      },
+      "text": "e89a0ca78baf23cd"
+    },
+    "SEB-006.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_removed_history_kept": "e0cd56d789679ad2"
+      },
+      "text": "923e109e581f4a09"
+    },
+    "SEB-007.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "tests/integration/test_banks.py::test_a_business_account_carries_a_warning": "da3e10494d8e7c0d"
+      },
+      "text": "4857e4becfdcb62a"
+    },
+    "SEB-007.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "tests/integration/test_banks.py::test_an_account_left_out": "ceb654a021ffa086"
+      },
+      "text": "7137a2b584e32c78"
+    },
     "SET-001.a": {
       "tests": {
         "tests/integration/web_api/test_settings.py::test_definitions_are_complete": "19642a907e355ab1"
@@ -7821,6 +7997,32 @@
       },
       "text": "a8c651a9dc4e73f9"
     },
+    "SRB-001.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_revolut_key_that_works": "0212714881e9bb71"
+      },
+      "text": "f3d1027adbc306a2"
+    },
+    "SRB-001.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::a Revolut Business key that is refused": "9e81c0c7b1bcee6d",
+        "tests/integration/test_banks.py::test_a_revolut_key_that_does_not_work": "0584c12e225127a8",
+        "tests/integration/web_api/test_bank_api.py::test_a_refused_key": "582c8ba9091c8243"
+      },
+      "text": "1b0b6a604abd07fb"
+    },
+    "SRB-002.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_completed_revolut_transactions_only": "7ea45c3c195475b8"
+      },
+      "text": "f9180bf3f822bafb"
+    },
+    "SRB-003.a": {
+      "tests": {
+        "tests/contract/test_bank_sources.py::test_revolut_only_reads": "3b0474af5c5f7f35"
+      },
+      "text": "9c1dabd5a91b2736"
+    },
     "SRH-001.a": {
       "tests": {
         "tests/integration/search/test_search_index.py::test_text_in_a_documents_file_is_found": "878fee08ca1dbd16"
@@ -8288,7 +8490,7 @@
     },
     "STO-018.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "c52f7b3b1c857e8a",
+        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "ea92f8675cbffdae",
         "tests/e2e/whole/test_office.py::test_keeping_a_copy_in_the_cloud": "9300d3c3a9e14357",
         "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "b867ef075a82bc12"
       },

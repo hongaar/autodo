@@ -51,6 +51,13 @@ def options(**kwargs: object) -> Options:
         from tests.fixtures.releases import Network, feed, releases_json
 
         kwargs["release_feed"] = feed(Network().serve(releases_json()))
+    if "bank_networks" not in kwargs:  # never a real bank (constitution P1, P3)
+        from tests.fixtures.banks import FakeEnableBanking, FakeRevolut
+
+        kwargs["bank_networks"] = {
+            "enable-banking": FakeEnableBanking(),
+            "revolut-business": FakeRevolut(),
+        }
     if "cloud_drivers" not in kwargs:
         from tests.fixtures.cloud import default_drivers
 

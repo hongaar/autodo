@@ -20,11 +20,12 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
+from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.ports.ledger import Account, Trace, Transaction
-from autodo.ports.statements import Statement, StatementError, StatementSource
+from autodo.ports.statements import Entry, Statement, StatementError, StatementSource
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -211,6 +212,7 @@ class LedgerService:
                     "object_sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
                     "filename": {"type": "string", "minLength": 1, "maxLength": 255},
                     "source_item": {"type": "integer"},
+                    "connection_id": {"type": "integer"},
                 },
                 "required": ["object_sha", "filename"],
                 "additionalProperties": False,
@@ -233,12 +235,21 @@ class LedgerService:
         filename = str(call.inputs["filename"])
         raw_source: object = call.inputs.get("source_item")
         source_item = raw_source if isinstance(raw_source, int) else None
-        try:
-            source, statements = self.read(self._objects().get(sha))
-        except StatementError as exc:
-            raise LedgerRejected(str(exc)) from None
-        batch = session.add_batch(source.name, source.version, call.at)
+        fetched = isinstance(call.inputs.get("connection_id"), int)
+        if fetched:  # a bank fetch (LED-027); files never take this path (LED-015)
+            fetch = fetches.read(self._objects().get(sha))
+            source_name = fetches.SOURCE_PREFIX + fetch.adapter
+            version, statements = fetch.version, list(fetch.statements)
+        else:
+            try:
+                source, statements = self.read(self._objects().get(sha))
+            except StatementError as exc:
+                raise LedgerRejected(str(exc)) from None
+            source_name, version = source.name, source.version
+        check_balances(statements)
+        batch = session.add_batch(source_name, version, call.at)
         seen = Counter[str]()
+        twins_seen = Counter[tuple[int, str, int, str]]()
         per_account: dict[int, dict[str, Any]] = {}
         added: list[int] = []
         rows: list[int] = []
@@ -271,6 +282,13 @@ class LedgerService:
                 if key in handled or (found is not None and not found.deleted):
                     summary["known"] += 1
                     continue
+                if found is None and (
+                    twin := self._twin(session, account_id, entry, fetched, twins_seen)
+                ):
+                    session.add_entry_source(twin, row, entry.position)  # LED-028
+                    summary["known"] += 1
+                    handled.add(key)
+                    continue
                 if found is not None:
                     session.restore_item(found.item_id)
                     session.set_item_scope(found.item_id, scope_id)
@@ -282,7 +300,7 @@ class LedgerService:
                         scope_id,
                         TRANSACTION_KIND,
                         title[:200],
-                        source.name,
+                        source_name,
                         call.actor,
                         call.at,
                     )
@@ -305,6 +323,30 @@ class LedgerService:
             "statements": rows,
             "created_accounts": created,
         }
+
+    @staticmethod
+    def _twin(
+        session: SqliteSession,
+        account_id: int,
+        entry: Entry,
+        fetched: bool,
+        seen: Counter[tuple[int, str, int, str]],
+    ) -> int | None:
+        """The same transaction from the other kind of source: a statement file for a fetch, a
+        fetch for a file, matched by day, amount and counterparty IBAN, the nth to the nth
+        (LED-028)."""
+        key = (
+            account_id,
+            entry.booked.isoformat(),
+            entry.amount_minor,
+            entry.counterparty_iban or "",
+        )
+        seen[key] += 1
+        twins = session.twin_entries(
+            account_id, entry.booked, entry.amount_minor, entry.counterparty_iban, fetched
+        )
+        n = seen[key]
+        return twins[n - 1] if n <= len(twins) else None
 
     @staticmethod
     def _account(session: SqliteSession, call: Call, statement: Statement) -> tuple[int, int, bool]:

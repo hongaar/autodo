@@ -12,6 +12,9 @@ export interface Account {
   /** The latest balance or value; ``None`` before any. */
   balance: Money | null;
   on: string | null;
+  /** The bank connection that reads the account; ``None`` for statement files, whose latest statement is of ``on`` (LED-030). */
+  fetched_from: string | null;
+  fetched_at: string | null;
 }
 
 export interface Answer {

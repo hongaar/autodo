@@ -46,3 +46,5 @@ class Trace:
     adapter: str
     adapter_version: str
     source_item: int | None
+    also: tuple[str, ...] = ()
+    """Other statement files and bank fetches that held the same transaction (LED-028)."""

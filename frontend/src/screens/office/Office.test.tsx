@@ -578,9 +578,10 @@ spec(["CFG-011.g", "STO-018.a"], "an empty bank group, no backup, and adding clo
   nothingConnected();
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
-  expect(
-    await screen.findByText(/No bank account yet\. Put a statement file from your bank in Papers/),
-  ).toHaveTextContent("Connecting to your bank directly comes later.");
+  expect(await screen.findByText(/No bank yet\. Connect your bank/)).toHaveTextContent(
+    "A statement file from your bank, put in Papers, I read too.",
+  );
+  expect(screen.getByRole("button", { name: "Connect a bank" })).toBeInTheDocument();
   const storage = row("storage");
   expect(within(storage).getByText("No backup")).toBeInTheDocument();
   expect(within(storage).getByText("Needs you")).toBeInTheDocument();
