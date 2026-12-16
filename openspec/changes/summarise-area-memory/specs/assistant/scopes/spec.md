@@ -1,5 +1,23 @@
 ## ADDED Requirements
 
+### Requirement: SCP-018 A summary stands in when memory doesn't fit
+When an area's effective context (SCP-015) does not fit with every item and the area has a current summary (MEM-015), the summary SHALL stand in for the items it was made from, placed after the charter, and the other items SHALL follow as they are. A summary SHALL be current when none of its items has since been changed, moved or deleted. When everything fits, the summary SHALL NOT be used. The summary SHALL be left out only after every item.
+
+#### Scenario: SCP-018.a Over budget, the summary stands in
+- **GIVEN** the area `Household` with a current summary made from its 40 facts, the fact `Bin day is Tuesday` added after it, and a context size that fits the charter, the summary and one fact but not all 41 facts
+- **WHEN** the effective context of `Household` is built
+- **THEN** it SHALL contain the charter, the summary and `Bin day is Tuesday`, and none of the 40 facts
+
+#### Scenario: SCP-018.b Everything fits, no summary
+- **GIVEN** the area `Household` with a current summary, and a context size that fits the charter and all its facts
+- **WHEN** the effective context of `Household` is built
+- **THEN** it SHALL contain every fact and SHALL NOT contain the summary
+
+#### Scenario: SCP-018.c A forgotten fact stops the summary
+- **GIVEN** the area from SCP-018.a, after a user deletes one of the 40 facts
+- **WHEN** the effective context of `Household` is built
+- **THEN** it SHALL NOT contain the summary, and SHALL be built from the facts as in SCP-015.b
+
 ### Requirement: SCP-017 scope.assign shares its context size
 A `scope.assign` request (SCP-007) SHALL share its context size over the areas by need. An area whose context
 and subjects (SCP-009) need less than its share SHALL get what it needs. What is left SHALL be shared over the
