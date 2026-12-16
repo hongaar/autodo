@@ -4,6 +4,7 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { useBusy } from "../../ui/useBusy";
 import type { CloudService, OtherData, Sharing, SharingVersion } from "./contract";
 import styles from "./Office.module.css";
 import { api, Row, TextButton, useFormat } from "./parts";
@@ -250,8 +251,32 @@ export function OtherDataSheet({ service, onClose }: { service: CloudService; on
   const [password, setPassword] = useState("");
   const [refused, setRefused] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Data found by the path of its folder (STO-024): Proton Drive lists only what is in `autodo/`.
+  const [path, setPath] = useState("");
+  const [looked, setLooked] = useState<Record<string, string>>({});
+  const [missing, setMissing] = useState<string | null>(null);
+  const [looking, whileLooking] = useBusy();
   const list = found.data;
   const names = (v: OtherData) => v.users.join(t("share.and")) || t("share.someone");
+  const [extra, setExtra] = useState<OtherData[]>([]);
+  const shown = [...(list?.vaults ?? []), ...extra.filter((v) => !list?.vaults.some((w) => w.id === v.id))];
+  const look = async (event: FormEvent) => {
+    event.preventDefault();
+    setMissing(null);
+    const folder = path.trim();
+    try {
+      const vault = await api.call("office.look_for_data", {
+        params: { driver: service.id },
+        body: { name: folder },
+      });
+      setLooked((l) => ({ ...l, [vault.id]: folder }));
+      setExtra((e) => [...e.filter((v) => v.id !== vault.id), vault]);
+      setPath("");
+    } catch (error) {
+      if (error instanceof ApiError) setMissing(folder);
+      else throw error;
+    }
+  };
   if (picked && list) {
     const replace = async (event: FormEvent) => {
       event.preventDefault();
@@ -260,7 +285,13 @@ export function OtherDataSheet({ service, onClose }: { service: CloudService; on
       try {
         await api.call("office.replace_data", {
           params: { driver: service.id },
-          body: { vault: picked.id, user, password, acknowledge: list.unsaved },
+          body: {
+            vault: picked.id,
+            user,
+            password,
+            acknowledge: list.unsaved,
+            folder: looked[picked.id] ?? "",
+          },
         });
         window.location.assign("/");
       } catch (error) {
@@ -313,9 +344,11 @@ export function OtherDataSheet({ service, onClose }: { service: CloudService; on
       <div className={styles.form} data-other-data>
         <p>{t("share.other_line", { label: service.label })}</p>
         <p>{t("share.other_kept")}</p>
-        {list && list.vaults.length === 0 && <p>{t("share.other_none", { label: service.label })}</p>}
+        {list && list.vaults.length === 0 && extra.length === 0 && (
+          <p>{t("share.other_none", { label: service.label })}</p>
+        )}
         <ul className={styles.rows}>
-          {list?.vaults.map((v) => (
+          {shown.map((v) => (
             <Row
               key={v.id}
               testId={`other:${v.id}`}
@@ -334,6 +367,26 @@ export function OtherDataSheet({ service, onClose }: { service: CloudService; on
             />
           ))}
         </ul>
+        {list?.by_path && (
+          <form data-look onSubmit={(e) => void whileLooking(() => look(e))}>
+            <label>
+              {t("share.look_field")}
+              <input
+                className={styles.field}
+                name="path"
+                value={path}
+                placeholder="Backups/autodo"
+                onChange={(e) => setPath(e.target.value)}
+              />
+            </label>
+            {missing !== null && <p role="alert">{t("share.look_none", { folder: missing })}</p>}
+            <div className={styles.links}>
+              <Button kind="open" type="submit" busy={looking} disabled={!path.trim()}>
+                {t("share.look")}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
     </Opened>
   );

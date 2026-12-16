@@ -313,6 +313,37 @@ def test_choosing_where_papers_are_kept(world: World, tmp_path: Path) -> None:
     assert world.instance.paper_copy.place() == "proton_drive"
 
 
+@pytest.mark.spec("STO-022.a", "STO-022.b")
+def test_moving_the_papers_folder(world: World, tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path / "proton")
+    cloud = world.instance.cloud
+    cloud.drivers["proton_drive"] = proton.driver()
+    cloud.start("proton_drive", "alex")
+    for _ in range(400):
+        if cloud.poll():
+            break
+        time.sleep(0.025)
+    world.instance.paper_copy.set_place("alex", "proton_drive", confirm=True)
+    inbox = proton.state / "drive" / "my-files" / "autodo papers" / "Inbox"
+    inbox.mkdir(parents=True)
+    (inbox / "scan.pdf").write_bytes(b"%PDF-1.4 synthetic scan")
+    (proton.state / "drive" / "my-files" / "Taken").mkdir()
+    page = world.open("/office/connections")
+    papers = page.locator("[data-row=papers]")
+    papers.get_by_role("button", name="Change the folder").click()
+    sheet = page.get_by_role("region", name="The papers folder")
+    field = sheet.get_by_label("The folder")
+    field.fill("Taken")
+    sheet.get_by_role("button", name="Save").click()
+    expect(sheet.get_by_role("alert")).to_contain_text("There is already a folder “Taken”")
+    field.fill("Documents/Papers")
+    expect(sheet).to_contain_text("the Inbox too")
+    sheet.get_by_role("button", name="Save").click()
+    expect(papers).to_contain_text("“Documents/Papers”")
+    moved = proton.state / "drive" / "my-files" / "Documents" / "Papers" / "Inbox" / "scan.pdf"
+    assert moved.is_file()
+
+
 @pytest.mark.spec("STO-021.b")
 def test_a_folder_on_this_computer_needs_the_launcher(world: World) -> None:
     page = world.open("/office/connections")

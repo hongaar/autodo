@@ -33,5 +33,6 @@ the data from then. Changes made since the upgrade are lost.
 
 ## Keep the backup folders {#keep-folders}
 
-Don't delete or rename my folders in your cloud storage. A restore needs them. I never check the backup on a
+Don't delete or rename my folders in your cloud storage. A restore needs them. To move one, use **Change the
+folder** in autodo ([Cloud storage](/docs/cloud-storage/#folders)). I never check the backup on a
 schedule, so a damaged backup only shows up when you restore from it.

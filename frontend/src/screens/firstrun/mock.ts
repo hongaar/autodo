@@ -208,6 +208,7 @@ export const mock: Mocks<Endpoints> = {
     pending: null,
     pending_driver: null,
     vaults: [],
+    by_path: false,
     sheet:
       state.setup.step === "sheet"
         ? {
@@ -254,5 +255,9 @@ export const mock: Mocks<Endpoints> = {
   },
   "firstrun.setup_cloud": () => ok,
   "firstrun.setup_vault": () => ok,
+  "firstrun.setup_vault_folder": ({ body }) => {
+    if (body.folder !== "Backups/autodo") throw new ApiError(422, "invalid", { folder: "not_found" });
+    return ok;
+  },
   "firstrun.setup_unlock": () => ({ to: "/" }),
 };

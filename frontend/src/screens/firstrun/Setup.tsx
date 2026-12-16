@@ -361,6 +361,29 @@ export function Setup() {
               />
             ))}
           </div>
+          {state.by_path && (
+            <Form
+              onSubmit={() =>
+                run(
+                  () =>
+                    api.call("firstrun.setup_vault_folder", {
+                      body: { folder: value("folder").trim() },
+                    }),
+                  () => t("setup.folder.look_none", { folder: value("folder").trim() }),
+                )
+              }
+            >
+              <Field
+                name="folder"
+                label={t("setup.folder.look_field")}
+                value={value("folder")}
+                onChange={set("folder")}
+              />
+              <Button kind="open" type="submit" busy={busy === "form"} disabled={!value("folder").trim()}>
+                {t("setup.folder.look")}
+              </Button>
+            </Form>
+          )}
           {alert}
         </>
       );

@@ -9,7 +9,7 @@ import { spec } from "../../test/spec";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { resetSettingsMock } from "../settings/mock";
 import { type Endpoints, endpoints } from "./contract";
-import { nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
+import { findsByPath, nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -647,14 +647,88 @@ spec(["STO-021.b"], "papers only in the app, and a folder on this computer", asy
   expect(here).toHaveTextContent("autodo papers ~/autodo-papers");
 });
 
-spec(["STO-017.c"], "a cloud service's sheet names its papers folder", async () => {
+spec(["STO-017.c", "STO-023.a"], "a cloud service's sheet names its folders", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
   const drive = await findRow("drive:google_drive");
   await user.click(within(drive).getByRole("button", { name: "Change" }));
   const sheet = await screen.findByRole("region", { name: "Google Drive" });
-  expect(within(sheet).getByLabelText("The folder for papers")).toHaveValue("autodo papers");
-  expect(sheet).toHaveTextContent("leave the old one as it is");
+  expect(sheet).toHaveTextContent("your papers in “autodo papers”");
+  expect(sheet).toHaveTextContent("the locked backup in “autodo-0f959b9a”");
+  await user.click(within(sheet).getByRole("button", { name: "Change the backup folder" }));
+  const folder = await screen.findByRole("region", { name: "The backup folder" });
+  expect(within(folder).getByLabelText("The folder")).toHaveValue("autodo-0f959b9a");
+});
+
+spec(["STO-022.a"], "moving the papers folder from its row", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const papers = await findRow("papers");
+  await user.click(within(papers).getByRole("button", { name: "Change the folder" }));
+  const sheet = await screen.findByRole("region", { name: "The papers folder" });
+  expect(sheet).toHaveTextContent("It starts at the top of your Google Drive");
+  expect(sheet).toHaveTextContent("Google Drive shows a second one");
+  const field = within(sheet).getByLabelText("The folder");
+  await user.clear(field);
+  await user.type(field, "Family / Papers");
+  expect(sheet).toHaveTextContent("I move “autodo papers” with everything in it to “Family/Papers”");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(row("papers")).toHaveTextContent("“Family/Papers”"));
+});
+
+spec(["STO-022.b"], "a papers folder that is taken or can't be used", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("papers")).getByRole("button", { name: "Change the folder" }));
+  const sheet = await screen.findByRole("region", { name: "The papers folder" });
+  const field = within(sheet).getByLabelText("The folder");
+  await user.clear(field);
+  await user.type(field, "Documents/Scans");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+    "There is already a folder “Documents/Scans” in Google Drive",
+  );
+  await user.clear(field);
+  await user.type(field, "Documents//Scans");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent("That can’t be a folder");
+  expect(row("papers")).toHaveTextContent("“autodo papers”");
+});
+
+spec(["STO-023.b"], "the backup folder stays while another computer uses the data", async () => {
+  shared("here");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const backup = await findRow("storage");
+  expect(backup).toHaveTextContent("in “autodo-0f959b9a”");
+  await user.click(within(backup).getByRole("button", { name: "Change the folder" }));
+  const sheet = await screen.findByRole("region", { name: "The backup folder" });
+  const field = within(sheet).getByLabelText("The folder");
+  await user.clear(field);
+  await user.type(field, "Backups/autodo");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+    "while another computer uses this data too",
+  );
+});
+
+spec(["STO-024.a"], "other data found by the path of its folder", async () => {
+  findsByPath();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("drive:google_drive")).getByRole("button", { name: "Change" }));
+  const drive = await screen.findByRole("region", { name: "Google Drive" });
+  await user.click(within(drive).getByRole("button", { name: "Use other data from Google Drive" }));
+  const other = await screen.findByRole("region", { name: "Use other data from Google Drive" });
+  const field = within(other).getByLabelText("Not listed? The folder it is in");
+  await user.type(field, "Elsewhere");
+  await user.click(within(other).getByRole("button", { name: "Look there" }));
+  expect(await within(other).findByRole("alert")).toHaveTextContent("There is no autodo data in “Elsewhere”");
+  await user.clear(field);
+  await user.type(field, "Backups/autodo");
+  await user.click(within(other).getByRole("button", { name: "Look there" }));
+  await user.click(within(await findRow("other:vault-moved")).getByRole("button", { name: "Use this" }));
+  expect(await screen.findByRole("region", { name: "Unlock autodo of kim" })).toBeVisible();
 });
 
 // ── who makes the changes (SHR-012 to SHR-014) ─────────────────────────────────
