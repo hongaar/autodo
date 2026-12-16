@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
 
 from autodo.core import redaction as secrets
 from autodo.core.ledger import fetches
@@ -36,6 +37,7 @@ from autodo.ports.banks import (
     BankUnreachable,
 )
 from autodo.ports.todos import TodoState
+from autodo.settings.region import time_zone
 
 if TYPE_CHECKING:
     import httpx2
@@ -57,7 +59,8 @@ class ActionRefused(Exception):
 
 
 JOB = "bank-fetch"
-INTERVAL = timedelta(hours=24)
+NIGHT = (2, 6)
+"""The local hours the nightly fetch may start in (SEB-003)."""
 ENABLE_BANKING = "enable-banking"
 REVOLUT = "revolut-business"
 REVOLUT_NAME = "Revolut Business"
@@ -412,7 +415,12 @@ class BankService:
         return Status("fine", None)
 
     def fetching(self) -> bool:
-        """Whether there is any account to fetch, so the job runs (SEB-003)."""
+        """Whether the job is due: at night in the instance's time zone, with an account to fetch
+        (SEB-003)."""
+        with self._session() as session:
+            zone = ZoneInfo(time_zone(session))
+        if not NIGHT[0] <= self._now().astimezone(zone).hour < NIGHT[1]:
+            return False
         return any(any(link.scope_id is not None for link in c.links) for c in self.connections())
 
     # ── fetching (SEB-003, SRB-002, LED-027, LED-029) ───────────────────────

@@ -233,7 +233,10 @@ def test_booked_payments_only(rig: Rig) -> None:
     current, _ = _two_accounts(rig)
     rig.set_up()
     rig.connect("Fakebank")
-    assert JOB in rig.instance.job_intervals()
+    assert JOB in rig.instance.job_intervals()  # 03:10, at night
+    rig.clock.now = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+    assert JOB not in rig.instance.job_intervals()  # not in the day
+    rig.clock.now = datetime(2026, 12, 16, 3, 10, tzinfo=UTC)
     assert rig.run()[0] is JobStatus.SUCCEEDED
     assert rig.transactions(current.iban) == [200000, -1250]
     current.transactions[2] = Tx("-30.00", "2026-12-16")

@@ -55,7 +55,7 @@ Removed: none.
 ## Impact
 
 - New adapters `backend/autodo/adapters/enable_banking.py` and `revolut_business.py`, a `bank-fetch` job, the
-  `/api/connections/bank` endpoints and the return address `/bank/back`.
+  `/api/office/connections/bank` endpoints and the return address under them.
 - Stored schema: a new migration adds bank connections (kind, settings, credentials in the vault, consent end,
   last fetch) and their accounts. It lands after v1.0.0, so existing data stays: the migration only adds tables.
 - Frontend: Connections > Bank, the Connect a bank sheet, Money's account line, the gallery.

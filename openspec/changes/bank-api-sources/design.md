@@ -39,8 +39,8 @@ aggregators, banks outside Enable Banking's list (they stay on statement files).
   /api/1.0/accounts/<id>/bank-details` and `GET /api/1.0/transactions`. The client refuses any non-`GET`.
 - **Renewal** is a deadline like an ID paper's (IDD-001): the consent end is stored on the connection and the daily
   deadline check makes the todo 14 days before.
-- **Job.** `bank-fetch` runs nightly at 03:10 in the scheduler (one request series per account, well within ~4 a
-  day), and on Fetch now. A fetch that fails leaves the connection `Needs you` and the job run failed (JOB-004).
+- **Job.** `bank-fetch` is due only between 02:00 and 06:00 local time, with a 12-hour interval,
+  so it runs once a night (one request series per account, well within ~4 a day), and on Fetch now. A fetch that fails leaves the connection `Needs you` and the job run failed (JOB-004).
 
 ## Data that leaves the machine
 

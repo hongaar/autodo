@@ -486,6 +486,8 @@ export const mock: Mocks<Endpoints> = {
         number: a.last4,
         balance: eur(a.balance),
         on: world.today,
+        fetched_from: null,
+        fetched_at: null,
       })),
       payments: payments(area, null),
       plans: plansIn(area).map(planRow),

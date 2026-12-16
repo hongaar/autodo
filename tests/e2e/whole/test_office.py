@@ -167,6 +167,26 @@ def test_connections(world: World) -> None:
     expect(sheet.get_by_role("button", name="Sign in")).to_be_visible()
 
 
+@pytest.mark.spec("CON-025.a", "SEB-001.a")
+def test_connecting_a_bank_starts_from_one_list(world: World) -> None:
+    page = world.open("/office/connections")
+    page.get_by_role("button", name="Connect a bank").click()
+    sheet = page.get_by_role("region", name="Connect a bank")
+    expect(sheet.locator("[data-row='bank-choice:Revolut Business']")).to_be_visible()
+    expect(sheet.locator("[data-row='bank-choice:ING']")).to_be_visible()
+    expect(sheet).not_to_contain_text("Enable Banking")
+    sheet.get_by_role("searchbox", name="Find your bank").fill("ing")
+    expect(sheet.locator("[data-row='bank-choice:Revolut Business']")).to_have_count(0)
+    sheet.locator("[data-row='bank-choice:ING']").get_by_role("button", name="Choose").click()
+    setup = page.get_by_role("region", name="One-time setup for ING")
+    expect(setup).to_contain_text("Enable Banking")
+    with page.expect_download() as download:
+        setup.get_by_role("button", name="Download the public key").click()
+    key = Path(download.value.path()).read_text(encoding="ascii")
+    assert key.startswith("-----BEGIN PUBLIC KEY-----")
+    assert "PRIVATE" not in key
+
+
 def ai_services(world: World) -> None:
     """Anthropic with two priced models, and LM Studio here with a chat and an embedding model."""
 

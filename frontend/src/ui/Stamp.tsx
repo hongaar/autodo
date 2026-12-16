@@ -16,6 +16,7 @@ export type StampWord =
   | "remembered"
   | "up_to_date"
   | "made"
+  | "fetched"
   | "removed"
   | "changed"
   | "moved"

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: SEB-001 Setting up Enable Banking once
-Before the first bank is connected through Enable Banking, autodo SHALL make an RSA key pair, keep the private key only in the vault, write-only (CON-003), and offer the public key for download, with its return address `/bank/back`. The person registers their own application with these and enters its application id. Later banks SHALL reuse it.
+Before the first bank is connected through Enable Banking, autodo SHALL make an RSA key pair, keep the private key only in the vault, write-only (CON-003), and offer the public key for download, with autodo's return address. The person registers their own application with these and enters its application id. Later banks SHALL reuse it.
 
 #### Scenario: SEB-001.a The key pair is made and only its public half leaves
 - **WHEN** a logged-in user starts connecting a bank through Enable Banking for the first time, downloads the public key and opens every section of the Back office
@@ -30,7 +30,7 @@ On a choice of bank from the list (CON-023), and after the setup the first time 
 - **THEN** it SHALL be refused with a reason, and no session SHALL be opened
 
 ### Requirement: SEB-003 Fetching payments
-The job `bank-fetch` SHALL run every night and fetch, for each account of each bank connection whose permission has not ended, the booked balance and the booked transactions since the last fetch, and on the first fetch as far back as the bank gives, at most 730 days. Fetch now on a connection SHALL run the same for that connection. A transaction that is not booked yet SHALL NOT be added; it is added by a later fetch once booked. Each fetch SHALL be imported as LED-027 says.
+The job `bank-fetch` SHALL run once a night (02:00 to 06:00 local time) and fetch, for each account of each connection whose permission has not ended, the booked balance and booked transactions since the last fetch, the first time at most 730 days back. Fetch now on a connection SHALL run the same for that connection. A transaction that is not booked yet SHALL NOT be added; it is added by a later fetch once booked. Each fetch SHALL be imported as LED-027 says.
 
 #### Scenario: SEB-003.a Booked payments only
 - **GIVEN** a connected account whose bank holds two booked transactions and one pending
