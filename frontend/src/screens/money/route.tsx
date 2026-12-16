@@ -1,4 +1,14 @@
-import { useCallback, useContext, useId, useMemo, useState } from "react";
+import {
+  Fragment,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams } from "react-router";
 import { client } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
@@ -17,11 +27,13 @@ import { Card, Sheet } from "../../ui/Sheet";
 import { InShort, Related, Section } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
+import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Account,
   type Money as Amount,
+  type CategoryRef,
   type Choice,
   type Endpoints,
   endpoints,
@@ -32,6 +44,8 @@ import {
   type PlanContract,
   type PlanDetail,
   type Sentence,
+  type Spent,
+  type SpentLine,
 } from "./contract";
 import styles from "./Money.module.css";
 
@@ -64,7 +78,21 @@ function useFormat() {
         year: long ? "numeric" : undefined,
         timeZone: "UTC",
       }).format(new Date(`${iso}T00:00:00Z`));
-    return { amount, day };
+    /** A rounded figure without cents, for what is usual and for limits. */
+    const whole = (m: Amount) => {
+      const format = new Intl.NumberFormat(language, {
+        style: "currency",
+        currency: m.currency,
+        maximumFractionDigits: 0,
+        minimumFractionDigits: 0,
+      });
+      const digits =
+        new Intl.NumberFormat(language, { style: "currency", currency: m.currency }).resolvedOptions()
+          .maximumFractionDigits ?? 2;
+      const unit = 10 ** digits;
+      return format.format(Math.round(m.minor / unit));
+    };
+    return { amount, day, whole };
   }, [language]);
 }
 
@@ -78,6 +106,132 @@ function sentenceText(s: Sentence, t: ReturnType<typeof useT>, f: ReturnType<typ
     return t(s.change.minor > 0 ? "money.worth.more" : "money.worth.less", { change });
   }
   return t(`money.${s.kind}`);
+}
+
+type T = ReturnType<typeof useT>;
+type Format = ReturnType<typeof useFormat>;
+
+/** A category's name in the page's language: a fixed one by its key, one that was added as it was named (CAT-001). */
+function categoryName(c: CategoryRef | null, t: T): string {
+  if (!c) return t("money.cat.unsorted");
+  return c.fixed ? t(`money.cat.${c.key}`) : c.name;
+}
+
+/** A category's name inside a sentence: a fixed one in lower case, a name someone gave as it was given. */
+function categoryInSentence(c: CategoryRef | null, t: T): string {
+  const name = categoryName(c, t);
+  return c?.fixed ? name.toLocaleLowerCase() : name;
+}
+
+/** Whole units, no cents: the usual and the limits are rounded figures. */
+function roundAmount(m: Amount, f: Format): string {
+  return f.whole(m);
+}
+
+/** What went out this month: the two largest categories, then the one furthest over its limit, else the one
+ * with least left (BUD-003). */
+function spentText(spent: Spent, t: T, f: Format): string {
+  const named = spent.lines.filter((l) => l.category);
+  const [first, second] = named;
+  const head = second
+    ? t("money.spent.two", {
+        first: categoryInSentence(first?.category ?? null, t),
+        second: categoryInSentence(second.category, t),
+      })
+    : first
+      ? t("money.spent.one", { first: categoryInSentence(first.category, t) })
+      : t("money.spent");
+  const limited = spent.lines.filter((l) => l.left);
+  const over = limited
+    .filter((l) => (l.left?.left.minor ?? 0) < 0)
+    .sort((a, b) => (a.left?.left.minor ?? 0) - (b.left?.left.minor ?? 0))[0];
+  const near = limited
+    .filter((l) => (l.left?.left.minor ?? 0) >= 0)
+    .sort((a, b) => (a.left?.left.minor ?? 0) - (b.left?.left.minor ?? 0))[0];
+  if (over?.left) {
+    const amount = f.amount({ ...over.left.left, minor: -over.left.left.minor });
+    return `${head} ${t("money.spent.over", { name: categoryName(over.category, t), amount })}`;
+  }
+  if (near?.left) {
+    return `${head} ${t("money.spent.left", { name: categoryInSentence(near.category, t), amount: f.amount(near.left.left) })}`;
+  }
+  return head;
+}
+
+/** What a category's row says under its name: its limit, else what is usual, else that it is new (BUD-003). */
+function spentMeta(l: SpentLine, t: T, f: Format): string {
+  if (l.left) {
+    const limit = roundAmount(l.left.limit, f);
+    return l.left.left.minor < 0
+      ? t("money.spent.row.over", { amount: f.amount({ ...l.left.left, minor: -l.left.left.minor }), limit })
+      : t("money.spent.row.left", { amount: f.amount(l.left.left), limit });
+  }
+  return l.usual ? t("money.spent.row.usual", { amount: roundAmount(l.usual, f) }) : t("money.spent.row.new");
+}
+
+/** What went out this month, with How so? listing every category; a press shows its payments in In and
+ * out (BUD-003, LED-022). */
+function SpentSentence({
+  spent,
+  chosen,
+  onPick,
+}: {
+  spent: Spent;
+  chosen: number | null;
+  onPick: (category: number) => void;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.line} data-sentence="spent">
+      <p className={styles.sentence}>
+        <mark className={styles.figure}>{f.amount(spent.amount)}</mark> {spentText(spent, t, f)}
+      </p>
+      {spent.lines.length > 0 && (
+        <Button kind="plain" aria-expanded={open} aria-controls="behind-spent" onClick={() => setOpen(!open)}>
+          {open ? t("money.less") : t("money.how_so")}
+        </Button>
+      )}
+      {open && (
+        <ul id="behind-spent" className={styles.categories} data-categories>
+          {spent.lines.map((l) => {
+            const c = l.category;
+            const body = (
+              <>
+                <span className={styles.catText}>
+                  <span className={styles.who}>
+                    {categoryName(c, t)}
+                    {c?.new && <span className={styles.newTag}>{t("money.cat.new")}</span>}
+                  </span>
+                  <span className={styles.small}>{spentMeta(l, t, f)}</span>
+                </span>
+                <span className={styles.amount}>{f.amount(l.amount)}</span>
+              </>
+            );
+            return (
+              <li key={c?.id ?? "unsorted"}>
+                {c ? (
+                  <button
+                    type="button"
+                    className={styles.catRow}
+                    aria-pressed={chosen === c.id}
+                    data-category={c.key}
+                    onClick={() => onPick(c.id)}
+                  >
+                    {body}
+                    <Icon name="caret-right" size={16} />
+                  </button>
+                ) : (
+                  <div className={styles.catRow}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /** One sentence with its highlighted figure, and "How so?" that unfolds what is behind it (LED-022). */
@@ -215,6 +369,198 @@ export function AccountPicker({
   );
 }
 
+/** The filter button beside In and out: Every category and this month's categories with their amounts
+ * (LED-022.c). */
+export function CategoryFilter({
+  spent,
+  chosen,
+  onChoose,
+}: {
+  spent: Spent | null;
+  chosen: number | null;
+  onChoose: (id: number | null) => void;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const { open, setOpen, button, menu, close } = useMenu();
+  const id = useId();
+  const lines = (spent?.lines ?? []).filter((l) => l.category);
+  if (!spent || lines.length === 0) return null;
+  const choices: (SpentLine | undefined)[] = [undefined, ...lines];
+  return (
+    <div className={styles.filter} data-category-filter>
+      <button
+        type="button"
+        ref={button}
+        className={`${styles.filterButton} ${chosen ? styles.filterOn : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={t("money.filter")}
+        title={t("money.filter")}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="funnel-simple" size={20} />
+      </button>
+      {open && (
+        <Popup id={id} label={t("money.filter.list")} menu={menu} className={styles.categoryMenu}>
+          {choices.map((l) => {
+            const cid = l?.category?.id ?? null;
+            return (
+              <button
+                key={cid ?? "all"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={cid === chosen}
+                className={styles.accountItem}
+                data-category={l?.category?.key ?? "all"}
+                onClick={() => {
+                  onChoose(cid);
+                  close();
+                }}
+              >
+                <span className={styles.who}>{l ? categoryName(l.category, t) : t("money.filter.all")}</span>
+                <span className={styles.amount}>{f.amount(l ? l.amount : spent.amount)}</span>
+              </button>
+            );
+          })}
+        </Popup>
+      )}
+    </div>
+  );
+}
+
+/** Minor units from what was typed: `450`, `450,50` or `450.5`; `undefined` when it is not an amount. */
+export function typedMinor(text: string, digits = 2): number | undefined {
+  const found = /^\s*(\d{1,9})(?:[.,](\d{1,2}))?\s*$/.exec(text);
+  if (!found) return undefined;
+  const cents = (found[2] ?? "").padEnd(digits, "0").slice(0, digits);
+  return Number(found[1]) * 10 ** digits + (cents ? Number(cents) : 0);
+}
+
+/** One category in view: what went out on it, what is usual, its limit, and setting one (BUD-002, BUD-004). */
+function CategoryView({
+  category,
+  line,
+  area,
+  onChanged,
+}: {
+  category: CategoryRef;
+  line: SpentLine | undefined;
+  area: number | null;
+  onChanged: () => void;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const shell = useShell();
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [bad, setBad] = useState(false);
+  const [said, setSaid] = useState<{ text: string; undo: string }>();
+  const currency = line?.amount.currency ?? "EUR";
+  const amount = line?.amount ?? { minor: 0, currency };
+  const left = line?.left ?? null;
+  const limitArea = area ?? (line && line.areas.length === 1 ? (line.areas[0] ?? null) : null);
+  const name = categoryInSentence(category, t);
+  const start = left ? String(Math.round(left.limit.minor / 100)) : "";
+  const [typed, setTyped] = useState(start);
+  const save = async (minor: number | null) => {
+    if (limitArea === null) return;
+    setBusy(true);
+    try {
+      const done = await api.call("money.limit", {
+        body: { area: limitArea, category: category.id, amount: minor === null ? null : { minor, currency } },
+      });
+      setSaid({
+        text:
+          minor === null
+            ? t("money.limit.dropped", { name })
+            : t("money.limit.saved", { name, limit: f.whole({ minor, currency }) }),
+        undo: done.undo,
+      });
+      setEditing(false);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const undo = async () => {
+    if (!said) return;
+    await api.call("money.undo", { body: { undo: said.undo } });
+    setSaid(undefined);
+    onChanged();
+  };
+  return (
+    <div className={styles.catSum} data-category-sum>
+      <Prose>
+        {t("money.cat.sum", { amount: f.amount(amount), name })}
+        {line?.usual && ` ${t("money.cat.usual", { amount: f.whole(line.usual) })}`}
+      </Prose>
+      {left && (
+        <p className={styles.limitLine} data-over={left.left.minor < 0 || undefined}>
+          <mark className={styles.mark}>
+            {left.left.minor < 0
+              ? t("money.cat.over", {
+                  amount: f.amount({ ...left.left, minor: -left.left.minor }),
+                  limit: f.whole(left.limit),
+                })
+              : t("money.cat.left", { amount: f.amount(left.left), limit: f.whole(left.limit) })}
+          </mark>
+        </p>
+      )}
+      {said && <DoneLine stamp="saved" text={said.text} onUndo={() => void undo()} />}
+      {!editing && limitArea !== null && (
+        <Button kind="plain" className={styles.cancel} onClick={() => setEditing(true)}>
+          {left ? t("money.limit.change") : t("money.limit.set")}
+        </Button>
+      )}
+      {!editing && limitArea === null && <p className={styles.note}>{t("money.limit.area")}</p>}
+      {editing && limitArea !== null && (
+        <form
+          className={styles.limitForm}
+          data-limit
+          onSubmit={(event) => {
+            event.preventDefault();
+            const minor = typedMinor(typed);
+            if (minor === undefined || minor <= 0) {
+              setBad(true);
+              return;
+            }
+            setBad(false);
+            void save(minor);
+          }}
+        >
+          <label className={styles.dateField}>
+            <span>{t("money.limit.for", { name, area: shell.areaById(limitArea)?.name ?? "" })}</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={typed}
+              aria-invalid={bad || undefined}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          </label>
+          {bad && <p className={styles.failed}>{t("money.limit.bad")}</p>}
+          <p className={styles.note}>{t("money.limit.note")}</p>
+          <div className={styles.decide}>
+            <Button type="submit" busy={busy}>
+              {t("money.limit.save")}
+            </Button>
+            {left && (
+              <Button kind="plain" onClick={() => void save(null)}>
+                {t("money.limit.none")}
+              </Button>
+            )}
+            <Button kind="plain" onClick={() => setEditing(false)}>
+              {t("action.cancel")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 /** What a press on a payment's papers left: a stamped line with Undo (LED-025, LED-026). */
 interface MatchLine {
   stamp: StampWord;
@@ -260,6 +606,7 @@ function useMatches() {
     round,
     busy,
     failed,
+    refresh,
     row: (row: PaymentRow) => rows[row.id] ?? row,
     line: (payment: string): MatchLine | undefined => lines[payment],
     confirm: (payment: string, maybe: Maybe) =>
@@ -361,7 +708,8 @@ function Row({
             {f.amount(row.amount, true)}
           </span>
           <span className={styles.meta}>
-            {f.day(row.day)} · {rowWhat(row, t)}
+            {f.day(row.day)}
+            {row.category?.spending && ` · ${categoryName(row.category, t)}`} · {rowWhat(row, t)}
             {row.every && ` · ${t(`money.every.${row.every}`)}`}
           </span>
           {row.on_today && <Tag>{t("money.on_today")}</Tag>}
@@ -389,33 +737,49 @@ function InAndOut({
   area,
   account,
   accounts,
+  category,
+  spent,
   open,
   onOpen,
   onChoose,
+  onCategory,
+  onChanged,
+  place,
   matches,
 }: {
   first: Payments;
   area: number | null;
   account: string | null;
   accounts: Account[];
+  category: number | null;
+  spent: Spent | null;
   open: string | undefined;
   onOpen: (id: string) => void;
   onChoose: (id: string | null) => void;
+  onCategory: (id: number | null) => void;
+  onChanged: () => void;
+  place: RefObject<HTMLElement | null>;
   matches: Matches;
 }) {
   const t = useT();
   const [pages, setPages] = useState<Payments[]>([]);
+  const narrow = account !== null || category !== null;
   const narrowed = useAnswer(
-    () => (account ? api.call("money.payments", { query: { area, account } }) : Promise.resolve(undefined)),
-    [area, account],
+    () =>
+      narrow
+        ? api.call("money.payments", { query: { area, account, category } })
+        : Promise.resolve(undefined),
+    [area, account, category],
   );
-  const start = account ? narrowed.data : first;
+  const start = narrow ? narrowed.data : first;
+  const line = spent?.lines.find((l) => l.category?.id === category);
+  const chosenCategory = line?.category ?? null;
   const all = [start, ...pages].filter((p): p is Payments => p !== undefined);
   const rows = all.flatMap((p) => p.rows);
   const last = all.at(-1);
   const more = async () => {
     if (last?.next == null) return;
-    const next = await api.call("money.payments", { query: { area, account, offset: last.next } });
+    const next = await api.call("money.payments", { query: { area, account, category, offset: last.next } });
     setPages((found) => [...found, next]);
   };
   const chosen = accounts.find((a) => a.id === account);
@@ -425,16 +789,34 @@ function InAndOut({
       : t("money.in_and_out.account", { number: chosen.number ?? "" })
     : t("money.in_and_out");
   return (
-    <section aria-labelledby="money-moves" className={styles.moves}>
+    <section aria-labelledby="money-moves" className={styles.moves} ref={place} data-in-and-out>
       <div className={styles.head}>
-        <span id="money-moves">
-          <Label>
-            <span aria-hidden="true">{t("money.in_and_out")}</span>
-            <span className="visually-hidden">{title}</span>
-          </Label>
+        <span className={styles.headStart}>
+          <span id="money-moves">
+            <Label>
+              <span aria-hidden="true">{t("money.in_and_out")}</span>
+              <span className="visually-hidden">{title}</span>
+            </Label>
+          </span>
+          <CategoryFilter spent={spent} chosen={category} onChoose={onCategory} />
         </span>
         <AccountPicker accounts={accounts} chosen={account} onChoose={onChoose} />
       </div>
+      {chosenCategory && (
+        <>
+          <button
+            type="button"
+            className={styles.chip}
+            data-category-chip
+            aria-label={t("money.filter.clear", { name: categoryName(chosenCategory, t) })}
+            onClick={() => onCategory(null)}
+          >
+            {categoryName(chosenCategory, t)}
+            <Icon name="x" size={14} />
+          </button>
+          <CategoryView category={chosenCategory} line={line} area={area} onChanged={onChanged} />
+        </>
+      )}
       {rows.length === 0 && start && <Prose>{t("money.none")}</Prose>}
       <ul className={styles.rows} data-moves>
         {rows.map((r) => (
@@ -570,13 +952,40 @@ function ComesBack({
 }) {
   const t = useT();
   const f = useFormat();
+  const wide = useWide();
+  const [shown, setShown] = useState(false);
+  const changed = plans.filter((p) => p.tag === "new" || p.tag === "went_up").length;
+  const fold = !wide && plans.length > 0;
   return (
     <section aria-labelledby="money-comes-back" className={styles.comesBack} data-comes-back>
       <span id="money-comes-back">
         <Label>{t("money.comes_back.title")}</Label>
       </span>
       {plans.length === 0 && <Prose>{t("money.comes_back.none")}</Prose>}
-      <ul className={styles.rows}>
+      {fold && (
+        <button
+          type="button"
+          className={styles.foldButton}
+          aria-expanded={shown}
+          aria-controls="comes-back-rows"
+          data-comes-back-toggle
+          onClick={() => setShown(!shown)}
+        >
+          <span className={styles.accountText}>
+            <span className={styles.who}>
+              {shown ? t("money.comes_back.hide") : t("money.comes_back.show")}
+            </span>
+            <span className={styles.small}>
+              {t("money.comes_back.count", { count: plans.length })}
+              {changed > 0 && t("money.comes_back.changed", { count: changed })}
+            </span>
+          </span>
+          <span className={styles.turn} data-turned={shown || undefined}>
+            <Icon name="caret-down" size={18} />
+          </span>
+        </button>
+      )}
+      <ul className={styles.rows} id="comes-back-rows" hidden={fold && !shown}>
         {plans.map((p) => (
           <li key={p.id}>
             <Card area={p.area} current={open === p.id} className={styles.row}>
@@ -971,7 +1380,17 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
   );
 }
 
-function Payment({ id, onClose, matches }: { id: string; onClose: () => void; matches: Matches }) {
+function Payment({
+  id,
+  onClose,
+  matches,
+  onChanged,
+}: {
+  id: string;
+  onClose: () => void;
+  matches: Matches;
+  onChanged: () => void;
+}) {
   const t = useT();
   const f = useFormat();
   const shell = useShell();
@@ -1045,10 +1464,150 @@ function Payment({ id, onClose, matches }: { id: string; onClose: () => void; ma
       {p.papers.length === 0 && (
         <LinkPaper key={matches.round} payment={row.id} first={p.choices} matches={matches} />
       )}
+      <PaymentCategory
+        payment={row.id}
+        who={row.who}
+        category={row.category}
+        placedBy={p.placed_by}
+        plan={p.plan}
+        onChanged={() => {
+          void matches.refresh(row.id);
+          onChanged();
+        }}
+      />
       <Section icon="folder-simple" label={t("money.where")} data-payment-where>
         <Prose>{where}</Prose>
       </Section>
     </Opened>
+  );
+}
+
+/** Why a payment is in its category (CAT-002 to CAT-004). */
+function placedWhy(by: string | null, who: string | null, plan: string | null, t: T): string {
+  if (by === "rule") return t("money.category.why.rule", { who: who ?? t("money.unknown") });
+  if (by === "plan") return t("money.category.why.plan", { plan: plan ?? "" });
+  if (by === "own" || by === "income" || by === "model" || by === "user")
+    return t(`money.category.why.${by}`);
+  return t("money.category.why.none");
+}
+
+/** A payment's category, why it is there, and Change: a pick puts every payment to the same name there (CAT-004). */
+function PaymentCategory({
+  payment,
+  who,
+  category,
+  placedBy,
+  plan,
+  onChanged,
+}: {
+  payment: string;
+  who: string | null;
+  category: CategoryRef | null;
+  placedBy: string | null;
+  plan: string | null;
+  onChanged: () => void;
+}) {
+  const t = useT();
+  const [picking, setPicking] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [said, setSaid] = useState<{ text: string; undo: string }>();
+  const all = useAnswer(
+    () => (picking ? api.call("money.categories") : Promise.resolve(undefined)),
+    [picking],
+  );
+  const choose = async (body: { category?: number; new?: string }, key: string, label: string) => {
+    setBusy(key);
+    setFailed(false);
+    try {
+      const done = await api.call("money.category", { params: { payment }, body });
+      setSaid({
+        text: t("money.category.moved", { name: label, who: who ?? t("money.unknown") }),
+        undo: done.undo,
+      });
+      setPicking(false);
+      setName("");
+      onChanged();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  const undo = async () => {
+    if (!said) return;
+    try {
+      await api.call("money.undo", { body: { undo: said.undo } });
+      setSaid(undefined);
+      onChanged();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <Section icon="tag" label={t("money.category")} data-payment-category>
+      {!said && (
+        <Prose>
+          <strong>{categoryName(category, t)}.</strong> {placedWhy(placedBy, who, plan, t)}
+        </Prose>
+      )}
+      {said && <DoneLine stamp="moved" text={said.text} onUndo={() => void undo()} />}
+      {!picking && (
+        <Button kind="plain" className={styles.cancel} onClick={() => setPicking(true)}>
+          {t("money.category.change")}
+        </Button>
+      )}
+      {picking && (
+        <div className={styles.catPicker} data-category-picker>
+          {!all.data && <Waiting />}
+          {all.data && (
+            <ul className={styles.catChoices}>
+              {all.data.categories.map((c) => (
+                <li key={c.id}>
+                  <Button
+                    kind="plain"
+                    className={styles.catChoice}
+                    aria-pressed={c.id === category?.id}
+                    busy={busy === `c${c.id}`}
+                    onClick={() => void choose({ category: c.id }, `c${c.id}`, categoryName(c, t))}
+                  >
+                    {categoryName(c, t)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className={styles.newCategory}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const named = name.trim();
+              if (named) void choose({ new: named }, "new", named);
+            }}
+          >
+            <label className={styles.dateField}>
+              <span>{t("money.category.new")}</span>
+              <input
+                type="text"
+                maxLength={40}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <div className={styles.decide}>
+              <Button type="submit" busy={busy === "new"} disabled={!name.trim()}>
+                {t("money.category.add")}
+              </Button>
+              <Button kind="plain" onClick={() => setPicking(false)}>
+                {t("action.cancel")}
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
+    </Section>
   );
 }
 
@@ -1064,11 +1623,18 @@ function Money() {
   const plan = opened?.startsWith(PLAN) ? opened.slice(PLAN.length) : undefined;
   const payment = plan ? undefined : opened;
   const [account, setAccount] = useState<string | null>(null);
+  const [category, setCategory] = useState<number | null>(null);
   const [seen, setSeen] = useState(shell.area);
+  const moves = useRef<HTMLElement>(null);
+  const [scroll, setScroll] = useState(0);
   if (seen !== shell.area) {
     setSeen(shell.area);
     setAccount(null);
+    setCategory(null);
   }
+  useEffect(() => {
+    if (scroll) moves.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [scroll]);
   const home = useAnswer(() => api.call("money.home", { query: { area: shell.area } }), [shell.area]);
   const close = useCallback(() => navigate("/money"), [navigate]);
   const matches = useMatches();
@@ -1094,25 +1660,54 @@ function Money() {
           <>
             <Sheet aria-label={t("money.sentences")} className={styles.sentences}>
               {data.sentences.map((s) => (
-                <Line key={s.kind} sentence={s} accounts={data.accounts} />
+                <Fragment key={s.kind}>
+                  {s.kind === "comes_back" && data.spent && (
+                    <SpentSentence
+                      spent={data.spent}
+                      chosen={category}
+                      onPick={(id) => {
+                        setCategory(id);
+                        setScroll((n) => n + 1);
+                      }}
+                    />
+                  )}
+                  <Line sentence={s} accounts={data.accounts} />
+                </Fragment>
               ))}
+              {data.spent && !data.sentences.some((s) => s.kind === "comes_back") && (
+                <SpentSentence
+                  spent={data.spent}
+                  chosen={category}
+                  onPick={(id) => {
+                    setCategory(id);
+                    setScroll((n) => n + 1);
+                  }}
+                />
+              )}
             </Sheet>
             <ComesBack plans={data.plans} open={plan} onOpen={(id) => navigate(`/money/${PLAN}${id}`)} />
             <InAndOut
-              key={`${shell.area}-${account}`}
+              key={`${shell.area}-${account}-${category}`}
               first={data.payments}
               area={shell.area}
               account={account}
               accounts={data.accounts}
+              category={category}
+              spent={data.spent}
               open={payment}
               onOpen={(id) => navigate(`/money/${id}`)}
               onChoose={setAccount}
+              onCategory={setCategory}
+              onChanged={home.reload}
+              place={moves}
               matches={matches}
             />
           </>
         )}
       </div>
-      {payment && <Payment key={payment} id={payment} onClose={close} matches={matches} />}
+      {payment && (
+        <Payment key={payment} id={payment} onClose={close} matches={matches} onChanged={home.reload} />
+      )}
       {plan && <PlanSheet key={plan} id={plan} onClose={close} onChanged={home.reload} />}
     </div>
   );
