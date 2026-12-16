@@ -18,6 +18,8 @@
   "money.accounts.none": "Ik heb nog geen bankafschrift gelezen.",
   "money.account": "Rekening eindigend op {number}",
   "money.no_balance": "Nog geen saldo",
+  "money.fetched": "{bank}, opgehaald {when}",
+  "money.not_yet": "nog niet",
   "money.on_day": "op {day}",
   "money.only_look": "Ik kan alleen kijken. Ik kan geen geld betalen of verplaatsen.",
   "money.in_and_out": "In en uit",

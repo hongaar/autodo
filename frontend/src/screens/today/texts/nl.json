@@ -31,6 +31,7 @@
   "today.problem.job.inbox-sweep": "Ik kon de papieren die je erin legde niet lezen.",
   "today.problem.job.deadlines": "Ik kon niet uitzoeken wat er af moet.",
   "today.problem.job.fx-rates-fetch": "Ik kon de wisselkoersen niet ophalen.",
+  "today.problem.job.bank-fetch": "Ik kon de betalingen niet ophalen bij je bank.",
   "today.problem.job.release-check": "Ik kon niet kijken of er een nieuwe versie is.",
   "today.problem.job.search-reindex": "Ik kon het zoeken niet bijwerken.",
   "today.problem.job.search-embed": "Ik kon het zoeken niet bijwerken.",

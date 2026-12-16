@@ -31,6 +31,7 @@
   "today.problem.job.inbox-sweep": "I couldn't read the papers you dropped in.",
   "today.problem.job.deadlines": "I couldn't work out what is due.",
   "today.problem.job.fx-rates-fetch": "I couldn't fetch the exchange rates.",
+  "today.problem.job.bank-fetch": "I couldn't fetch the payments from your bank.",
   "today.problem.job.release-check": "I couldn't check for a new version of autodo.",
   "today.problem.job.search-reindex": "I couldn't bring the search up to date.",
   "today.problem.job.search-embed": "I couldn't bring the search up to date.",

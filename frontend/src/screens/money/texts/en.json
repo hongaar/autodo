@@ -18,6 +18,8 @@
   "money.accounts.none": "I haven't read a bank statement yet.",
   "money.account": "Account ending in {number}",
   "money.no_balance": "No balance yet",
+  "money.fetched": "{bank}, fetched {when}",
+  "money.not_yet": "not yet",
   "money.on_day": "on {day}",
   "money.only_look": "I can only look. I can't pay or move money.",
   "money.in_and_out": "In and out",

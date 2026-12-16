@@ -7,6 +7,7 @@ import { pauseMock, tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
+  BankConnectionRow,
   DidLine,
   Editable,
   Endpoints,
@@ -327,7 +328,102 @@ const pick = (key: "model" | "search", service: string, model: string) => {
   return { ok: true } as const;
 };
 
+/** Bank connections (CON-023): Fakebank through a sign-in, with two accounts in Household, and Revolut Business
+ * through a key, in Business. */
+function bankStart(): BankConnectionRow[] {
+  return [
+    {
+      id: 1,
+      bank: "Fakebank",
+      how: "sign_in",
+      accounts: [
+        { id: 11, name: "Current account", last4: "4821", currency: "EUR", area: 1, business: false },
+        { id: 12, name: "Savings account", last4: "0937", currency: "EUR", area: 1, business: false },
+      ],
+      last_fetch: at(today, "03:10"),
+      until: "2027-06-14T00:00:00Z",
+      state: "fine",
+      reason: null,
+      off: null,
+    },
+    {
+      id: 2,
+      bank: "Revolut Business",
+      how: "key",
+      accounts: [
+        { id: 21, name: "Main", last4: "7702", currency: "EUR", area: areaId("business"), business: true },
+      ],
+      last_fetch: at(today, "03:12"),
+      until: null,
+      state: "fine",
+      reason: null,
+      off: null,
+    },
+  ];
+}
+
+const bank = { ready: true, connections: bankStart(), next: 3 };
+
+/** A new connection at ``name`` whose accounts have no area yet (SEB-002.a, SRB-001.a). */
+function newBank(name: string, how: "sign_in" | "key"): BankConnectionRow {
+  const id = bank.next++;
+  const made: BankConnectionRow = {
+    id,
+    bank: name,
+    how,
+    accounts:
+      how === "key"
+        ? [{ id: id * 10 + 1, name: "Main", last4: "7702", currency: "EUR", area: null, business: true }]
+        : [
+            {
+              id: id * 10 + 1,
+              name: "Joint account",
+              last4: "5512",
+              currency: "EUR",
+              area: null,
+              business: false,
+            },
+            {
+              id: id * 10 + 2,
+              name: "Business account",
+              last4: "5520",
+              currency: "EUR",
+              area: null,
+              business: true,
+            },
+          ],
+    last_fetch: null,
+    until: how === "key" ? null : "2027-06-14T00:00:00Z",
+    state: "fine",
+    reason: null,
+    off: null,
+  };
+  bank.connections.push(made);
+  return made;
+}
+
+function bankById(id: string): BankConnectionRow {
+  const found = bank.connections.find((c) => String(c.id) === id);
+  if (!found) throw new ApiError(404, "not_found", { bank: "not_found" });
+  return found;
+}
+
+/** Enable Banking is not set up yet, and no bank is connected (CON-025, SEB-001). */
+export function noBankYet(): void {
+  bank.ready = false;
+  bank.connections = [];
+}
+
+/** Fakebank's last fetch did not add up (CON-024.a). */
+export function bankFetchOff(): void {
+  const first = bank.connections[0];
+  if (first) Object.assign(first, { state: "needs_you", reason: "off", off: eur(5) });
+}
+
 export function resetOfficeMock(): void {
+  bank.ready = true;
+  bank.connections = bankStart();
+  bank.next = 3;
   state.trust = "when_sure";
   state.byHand.clear();
   state.hideNames = true;
@@ -432,6 +528,7 @@ export function shared(state: Sharing["state"]): void {
 export function nothingConnected(): void {
   state.banks = false;
   state.cloud = false;
+  bank.connections = [];
 }
 
 function follows(kind: Kind): "ask" | "do" {
@@ -910,6 +1007,7 @@ export const mock: Mocks<Endpoints> = {
         last_read: state.certTrusted ? at(today, "09:01") : null,
       },
     ],
+    bank_connections: structuredClone(bank.connections),
     banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
     ai: {
       model: choice(state.model, 280),
@@ -1014,6 +1112,54 @@ export const mock: Mocks<Endpoints> = {
     if (!id) throw new ApiError(422, "invalid");
     if (!state.services.includes(id)) state.services.push(id);
     return { id, state: "fine" };
+  },
+  "office.bank_choices": () => ({
+    banks: [
+      { name: "Fakebank", country: "NL", how: "sign_in" },
+      { name: "Revolut Business", country: "", how: "key" },
+      { name: "Testbank", country: "NL", how: "sign_in" },
+    ],
+    ready: bank.ready,
+  }),
+  "office.bank_setup": () => ({
+    public_key: "-----BEGIN PUBLIC KEY-----\nMOCKKEY\n-----END PUBLIC KEY-----\n",
+    back: "https://autodo.example.com/api/office/connections/bank/back",
+    app_id: bank.ready ? "1a2b3c4d-0000-4000-8000-000000000001" : null,
+  }),
+  "office.bank_app_id": ({ body }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(body.app_id.trim()))
+      throw new ApiError(422, "invalid", { app_id: "app_id" });
+    bank.ready = true;
+    return {
+      public_key: "-----BEGIN PUBLIC KEY-----\nMOCKKEY\n-----END PUBLIC KEY-----\n",
+      back: "https://autodo.example.com/api/office/connections/bank/back",
+      app_id: body.app_id.trim(),
+    };
+  },
+  "office.bank_start": () => ({ url: "https://bank.example.net/sign-in" }),
+  "office.bank_address": ({ body }) => {
+    if (!body.address.includes("state=")) throw new ApiError(422, "refused", { bank: "state" });
+    return newBank("Testbank", "sign_in");
+  },
+  "office.bank_key": ({ body }) => {
+    if (body.key.trim() === "wrong-key") throw new ApiError(422, "invalid", { key: "key_refused" });
+    return newBank("Revolut Business", "key");
+  },
+  "office.bank_areas": ({ params, body }) => {
+    const found = bankById(String(params.connection));
+    for (const a of found.accounts) a.area = body.areas[String(a.id)] ?? null;
+    found.last_fetch = found.last_fetch ?? at(today, "09:30");
+    return structuredClone(found);
+  },
+  "office.bank_fetch": ({ params }) => {
+    const found = bankById(String(params.connection));
+    found.last_fetch = at(today, "09:30");
+    return structuredClone(found);
+  },
+  "office.bank_remove": ({ params }) => {
+    const found = bankById(String(params.connection));
+    bank.connections = bank.connections.filter((c) => c.id !== found.id);
+    return ok;
   },
   "office.sign_in": () => {
     if (!state.services.includes("ai:3")) state.services.push("ai:3");

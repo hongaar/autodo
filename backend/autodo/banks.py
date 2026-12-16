@@ -1,0 +1,589 @@
+"""Bank connections on an instance: connect, fetch, renew, remove (sources/enable-banking,
+sources/revolut-business, CON-023 to CON-025).
+
+A bank connection reads one bank's accounts through its adapter: Enable Banking for the banks on its
+list (with the person's own application, SEB-001), Revolut Business with a read-only key (SRB-001).
+Each account picks its area or is left out (SEB-007). A fetch asks each connected account for its
+booked balance and booked entries since the last fetch, checks it adds up (LED-029) and imports it
+through the ledger's own tool as one fetch document per area (LED-027). Nothing here moves money:
+the adapters only read, and refuse anything else before sending (SEB-004, SRB-003).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import secrets as random
+from collections.abc import Generator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+from urllib.parse import parse_qs, urlsplit
+from zoneinfo import ZoneInfo
+
+from autodo.core import redaction as secrets
+from autodo.core.ledger import fetches
+from autodo.core.ledger.entries import LedgerRejected
+from autodo.core.objects import ObjectStore
+from autodo.core.todos.rules import CREATE, DONE
+from autodo.ledger import IMPORT
+from autodo.ports.banks import (
+    BankConnection,
+    BankError,
+    BankLink,
+    BankRefused,
+    BankSource,
+    BankUnreachable,
+)
+from autodo.ports.todos import TodoState
+from autodo.settings.region import time_zone
+
+if TYPE_CHECKING:
+    import httpx2
+
+    from autodo.adapters.banks.enable_banking import Bank, EnableBanking
+    from autodo.adapters.banks.revolut_business import RevolutBusiness
+    from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.instance import Instance
+
+log = logging.getLogger(__name__)
+
+
+class ActionRefused(Exception):
+    """A bank action that may not be done: ``code`` for the screens, the message for logs."""
+
+    def __init__(self, message: str, code: str = "refused") -> None:
+        super().__init__(message)
+        self.code = code
+
+
+JOB = "bank-fetch"
+NIGHT = (2, 6)
+"""The local hours the nightly fetch may start in (SEB-003)."""
+ENABLE_BANKING = "enable-banking"
+REVOLUT = "revolut-business"
+REVOLUT_NAME = "Revolut Business"
+SIGN_IN_MAX_AGE = timedelta(minutes=30)
+CONSENT_DAYS = 180
+FIRST_FETCH_DAYS = 730
+RENEW_LEAD = timedelta(days=14)
+RENEW_SOURCE = "bank"
+BANK_LIST_AGE = timedelta(hours=24)
+APP_ID = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+SUGGESTED: tuple[tuple[str, str], ...] = (
+    ("ABN AMRO", "NL"),
+    ("ASN Bank", "NL"),
+    ("bunq", "NL"),
+    ("ING", "NL"),
+    ("Knab", "NL"),
+    ("Rabobank", "NL"),
+    ("RegioBank", "NL"),
+    ("SNS", "NL"),
+    ("Triodos Bank", "NL"),
+    ("Belfius", "BE"),
+    ("BNP Paribas Fortis", "BE"),
+    ("KBC", "BE"),
+    ("Commerzbank", "DE"),
+    ("Deutsche Bank", "DE"),
+    ("N26", "DE"),
+    ("Wise", "BE"),
+)
+"""Well-known banks to choose from before Enable Banking is set up; afterwards its own list."""
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """A bank in the Connect a bank list (CON-025)."""
+
+    name: str
+    country: str
+    adapter: str
+
+
+@dataclass(frozen=True, slots=True)
+class Setup:
+    """Enable Banking's setup on this instance (SEB-001)."""
+
+    started: bool
+    app_id: str | None
+    public_key: str | None
+
+    @property
+    def ready(self) -> bool:
+        return self.app_id is not None
+
+
+@dataclass(frozen=True, slots=True)
+class Status:
+    """How a connection is doing, for its row (CON-024)."""
+
+    state: str
+    """``fine``, ``needs_you`` or ``ended``."""
+    reason: str | None
+    """``off`` (the fetch did not add up), ``refused``, ``unreachable``, ``failed``, ``ends``,
+    ``ended``."""
+    off_minor: int | None = None
+    off_currency: str | None = None
+
+
+def error_code(exc: Exception) -> str:
+    """How a failed fetch is kept on its connection: a code, with the difference for ``off``."""
+    if isinstance(exc, fetches.FetchOff):
+        return f"off {exc.minor} {exc.currency}"
+    if isinstance(exc, BankRefused):
+        return "refused"
+    if isinstance(exc, BankUnreachable):
+        return "unreachable"
+    return "failed"
+
+
+class BankService:
+    def __init__(self, instance: Instance) -> None:
+        self.instance = instance
+        self._banks: tuple[datetime, list[Choice]] | None = None
+
+    @contextmanager
+    def _session(self) -> Generator[SqliteSession]:
+        with self.instance.store.session() as session:
+            yield session
+
+    def _now(self) -> datetime:
+        return self.instance.clock()
+
+    def _net(self, adapter: str) -> httpx2.BaseTransport | None:
+        nets = self.instance.options.bank_networks
+        return None if nets is None else nets.get(adapter)
+
+    def register_secrets(self) -> None:
+        """Keep the private key and every Revolut key out of logs and pages (CON-003)."""
+        with self._session() as session:
+            app = session.bank_app(ENABLE_BANKING)
+            found = session.bank_secrets()
+        if app is not None:
+            secrets.register(app[1])
+        for key in found:
+            secrets.register(key)
+
+    # ── adapters ────────────────────────────────────────────────────────────
+    def _enable_banking(self) -> EnableBanking:
+        from autodo.adapters.banks.enable_banking import EnableBanking
+
+        with self._session() as session:
+            app = session.bank_app(ENABLE_BANKING)
+        if app is None or app[0] is None:
+            raise ActionRefused("set up the connection to your bank first", "setup")
+        return EnableBanking(app[0], app[1], self._net(ENABLE_BANKING), self._now().date())
+
+    def _revolut(self, key: str) -> RevolutBusiness:
+        from autodo.adapters.banks.revolut_business import RevolutBusiness
+
+        return RevolutBusiness(key, self._net(REVOLUT), self._now().date())
+
+    def _source(self, connection: BankConnection) -> BankSource:
+        if connection.adapter == REVOLUT:
+            with self._session() as session:
+                key = session.bank_secret(connection.id)
+            if key is None:
+                raise BankRefused("the key is gone; connect Revolut Business again")
+            return self._revolut(key)
+        return self._enable_banking()
+
+    # ── setting up Enable Banking (SEB-001) ─────────────────────────────────
+    def setup(self) -> Setup:
+        with self._session() as session:
+            app = session.bank_app(ENABLE_BANKING)
+        if app is None:
+            return Setup(False, None, None)
+        return Setup(True, app[0], app[2])
+
+    def start_setup(self, by: str) -> Setup:
+        """The key pair, made once; only its public half is ever shown (SEB-001.a)."""
+        from autodo.adapters.banks.enable_banking import make_key_pair
+
+        with self._session() as session:
+            if session.bank_app(ENABLE_BANKING) is None:
+                private, public = make_key_pair()
+                secrets.register(private)
+                session.put_bank_app(
+                    ENABLE_BANKING, private, public, self.instance.attribution(f"user:{by}")
+                )
+                session.add_event(
+                    self.instance.attribution(f"user:{by}"), "bank", "bank.key_made", None, None
+                )
+        return self.setup()
+
+    def set_app_id(self, by: str, app_id: str) -> Setup:
+        app_id = app_id.strip()
+        if not APP_ID.match(app_id):
+            raise ActionRefused("that is not an application id", "app_id")
+        with self._session() as session:
+            if session.bank_app(ENABLE_BANKING) is None:
+                raise ActionRefused("download the public key first", "setup")
+            session.set_bank_app_id(ENABLE_BANKING, app_id.lower())
+            session.add_event(
+                self.instance.attribution(f"user:{by}"), "bank", "bank.app_saved", None, None
+            )
+        self._banks = None
+        return self.setup()
+
+    # ── the list of banks (CON-025) ─────────────────────────────────────────
+    def choices(self) -> list[Choice]:
+        """Every bank to choose from, Revolut Business among them, by name."""
+        listed: list[Choice] = [Choice(REVOLUT_NAME, "", REVOLUT)]
+        if self.setup().ready:
+            listed += self._live_banks()
+        else:
+            listed += [Choice(name, country, ENABLE_BANKING) for name, country in SUGGESTED]
+        return sorted(listed, key=lambda c: (c.name.casefold(), c.country))
+
+    def _live_banks(self) -> list[Choice]:
+        now = self._now()
+        if self._banks is not None and now - self._banks[0] < BANK_LIST_AGE:
+            return self._banks[1]
+        try:
+            banks = self._enable_banking().banks()
+        except (BankError, OSError) as exc:
+            log.warning("the list of banks could not be read: %s", secrets.redact(str(exc)))
+            return [Choice(name, country, ENABLE_BANKING) for name, country in SUGGESTED]
+        found = [Choice(b.name, b.country, ENABLE_BANKING) for b in banks]
+        self._banks = (now, found)
+        return found
+
+    def _resolve(self, name: str, country: str) -> Bank:
+        """The bank on Enable Banking's list a choice means; one from the suggestions may need
+        its country found."""
+        from autodo.adapters.banks.enable_banking import Bank
+
+        live = self._live_banks()
+        exact = [c for c in live if c.name.casefold() == name.casefold()]
+        same = [c for c in exact if c.country == country] or exact
+        if len(same) == 1:
+            return Bank(same[0].name, same[0].country)
+        raise ActionRefused(f"{name} is not on the list of banks", "not_listed")
+
+    # ── connecting (SEB-002, SRB-001) ───────────────────────────────────────
+    def start(
+        self, by: str, name: str, country: str, back: str, connection_id: int | None = None
+    ) -> str:
+        """The address to sign in at the bank; ``back`` is autodo's return address."""
+        bank = self._resolve(name, country)
+        state = random.token_urlsafe(24)
+        valid_until = self._now() + timedelta(days=CONSENT_DAYS)
+        with self._session() as session:
+            session.add_bank_auth(
+                state,
+                bank.name,
+                bank.country,
+                connection_id,
+                self.instance.attribution(f"user:{by}"),
+            )
+        try:
+            return self._enable_banking().start(bank, valid_until.astimezone(UTC), state, back)
+        except BankError as exc:
+            raise ActionRefused(str(exc), "provider") from None
+
+    def finish(self, by: str, address: str) -> BankConnection:
+        """The return address, from the browser or pasted (SEB-002.a, .b); a state autodo did
+        not make in the last 30 minutes is refused before any session is opened (SEB-002.c)."""
+        query = parse_qs(urlsplit(address.strip()).query)
+        state = (query.get("state") or [""])[0]
+        code = (query.get("code") or [""])[0]
+        error = (query.get("error") or [""])[0]
+        with self._session() as session:
+            found = session.take_bank_auth(state, self._now() - SIGN_IN_MAX_AGE) if state else None
+        if found is None:
+            raise ActionRefused(
+                "this address does not answer a sign-in autodo started in the last 30 minutes",
+                "state",
+            )
+        if error or not code:
+            raise ActionRefused("the bank did not give permission", "denied")
+        _bank, country, renewing = found
+        api = self._enable_banking()
+        try:
+            session_made = api.open_session(code)
+        except BankError as exc:
+            raise ActionRefused(str(exc), "provider") from None
+        attribution = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            if renewing is not None:
+                session.renew_bank_connection(renewing, session_made.id, session_made.valid_until)
+                connection_id = renewing
+                code_ = "bank.renewed"
+            else:
+                connection_id = session.add_bank_connection(
+                    ENABLE_BANKING,
+                    session_made.bank.name or _bank,
+                    session_made.bank.country or country,
+                    session_made.id,
+                    None,
+                    session_made.valid_until,
+                    attribution,
+                )
+                for a in session_made.accounts:
+                    session.add_bank_link(
+                        connection_id, a.uid, a.iban, a.currency, a.name, a.business, None
+                    )
+                code_ = "bank.connected"
+            facts = {"bank": _bank, "until": session_made.valid_until.date().isoformat()}
+            session.add_event(attribution, "bank", code_, facts, _bank)
+            made = session.bank_connection(connection_id)
+        assert made is not None  # noqa: S101 - made above
+        if renewing is not None:
+            self._settle_renewal(made)
+        return made
+
+    def connect_revolut(self, by: str, key: str) -> BankConnection:
+        """A read-only key, checked by listing the accounts first (SRB-001)."""
+        key = key.strip()
+        if not key:
+            raise ActionRefused("paste the key from Revolut Business", "key_empty")
+        try:
+            accounts = self._revolut(key).accounts()
+        except BankRefused:
+            raise ActionRefused("Revolut refused the key", "key_refused") from None
+        except BankError as exc:
+            raise ActionRefused(str(exc), "provider") from None
+        secrets.register(key)
+        attribution = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            connection_id = session.add_bank_connection(
+                REVOLUT, REVOLUT_NAME, "", None, key, None, attribution
+            )
+            for a in accounts:
+                session.add_bank_link(
+                    connection_id, a.uid, a.iban, a.currency, a.name, a.business, None
+                )
+            session.add_event(attribution, "bank", "bank.connected", {"bank": REVOLUT_NAME}, None)
+            made = session.bank_connection(connection_id)
+        assert made is not None  # noqa: S101 - made above
+        return made
+
+    def set_areas(
+        self, by: str, connection_id: int, areas: Mapping[int, int | None]
+    ) -> BankConnection:
+        """Each account's area, or ``None`` to leave it out (SEB-007)."""
+        connection = self.connection(connection_id)
+        known = {link.id for link in connection.links}
+        for scope_id in {s for s in areas.values() if s is not None}:
+            self.instance.scopes.scope(scope_id)
+        with self._session() as session:
+            for link_id, scope_id in areas.items():
+                if link_id in known:
+                    session.set_bank_link_scope(link_id, scope_id)
+            facts = {
+                "bank": connection.bank,
+                "accounts": sum(s is not None for s in areas.values()),
+            }
+            session.add_event(
+                self.instance.attribution(f"user:{by}"), "bank", "bank.areas", facts, None
+            )
+        return self.connection(connection_id)
+
+    # ── reading ─────────────────────────────────────────────────────────────
+    def connections(self) -> list[BankConnection]:
+        with self._session() as session:
+            return session.bank_connections()
+
+    def connection(self, connection_id: int) -> BankConnection:
+        with self._session() as session:
+            found = session.bank_connection(connection_id)
+        if found is None or found.removed:
+            raise ActionRefused("no such bank connection", "not_found")
+        return found
+
+    def ended(self, connection: BankConnection) -> bool:
+        return connection.valid_until is not None and connection.valid_until <= self._now()
+
+    def status(self, connection: BankConnection) -> Status:
+        """``Needs you`` with its reason, or fine (CON-024, SEB-005)."""
+        if self.ended(connection):
+            return Status("ended", "ended")
+        error = connection.last_error
+        if error:
+            code, _, rest = error.partition(" ")
+            if code == "off" and rest:
+                minor, _, currency = rest.partition(" ")
+                return Status("needs_you", "off", int(minor), currency)
+            return Status("needs_you", code)
+        until = connection.valid_until
+        if until is not None and until - self._now() <= RENEW_LEAD:
+            return Status("needs_you", "ends")
+        return Status("fine", None)
+
+    def fetching(self) -> bool:
+        """Whether the job is due: at night in the instance's time zone, with an account to fetch
+        (SEB-003)."""
+        with self._session() as session:
+            zone = ZoneInfo(time_zone(session))
+        if not NIGHT[0] <= self._now().astimezone(zone).hour < NIGHT[1]:
+            return False
+        return any(any(link.scope_id is not None for link in c.links) for c in self.connections())
+
+    # ── fetching (SEB-003, SRB-002, LED-027, LED-029) ───────────────────────
+    def fetch_all(self) -> str:
+        """The nightly ``bank-fetch``: every connection whose permission has not ended."""
+        done, failed, messages = 0, 0, list[str]()
+        for connection in self.connections():
+            if self.ended(connection) or not any(link.scope_id for link in connection.links):
+                continue
+            message = self.fetch(connection.id)
+            if message is None:
+                done += 1
+            else:
+                failed += 1
+                messages.append(f"{connection.bank}: {message}")
+        if failed:
+            raise BankError("; ".join(messages))
+        return f"{done} bank connections fetched"
+
+    def fetch(self, connection_id: int, by: str | None = None) -> str | None:
+        """Fetch one connection now; the reason it failed, or ``None`` (SEB-003.c)."""
+        connection = self.connection(connection_id)
+        if self.ended(connection):
+            return "the permission at the bank has ended"
+        now = self._now()
+        try:
+            self._fetch(connection, now, by)
+        except (BankError, LedgerRejected, ActionRefused) as exc:
+            reason = secrets.redact(str(exc))
+            with self._session() as session:
+                session.set_bank_fetched(connection.id, now, error_code(exc))
+                session.add_event(
+                    self.instance.attribution(f"user:{by}" if by else "assistant"),
+                    "bank",
+                    "bank.fetch_failed",
+                    {"bank": connection.bank, "reason": reason},
+                    None,
+                )
+            return reason
+        with self._session() as session:
+            session.set_bank_fetched(connection.id, now, None)
+        return None
+
+    def _fetch(self, connection: BankConnection, now: datetime, by: str | None) -> None:
+        source = self._source(connection)
+        today = now.date()
+        by_scope: dict[int, list[tuple[BankLink, date, Any]]] = {}
+        for link in connection.links:
+            if link.scope_id is None:
+                continue
+            since = link.base_day or today - timedelta(days=FIRST_FETCH_DAYS)
+            got = source.fetch(link.account(), since)
+            account = f"the account ending in {link.iban[-4:]}"
+            fetches.check_fetch(account, link.base_minor, link.base_day, got.balance, got.entries)
+            by_scope.setdefault(link.scope_id, []).append((link, since, got))
+        objects = ObjectStore(self.instance.backend, self.instance.keys)
+        for scope_id, fetched in sorted(by_scope.items()):
+            doc = fetches.document(
+                connection.id,
+                connection.bank,
+                source.name,
+                source.version,
+                now,
+                [
+                    (lk.iban, lk.currency, since, g.balance, g.entries, g.raw)
+                    for lk, since, g in fetched
+                ],
+            )
+            sha = objects.put(doc)
+            label = fetches.read(doc).label
+            done = self.instance.assistant.request(
+                IMPORT,
+                scope_id,
+                {"object_sha": sha, "filename": label, "connection_id": connection.id},
+                f"the nightly fetch of {connection.bank}",
+                actor=f"user:{by}" if by else "assistant",
+            )
+            if done.error is not None:
+                raise LedgerRejected(done.error)
+            if done.state != "applied":
+                continue
+            with self._session() as session:
+                for link, _since, got in fetched:
+                    base = fetches.base_after(got.balance, got.entries)
+                    session.set_bank_link_fetched(link.id, base, got.balance.on, now)
+
+    # ── renewing (SEB-005) ──────────────────────────────────────────────────
+    def check(self) -> str:
+        """The daily look: a todo two weeks before a permission ends, once (SEB-005.a)."""
+        made = 0
+        today = self._now().date()
+        for connection in self.connections():
+            until = connection.valid_until
+            if until is None or connection.renew_todo_id is not None:
+                continue
+            if until.date() - RENEW_LEAD.days * timedelta(days=1) > today:
+                continue
+            scope_id = self._scope_of(connection)
+            done = self.instance.assistant.request(
+                CREATE,
+                scope_id,
+                {
+                    "title": f"Renew your bank connection: {connection.bank}",
+                    "due": until.date().isoformat(),
+                    "source": RENEW_SOURCE,
+                },
+                f"the permission to read {connection.bank} ends on {until.date().isoformat()}",
+            )
+            todo = done.result.get("todo_id") if done.result else None
+            if isinstance(todo, int):
+                with self._session() as session:
+                    session.set_bank_renew_todo(connection.id, todo)
+                made += 1
+        return f"{made} bank renewals"
+
+    def _scope_of(self, connection: BankConnection) -> int:
+        scopes = [link.scope_id for link in connection.links if link.scope_id is not None]
+        if scopes:
+            return scopes[0]
+        return self.instance.scopes.scopes()[0].id
+
+    def _settle_renewal(self, connection: BankConnection) -> None:
+        todo_id = connection.renew_todo_id
+        if todo_id is None:
+            return
+        with self._session() as session:
+            todo = session.get_todo(todo_id)
+            session.set_bank_renew_todo(connection.id, None)
+        if todo is not None and todo.state is TodoState.OPEN:
+            self.instance.assistant.request(
+                DONE,
+                todo.scope_id,
+                {"todo_id": todo_id},
+                f"the bank connection {connection.bank} was renewed",
+            )
+
+    # ── removing (SEB-006) ──────────────────────────────────────────────────
+    def remove(self, by: str, connection_id: int) -> None:
+        """Ends the permission at the provider; the accounts and their payments stay."""
+        connection = self.connection(connection_id)
+        if connection.adapter == ENABLE_BANKING and connection.session_id:
+            try:
+                self._enable_banking().close_session(connection.session_id)
+            except BankError as exc:
+                log.warning("the session could not be ended: %s", secrets.redact(str(exc)))
+        with self._session() as session:
+            session.remove_bank_connection(connection.id, self._now())
+            session.add_event(
+                self.instance.attribution(f"user:{by}"),
+                "bank",
+                "bank.removed",
+                {"bank": connection.bank},
+                connection.bank,
+            )
+
+
+def links_by_account(
+    connections: Sequence[BankConnection],
+) -> dict[tuple[str, str], BankConnection]:
+    """Which connection reads each account, by IBAN and currency (LED-030)."""
+    found: dict[tuple[str, str], BankConnection] = {}
+    for c in connections:
+        for link in c.links:
+            if link.scope_id is not None:
+                found[(link.iban, link.currency)] = c
+    return found

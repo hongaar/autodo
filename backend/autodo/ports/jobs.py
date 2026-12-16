@@ -14,6 +14,7 @@ JOBS = (  # only these can be a problem; old runs of any other job raise no warn
     "inbox-sweep",
     "deadlines",
     "fx-rates-fetch",
+    "bank-fetch",
     "release-check",
     "search-reindex",
     "search-embed",

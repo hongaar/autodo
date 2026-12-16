@@ -84,6 +84,8 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
     number,
     balance: { minor, currency: "EUR" },
     on: "2026-12-09",
+    fetched_from: area === "Household" ? "Example Bank" : null,
+    fetched_at: area === "Household" ? "2026-12-09T04:12:00Z" : null,
   });
   return (
     <div className={styles.line}>

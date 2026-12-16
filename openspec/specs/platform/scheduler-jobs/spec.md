@@ -32,9 +32,9 @@ Only one run of a given job SHALL execute at a time.
 
 ### Requirement: JOB-004 Failed jobs are problems on Today
 Today SHALL show a problem card (BRF-015) for each job autodo runs whose latest recorded run failed, with the job,
-the time and the message, whose fix opens the Back office section where it is fixed: Connections for `sync` and
-the mail and model jobs, else This installation. An old run of a job autodo no longer runs SHALL NOT be a
-problem. Several jobs that failed for the same reason SHALL be one card (JOB-006).
+the time and the message, whose fix opens the Back office section where it is fixed: Connections for `sync`,
+`bank-fetch` and the mail and model jobs, else This installation. An old run of a job autodo no longer runs SHALL
+NOT be a problem. Several jobs that failed for the same reason SHALL be one card (JOB-006).
 
 #### Scenario: JOB-004.a Failed job warning
 - **GIVEN** the latest `deadlines` run failed and the latest `sync` run succeeded
@@ -51,6 +51,11 @@ problem. Several jobs that failed for the same reason SHALL be one card (JOB-006
 - **WHEN** a user opens Today and the checks run
 - **THEN** Today SHALL show no job card, the `jobs` check SHALL be `OK`, and the `backup` run SHALL still be
   recorded
+
+#### Scenario: JOB-004.d A failed bank fetch
+- **GIVEN** the latest `bank-fetch` run failed because the bank could not be reached
+- **WHEN** a user opens Today
+- **THEN** a problem card SHALL name `bank-fetch` with the message, and its fix SHALL open Connections
 
 ### Requirement: JOB-006 One problem, one warning
 Jobs whose latest runs failed with the same message SHALL be one problem card on Today, for `sync` when it is

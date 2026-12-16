@@ -9,10 +9,10 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
 
 | Institution | 1. API / aggregator | Auth & renewal | 2. Export fallback | 3. Computer use? | Recommendation |
 |---|---|---|---|---|---|
-| **ABN AMRO** (current/savings) | Enable Banking covers ABN AMRO. Credit cards are **not** in PSD2 scope ([EB NL][eb-nl]) | Redirect + SCA. Consent is valid for at most 180 days: the EBA RTS change, which Dutch banks applied in Jul 2023 ([ASN AIS doc][asn-ais]). Warn 14 days ahead. | PDF, TXT, MT940, XLS, **CAMT.053**, up to 18 months back ([ABN download][abn-dl]) | No | Phase 1: CAMT.053 drop. Phase 2: Enable Banking for daily sync, keeping CAMT for backfill. |
-| **Triodos** (current/savings) | Enable Banking covers it, using a redirect flow with SCA in the Triodos app ([EB NL][eb-nl]) | Same as above, ≤180 days | MT940, **CAMT.053** ([Yuki][yuki-tri], [Informer][inf-tri]) | No | Enable Banking + CAMT backfill. |
-| **Wise Business** | Own API. A personal token created on the business profile works for balances. The statement endpoint accepts a personal token in JSON/CSV/PDF, but UK/EEA profiles need **SCA every 90 days**, and viewing statements in the app or web counts toward that ([statement API][wise-stmt]). Older docs say personal-token statement access is blocked in the EU/UK ([personal tokens][wise-pt], [SCA][wise-sca]), so **verify** this. We don't use Enable Banking's free mode for business profiles. | Token doesn't expire (verify). The 90-day SCA window is a connection-health warning. | Statement export from the web app (CSV/PDF/CAMT.053: **verify**) | No | Token for balances. Try API statements, and fall back to a monthly statement drop with an "SCA needed" warning. |
-| **Revolut Business** | **Own Business API** with READ scope. OAuth with a private-key JWT client assertion. Access token lasts 40–60 min, plus a refresh token (the docs conflict on whether it expires) ([Revolut][rev]) | Refresh automatically. Re-auth if the refresh token expires. Revolut recommends migrating to API keys (verify). | CSV/PDF statement (verify) | No | Revolut Business API. Avoid Enable Banking here: its restricted mode is for the **personal use of private individuals**, and business use counts as "evaluation only" ([EB terms][eb-terms]). |
+| **ABN AMRO** (current/savings) | Enable Banking covers ABN AMRO. Credit cards are **not** in PSD2 scope ([EB NL][eb-nl]) | Redirect + SCA. Consent is valid for at most 180 days: the EBA RTS change, which Dutch banks applied in Jul 2023 ([ASN AIS doc][asn-ais]). Warn 14 days ahead. | PDF, TXT, MT940, XLS, **CAMT.053**, up to 18 months back ([ABN download][abn-dl]) | No | Enable Banking (SEB) for nightly fetches; a CAMT.053 file for older history. |
+| **Triodos** (current/savings) | Enable Banking covers it, using a redirect flow with SCA in the Triodos app ([EB NL][eb-nl]) | Same as above, ≤180 days | MT940, **CAMT.053** ([Yuki][yuki-tri], [Informer][inf-tri]) | No | Enable Banking (SEB); a CAMT.053 file for older history. |
+| **Wise** (personal and business) | Enable Banking lists Wise in about 30 EEA countries and the UK, personal and business profiles. Wise's own personal token can't read EU/UK statements ([personal tokens][wise-pt]) | As any Enable Banking bank: ≤180 days | Statement export from the web app | No | Enable Banking (SEB), with the business-account warning for a business profile. |
+| **Revolut Business** | **Own Business API**: an API key made in the API Console with only the read permissions ([Revolut][rev]) | The key doesn't expire; a refused key needs a new one | CSV/PDF statement | No | Revolut Business API with a read-only key (SRB). |
 | **Trading 212** | Official Public API (beta): read-only key permissions, optional IP allowlist, cash, positions and history, plus **CSV report export**. Invest/ISA accounts only. Some endpoints allow about 1 request per 2 s ([docs][t212], [key help][t212-key]) | Static key. Rotate yearly (our policy). | CSV export from the app | No | API with a read-only key. Confirm that CSV report export works with read-only permissions. |
 | **Peaks** (personal and business investment accounts) | No public API found. Peaks offers a *Zakelijke Beleggingsrekening*, opened from a personal account ([Peaks BV][peaks-bv], [bank.nl][peaks-zak]) | — | Unclear: in-app overviews or PDF (**verify in the app**) | Maybe later (Peaks is app-first) | Monthly manual valuation snapshot, plus PDF parsing if a PDF is available. A 31 Dec snapshot is required for the year-end package. Deposits are linked to bank transactions. |
 | **ABP** | No API found | DigiD (human only) | Yearly UPO PDF via MijnABP ([ABP][abp]) | **No**: DigiD is never automated | Use mijnpensioenoverzicht instead. Use the ABP PDF only for detail. |
@@ -20,15 +20,15 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
 | **Property / mortgage / loans** | — | — | Lender's annual statement PDF, WOZ notice | No | Manual-assets capability: valuations and liabilities, with mortgage repayments linked from bank transactions. |
 | **Proton Mail** | No public mail API. **Proton Mail Bridge** (paid plan) provides local IMAP/SMTP. It officially supports Ubuntu LTS and needs a secret-service or `pass` keyring ([Bridge for Linux][bridge]). A headless `--cli` mode is reported (verify) ([Mailpilot][mailpilot]) | Log in to Bridge once, then the session persists | Proton's export tool (.eml) for a one-off backfill | No | Bridge in WSL with `pass`. Rejected: hydroxide (unofficial, IMAP still work in progress). |
 
-## Enable Banking caveats (verify before Phase 2)
+## Enable Banking (SEB)
+- autodo uses the restricted (free) mode: the user makes an Enable Banking application once, uploads the public
+  half of a key pair autodo makes, and pastes the application id. The private key stays in the vault.
 - Restricted mode only fetches accounts linked to the application, and the number of linked accounts may be
-  capped ([linked accounts][eb-linked]).
-- Setting up a second application replaces the first, so use one app per household ([Actual Budget
-  notes][actual-eb]). Whether a second person's personal accounts may be linked to the same app needs
-  checking against EB's terms.
-- EB's restricted mode is for personal use, so business accounts use their own API or an export (Revolut
-  Business, Wise Business, Peaks) unless the user has a paid EB contract. Personal and shared accounts (for
-  example ABN AMRO and Triodos) fit EB's personal-use terms.
+  capped ([linked accounts][eb-linked]). One application per household ([Actual Budget notes][actual-eb]).
+- Restricted mode is for personal use. Business accounts work, but count as evaluation, so the area picker says
+  so for each business account. Revolut Business goes through its own API instead.
+- A permission lasts at most 180 days; autodo puts a renewal card on Today two weeks ahead. Background fetches
+  are limited to about four a day per account, so autodo fetches once a night, plus Fetch now.
 
 ## Cloud storage (ADR 0017)
 - **Proton Drive:** the official **Proton Drive CLI**, a standalone binary pinned in the image. Its session lives
@@ -168,7 +168,6 @@ One model of the user's choice does every AI task. A service is added in Connect
   from 3B+ models on an Arrow Lake iGPU has been reported ([llama.cpp #19327][lcpp-bug]); the developer eval
   harness catches it. Batch jobs such as hourly mail triage don't need interactive speed.
 
-[wise-stmt]: https://docs.wise.com/api-reference/balance-statement/balancestatementget
 [peaks-bv]: https://www.peaks.com/nl/en/blog/zakelijk-beleggen-bv/
 [peaks-zak]: https://www.bank.nl/beleggingsrekening/brokers/peaks/peaks-zakelijke-beleggingsrekening/
 [lcpp-bug]: https://github.com/ggml-org/llama.cpp/issues/19327
@@ -183,7 +182,6 @@ One model of the user's choice does every AI task. A service is added in Connect
 [yuki-tri]: https://support.yuki.nl/en/support/solutions/articles/80000786202-triodos-bank-export-files
 [inf-tri]: https://www.informer.nl/koppelingen/banken/triodos
 [wise-pt]: https://docs.wise.com/api-docs/features/authentication-access/personal-tokens
-[wise-sca]: https://docs.wise.com/api-docs/guides/strong-customer-authentication-2fa/personal-token-sca
 [rev]: https://developer.revolut.com/docs/guides/manage-accounts/get-started/make-your-first-api-request
 [t212]: https://docs.trading212.com/api.md
 [t212-key]: https://helpcentre.trading212.com/hc/en-us/articles/14584770928157-Trading-212-API-key

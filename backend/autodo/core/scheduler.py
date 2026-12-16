@@ -19,6 +19,10 @@ DEADLINES_JOB = "deadlines"
 """Gives deadlines that came up their todo, and settles replaced ones (TSK-003, TSK-005)."""
 SWEEP_JOB = "mail-sweep"
 """Its interval is a setting (MIN-002.b), and it is due only while there is a mailbox."""
+BANK_JOB = "bank-fetch"
+BANK_INTERVAL = timedelta(hours=12)
+"""Fetches the bank connections' accounts; due only at night with an account to fetch, so the
+interval keeps it to once a night (SEB-003)."""
 FX_JOB = "fx-rates-fetch"
 FX_INTERVAL = timedelta(hours=24)
 """Fetches exchange rates; due only while the exchange rates connection is on (FX-001, FX-003)."""

@@ -353,9 +353,14 @@ export function AccountPicker({
                   <span className={styles.who}>{a ? accountName(a, t) : t("money.all_accounts")}</span>
                   <span className={styles.small}>
                     {a
-                      ? a.on
-                        ? t("money.on_day", { day: f.day(a.on) })
-                        : t("money.no_balance")
+                      ? a.fetched_from
+                        ? t("money.fetched", {
+                            bank: a.fetched_from,
+                            when: a.fetched_at ? f.day(a.fetched_at) : t("money.not_yet"),
+                          })
+                        : a.on
+                          ? t("money.on_day", { day: f.day(a.on) })
+                          : t("money.no_balance")
                       : t("money.accounts.count", { count: banks.length })}
                   </span>
                 </span>

@@ -112,6 +112,16 @@ class _Seed:
         assert groceries is not None
         s.put_category_rule("name:synthetic grocer", groceries.id, self.by)
         s.put_limit(scope, groceries.id, Limit(scope, groceries.id, 50000, "EUR"), self.by)
+        s.put_bank_app("enable-banking", "synthetic private", "synthetic public", self.by)
+        s.add_bank_auth("synthetic-state", "Fakebank", "NL", None, self.by)
+        until = self.at + timedelta(days=180)
+        bank = s.add_bank_connection(
+            "enable-banking", "Fakebank", "NL", "s-1", None, until, self.by
+        )
+        iban = str(_first(s, t.bank_account.c.iban))
+        s.add_bank_link(bank, "acc-1", iban, "EUR", "Current account", False, scope)
+        row = int(_first(s, t.bank_statement.c.id))
+        s.add_entry_source(transaction, row, 1)
 
     def mail(self, s: SqliteSession) -> None:
         connection = int(_first(s, t.mail_connection.c.id))

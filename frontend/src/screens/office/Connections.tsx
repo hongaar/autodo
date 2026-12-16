@@ -8,6 +8,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { useBusy } from "../../ui/useBusy";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
+import { BankGroup, type BankSheet, BankSheetView } from "./Bank";
 import type { Added, CloudService, NewMailbox, Papers, Preset } from "./contract";
 import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
@@ -28,6 +29,7 @@ type Sheet =
   | { other: string }
   | ShareSheet
   | AiSheet
+  | BankSheet
   | null;
 
 /** Connections (CFG-011): each row a state word and at most one act button; adding opens from a button,
@@ -43,6 +45,23 @@ export function Connections({ onChange }: { onChange: () => void }) {
   const [params, setParams] = useSearchParams();
   const signedIn = params.get("signed_in");
   const signInFailed = params.get("sign_in") === "again";
+  const cameBack = params.get("bank");
+  const [bankError, setBankError] = useState<string | null>(null);
+  // Back from signing in at the bank (SEB-002.a): a new connection goes on to its accounts' areas.
+  useEffect(() => {
+    const failed = params.get("bank_error");
+    if (failed) {
+      setBankError(failed);
+      setParams({}, { replace: true });
+      return;
+    }
+    if (!cameBack) return;
+    void api.call("office.connections").then((c) => {
+      const made = c.bank_connections.find((b) => String(b.id) === cameBack);
+      if (made?.accounts.every((a) => a.area === null)) setSheet({ bank: "areas", connection: made.id });
+    });
+    setParams({}, { replace: true });
+  }, [cameBack, params, setParams]);
   // Back from OpenRouter's sign-in page (CON-017): this tab shows the new service's models.
   useEffect(() => {
     if (!signedIn) return;
@@ -74,6 +93,14 @@ export function Connections({ onChange }: { onChange: () => void }) {
     answer.reload();
     onChange();
   }, [answer.reload, onChange]);
+  // A bank sheet about one connection may name one made a moment ago, so the list is fetched again.
+  const openBank = useCallback(
+    (next: BankSheet) => {
+      setSheet(next);
+      if ("connection" in next) answer.reload();
+    },
+    [answer.reload],
+  );
   // A new AI service goes on to its own models, to choose one (CON-018.b).
   const added = useCallback(
     (id: string) => {
@@ -157,28 +184,12 @@ export function Connections({ onChange }: { onChange: () => void }) {
               {t("connections.add_mailbox")}
             </Button>
           </div>
-          <Group name={t("connections.bank")}>
-            {c.banks.length === 0 && (
-              <li className={styles.none} data-row="no-bank">
-                {t("connections.bank.empty")}
-              </li>
-            )}
-            {c.banks.map((b) => (
-              <Row
-                key={b.id}
-                testId={b.id}
-                title={t("connections.bank.name", { last4: b.last4 })}
-                line={t("connections.bank.line")}
-                meta={
-                  b.last_statement
-                    ? t("connections.bank.last", { day: f.day(b.last_statement) })
-                    : t("connections.bank.none")
-                }
-                state="fine"
-                stateText={stateWord("fine")}
-              />
-            ))}
-          </Group>
+          <BankGroup connections={c.bank_connections} files={c.banks} open={setSheet} onChange={reload} />
+          {bankError && (
+            <p role="alert" data-bank-error={bankError}>
+              {t(`bank.refused.${bankError}`)}
+            </p>
+          )}
           {signInFailed && <p role="alert">{t("ai.add.openrouter.refused")}</p>}
           <AiGroups ai={c.ai} services={c.services} open={setSheet} onChange={reload} fresh={fresh} />
           <Group name={t("connections.drives")}>
@@ -295,6 +306,15 @@ export function Connections({ onChange }: { onChange: () => void }) {
         </>
       )}
       {sheet && "add" in sheet && <Add onClose={close} onAdded={mailboxAdded} />}
+      {sheet && "bank" in sheet && c && (
+        <BankSheetView
+          sheet={sheet}
+          connections={c.bank_connections}
+          open={openBank}
+          onClose={close}
+          onDone={done}
+        />
+      )}
       {sheet && "ai" in sheet && c && (
         <AiSheetView
           sheet={sheet}

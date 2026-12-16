@@ -203,6 +203,8 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
   you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
   button "Add a statement in Papers".
+- The account menu says where each account's payments come from: "Fakebank, fetched 9 December" or its latest
+  statement file.
 - No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays, its category,
   the limits, and what you say about a subscription.
 
@@ -317,8 +319,18 @@ sections are a plain menu on the left.
   it"), "Tidy this mailbox" (a switch, and its settings: labels, the folder for done mail) and "Bring in older
   mail" (count first, then bring them in). Adding a mailbox whose server shows a self-signed certificate opens
   "Trust this certificate?" straight away. The web mail link follows the mailbox's preset and is no setting.
-- A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
-  that connecting a bank directly comes later.
+- A group with nothing in it says so in one line. An empty Bank offers to connect a bank, and says a statement
+  file put in Papers is read too.
+- Bank lists each connected bank with its accounts and their areas, "I can only look.", when it last fetched and
+  when the bank's permission ends, with "Fetch now", "Change" and "Remove"; a fetch that did not add up, a refused
+  permission or one about to end says why and needs you ("Renew", or "Change the key"). Below are accounts read
+  only from statement files, then "Connect a bank".
+- "Connect a bank" opens one list of banks with "Find your bank": every bank alike, without naming the service
+  behind it, and "Your bank is not in the list?" with how to give statement files. Choosing a bank goes straight
+  to signing in there (in a new tab, with "The address you landed on" for another device), or to its read-only
+  key; the one-time setup with its public key comes only before the first such bank. Then "Which area is each
+  account for?": the area buttons with their colour, and "Leave out", per account; a business account says the
+  free use counts as a trial there.
 
 **Areas**
 - One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and

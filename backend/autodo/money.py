@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
+from autodo.banks import links_by_account
 from autodo.core.archive.folders import Tree
 from autodo.core.assistant.links import CONFIRMED, PROPOSED
 from autodo.core.reconciliation import MATCHER, PAYABLE, Status
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
     from autodo.ports.archive import Document
     from autodo.ports.assistant import Subject
+    from autodo.ports.banks import BankConnection
     from autodo.ports.categories import Category, Placed
     from autodo.ports.ledger import Account, Transaction
     from autodo.ports.subscriptions import Subscription
@@ -89,6 +91,9 @@ class Holder:
     minor: int | None
     currency: str
     on: date | None
+    fetched_from: str | None = None
+    """The bank connection that reads the account; ``None`` for statement files (LED-030)."""
+    fetched_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,6 +347,7 @@ class MoneyView:
     # ── accounts (LED-017) ─────────────────────────────────────────────────
     def accounts(self, scope_ids: Sequence[int] | None) -> list[Holder]:
         ids = self._ids(scope_ids)
+        reads = links_by_account(self.instance.banks.connections())
         found = [
             Holder(
                 f"bank:{a.id}",
@@ -352,6 +358,7 @@ class MoneyView:
                 a.balance_minor,
                 a.currency,
                 a.balance_on,
+                *_fetched(reads.get((a.iban, a.currency)), a.iban, a.currency),
             )
             for a in self.instance.ledger.accounts(ids)
         ]
@@ -572,3 +579,20 @@ __all__ = [
     "Row",
     "due_day",
 ]
+
+
+def _fetched(
+    connection: BankConnection | None, iban: str, currency: str
+) -> tuple[str | None, datetime | None]:
+    """Which connection reads an account and when it last did (LED-030)."""
+    if connection is None:
+        return None, None
+    at = next(
+        (
+            link.last_fetch_at
+            for link in connection.links
+            if (link.iban, link.currency) == (iban, currency)
+        ),
+        None,
+    )
+    return connection.bank, at

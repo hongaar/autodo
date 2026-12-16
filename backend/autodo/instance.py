@@ -32,6 +32,8 @@ from autodo.adapters.storage.local_dir import LocalDir
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
 from autodo.core.scheduler import (
+    BANK_INTERVAL,
+    BANK_JOB,
     CLOUD_INTERVALS,
     DEADLINES_JOB,
     FX_INTERVAL,
@@ -58,8 +60,11 @@ from autodo.ports.store import Attribution, Facts, UserRecord
 from autodo.sessions import Sessions
 
 if TYPE_CHECKING:
+    import httpx2
+
     from autodo.archive import ArchiveService
     from autodo.assistant import AssistantService
+    from autodo.banks import BankService
     from autodo.briefing import BriefingService
     from autodo.calendar_feed import CalendarService
     from autodo.categories import CategoryService
@@ -202,6 +207,8 @@ class Options:
     papers_dir: Path | None = None
     """Where the folder on this computer for the readable copy of the papers is; ``None`` means
     ``/papers``, mounted by the launcher (ARC-014, LCH-022)."""
+    bank_networks: Mapping[str, httpx2.BaseTransport] | None = None
+    """Stand-ins for the banks' APIs by adapter name; ``None`` means the real hosts (SEB, SRB)."""
     release_feed: ReleaseFeed | None = None
     """Lists the newest releases; ``None`` means ``releases.json`` on autodo.now (REL-018)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
@@ -228,6 +235,7 @@ class Instance:
             lambda: self.llm.register_keys(),
             lambda: self.mail.register_secrets(),
             lambda: self.calendar.register_secrets(),
+            lambda: self.banks.register_secrets(),
         ]
 
     # ── state ───────────────────────────────────────────────────────────────
@@ -739,6 +747,12 @@ class Instance:
         return LedgerService(self, (Camt053Source(), Mt940Source()))
 
     @service
+    def banks(self) -> BankService:
+        from autodo.banks import BankService
+
+        return BankService(self)
+
+    @service
     def inbox(self) -> InboxService:
         from autodo.inbox import InboxService
 
@@ -893,6 +907,8 @@ class Instance:
             intervals[PAPER_COPY_JOB] = CLOUD_INTERVALS["sync"]  # ARC-014.d
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
+        if self.unlocked and self.banks.fetching():
+            intervals[BANK_JOB] = BANK_INTERVAL
         if self.unlocked and self.search.embeds():
             intervals[SEARCH_EMBED_JOB] = SEARCH_EMBED_INTERVAL
         if self.unlocked and self.release_check.enabled():
@@ -919,11 +935,14 @@ class Instance:
 
             def work() -> str:
                 if self.options.builtin_modules:
-                    return f"{self.subscriptions.check()}; {self.deadlines.check()}"
+                    found = (self.subscriptions.check(), self.banks.check(), self.deadlines.check())
+                    return "; ".join(found)
                 return self.deadlines.check()
 
         elif job == FX_JOB:
             work = self.fx_rates.fetch
+        elif job == BANK_JOB:
+            work = self.banks.fetch_all
         elif job == SEARCH_REINDEX_JOB:
             work = self.search.reindex
         elif job == SEARCH_EMBED_JOB:

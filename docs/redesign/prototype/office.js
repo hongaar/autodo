@@ -73,7 +73,7 @@ class Component extends DCLogic {
       const tab = s.kt || 'People and things';
       const open = (sheet) => () => this.put({ sheet });
       const shut = () => this.put({ sheet: null });
-      const AREAS = ['Household', 'Business'];
+      const AREAS = ['Household', 'Business'], SKIP = 'Leave out';
       // People and things (SBJ-006): "Same as…" puts two together, "Move to" changes the area; both undo here.
       const people0 = [
         { id: 'k1', title: 'Eneco', type: 'org', kind: 'Energy supplier', area: 'Household', meta: '3 papers · 12 mails · 12 payments', detail: ['Sends a bill around the 1st of each month. It is paid by direct debit around the 8th.', 'The contract runs until 31 December 2026.'] },
@@ -304,7 +304,80 @@ class Component extends DCLogic {
       };
       const limit = F('limit') ?? '10', cur = F('currency') ?? 'EUR', sign = cur === 'EUR' ? '€ ' : cur + ' ';
       const costRow = R({ id: 'cc', title: sign + '3,12 of ' + (limit ? sign + limit : 'no limit') + ' spent this month', line: limit ? 'At ' + sign + limit + ' I stop sending and tell you on Today. Your AI services bill in ' + cur + '.' : 'No limit: I keep going whatever it costs. Your AI services bill in ' + cur + '.', ...saved('cc'), links: [B('Change the limit', open('cost'))] });
+      // Bank connections (#311): read-only, fetched every night. Enable Banking reaches most European banks;
+      // Wise among them. Revolut Business takes a read-only key. Banks in neither stay on statement files.
+      const bankMode = this.props.bank ?? 'Connected';
+      const AREAS = ['Household', 'Business'], SKIP = 'Leave out';
+      const picked = F('ebpick') || 'Fakebank';
+      const BK = {
+        eb: { title: 'Fakebank', bank: 'Fakebank', accts: [['cur', 'Current account', '4821', 'Household'], ['sav', 'Savings', '0937', 'Household']],
+          until: bankMode === 'Connected' ? '14 June 2027' : bankMode === 'Renew soon' ? '20 December' : '7 December' },
+        wise: { title: 'Wise', bank: 'Wise', accts: [['wise-eur', 'Euro balance', '3390', 'Household'], ['wise-usd', 'Dollar balance', '3391', 'Business']], until: '14 June 2027' },
+        other: { title: (F('othname') || picked), bank: F('othname') || picked, accts: [['oth', 'Current account', '5512', 'Household'], ['oth-b', 'Business account', '5520', 'Business', true]], until: '14 June 2027' },
+        rev: { title: 'Revolut Business', bank: 'Revolut', accts: [['biz', 'Business account', '7702', 'Business']] }
+      };
+      const keyOf = (n) => (n === 'Wise' ? 'wise' : n === 'Fakebank' ? 'eb' : 'other');
+      const areaOf = (a) => F('acc:' + a[0]) ?? a[3];
+      const acctRow = (a, biz) => R({ id: 'ba-' + a[0], title: a[1] + ', ends in ' + a[2], line: biz ? 'A business account. Enable Banking\'s free use is meant for your own accounts, so for a business account it counts as a trial. It works the same.' : '',
+        pills: [...AREAS, SKIP].map((x) => ({ ...P(x, areaOf(a) === x, () => setF('acc:' + a[0], x)), hasDot: x !== SKIP, dot: ({ Household: '#2FC27D', Business: '#4A9DFF' })[x] || '' })) });
+      const banks = ['eb', 'wise', 'other', 'rev'].filter((b) => !F('x:bank-' + b) && (F('bank:' + b) || (!fresh && (b === 'eb' || b === 'rev'))));
+      const ebReady = F('ebsetup') || banks.some((b) => b !== 'rev');
+      const listOf = (b) => {
+        const as = BK[b].accts.filter((a) => areaOf(a) !== SKIP), ar = [...new Set(as.map(areaOf))];
+        const names = as.map((a, i) => (i ? a[1].toLowerCase() : a[1]) + ' ends in ' + a[2]).join(', ');
+        return names + '. ' + (ar.length === 1 ? (as.length > 1 ? 'Both in ' : 'In ') + ar[0] + '.' : as.map((a) => a[2] + ' in ' + areaOf(a)).join(', ') + '.');
+      };
+      const bankRow = (b) => {
+        const v = BK[b], isNew = F('bank:' + b) === 'new' && !F('f-' + b);
+        const ends = b !== 'rev' ? (b !== 'eb' || bankMode === 'Connected' ? ' · Your permission ends ' + v.until : bankMode === 'Ended' ? ' · Your permission ended on ' + v.until + '. I stopped fetching.' : ' · Your permission ends ' + v.until) : '';
+        const base = { id: 'bk-' + b, title: v.title, line: listOf(b) + ' I can only look.', ...saved('bk-' + b), links: [B('Change', open('bankc:' + b)), B('Remove', () => setF('x:bank-' + b, true))] };
+        if (isNew) return R({ ...base, meta: 'Fetching your payments for the first time', stampText: 'Connected' });
+        if (b === 'eb' && bankMode !== 'Connected' && !F('renewed')) return R({ ...base, meta: (bankMode === 'Ended' ? 'Last fetched 7 December at 03:10' : 'Fetched today at 03:10') + ends, status: 'Needs you', warn: true, actLabel: 'Renew', act: open('bank:renew') });
+        const fetch = F('f-' + b);
+        return R({ ...base, meta: (fetch === 'done' ? 'Fetched just now' : 'Fetched today at 03:10') + (F('renewed') && b !== 'rev' ? ' · Your permission ends 14 June 2027' : ends),
+          ...(fetch === 'busy' ? { status: 'Fetching…', busy: true } : fetch === 'done' ? { stampText: 'Fetched' } : { status: 'Fine' }), links: [B('Fetch now', work('f-' + b)), ...base.links] });
+      };
+      const signIn = (title, then, name) => (F('bsign') === 'busy'
+        ? { title, lines: ['Waiting for you to sign in at ' + name + '…', name + ' opened in a new tab. Sign in as you do in your bank app, and allow autodo to look for 180 days. You come back here by yourself.', 'On another device, or did the page not come back? Paste the address you landed on.'],
+            fields: [field('bback', 'The address you landed on', '', 'It starts with https://autodo-home.local/bank/back')], buttons: [{ label: 'Done', primary: true, go: () => this.put({ ...then, f: { ...this.cur().f, bsign: null, ...then.f } }) }, { label: 'Cancel', go: () => setF('bsign', null) }] }
+        : null);
+      const bankSheet = (k) => {
+        // One list of every bank: those Enable Banking reaches and Revolut Business, our own adapter. Picking one
+        // signs in at the bank; the Enable Banking setup comes only the first time, as a step on the way.
+        if (k === 'bank') return signIn('Sign in at ' + picked, { sheet: 'bank:' + keyOf(picked) + ':areas', f: keyOf(picked) === 'other' ? { othname: picked } : {} }, picked) || { title: 'Connect a bank', lines: ['Choose your bank. I fetch your payments every night, and I can only look: I can never pay, transfer or change anything.'],
+          fields: [field('bfind', 'Find your bank', '', '')],
+          groups: [{ name: 'Netherlands', rows: ['Fakebank', 'Revolut Business', 'Testbank', 'Voorbeeld Bank', 'Wise'].map((n) => {
+            const key = n === 'Revolut Business' ? 'rev' : keyOf(n), on = banks.includes(key) && BK[key].bank.startsWith(n.split(' ')[0]);
+            const go = key === 'rev' ? open('bank:rev') : ebReady ? () => this.put({ f: { ...this.cur().f, bsign: 'busy', ebpick: n } }) : () => this.put({ sheet: 'bank:eb', f: { ...this.cur().f, ebpick: n } });
+            return R({ id: 'bp-' + n, title: n, ...(on ? { status: 'Connected' } : { actLabel: 'Choose', act: go }) });
+          }) }, { name: '', rows: [R({ id: 'bw-file', line: 'Your bank is not in the list? Give me its statements as files instead.', actLabel: 'How', act: open('bank:file') })] }], buttons: [] };
+        if (k === 'bank:eb') return { title: 'One-time setup for ' + picked, lines: ['To reach ' + picked + ' I go through Enable Banking, a licensed service that passes on what your bank shows and nothing else. It is free for your own accounts. You set it up once; after that, each bank is one sign-in.', '1. Make a free account at Enable Banking and add an application. Choose Production, and give it this return address: https://autodo-home.local/bank/back', '2. Download the public key below and upload it there as the application\'s certificate. I made it just now; its secret half stays locked here.', '3. Paste the application id that Enable Banking shows.'],
+          links: [{ label: 'Open Enable Banking', href: 'https://enablebanking.com/cp/' }, { label: 'Download the public key', href: '#' }],
+          fields: [field('ebapp', 'Application id', '', 'It looks like 1a2b3c4d-5e6f-…')], buttons: [{ label: 'Next: sign in at ' + picked, primary: true, go: () => this.put({ sheet: 'bank', f: { ...this.cur().f, ebsetup: true, bsign: 'busy' } }) }, { label: 'Back', go: open('bank') }] };
+        if (/^bank:(eb|wise|other|rev):areas$/.test(k)) {
+          const b = k.slice(5, -6), v = BK[b], n = v.accts.filter((a) => areaOf(a) !== SKIP).length;
+          return { title: 'Which area is each account for?', lines: ['I found ' + v.accts.length + (v.accts.length === 1 ? ' account' : ' accounts') + ' at ' + v.bank + '. Leave out any you don\'t want me to look at. An account you already give me statement files for stays one account: I keep each payment once.'],
+            groups: [{ name: '', rows: v.accts.map((a) => acctRow(a, b !== 'rev' && !!a[4])) }],
+            buttons: n ? [{ label: 'Connect ' + (n === 1 ? '1 account' : n + ' accounts'), primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['bank:' + b]: 'new', ['x:bank-' + b]: false } }) }] : [{ label: 'Connect nothing', go: shut }] };
+        }
+        if (k === 'bank:rev') return F('chk:rev') === 'busy'
+          ? { title: 'Connect Revolut Business', lines: ['Checking the key… I ask Revolut which accounts it can see.'], buttons: [] }
+          : { title: 'Connect Revolut Business', lines: ['1. In Revolut Business, open Settings, then APIs, then API Console, and make an API key named "autodo". Tick only the read permissions: accounts and transactions.', '2. Paste it here. I check it straight away. It is kept locked, and I never show it.'],
+              links: [{ label: 'Open Revolut Business', href: 'https://business.revolut.com/' }], fields: [field('revkey', 'The key', '', '', 'password')],
+              buttons: [{ label: 'Check the key', primary: true, go: () => { setF('chk:rev', 'busy'); setTimeout(() => this.put({ sheet: 'bank:rev:areas', f: { ...this.cur().f, 'chk:rev': null } }), 1500); } }, { label: 'Back', go: open('bank') }] };
+        if (k === 'bank:file') return { title: 'A bank not in the list', lines: ['Download a statement from your bank as a file. Most banks offer CAMT.053 or MT940 under Download or Export.', 'Put the file in Papers, or in the Inbox folder. I add the payments to Money and keep each one once.'], buttons: [{ label: 'Back', go: open('bank') }] };
+        if (k === 'bank:renew') return signIn('Renew at Fakebank', { sheet: null, f: { renewed: true, 'saved:bk-eb': true } }, 'Fakebank') || { title: 'Renew at Fakebank', lines: ['Your bank lets me look for 180 days at a time. Sign in at Fakebank once more and allow it again: nothing else changes.'],
+          buttons: [{ label: 'Sign in at Fakebank', primary: true, go: () => setF('bsign', 'busy') }, { label: 'Not now', go: shut }] };
+        if (k.startsWith('bankc:')) {
+          const b = k.slice(6), v = BK[b];
+          return { title: v.title, lines: [b !== 'rev' ? 'You allowed me to look until ' + (F('renewed') ? '14 June 2027' : v.until) + '. Your bank asks for that again every 180 days; two weeks before, I put a card on Today.' : 'Connected with a read-only key. It can see your accounts and payments, and nothing else.'],
+            groups: [{ name: 'Accounts', rows: v.accts.map((a) => acctRow(a, false)) }],
+            buttons: [...(b !== 'rev' ? [{ label: 'Renew now', go: open('bank:renew') }] : [{ label: 'Change the key', go: open('bank:rev') }]), { label: 'Done', primary: true, go: save('bk-' + b) }] };
+        }
+        return null;
+      };
       const sheetFor = (k) => {
+        if (k.startsWith('bank')) return bankSheet(k);
         if (k === 'cost') return { title: 'What AI may cost', lines: ['The most I may spend on AI in a calendar month. When it is reached I stop sending and tell you on Today. Leave it empty for no limit.'],
           fields: [field('limit', 'Most per month', limit, 'An amount, like 10 or 12,50'), field('currency', 'Currency', cur, 'The three letters your AI services bill in, like EUR or USD')],
           buttons: [{ label: 'Save', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, limit: F('v:limit') ?? limit, currency: (F('v:currency') ?? cur).toUpperCase(), 'saved:cc': true } }) }, { label: 'Cancel', go: shut }] };
@@ -520,9 +593,12 @@ class Component extends DCLogic {
         sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
         groups: [
           { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })).concat([R({ id: 'madd', line: 'Another mailbox, at home or for work.', actLabel: 'Add a mailbox', act: open('addmail') })]) },
-          { name: 'Bank', rows: fresh
-            ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
-            : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
+          { name: 'Bank', rows: [
+            ...banks.map(bankRow),
+            ...['eb', 'wise', 'other', 'rev'].filter((b) => F('x:bank-' + b)).map((b) => R({ id: 'xb-' + b, title: BK[b].title, strike: 'line-through', op: 0.6, stampText: 'Removed', links: [B('Undo', () => setF('x:bank-' + b, false))] })),
+            ...(fresh ? [] : [R({ id: 'c3', title: 'Fakebank, tax savings', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })]),
+            R({ id: 'badd', line: banks.length ? 'Another bank, or another account.' : 'No bank yet. Connect one and I fetch your payments every night, or put a statement file in Papers.', actLabel: 'Connect a bank', act: open('bank') })
+          ] },
           { name: 'AI', rows: [...aiRows, costRow] },
           { name: 'AI services', rows: [
             ...svcs.map((v) => R({ id: 's-' + v, title: svcName(v), line: svcLine(v), meta: F('svc:' + v) === 'done' ? 'Connected just now' : 'Checked today at 08:00', ...saved('s-' + v), ...(F('svc:' + v) === 'done' && !F('saved:s-' + v) ? { stampText: 'Connected' } : { status: 'Fine' }),
