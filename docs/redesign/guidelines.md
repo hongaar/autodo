@@ -258,6 +258,8 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Stamps** are the reward. A rotated, outlined, uppercase mono word in `stamp` red ("PUT AWAY", "PAID",
   "FILED") appears when something is finished, briefly, and on the receipt. Never as decoration.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.
+- **A row that opens something** (the whole card is one press: a mail, a paper, a payment, a match in Find)
+  always shows a small caret on its right, in the words' colour, so it reads as pressable before any hover.
 - **The browser icon** is the wordmark's first letter: an ink Fraunces "a" (700, `SOFT` 100, `WONK` 1) on a
   pink rounded square. The app and the site use the same file (`frontend/src/ui/favicon.svg`,
   `site/static/favicon.svg`).
@@ -302,9 +304,9 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 | An edged button | Fills with `paper`, and its arrow leans 3px forward |
 | A pill or folder tab that is not chosen | Fills with `sheet` |
 | A place in the rail that is not current | A light wash of the rail's text colour |
-| A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open |
+| A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open; its caret leans 3px forward |
 | An item in a menu | Fills with `paper` |
-| "Tomorrow" | After 0.7s, "In three days" and "Next week" drop in under it, above it in a bar (hold does the same on touch) |
+| "Tomorrow" | Fades to 80% on a card, turns `ink-deep` in a bar. After 0.7s, "In three days" and "Next week" drop in under it, above it in a bar (hold does the same on touch) |
 
 Hover never changes size or position, so nothing under the pointer moves.
 

@@ -6,6 +6,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
+import { Waiting } from "../../ui/Waiting";
 import { changeText } from "./changes";
 import type { Login, Version } from "./contract";
 import { healthLines } from "./health";
@@ -117,10 +118,7 @@ export function Installation({ onChange }: { onChange: () => void }) {
                 links={<TextButton onClick={checks.reload}>{t("action.try_again")}</TextButton>}
               />
             ) : (
-              <Row
-                testId="health-checking"
-                title={<span role="status">{t("installation.health.checking")}</span>}
-              />
+              <Row testId="health-checking" title={<Waiting line={t("installation.health.checking")} />} />
             )}
           </Group>
           <Logins logins={c.logins} changed={answer.reload} />

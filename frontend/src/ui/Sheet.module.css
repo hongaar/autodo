@@ -51,6 +51,39 @@
   }
 }
 
+/* A row that opens something (one link or button across the whole card, after the area's hidden name) always
+   shows a caret on its right, in the words' colour. The caret belongs to the link or button, so pressing it opens
+   the row too; the link or button keeps clear of it. It leans 3px forward on hover, like an edged button's arrow. */
+.card > :is(a, button):last-child:is(:first-child, :global(.visually-hidden) + *) {
+  padding-right: 48px;
+}
+
+/* A card with its own padding gives its right side to the link or button, so the caret sits in the same place on
+   every row. */
+.card:has(> :is(a, button):last-child:is(:first-child, :global(.visually-hidden) + *)) {
+  padding-right: 0;
+}
+
+.card > :is(a, button):last-child:is(:first-child, :global(.visually-hidden) + *)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: currentColor;
+  /* Phosphor's caret-right (MIT), as a file: the page's content policy loads no data: images. */
+  mask: url("./caret-right.svg") center / contain no-repeat;
+  transition: transform var(--quick) var(--ease);
+}
+
+@media (hover: hover) {
+  .card > :is(a, button):last-child:is(:first-child, :global(.visually-hidden) + *):hover::after {
+    transform: translateX(3px);
+  }
+}
+
 /* A small menu that opens out of a card (Tomorrow's later choices) is not cut off, and sits above the next
    card. */
 .card:has([data-pop]) {
