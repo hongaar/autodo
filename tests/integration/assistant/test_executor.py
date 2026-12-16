@@ -207,6 +207,7 @@ def test_ten_approvals_propose_a_raise(rig: Rig) -> None:
     raise_action = svc(rig).pending_raise("example.tag", household.id)
     assert raise_action is not None
     assert raise_action.inputs == {"tool": "example.tag", "level": "act_with_undo"}
+    assert raise_action.reason == "You kept the last 10 times I did this."
     assert svc(rig).level(svc(rig).tool("example.tag"), household.id).level is Level.SUGGEST
     svc(rig).approve("alex", raise_action.id)
     assert svc(rig).level(svc(rig).tool("example.tag"), household.id).level is Level.ACT_WITH_UNDO

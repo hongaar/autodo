@@ -962,12 +962,11 @@ class AssistantService:
         kept = [k for k in (_kept(a) for a in self._recent(tool.name, scope_id)) if k is not None]
         if not all_kept(kept, n):
             return
-        scope = self.instance.scopes.scope(scope_id)
         self.request(
             RAISE_TOOL,
             scope_id,
             {"tool": tool.name, "level": up.value},
-            f"The last {n} actions of {tool.name} in {scope.name} were all kept.",
+            _ALL_KEPT.get(self.instance.language(), _ALL_KEPT["en"]).format(n=n),
         )
 
     def _offer(self, tool: Tool) -> None:
@@ -1128,6 +1127,12 @@ class AssistantService:
             )
         return out
 
+
+_ALL_KEPT = {
+    "en": "You kept the last {n} times I did this.",
+    "nl": "De laatste {n} keer dat ik dit deed, liet je het zo.",
+}
+"""The reason on a proposal to do more on its own (AUT-006), in the person's language."""
 
 __all__ = [
     "ActionRefused",
