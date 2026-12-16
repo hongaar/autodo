@@ -3,8 +3,8 @@
 Schema only, plus the fixed list every instance starts with: data from before a stable v1 is wiped
 on install, so nothing is converted.
 
-Revision ID: 0038
-Revises: 0037
+Revision ID: 0039
+Revises: 0038
 Create Date: 2026-12-16
 """
 
