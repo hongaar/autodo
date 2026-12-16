@@ -77,7 +77,9 @@ def _today() -> dict[str, Shape]:
 
 def _rebuild(connection: Connection, name: str, old: Shape, new: Shape) -> None:
     temporary = f"_dev_new_{name}"
-    head = rf'^CREATE TABLE\s+(?:"{name}"|{name})\b'
+    # A table a batch migration remade is stored with its name quoted. No \b after the quote:
+    # between `"` and a space there is no word boundary.
+    head = rf'^CREATE TABLE\s+(?:"{name}"|{name}\b)'
     made = re.sub(head, f'CREATE TABLE "{temporary}"', new.sql, count=1)
     connection.exec_driver_sql(made)
     targets: list[str] = []
