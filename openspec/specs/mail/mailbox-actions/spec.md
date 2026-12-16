@@ -103,12 +103,12 @@ Before writing, the client SHALL check that the message at the mail's recorded U
 - **THEN** the action SHALL be `failed` with `message not found`, and no `STORE` SHALL be sent
 
 ### Requirement: MBX-008 Failed writes
-A write the server refuses SHALL fail only that action, with the server's reply as its error (secrets redacted), and the rest of the run SHALL go on. A run with failed actions SHALL fail, naming the connection and the number of failed actions.
+A write the server refuses SHALL fail only that action, with the server's reply as its error (secrets redacted), and the rest of the run SHALL go on. A run with failed actions SHALL fail, naming the connection, the number of failed actions and the error of the first one.
 
 #### Scenario: MBX-008.a The server refuses a move
 - **GIVEN** a server that answers `NO` to `UID MOVE`, and `mail.move` and `mail.mark_read` at `act_with_undo`
 - **WHEN** a mail is triaged `noise`
-- **THEN** the mail SHALL be marked read, the move SHALL be `failed` with the server's reply, and the run SHALL be `failed` with `imap-test: 1 action failed`
+- **THEN** the mail SHALL be marked read, the move SHALL be `failed` with the server's reply, and the run SHALL be `failed` with `imap-test: 1 action failed` and the server's reply
 
 ### Requirement: MBX-009 A bridge-like server end to end
 With a server that behaves as Proton Bridge does (MIN-013), and the `Proton Bridge` preset's settings, triage and every mailbox action and undo SHALL work, and `All Mail` SHALL never be written to.

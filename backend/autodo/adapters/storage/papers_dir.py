@@ -1,7 +1,8 @@
 """The readable copy of the papers in a folder on this computer: ``/papers`` in the container,
 mounted by the launcher from the folder a user named (ARC-014, LCH-022).
 
-Writes plain files under the root only, replacing them atomically; never reads one (ARC-015).
+Writes plain files under the root only, replacing them atomically, and lists and reads them back
+(ARC-033, STO-025), with the inode as each file's id.
 Its ``Inbox`` folder is the inbox folder while the papers are kept here (INB-003): files there are
 listed, read and moved within it, never deleted. Symbolic links there are not followed, so a link
 cannot bring a file from elsewhere in the container in as a paper.
@@ -22,8 +23,10 @@ from autodo.ports.storage import (
     Capabilities,
     InboxEntry,
     ObjectMissing,
+    PapersEntry,
     check_inbox_path,
     check_papers_path,
+    listable,
 )
 
 MOUNT = Path("/papers")
@@ -80,6 +83,47 @@ class PapersDir:
         except FileNotFoundError:
             return None
         return f"{found.st_size}:{found.st_mtime_ns}"
+
+    def papers_list(self) -> list[PapersEntry]:
+        """Regular files only: a symbolic link is never followed, so nothing outside the folder
+        is ever read (ARC-033)."""
+        found: list[PapersEntry] = []
+        for folder, dirs, names in self.root.walk(follow_symlinks=False):
+            if folder == self.root and INBOX_FOLDER in dirs:
+                dirs.remove(INBOX_FOLDER)
+            for leaf in names:
+                if leaf.startswith(".autodo-"):
+                    continue
+                stat = (folder / leaf).lstat()
+                name = (folder / leaf).relative_to(self.root).as_posix()
+                if not S_ISREG(stat.st_mode) or not listable(name):
+                    continue
+                fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+                found.append(
+                    PapersEntry(name, stat.st_size, fingerprint, f"{stat.st_dev}:{stat.st_ino}")
+                )
+        return sorted(found, key=lambda e: e.path)
+
+    def papers_get(self, path: str) -> bytes:
+        target = self._target(path)
+        folder = target.parent
+        while folder != self.root:
+            if folder.is_symlink():
+                raise ObjectMissing(path)
+            folder = folder.parent
+        try:
+            fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+            raise ObjectMissing(path) from None
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise ObjectMissing(path) from None
+            raise
+        if not S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            raise ObjectMissing(path)
+        with os.fdopen(fd, "rb") as found:
+            return found.read()
 
     # ── the inbox folder (INB-003) ──────────────────────────────────────────
     @property

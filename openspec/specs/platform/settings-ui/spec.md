@@ -261,8 +261,8 @@ unlocked.
 #### Scenario: CFG-020.e Choosing Dutch
 - **GIVEN** a fresh container and a browser that prefers `en-GB`
 - **WHEN** a user enters the token and the name `alex-laptop`, chooses `Nederlands`, and finishes setting up
-- **THEN** every later step, the recovery sheet included, SHALL be given in Dutch, and `region.language` SHALL be
-  `nl`
+- **THEN** the screen SHALL turn Dutch as soon as `Nederlands` is picked, every later step, the recovery sheet
+  included, SHALL be given in Dutch, and `region.language` SHALL be `nl`
 
 ### Requirement: CFG-021 Logging in
 The login and the recovery from the login screen SHALL follow USR-004, USR-005 and VLT-005, and SHALL return to
@@ -308,17 +308,18 @@ First run SHALL be shown to the user who set up a fresh instance, starting at he
 
 #### Scenario: CFG-022.c Back keeps the answers
 - **WHEN** a user on the backup question presses Back twice and then Next twice
-- **THEN** the name, the language and the mailbox answer SHALL be as they were, and nothing SHALL have been connected twice
+- **THEN** the name and the mailbox answer SHALL be as they were, and nothing SHALL have been connected twice
 
 ### Requirement: CFG-023 What shall I call you
-The first question SHALL ask for a name and the language, with the language from setup picked. Next SHALL stay faded and do nothing until the name holds text. The answer SHALL set `you.name` for this user and `region.language` for the instance (#203).
+The first question SHALL ask for a name only: the language was chosen while setting up (CFG-020) and is changed in Regional settings (CFG-037). Once the name holds text, the question SHALL greet the user by it. Next SHALL stay faded and do nothing until the name holds text. The answer SHALL set `you.name` for this user.
 
 #### Scenario: CFG-023.a A name is needed
-- **WHEN** a user presses Next with an empty name, then types `Alex`, picks Nederlands and presses Next
-- **THEN** the first press SHALL do nothing, and after the second `you.name` SHALL be `Alex`, `region.language` SHALL be `nl`, and the next question SHALL be in Dutch
+- **GIVEN** an instance set up in Dutch
+- **WHEN** a user presses Next with an empty name, then types `Alex` and presses Next
+- **THEN** the question SHALL offer no language, the first press SHALL do nothing, and after the second `you.name` SHALL be `Alex`, `region.language` SHALL still be `nl`, and the next question SHALL be in Dutch
 
 ### Requirement: CFG-024 Which mail shall I read
-The second question SHALL offer the mail presets of CON-011 and ask for the address and app password in place, with the preset's help. It SHALL test the connection (CON-010) before it counts as connected. "Not now" SHALL skip it.
+The second question SHALL offer the mail presets of CON-011 and ask for the address and app password in place, with the preset's help. It SHALL test the connection (CON-010) before it counts as connected. When the server shows a certificate that is not trusted yet, the question SHALL show its fingerprint and "Trust this certificate" (CON-009); trusting it SHALL test again. "Not now" SHALL skip it.
 
 #### Scenario: CFG-024.a Connecting a mailbox
 - **GIVEN** a test IMAP server for `alex@example.com`
@@ -329,8 +330,13 @@ The second question SHALL offer the mail presets of CON-011 and ask for the addr
 - **WHEN** a user presses "Not now"
 - **THEN** no mail connection SHALL exist, the step SHALL show as skipped in the progress, and the next question SHALL open
 
+#### Scenario: CFG-024.c A certificate to trust
+- **GIVEN** a test IMAP server whose certificate no public authority signed, as Proton Mail Bridge's
+- **WHEN** a user picks Proton Mail, enters the address and a synthetic app password and presses Connect
+- **THEN** the question SHALL show the certificate's fingerprint and "Trust this certificate", nothing SHALL count as connected, and after the user trusts it the mailbox SHALL be tested again and show the stamp "Connected"
+
 ### Requirement: CFG-025 Which AI shall I use
-When no model is chosen after the mail question, First run SHALL ask which AI to use, offering a runtime found on this computer (CON-013), signing in with OpenRouter (CON-017), a guided key (CON-018), and "Not now". It SHALL end with a model picked from the service's list (CON-021). When a model is chosen and reachable, the question SHALL NOT be shown.
+When no model is chosen after the mail question, First run SHALL ask which AI to use, offering a runtime found on this computer (CON-013), signing in with OpenRouter (CON-017), a guided key (CON-018), and "Not now". It SHALL end with a model picked from the service's list (CON-021), a cheap, capable one picked and marked as a good start (CFG-025.d). When a model is chosen and reachable, the question SHALL NOT be shown.
 
 #### Scenario: CFG-025.a A runtime on this computer
 - **GIVEN** no AI service and a fake runtime answering on port `11434` as `host.docker.internal`, listing the model `small-local`
@@ -346,6 +352,11 @@ When no model is chosen after the mail question, First run SHALL ask which AI to
 - **GIVEN** no AI service and a fake OpenRouter that approves the sign-in
 - **WHEN** the user picks OpenRouter, signs in and picks a model
 - **THEN** an `openrouter` service SHALL be saved, `ai.model` SHALL name the picked model, and the question SHALL show "Connected"
+
+#### Scenario: CFG-025.d A good start picked
+- **GIVEN** an Anthropic service listing `claude-fable-5-2`, `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-haiku-4-5`
+- **WHEN** the user reaches the list of models
+- **THEN** `claude-haiku-5-5`, the newest Claude Haiku, SHALL be picked and marked as a good start, and no line SHALL repeat on every model; at OpenAI the newest GPT Luna SHALL be
 
 ### Requirement: CFG-026 Where shall I keep a backup
 The backup question SHALL offer the cloud storage drivers that exist and connect one by signing in at the provider (STO-006), showing what to open while it waits. "Not now" SHALL skip it, and the warning of STO-018 SHALL then stay in Connections.
@@ -379,7 +390,7 @@ The last question SHALL explain the release check as REL-017 does, with Keep on 
 - **THEN** the release check SHALL be off, and the fake SHALL receive nothing
 
 ### Requirement: CFG-029 The first report
-After the last question, First run SHALL start the first mail check and show three lines one by one as it goes, from counts of what was read, filed and put away and what needs the user; then the weather word that Today would show, and "Open Today". Without a mailbox the word SHALL be Foggy, with "Connect a mailbox first".
+After the last question, First run SHALL start the first mail check and show three lines one by one as it goes, from counts of what was read, filed and put away and what needs the user; then the weather word that Today would show, and "Open Today". Without a mailbox the word SHALL be Foggy, with "Connect a mailbox first" and "Open Today", so autodo can be used without one.
 
 #### Scenario: CFG-029.a With a mailbox
 - **GIVEN** a connected test mailbox with 12 synthetic mails, a fake model, and a fake triage that puts 9 away and asks about 3
@@ -389,7 +400,7 @@ After the last question, First run SHALL start the first mail check and show thr
 #### Scenario: CFG-029.b Without a mailbox
 - **GIVEN** the mail question was skipped
 - **WHEN** a user answers the last question
-- **THEN** the report SHALL say there is no mailbox yet, the word SHALL be Foggy, and "Connect a mailbox first" SHALL go back to the mail question
+- **THEN** the report SHALL say there is no mailbox yet, the word SHALL be Foggy, "Connect a mailbox first" SHALL go back to the mail question, and "Open Today" SHALL open Today
 
 ### Requirement: CFG-030 Where shall I keep your papers
 After the backup question, First run SHALL ask where to keep a readable copy of the papers: in the drive connected for the backup, or in a folder on this computer (ARC-014), each saying that the copy is not encrypted, or "Not now". The drive SHALL be offered only when one is connected; the folder only when `/papers` is mounted, else with the launcher command.
@@ -402,7 +413,7 @@ After the backup question, First run SHALL ask where to keep a readable copy of 
 #### Scenario: CFG-030.b No folder mounted
 - **GIVEN** no folder mounted at `/papers`
 - **WHEN** the user picks a folder on this computer
-- **THEN** the question SHALL show the command `autodo papers` with a folder, say that it restarts autodo, and leave `papers.copy_to` at `nowhere`
+- **THEN** the question SHALL show the command `autodo papers` with a folder, say that it restarts autodo and that the user then logs in again and comes back here, leave `papers.copy_to` at `nowhere`, and keep asking where First run stands, so the screen follows the restart to the login on its own
 
 #### Scenario: CFG-030.c Not now
 - **GIVEN** the backup question was skipped

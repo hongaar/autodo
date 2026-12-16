@@ -8,7 +8,14 @@ import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
 import { noPasskeys, resetOfficeMock } from "../office/mock";
-import { mailboxConnects, passkeysAt, resetFirstRunMock, withPapersFolder, withReachableModel } from "./mock";
+import {
+  inLanguage,
+  mailboxConnects,
+  passkeysAt,
+  resetFirstRunMock,
+  withPapersFolder,
+  withReachableModel,
+} from "./mock";
 
 let assigned: string[] = [];
 
@@ -57,18 +64,26 @@ function heading() {
   return screen.getByRole("heading", { level: 1 });
 }
 
-spec(["CFG-023.a"], "Next stays faded until there is a name, and the next question is in Dutch", async () => {
-  const user = await start();
-  await screen.findByRole("heading", { name: "What shall I call you?" });
-  const nextButton = screen.getByRole("button", { name: /Next/ });
-  expect(nextButton).toHaveAttribute("aria-disabled", "true");
-  await user.click(nextButton);
-  expect(heading()).toHaveTextContent("What shall I call you?");
-  await user.type(screen.getByLabelText("Your name"), "Alex");
-  await user.click(screen.getByRole("radio", { name: "Nederlands" }));
-  await next(user);
-  expect(await screen.findByRole("heading", { name: "Welke mail zal ik lezen?" })).toBeInTheDocument();
-});
+spec(
+  ["CFG-023.a"],
+  "only the name is asked, Next stays faded until there is one, and Dutch stays",
+  async () => {
+    inLanguage("nl");
+    const user = userEvent.setup();
+    render(<TestApp at="/firstrun" />);
+    await user.click(await screen.findByRole("button", { name: /Beginnen/ }));
+    await screen.findByRole("heading", { name: "Hoe zal ik je noemen?" });
+    expect(screen.queryByRole("radio", { name: "Nederlands" })).not.toBeInTheDocument();
+    const nextButton = screen.getByRole("button", { name: /Volgende/ });
+    expect(nextButton).toHaveAttribute("aria-disabled", "true");
+    await user.click(nextButton);
+    expect(heading()).toHaveTextContent("Hoe zal ik je noemen?");
+    await user.type(screen.getByLabelText("Je naam"), "Alex");
+    expect(screen.getByText(/Hallo,/, { selector: "[data-greeting]" })).toHaveTextContent("Hallo, Alex.");
+    await user.click(screen.getByRole("button", { name: /Volgende/ }));
+    expect(await screen.findByRole("heading", { name: "Welke mail zal ik lezen?" })).toBeInTheDocument();
+  },
+);
 
 spec(["CFG-022.c"], "Back twice and Next twice keep every answer and connect nothing twice", async () => {
   withReachableModel();
@@ -81,7 +96,6 @@ spec(["CFG-022.c"], "Back twice and Next twice keep every answer and connect not
   await screen.findByRole("heading", { name: "Which mail shall I read?" });
   await user.click(screen.getByRole("button", { name: /Back/ }));
   expect(await screen.findByLabelText("Your name")).toHaveValue("Alex");
-  expect(screen.getByRole("radio", { name: "English" })).toHaveAttribute("aria-checked", "true");
   await next(user);
   expect(await screen.findByText(`I can read ${world.user.email}.`)).toBeInTheDocument();
   await next(user);
@@ -101,6 +115,36 @@ spec(["CFG-024.a", "CFG-024.b"], "a mailbox is connected in place, or skipped an
   await user.click(screen.getByRole("button", { name: /Back/ }));
   await connectMail(user);
   expect(screen.getByText(`I can read ${world.user.email}.`)).toBeInTheDocument();
+});
+
+spec(["CFG-024.c"], "Proton Mail Bridge's own certificate is shown and trusted in place", async () => {
+  const user = await start();
+  await answerYou(user);
+  await user.click(await screen.findByRole("radio", { name: "Proton Mail" }));
+  await user.type(screen.getByLabelText("Your mail address"), world.user.email);
+  await user.type(screen.getByLabelText("App password"), "synthetic-app-password");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect(await screen.findByText("Its fingerprint")).toBeInTheDocument();
+  expect(screen.getByText(/^SHA256:AB:/)).toBeInTheDocument();
+  expect(screen.queryByText("Connected")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Trust this certificate" }));
+  expect(await screen.findByText("Connected")).toBeInTheDocument();
+  expect(screen.getByText(`I can read ${world.user.email}.`)).toBeInTheDocument();
+});
+
+spec(["CFG-025.d"], "a good start is picked in the list of models, and no line repeats", async () => {
+  const user = await start();
+  await answerYou(user);
+  await notNow(user);
+  await user.click(await screen.findByRole("radio", { name: /with a key/ }));
+  await user.type(screen.getByLabelText("API key"), "sk-synthetic");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  const pick = await screen.findByRole("radiogroup", { name: "Which AI of Anthropic shall I use?" });
+  const haiku = within(pick).getByRole("radio", { name: /Claude Haiku 5\.5/ });
+  expect(haiku).toHaveAttribute("aria-checked", "true");
+  expect(haiku).toHaveTextContent("A good start");
+  expect(within(pick).queryByText(/run online/)).not.toBeInTheDocument();
+  expect(screen.getAllByText("They run online, with names hidden first.")).toHaveLength(1);
 });
 
 spec(
@@ -204,17 +248,24 @@ spec(
   8000,
 );
 
-spec(["CFG-030.b"], "without a folder mounted, the question shows the command", async () => {
-  withReachableModel();
-  const user = await start();
-  await answerYou(user);
-  await notNow(user);
-  await notNow(user);
-  await user.click(await screen.findByRole("radio", { name: /In a folder on this computer/ }));
-  expect(screen.getByText("autodo papers ~/autodo-papers")).toBeInTheDocument();
-  expect(screen.getByText(/It restarts autodo/)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Keep a copy there" })).not.toBeInTheDocument();
-});
+spec(
+  ["CFG-030.b"],
+  "without a folder mounted, the question shows the command",
+  async () => {
+    withReachableModel();
+    const user = await start();
+    await answerYou(user);
+    await notNow(user);
+    await notNow(user);
+    await user.click(await screen.findByRole("radio", { name: /In a folder on this computer/ }));
+    expect(screen.getByText("autodo papers ~/autodo-papers")).toBeInTheDocument();
+    expect(screen.getByText(/It restarts autodo: log in again/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Keep a copy there" })).not.toBeInTheDocument();
+    withPapersFolder("/home/alex/autodo-papers");
+    expect(await screen.findByRole("button", { name: "Keep a copy there" }, { timeout: 5000 })).toBeVisible();
+  },
+  8000,
+);
 
 spec(["CFG-030.c"], "without a backup, the drive is only a way back to the backup question", async () => {
   withReachableModel();
@@ -305,6 +356,7 @@ spec(
     ).toBeVisible();
     const word = await screen.findByRole("heading", { name: /Foggy/ }, { timeout: 4000 });
     expect(word).toHaveTextContent("Foggy, Alex.");
+    expect(screen.getByRole("link", { name: /Open Today/ })).toHaveAttribute("href", "/");
     await user.click(screen.getByRole("button", { name: /Connect a mailbox first/ }));
     expect(await screen.findByRole("heading", { name: "Which mail shall I read?" })).toBeInTheDocument();
   },
@@ -351,6 +403,18 @@ spec(["CFG-020.a"], "setting up a fresh computer ends on First run", async () =>
   await user.type(screen.getByLabelText(/Type the last group/), "H6YB");
   await user.click(screen.getByRole("button", { name: "I have it" }));
   await waitFor(() => expect(assigned).toEqual(["/firstrun"]));
+});
+
+spec(["CFG-020.e"], "picking Nederlands turns setting up Dutch at once", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/setup" />);
+  await user.type(await screen.findByLabelText("Setup code"), "SYNTHETIC-TOKEN");
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  await user.click(await screen.findByRole("radio", { name: /Start fresh/ }));
+  await screen.findByRole("heading", { name: "Name this computer" });
+  await user.click(screen.getByRole("radio", { name: "Nederlands" }));
+  expect(screen.getByRole("heading", { name: "Geef deze computer een naam" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Terug/ })).toBeInTheDocument();
 });
 
 // ── passkeys (CFG-021, CFG-031) ─────────────────────────────────────────────

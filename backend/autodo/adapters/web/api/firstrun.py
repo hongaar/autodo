@@ -20,6 +20,7 @@ from autodo.adapters.web.api.contracts.firstrun import (
     Login,
     LoginOptions,
     Mailbox,
+    MailCertificate,
     MailChoice,
     MailPresets,
     ModelAnswer,
@@ -37,14 +38,16 @@ from autodo.adapters.web.api.contracts.firstrun import (
     Where,
     You,
 )
-from autodo.adapters.web.api.office import service_of
+from autodo.adapters.web.api.office import CERTIFICATE_STATES, certificate_of, service_of
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.cloud import CloudRefused
 from autodo.core.hostservices import find_host
 from autodo.firstrun import FirstRun, FirstRunRefused, papers_folder
 from autodo.instance import ActionRefused, Instance, LoginFailed, LoginLocked
 from autodo.llm import ActionRefused as ModelRefused
+from autodo.mail import ActionRefused as MailRefused
 from autodo.passkeys import PasskeyRefused
+from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.store import NewerDatabase
 
 router = APIRouter()
@@ -181,9 +184,7 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
         next=run.next(),  # type: ignore[arg-type]
         name=run.name(user),
         language=instance.language(),  # type: ignore[arg-type]
-        mailbox=Mailbox(address=boxes[0].user, connected=boxes[0].last_test_ok is not False)
-        if boxes
-        else None,
+        mailbox=mailbox_of(boxes[0]) if boxes else None,
         model=ModelAnswer(
             name=chosen.model.name, connected=chosen.service.last_test_ok is not False
         )
@@ -207,11 +208,22 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
     )
 
 
+def mailbox_of(box: MailConnectionRecord) -> Mailbox:
+    """The mailbox of the mail question, with the certificate it waits on (CON-009)."""
+    found = certificate_of(box)
+    waiting = found is not None and found.state != "trusted"
+    return Mailbox(
+        address=box.user,
+        connected=box.last_test_ok is not False and not waiting,
+        certificate=found.fingerprint if found is not None and waiting else None,
+    )
+
+
 # ── the questions ────────────────────────────────────────────────────────────
 @router.put("/firstrun/you", response_model=Done)
 def you(body: You, user: _deps.User, run: Run) -> Done:
     try:
-        run.answer_you(user, body.name, body.language)
+        run.answer_you(user, body.name)
     except FirstRunRefused as exc:
         if str(exc) == "missing":
             raise ApiError(422, "invalid", {"name": "missing"}) from None
@@ -261,8 +273,33 @@ def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run)
     except ActionRefused:
         raise ApiError(422, "invalid", {"address": "invalid"}) from None
     result = mail.test_connection(user, added.id)
+    if not result.ok and result.state in CERTIFICATE_STATES:
+        # Kept, so the question can show the certificate to trust (CON-009, CFG-024.c).
+        raise ApiError(422, "invalid", {"password": "certificate_not_trusted"})
     if not result.ok:
         mail.remove_connection(user, added.id)
+        raise ApiError(422, "invalid", {"password": result.state.replace(" ", "_")})
+    try:
+        run.mail_connected(user)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.post("/firstrun/mail/certificate", response_model=Done)
+def trust_mail_certificate(body: MailCertificate, user: _deps.User, run: Run) -> Done:
+    """Trust the certificate the mail question showed, then test the mailbox again (CON-009,
+    CFG-024.c)."""
+    mail = run.instance.mail
+    waiting = [c for c in mail.connections() if mail.here(c) and c.pending_cert is not None]
+    if not waiting:
+        raise ApiError(409, "conflict")
+    try:
+        mail.trust_certificate(user, waiting[0].id, body.fingerprint)
+    except MailRefused:
+        raise ApiError(409, "conflict") from None
+    result = mail.test_connection(user, waiting[0].id)
+    if not result.ok:
         raise ApiError(422, "invalid", {"password": result.state.replace(" ", "_")})
     try:
         run.mail_connected(user)

@@ -110,22 +110,6 @@ def test_off_by_default(c: C) -> None:
     assert c.files() == []
 
 
-@pytest.mark.spec("ARC-015.a")
-def test_the_persons_own_files_are_left_alone(c: C) -> None:
-    data = pdf("Eneco", "Bill November")
-    file_eneco(c, data)
-    c.on()
-    c.run()
-    notes = c.papers / "Household" / "notes.txt"
-    notes.write_text("my own notes", encoding="utf-8")
-    copied = c.papers / "Household/Bills/Energy/Eneco November.pdf"
-    copied.write_bytes(b"something else entirely")
-    c.run()
-    assert notes.read_text(encoding="utf-8") == "my own notes"
-    assert copied.read_bytes() == data
-    assert all(d.filename != "notes.txt" for d in c.i.instance.archive.documents())
-
-
 def test_a_name_someone_else_uses_is_not_replaced(c: C) -> None:
     taken = c.papers / "Household/Bills/Energy/Eneco November.pdf"
     taken.parent.mkdir(parents=True)
@@ -211,17 +195,6 @@ def test_papers_on_a_service_that_is_not_the_backup(c: C) -> None:
     papers = next(f for f in google.files.values() if f.name == "autodo papers")
     assert google.names_in(papers.id) == ["Household"]
     assert not (c.i.proton.state / "drive" / "my-files" / "autodo papers").exists()
-
-
-@pytest.mark.spec("ARC-015.b")
-def test_an_area_named_inbox(c: C) -> None:
-    inbox = area(c.i.instance, "Inbox").id
-    c.i.fields[NAME] = {"type": "letter", "title": "Eneco November"}
-    c.i.upload((NAME, PDF, pdf("Eneco", "Bill November")), scope=inbox)
-    c.on()
-    c.run()
-    assert "Inbox (area)/Eneco November.pdf" in c.files()
-    assert not any(f.startswith("Inbox/") for f in c.files())
 
 
 @pytest.mark.spec("ARC-016.c")

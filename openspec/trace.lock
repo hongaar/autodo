@@ -86,7 +86,7 @@
     },
     "ACT-009.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_one_timeline": "a6eb3e26280e4d1b",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -128,7 +128,7 @@
     },
     "ACT-011.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_nothing_to_put_back": "639aff0ab604c4bb",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -475,18 +475,6 @@
       },
       "text": "525f4f072c097d90"
     },
-    "ARC-015.a": {
-      "tests": {
-        "tests/integration/test_paper_copy.py::test_the_persons_own_files_are_left_alone": "36532530131a90cb"
-      },
-      "text": "9f94dd78c3df6463"
-    },
-    "ARC-015.b": {
-      "tests": {
-        "tests/integration/test_paper_copy.py::test_an_area_named_inbox": "c05f685b7b50e972"
-      },
-      "text": "ee819c273b22dfc8"
-    },
     "ARC-016.a": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "b21d144a5180d63e",
@@ -678,6 +666,73 @@
         "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
       },
       "text": "8bde28927e60496d"
+    },
+    "ARC-033.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_put_in_an_area_folder_is_taken_in": "773891687a312321",
+        "tests/unit/test_papers_dir_links.py::test_links_in_the_papers_folder_are_neither_listed_nor_read": "0ff76a5c1acde529"
+      },
+      "text": "902be950f5bb7cda"
+    },
+    "ARC-033.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_an_area_named_inbox": "27c337e4ab7ed8de"
+      },
+      "text": "58edf2fb754b0de1"
+    },
+    "ARC-033.c": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_an_edited_file_supersedes_the_original": "7195709969e2ad5c"
+      },
+      "text": "bd0b9c6aa75484c1"
+    },
+    "ARC-034.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_moved_in_the_copy": "1d98c05e2d6678e6"
+      },
+      "text": "ae7ab7fe1d058717"
+    },
+    "ARC-034.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_renamed_in_the_copy": "bea1241ebc0c73ce"
+      },
+      "text": "b3ec94890d887f55"
+    },
+    "ARC-035.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_removed_from_the_copy": "364311cbe8649046"
+      },
+      "text": "72a86c0a6522b0c5"
+    },
+    "ARC-035.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_business_record_is_kept": "dbea2c9b88cc9f0e"
+      },
+      "text": "733b98cfec003c30"
+    },
+    "ARC-036.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_new_file_at_the_top_goes_the_inbox_way": "4c71db3cc758efed"
+      },
+      "text": "905147f15c0b132b"
+    },
+    "ARC-037.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_top_folder_that_is_no_area": "46f6c23092c83cda"
+      },
+      "text": "abdd075907068169"
+    },
+    "ARC-038.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_the_app_wins": "0090c8c18fa7ed4f"
+      },
+      "text": "599202d91405bcd3"
+    },
+    "ARC-038.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_putting_a_change_back": "d8884f9b094c186b"
+      },
+      "text": "9198f6878836cd0a"
     },
     "AUT-001.a": {
       "tests": {
@@ -1811,9 +1866,10 @@
     },
     "CFG-020.e": {
       "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::picking Nederlands turns setting up Dutch at once": "a0e42aab93f56e32",
         "tests/integration/web_api/test_firstrun.py::test_choosing_dutch": "4c5505f44f6fbd79"
       },
-      "text": "e22d71dd83104e0c"
+      "text": "8cc0fa2a90f0438c"
     },
     "CFG-021.a": {
       "tests": {
@@ -1848,48 +1904,55 @@
     "CFG-022.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::First run opens at the next question, and only once": "e32d379377bc5201",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
-        "tests/integration/web_api/test_firstrun.py::test_coming_back_halfway": "4e5863053bbc18de"
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
+        "tests/integration/web_api/test_firstrun.py::test_coming_back_halfway": "f1b37c6e823c15f5"
       },
       "text": "520aa16d4d1ae631"
     },
     "CFG-022.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::First run opens at the next question, and only once": "e32d379377bc5201",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
-        "tests/integration/web_api/test_firstrun.py::test_only_once": "027e1ac0af8c20df"
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
+        "tests/integration/web_api/test_firstrun.py::test_only_once": "ec4bf9b401f3e2ce"
       },
       "text": "a30bd06807b1619d"
     },
     "CFG-022.c": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::Back twice and Next twice keep every answer and connect nothing twice": "5bb98f3af679083a",
-        "tests/integration/web_api/test_firstrun.py::test_back_keeps_the_answers": "c82e93ac568982d9"
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::Back twice and Next twice keep every answer and connect nothing twice": "db5c967ec28c0cdb",
+        "tests/integration/web_api/test_firstrun.py::test_back_keeps_the_answers": "2158ff2b8a9209f9"
       },
-      "text": "2cd7199c13d7114c"
+      "text": "9eef2c149a86a124"
     },
     "CFG-023.a": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::Next stays faded until there is a name, and the next question is in Dutch": "2778a2355f527efb",
-        "tests/e2e/whole/test_firstrun.py::test_a_name_is_needed_and_the_language_follows": "b7fea241a40cfd66",
-        "tests/integration/web_api/test_firstrun.py::test_a_name_is_needed": "319008e7e5877d25"
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::only the name is asked, Next stays faded until there is one, and Dutch stays": "6a3c38c1dd933f42",
+        "tests/e2e/whole/test_firstrun.py::test_a_name_is_needed_and_only_the_name": "8a8bfa2e8f0a20f6",
+        "tests/integration/web_api/test_firstrun.py::test_a_name_is_needed": "8ace742a79af0a3e"
       },
-      "text": "239b0854be992dfb"
+      "text": "a9d483fa792919e6"
     },
     "CFG-024.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a mailbox is connected in place, or skipped and marked so": "4a08f0ce6294a996",
-        "tests/integration/web_api/test_firstrun.py::test_connecting_a_mailbox": "278ddade6b5645f0"
+        "tests/integration/web_api/test_firstrun.py::test_connecting_a_mailbox": "e39958b3eba2c034"
       },
       "text": "30ac317e16a54e10"
     },
     "CFG-024.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a mailbox is connected in place, or skipped and marked so": "4a08f0ce6294a996",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
-        "tests/integration/web_api/test_firstrun.py::test_mail_not_now": "8cc61d8bdc0201e5"
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
+        "tests/integration/web_api/test_firstrun.py::test_mail_not_now": "1f04ad120f661055"
       },
       "text": "ee6ff3459b3a98c2"
+    },
+    "CFG-024.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::Proton Mail Bridge's own certificate is shown and trusted in place": "d4c6774567d25b98",
+        "tests/integration/web_api/test_firstrun.py::test_a_certificate_to_trust": "e41c5560babe28f7"
+      },
+      "text": "f6cfc86de91e29ca"
     },
     "CFG-025.a": {
       "tests": {
@@ -1902,7 +1965,7 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the AI question offers the runtime here, and is left out when a model answers": "d4d16973ae7a4bcb",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::with a reachable model the progress shows six questions": "75fda8620029cc95",
-        "tests/integration/web_api/test_firstrun.py::test_not_asked_when_there_is_one": "0961352da624ea33"
+        "tests/integration/web_api/test_firstrun.py::test_not_asked_when_there_is_one": "523cfe45733f0c76"
       },
       "text": "b459dddadd8d6549"
     },
@@ -1911,6 +1974,14 @@
         "frontend/src/screens/firstrun/FirstRun.test.tsx::signing in with OpenRouter from the AI question": "c1afbd2c8de000ce"
       },
       "text": "dabe2ed417a2d5c0"
+    },
+    "CFG-025.d": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a good start is picked in the list of models, and no line repeats": "fa61cd7931b323a1",
+        "tests/unit/test_model_suggestion.py::test_the_newest_haiku_at_anthropic": "6d27ea2994664b49",
+        "tests/unit/test_model_suggestion.py::test_the_newest_luna_at_openai": "75a9abac75177047"
+      },
+      "text": "528145aa1d142fb3"
     },
     "CFG-026.a": {
       "tests": {
@@ -1929,7 +2000,7 @@
     "CFG-027.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::I act when I am sure is picked and marked as a good start": "2237417d5e0b9160",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
         "tests/integration/web_api/test_firstrun.py::test_the_trust_default": "17cd6ba201c7a235"
       },
       "text": "a71b11c21bf1f551"
@@ -1937,14 +2008,14 @@
     "CFG-028.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the release check is explained with Keep on picked": "e6f6b48635185c02",
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "a271159f0c8d81cd"
       },
       "text": "a236e9f8fe616204"
     },
     "CFG-028.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the release check is explained with Keep on picked": "e6f6b48635185c02",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
         "tests/integration/web_api/test_firstrun.py::test_turn_off": "6545994daa5b039a"
       },
       "text": "14b1736056124828"
@@ -1952,18 +2023,18 @@
     "CFG-029.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the first report reads out three lines, then Today's weather word": "e9bf2668db659309",
-        "tests/integration/web_api/test_firstrun.py::test_the_first_report": "869c04d50ed48a84"
+        "tests/integration/web_api/test_firstrun.py::test_the_first_report": "29cd82d13fb00788"
       },
       "text": "c745e77fe458f598"
     },
     "CFG-029.b": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a mailbox the word is Foggy and the way back is the mail question": "245d6cf0d547523e",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a mailbox the word is Foggy and the way back is the mail question": "b5a0cb1901c58441",
         "tests/e2e/test_firstrun_browser.py::test_from_the_setup_code_to_the_first_report": "be419899028dd069",
-        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
+        "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "08743430cad14734",
         "tests/integration/web_api/test_firstrun.py::test_the_report_without_a_mailbox": "ae306ef07f2b6d95"
       },
-      "text": "e1a732a4e717daff"
+      "text": "2a6f9d7112883cfc"
     },
     "CFG-030.a": {
       "tests": {
@@ -1974,10 +2045,10 @@
     },
     "CFG-030.b": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a folder mounted, the question shows the command": "9ec3fc2e44e34b84",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a folder mounted, the question shows the command": "3988f1cd4deff723",
         "tests/integration/web_api/test_firstrun.py::test_no_folder_mounted": "cea8161dfec4fb88"
       },
-      "text": "bed576cba6402c70"
+      "text": "b258c69d5e7743b5"
     },
     "CFG-030.c": {
       "tests": {
@@ -3620,9 +3691,9 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "43676f17ee5045e2"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "c330d17fb60dd7f2"
       },
-      "text": "286e4fcf278ed08a"
+      "text": "a2260d48ce5c6009"
     },
     "HLT-004.d": {
       "tests": {
@@ -3681,7 +3752,7 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "85839321ea5449de"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8b906b6fbd726727"
       },
       "text": "58d6714759bf2aee"
     },
@@ -5251,9 +5322,9 @@
     },
     "MBX-008.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "00f2c621350deadc"
+        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "69fa03081e3468cc"
       },
-      "text": "4477ea9d8e747d5c"
+      "text": "ce09bd43a263a6ea"
     },
     "MBX-009.a": {
       "tests": {
@@ -6870,13 +6941,13 @@
     },
     "REL-017.a": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "a271159f0c8d81cd"
       },
       "text": "47e553833fd203c4"
     },
     "REL-017.b": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "a271159f0c8d81cd"
       },
       "text": "6963c2b87605fc35"
     },
@@ -8482,9 +8553,9 @@
     },
     "STO-017.a": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_drivers_with_the_papers_ability_pass": "71b833dee4d72234"
+        "tests/contract/test_storage_contract.py::test_drivers_with_the_papers_ability_pass": "3c363f4c5b3fea93"
       },
-      "text": "e687bbc3baefc33c"
+      "text": "e67b85a27ab27f99"
     },
     "STO-017.b": {
       "tests": {
@@ -8559,6 +8630,12 @@
       },
       "text": "f4aec51e8278cbed"
     },
+    "STO-021.c": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_the_papers_row_says_changes_come_back": "faecfe5f55be2246"
+      },
+      "text": "4f72bd6477cd8c52"
+    },
     "STO-022.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::moving the papers folder from its row": "36c754ccca2d0856",
@@ -8598,6 +8675,12 @@
         "tests/integration/test_cloud_folders.py::test_finding_a_moved_backup_by_its_path": "58f0403ed0ca7a8a"
       },
       "text": "751c019106a89aab"
+    },
+    "STO-025.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_google_drive_lists_only_its_own_files": "4f86f759626300cc"
+      },
+      "text": "d1d1b1cd87c4b20b"
     },
     "SUB-001.a": {
       "tests": {

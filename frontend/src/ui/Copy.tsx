@@ -30,6 +30,26 @@ export function CopyRow({ item, wrote = false }: { item: { key: string; value: s
   );
 }
 
+/** A Copy button for a value shown elsewhere on the screen; `label` names it for screen readers. */
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`${styles.copy} ${copied ? styles.copied : ""}`}
+      aria-label={`${t("action.copy")}: ${label}`}
+      data-copy-button
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).catch(() => {});
+        setCopied(true);
+      }}
+    >
+      {copied ? t("action.copied") : t("action.copy")}
+    </button>
+  );
+}
+
 /** An ink-edged button that leaves the app (prototype GO); `newTab` opens a web page beside autodo. */
 export function GoLink({
   href,

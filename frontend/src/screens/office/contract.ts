@@ -800,6 +800,8 @@ export interface ServiceModels {
   work: ModelChoice[];
   /** Embedding models, only for searching by meaning (CON-015). */
   search: ModelChoice[];
+  /** The id of the model First run picks as a good start (CFG-025.d), if the service lists one. */
+  suggested: string | null;
 }
 
 /** Who makes the changes (SHR-012, SHR-013); absent while no other computer uses the data. */

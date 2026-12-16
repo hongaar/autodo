@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
+import { BackMark } from "../../ui/Button";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { Areas } from "./Areas";
@@ -204,7 +205,7 @@ export function OfficeFrame({
         <main className={styles.section}>
           <p>
             <Link to="/office" className={styles.back}>
-              <span aria-hidden="true">‹ </span>
+              <BackMark />
               {t("office.back_home")}
             </Link>
           </p>

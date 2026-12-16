@@ -60,6 +60,39 @@ export function Out() {
   );
 }
 
+/** The pen-drawn chevron of a way back (prototype `BACK`). */
+export function BackMark() {
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.arrow}
+      width="16"
+      height="16"
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M11 3L5 9l6 6" />
+    </svg>
+  );
+}
+
+/** A step back in a flow: the chevron, then its words underlined. */
+export function Back({
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+  return (
+    <button type="button" className={`${styles.button} ${styles.back}`} {...rest}>
+      <BackMark />
+      <span className={styles.backLabel}>{children}</span>
+    </button>
+  );
+}
+
 export function Button({
   kind = "act",
   children,

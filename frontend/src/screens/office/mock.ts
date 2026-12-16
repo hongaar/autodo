@@ -302,6 +302,7 @@ function serviceModels(id: MockService): ServiceModels {
     here: s.here,
     work: s.work.map((m) => ({ ...m, in_use: used(m.id) })),
     search: s.search.map((m) => ({ ...m, in_use: used(m.id) })),
+    suggested: s.work.some((m) => m.id === "haiku") ? "haiku" : null,
   };
 }
 

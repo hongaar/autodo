@@ -3,6 +3,7 @@ the test IMAP server, fake drives, a fake model runtime and a recording release 
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -214,7 +215,7 @@ def test_back_where_you_were(site: Site, built: Path) -> None:
 @pytest.mark.spec("CFG-022.a")
 def test_coming_back_halfway(started: tuple[Site, TestClient], built: Path) -> None:
     site, client = started
-    assert call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"}).is_success
+    assert call(client, "PUT", "/firstrun/you", {"name": "Alex"}).is_success
     assert call(client, "POST", "/firstrun/mail/skip").is_success
     again, done = login(site, built)
     assert done.json() == {"to": "/firstrun"}
@@ -226,7 +227,7 @@ def test_coming_back_halfway(started: tuple[Site, TestClient], built: Path) -> N
 @pytest.mark.spec("CFG-022.b")
 def test_only_once(started: tuple[Site, TestClient], built: Path) -> None:
     site, client = started
-    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    call(client, "PUT", "/firstrun/you", {"name": "Alex"})
     for question in ("mail", "ai", "backup", "papers"):
         assert call(client, "POST", f"/firstrun/{question}/skip").is_success
     call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"})
@@ -248,19 +249,20 @@ def test_back_keeps_the_answers(started: tuple[Site, TestClient], tmp_path: Path
     source = ImapSource(cafile=cert.cafile(tmp_path), resolve=lambda _host: "127.0.0.1")
     site.instance.mail.source = source
     with running(ImapTestServer(context=cert.context, implicit_tls=True)) as server:
-        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        call(client, "PUT", "/firstrun/you", {"name": "Alex"})
         mailbox = {"preset": "gmail", "address": USER, "password": PASS}
         mailbox |= {"host": "imap.example.com", "port": server.port}
         assert call(client, "POST", "/firstrun/mail", mailbox).is_success
         call(client, "POST", "/firstrun/ai/skip")
         before = state(client)
         # Back twice shows what is stored; Next twice sends the same answers again
-        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        call(client, "PUT", "/firstrun/you", {"name": "Alex"})
         again = call(client, "POST", "/firstrun/mail", mailbox)
         assert again.status_code == 409
         after = state(client)
         assert after["name"] == before["name"] == "Alex" and after["language"] == "en"
-        assert after["mailbox"] == before["mailbox"] == {"address": USER, "connected": True}
+        assert after["mailbox"] == before["mailbox"]
+        assert after["mailbox"] == {"address": USER, "connected": True, "certificate": None}
         assert len(site.instance.mail.connections()) == 1
         assert after["next"] == "backup"
 
@@ -269,10 +271,13 @@ def test_back_keeps_the_answers(started: tuple[Site, TestClient], tmp_path: Path
 @pytest.mark.spec("CFG-023.a")
 def test_a_name_is_needed(started: tuple[Site, TestClient]) -> None:
     site, client = started
-    empty = call(client, "PUT", "/firstrun/you", {"name": "  ", "language": "en"})
+    site.instance.set_language("alex", "nl")
+    asked = call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    assert asked.status_code == 422, "the first question takes no language"
+    empty = call(client, "PUT", "/firstrun/you", {"name": "  "})
     assert empty.status_code == 422 and empty.json()["error"]["fields"] == {"name": "missing"}
     assert state(client)["next"] == "hello"
-    assert call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "nl"}).is_success
+    assert call(client, "PUT", "/firstrun/you", {"name": "Alex"}).is_success
     found = state(client)
     assert found["name"] == "Alex" and found["language"] == "nl" and found["next"] == "mail"
     assert site.instance.language() == "nl"
@@ -286,7 +291,7 @@ def test_connecting_a_mailbox(started: tuple[Site, TestClient], tmp_path: Path) 
     source = ImapSource(cafile=cert.cafile(tmp_path), resolve=lambda _host: "127.0.0.1")
     site.instance.mail.source = source
     with running(ImapTestServer(context=cert.context, implicit_tls=True)) as server:
-        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        call(client, "PUT", "/firstrun/you", {"name": "Alex"})
         wrong = {"preset": "gmail", "address": USER, "password": "not-the-app-password"}
         wrong |= {"host": "imap.example.com", "port": server.port}
         refused = call(client, "POST", "/firstrun/mail", wrong)
@@ -298,15 +303,41 @@ def test_connecting_a_mailbox(started: tuple[Site, TestClient], tmp_path: Path) 
     (saved,) = site.instance.mail.connections()
     assert saved.user == USER and saved.last_test_ok
     found = call(client, "GET", "/firstrun")
-    assert found.json()["mailbox"] == {"address": USER, "connected": True}
+    assert found.json()["mailbox"] == {"address": USER, "connected": True, "certificate": None}
     assert PASS not in found.text
     assert "mail" in found.json()["answered"]
+
+
+@pytest.mark.spec("CFG-024.c")
+def test_a_certificate_to_trust(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    site.instance.mail.source = ImapSource()
+    with running(ImapTestServer(context=tls().context)) as server:
+        call(client, "PUT", "/firstrun/you", {"name": "Alex"})
+        body = {"preset": "proton-bridge", "address": USER, "password": PASS}
+        body |= {"host": "127.0.0.1", "port": server.port}
+        shown = call(client, "POST", "/firstrun/mail", body)
+        assert shown.status_code == 422
+        assert shown.json()["error"]["fields"] == {"password": "certificate_not_trusted"}
+        found = state(client)
+        mailbox = found["mailbox"]
+        assert mailbox["connected"] is False and "mail" not in found["answered"]
+        assert re.fullmatch(r"[0-9a-f]{64}", mailbox["certificate"])
+        wrong = call(client, "POST", "/firstrun/mail/certificate", {"fingerprint": "0" * 64})
+        assert wrong.status_code == 409
+        trusted = call(
+            client, "POST", "/firstrun/mail/certificate", {"fingerprint": mailbox["certificate"]}
+        )
+        assert trusted.status_code == 200, trusted.text
+    found = state(client)
+    assert found["mailbox"] == {"address": USER, "connected": True, "certificate": None}
+    assert "mail" in found["answered"] and len(site.instance.mail.connections()) == 1
 
 
 @pytest.mark.spec("CFG-024.b")
 def test_mail_not_now(started: tuple[Site, TestClient]) -> None:
     site, client = started
-    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    call(client, "PUT", "/firstrun/you", {"name": "Alex"})
     assert call(client, "POST", "/firstrun/mail/skip").is_success
     found = state(client)
     assert site.instance.mail.connections() == []
@@ -345,7 +376,7 @@ def test_not_asked_when_there_is_one(started: tuple[Site, TestClient]) -> None:
     site, client = started
     service = stored_service(site.instance, "local-a", "http://127.0.0.1:9/v1")
     site.instance.llm.choose_model("alex", service.id, "m")
-    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    call(client, "PUT", "/firstrun/you", {"name": "Alex"})
     call(client, "POST", "/firstrun/mail/skip")
     found = state(client)
     assert found["next"] == "backup"
@@ -468,7 +499,7 @@ def recorded(tmp_path: Path, network: Network, built: Path) -> Iterator[tuple[Si
 @pytest.mark.spec("CFG-028.a", "REL-017.a", "REL-017.b")
 def test_keep_on(recorded: tuple[Site, TestClient], network: Network) -> None:
     site, client = recorded
-    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    call(client, "PUT", "/firstrun/you", {"name": "Alex"})
     assert state(client)["updates"] is None
     assert network.requests == []
     assert call(client, "PUT", "/firstrun/updates", {"check": True}).is_success
@@ -526,7 +557,7 @@ def test_the_first_report(mailbox: tuple[Triaged, TestClient]) -> None:
         t.deliver(subject)
     for question in ("you", "mail", "backup", "papers", "trust", "updates"):
         if question == "you":
-            call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+            call(client, "PUT", "/firstrun/you", {"name": "Alex"})
         elif question == "trust":
             call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"})
         elif question == "updates":

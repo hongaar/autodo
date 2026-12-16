@@ -723,6 +723,8 @@ class ServiceModels(Model):
     """Models that may do all the work."""
     search: list[ModelChoice]
     """Embedding models, only for searching by meaning (CON-015)."""
+    suggested: str | None = None
+    """The id of the model First run picks as a good start (CFG-025.d), if the service lists one."""
 
 
 class AiModels(Model):

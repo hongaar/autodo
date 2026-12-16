@@ -3,10 +3,11 @@ import { useNavigate } from "react-router";
 import { ApiError, client } from "../../app/api";
 import { DOCS, docsLink } from "../../app/docs";
 import { type Language, LanguageContext, useT } from "../../app/i18n";
-import { Button, OpenLink } from "../../ui/Button";
+import { Back, Button, OpenLink } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
 import { Stamp } from "../../ui/Stamp";
 import { Label } from "../../ui/Type";
+import { Waiting } from "../../ui/Waiting";
 import {
   type NewService,
   type Endpoints as OfficeEndpoints,
@@ -61,14 +62,7 @@ function Nav({
   const t = useT();
   return (
     <div className={styles.nav}>
-      {onBack ? (
-        <Button kind="plain" onClick={onBack}>
-          <span aria-hidden="true">‹ </span>
-          {t("firstrun.back")}
-        </Button>
-      ) : (
-        <span />
-      )}
+      {onBack ? <Back onClick={onBack}>{t("firstrun.back")}</Back> : <span />}
       <div className={styles.navEnd}>
         {onSkip && (
           <Button kind="plain" onClick={onSkip}>
@@ -124,17 +118,14 @@ interface QuestionProps {
   onBack: () => void;
   onDone: () => void;
   reload: () => Promise<State>;
-  setLanguage: (language: Language) => void;
 }
 
-function You({ state, number, total, onBack, onDone, setLanguage }: QuestionProps) {
+function You({ state, number, total, onBack, onDone }: QuestionProps) {
   const t = useT();
   const [name, setName] = useState(state.name ?? "");
-  const [language, setChosen] = useState<Language>(state.language);
   const filled = name.trim().length > 0;
   const next = async () => {
-    await api.call("firstrun.you", { body: { name: name.trim(), language } });
-    setLanguage(language);
+    await api.call("firstrun.you", { body: { name: name.trim() } });
     onDone();
   };
   return (
@@ -147,17 +138,11 @@ function You({ state, number, total, onBack, onDone, setLanguage }: QuestionProp
         onChange={setName}
         autoComplete="given-name"
       />
-      <Label as="span">{t("firstrun.you.language")}</Label>
-      <FilterRow
-        label={t("firstrun.you.language")}
-        choices={[
-          { value: "en", label: "English" },
-          { value: "nl", label: "Nederlands" },
-        ]}
-        value={language}
-        onChange={setChosen}
-      />
-      {filled && <p className={styles.big}>{t("firstrun.you.hello", { name: name.trim() })}</p>}
+      {filled && (
+        <p className={styles.greeting} data-greeting>
+          {t("firstrun.you.hello")} <mark className={styles.word}>{name.trim()}</mark>.
+        </p>
+      )}
       <Nav onBack={onBack} onNext={() => void next()} canNext={filled} />
     </section>
   );
@@ -187,7 +172,24 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
       await reload();
     } catch (error) {
       const code = errorCode(error, "password");
+      if (code === "certificate_not_trusted") await reload();
+      else setFailed(code === "login_failed" || code === "not_reachable" ? code : "other");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const certificate = state.mailbox?.certificate;
+  const trust = async () => {
+    if (!certificate) return;
+    setBusy(true);
+    setFailed(undefined);
+    try {
+      await api.call("firstrun.mail_certificate", { body: { fingerprint: certificate } });
+      await reload();
+    } catch (error) {
+      const code = errorCode(error, "password");
       setFailed(code === "login_failed" || code === "not_reachable" ? code : "other");
+      await reload();
     } finally {
       setBusy(false);
     }
@@ -200,7 +202,25 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
     <section data-view="mail">
       <Heading number={number} total={total} title={t("firstrun.mail.title")} />
       <p className={styles.big}>{t("firstrun.mail.line")}</p>
-      {state.mailbox ? (
+      {state.mailbox && certificate ? (
+        <div data-certificate>
+          <p className={styles.small}>{t("firstrun.mail.certificate", { address: state.mailbox.address })}</p>
+          <Label as="span">{t("firstrun.mail.fingerprint")}</Label>
+          <code className={styles.fingerprint}>{certificate}</code>
+          <p className={styles.small}>{t("firstrun.mail.certificate_check")}</p>
+          {failed && (
+            <p className={styles.error} role="alert">
+              {t(`firstrun.mail.failed.${failed}`)}
+            </p>
+          )}
+          <div className={styles.row}>
+            <Button kind="act" busy={busy} onClick={() => void trust()}>
+              {t("firstrun.mail.trust")}
+            </Button>
+          </div>
+          <Nav onBack={onBack} onSkip={() => void skip()} />
+        </div>
+      ) : state.mailbox ? (
         <>
           <p className={styles.row}>
             <Stamp word="connected" landing />
@@ -285,7 +305,7 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
       params: { service: id },
     });
     setService(found);
-    setModel(found.work[0]?.id ?? "");
+    setModel(found.suggested ?? found.work[0]?.id ?? "");
   }, []);
   useEffect(() => {
     if (!waiting) return;
@@ -359,7 +379,10 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
         </>
       ) : service ? (
         <>
-          <p>{t("firstrun.ai.pick", { name: service.name })}</p>
+          <p className={styles.big}>{t("firstrun.ai.pick", { name: service.name })}</p>
+          <p className={styles.small}>
+            {t(service.here ? "firstrun.ai.model_here" : "firstrun.ai.model_online")}
+          </p>
           <div
             role="radiogroup"
             className={styles.options}
@@ -370,7 +393,7 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
                 key={m.id}
                 name={m.id}
                 title={m.name}
-                line={t(service.here ? "firstrun.ai.model_here" : "firstrun.ai.model_online")}
+                tag={m.id === service.suggested ? t("firstrun.trust.good_start") : undefined}
                 chosen={model === m.id}
                 onPick={() => setModel(m.id)}
               />
@@ -517,8 +540,8 @@ function Backup({ state, number, total, onBack, onDone, reload }: QuestionProps)
             onChange={setDriver}
           />
           {waiting ? (
-            <div role="status">
-              <p className={styles.big}>{t("firstrun.backup.waiting", { label })}</p>
+            <div className={styles.signingIn}>
+              <Waiting line={t("firstrun.backup.waiting", { label })} />
               <p className={styles.small}>
                 {t(waiting.code ? "firstrun.backup.open" : "firstrun.backup.open_link")}
               </p>
@@ -546,7 +569,18 @@ function Backup({ state, number, total, onBack, onDone, reload }: QuestionProps)
   );
 }
 
-function Papers({ state, number, total, onBack, onDone, goTo }: QuestionProps & { goTo: (v: View) => void }) {
+/** How often the papers question asks where First run stands while the folder command restarts autodo. */
+const RESTART_POLL = 3000;
+
+function Papers({
+  state,
+  number,
+  total,
+  onBack,
+  onDone,
+  reload,
+  goTo,
+}: QuestionProps & { goTo: (v: View) => void }) {
   const t = useT();
   const [place, setPlace] = useState<"drive" | "this_computer" | null>(
     state.papers === "nowhere" ? null : state.papers,
@@ -566,6 +600,13 @@ function Papers({ state, number, total, onBack, onDone, goTo }: QuestionProps & 
     onDone();
   };
   const folder = state.papers_folder;
+  const restarting = place === "this_computer" && !folder;
+  useEffect(() => {
+    // While the command restarts autodo: the folder shows up here, or the login after the restart opens (CFG-030.b).
+    if (!restarting) return;
+    const timer = window.setInterval(() => void reload().catch(() => undefined), RESTART_POLL);
+    return () => window.clearInterval(timer);
+  }, [restarting, reload]);
   return (
     <section data-view="papers">
       <Heading number={number} total={total} title={t("firstrun.papers.title")} />
@@ -598,7 +639,7 @@ function Papers({ state, number, total, onBack, onDone, goTo }: QuestionProps & 
           onPick={() => setPlace("this_computer")}
         />
       </div>
-      {place === "this_computer" && !folder ? (
+      {restarting ? (
         <div data-papers-command>
           <p className={styles.small}>{t("firstrun.papers.command")}</p>
           <code className={styles.code}>autodo papers ~/autodo-papers</code>
@@ -753,13 +794,12 @@ function FirstReport({ state, onMail }: { state: State; onMail: () => void }) {
           </p>
           {report.mailbox && !report.finished && <p className={styles.small}>{t("firstrun.report.rest")}</p>}
           <div className={styles.row}>
-            {report.mailbox ? (
-              <OpenLink to="/">{t("firstrun.report.open_today")}</OpenLink>
-            ) : (
+            {!report.mailbox && (
               <Button kind="open" onClick={onMail}>
                 {t("firstrun.report.connect_mail")}
               </Button>
             )}
+            <OpenLink to="/">{t("firstrun.report.open_today")}</OpenLink>
           </div>
         </>
       )}
@@ -831,7 +871,6 @@ export function FirstRun() {
     onBack: back,
     onDone: () => void done(),
     reload,
-    setLanguage,
   };
   return (
     <LanguageContext.Provider value={language}>

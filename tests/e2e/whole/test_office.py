@@ -84,7 +84,7 @@ def test_put_back_in_what_i_did_and_on_the_receipt(world: World) -> None:
 def test_the_receipt_is_one_timeline(world: World) -> None:
     page = world.open("/receipt")
     expect(page.get_by_role("heading", name="Put away", level=1)).to_be_visible()
-    backup = page.get_by_role("article").filter(has_text="Made the nightly backup.")
+    backup = page.get_by_role("article").filter(has_text="Made a backup.")
     expect(backup.get_by_text("Nothing to put back.")).to_be_visible()
     expect(backup.get_by_role("button", name="Put it back")).to_have_count(0)
     expect(
@@ -331,6 +331,29 @@ def test_choosing_where_papers_are_kept(world: World, tmp_path: Path) -> None:
     expect(papers).to_contain_text("“autodo papers”")
     expect(papers).to_contain_text("Put a file in its Inbox folder and I take it in.")
     assert world.instance.paper_copy.place() == "proton_drive"
+
+
+@pytest.mark.spec("STO-021.c")
+def test_the_papers_row_says_changes_come_back(world: World, tmp_path: Path) -> None:
+    instance = world.instance
+    if "google_drive" not in [s.driver for s in instance.cloud.services()]:
+        connect_google(instance)
+    instance.paper_copy.set_place("alex", "google_drive", confirm=True)
+    page = world.open("/office/connections")
+    papers = page.locator("[data-row=papers]")
+    expect(papers).to_contain_text("I do the same here. Files you add there yourself I can't see.")
+    cloud = instance.cloud
+    cloud.drivers["proton_drive"] = FakeProton(tmp_path / "proton").driver()
+    cloud.start("proton_drive", "alex")
+    for _ in range(400):
+        if cloud.poll():
+            break
+        time.sleep(0.025)
+    instance.paper_copy.set_place("alex", "proton_drive", confirm=True)
+    assert instance.paper_copy.place() == "proton_drive"
+    page.reload()
+    expect(papers).to_contain_text("I do the same here; files you add there come in too.")
+    instance.paper_copy.set_place("alex", "nowhere")
 
 
 @pytest.mark.spec("STO-022.a", "STO-022.b")

@@ -226,6 +226,8 @@ class _Run:
     applied: int = 0
     proposed: int = 0
     failed: int = 0
+    errors: list[str] = dataclasses.field(default_factory=list[str])
+    """The errors of the failed actions, in order; the run names the first (MBX-008)."""
 
     @property
     def names(self) -> set[str]:
@@ -669,7 +671,10 @@ class MailService:
             if run.failed:
                 failed = True
                 word = "action" if run.failed == 1 else "actions"
-                lines.append(f"{c.name}: {run.failed} {word} failed ({', '.join(run.counts())})")
+                first = f": {run.errors[0]}" if run.errors else ""
+                lines.append(
+                    f"{c.name}: {run.failed} {word} failed ({', '.join(run.counts())}){first}"
+                )
             else:
                 lines.append(f"{c.name}: " + ", ".join(run.counts()))
         message = secrets.redact("; ".join(lines))
@@ -1310,6 +1315,7 @@ class MailService:
             run.proposed += 1
         elif done.state == State.FAILED.value:
             run.failed += 1
+            run.errors.append(done.error or "no reason given")
 
     def _wait(
         self,

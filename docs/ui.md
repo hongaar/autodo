@@ -24,7 +24,8 @@ section 3; the requirements are LNG-008 to LNG-010.
 - **Exact numbers, dates and names.** Never "some", "a few" or "soon".
 - **Sentences where something is reported**, labels only for navigation and buttons. Every sentence has a
   capital and a full stop.
-- **Buttons say what happens**: "Open the contract", "Put it back". Solid ink acts, an ink edge with an arrow opens.
+- **Buttons say what happens**: "Open the contract", "Put it back". Solid ink acts, an ink edge with an arrow opens. A step back in a
+  flow (`Back` in `ui/Button.tsx`) is the pen-drawn chevron with its words underlined, never a `‹` character.
 - No exclamation marks, no emoji, no praise for doing your admin, no guilt for not doing it, no blame.
 - **No machine words on the daily screens** (Today, Mail, Papers, Money, Find or ask, first run): no proposal,
   autonomy, model, task, scope, workload, redaction or token. The Back office may use the plain labels of the

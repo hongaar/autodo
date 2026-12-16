@@ -300,6 +300,7 @@ def test_the_server_refuses_a_move(t: Triaged) -> None:
     t.deliver("Sale")
     status, text = t.sweep()
     assert status is JobStatus.FAILED and text.startswith("imap-test: 1 action failed"), text
+    assert "refused by the test server" in text, text
     assert "\\Seen" in t.flags("INBOX", "Sale")
     (move,) = t.by_tool("Sale", MOVE)
     assert move.state is State.FAILED
