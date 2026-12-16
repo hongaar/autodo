@@ -58,7 +58,8 @@ and write it back (`gh api -X PATCH repos/hongaar/autodo/issues/<queue> -F body=
 is. Never reorder the queue, and never create sub-issues. If your issue has deliverables left after your PR
 merges, add it at the bottom of the queue too.
 
-Tell the coordinator thread with `message_thread`, one line each:
+Tell the coordinator thread with `message_thread`, one line each. Send `done:`, `merged:` and `stuck:` to the
+project chat as well (`message_coordinator`, same line), since it starts the next worker as soon as yours ends:
 - `done: <PR or issue link> — <one-line summary>` when the task turns out to be unnecessary, or your PR needs
   the owner and can't merge on its own
 - `stuck: <link> — <why>` when you can't go on

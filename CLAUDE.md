@@ -134,7 +134,8 @@ update, label and close them on their own; no need to ask first.
 
 ## Coordinator and workers (ADR 0016)
 Agent work runs as threads of the owner's Claude project for autodo. The Coordinator thread (`/coordinate`)
-picks work from the Todo queue and has a worker thread started per issue. It also files the bugs and ideas the
+keeps the next-up list of Todo issues in project memory, and the project chat starts a worker thread per issue
+from its top the moment a slot frees. The Coordinator also files the bugs and ideas the
 owner drops in the project chat (`.claude/skills/coordinate/intake-brief.md`), without writing code. A
 worker follows `.claude/skills/coordinate/worker-brief.md` and "Running as a worker" in `/spec`: it asks the owner
 in its own thread, records the answer on its PR, and applies a full-lane proposal only on the owner's own words
