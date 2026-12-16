@@ -34,6 +34,7 @@ from autodo.core.scopes.context import (
     build,
     fit_scope_subjects,
     render_scope_subjects,
+    share_budget,
     tokens,
 )
 from autodo.core.scopes.modules import EnabledModules, ModuleRegistry
@@ -359,16 +360,24 @@ class ScopeService:
         return out
 
     def context(
-        self, scope_id: int, budget: int | None = None, workload: str | None = None
+        self,
+        scope_id: int,
+        budget: int | None = None,
+        workload: str | None = None,
+        *,
+        unbounded: bool = False,
     ) -> EffectiveContext:
         with self._session() as session:
             scopes = self.context_scopes(session, [scope_id], workload)
+        if unbounded:
+            return EffectiveContext(tuple(scopes))
         return build(scopes, SCOPE_ASSIGN.context_tokens if budget is None else budget)
 
     def assign_context(self, scope_id: int, budget: int) -> str:
         """A scope's context for ``scope.assign``: its effective context, then its subjects.
 
-        The subjects take at most half of ``budget`` (SCP-009); never their facts (SBJ-004).
+        When it doesn't all fit, the subjects take at most half of ``budget`` (SCP-009); never
+        their facts (SBJ-004).
         """
         with self._session() as session:
             found = [
@@ -376,6 +385,10 @@ class ScopeService:
                 for s in session.subjects()
                 if s.scope_id == scope_id
             ]
+        whole = render_scope_subjects(tuple(sorted(found, key=lambda s: s.created_at)))
+        full = self.context(scope_id, None, SCOPE_ASSIGN.name, unbounded=True).text
+        if tokens(f"{full}\n\n{whole}" if whole else full) <= budget:
+            return f"{full}\n\n{whole}" if whole else full
         block = render_scope_subjects(fit_scope_subjects(found, budget // 2))
         if not block:
             return self.context(scope_id, budget, SCOPE_ASSIGN.name).text
@@ -463,11 +476,15 @@ class ScopeService:
     def place(self, actor: str, item_id: int, text: str, default_scope: int) -> Placement:
         """Let ``scope.assign`` place a stored item; unsure or waiting, it stays (SCP-007.c)."""
         scopes = self.scopes()
-        budget = max(1, SCOPE_ASSIGN.context_tokens // max(1, len(scopes)))
+        whole = SCOPE_ASSIGN.context_tokens
+        needs = {s.id: tokens(self.assign_context(s.id, whole)) for s in scopes}
+        shares = share_budget(needs, whole, self.default_area().id)
         data = {
             "item": text,
             "default_scope": default_scope,
-            "scopes": [{"id": s.id, "context": self.assign_context(s.id, budget)} for s in scopes],
+            "scopes": [
+                {"id": s.id, "context": self.assign_context(s.id, shares[s.id])} for s in scopes
+            ],
         }
         threshold = self.instance.llm.gateway.threshold_pm()
         review: str | None = None

@@ -97,6 +97,31 @@ def build(found: list[ContextScope], budget: int) -> EffectiveContext:
     return EffectiveContext(scopes, tuple(left), budget)
 
 
+def share_budget(needs: dict[int, int], total: int, favoured: int | None = None) -> dict[int, int]:
+    """Split ``total`` tokens over scopes that each need ``needs[id]`` (SCP-017).
+
+    A scope that needs less than its share gets what it needs; what it leaves goes to the scopes
+    that need more, split evenly, with ``favoured`` (the default area) counting twice.
+    """
+    weight = {i: 2 if i == favoured else 1 for i in needs}
+    shares: dict[int, int] = {}
+    pending = set(needs)
+    left = total
+    while pending:
+        whole = sum(weight[i] for i in pending)
+        content = {i for i in pending if needs[i] * whole <= left * weight[i]}
+        if not content:
+            break
+        for i in content:
+            shares[i] = needs[i]
+            left -= needs[i]
+        pending -= content
+    whole = sum(weight[i] for i in pending)
+    for i in pending:
+        shares[i] = max(1, left * weight[i] // whole)
+    return shares
+
+
 # ── the subjects a scope administers, for scope.assign (SCP-009) ────────────
 @dataclass(frozen=True, slots=True)
 class ScopeSubject:
