@@ -868,3 +868,18 @@
     transition: none;
   }
 }
+
+/* What the mail gave to have at hand: values with Copy and one link (EVT-014), boxed like a todo's How. */
+.atHand {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+.atHand > [data-copy]:first-child {
+  padding-top: 0;
+  border-top: 0;
+}

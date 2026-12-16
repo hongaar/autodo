@@ -89,7 +89,17 @@ function allDayFirst(events: EventLine[]): EventLine[] {
 
 /** An event in the band of a day: all day. A stay over several days is one bar across its days of
  * the week: its title on the first, joined on the others (EVT-013.e). */
-function AllDay({ event, day, week, onOpen }: { event: EventLine; day: string; week: Week; onOpen: () => void }) {
+function AllDay({
+  event,
+  day,
+  week,
+  onOpen,
+}: {
+  event: EventLine;
+  day: string;
+  week: Week;
+  onOpen: () => void;
+}) {
   const edge = useEdge()(event.area);
   const several = Boolean(event.last_day);
   const first = !several || day === event.day || day === week.first;
@@ -322,10 +332,7 @@ export function PhoneWeek({ week, presses }: { week: Week; presses: WeekPresses 
             {[...allDayFirst(day.events), ...day.events.filter((e) => !e.all_day)].map((event) => {
               const colour = edge(event.area);
               const span = dayOf(event, day.day);
-              const where = [
-                span ? t("calendar.day_of", { n: span.n, of: span.of }) : null,
-                event.place,
-              ]
+              const where = [span ? t("calendar.day_of", { n: span.n, of: span.of }) : null, event.place]
                 .filter(Boolean)
                 .join(" · ");
               return (

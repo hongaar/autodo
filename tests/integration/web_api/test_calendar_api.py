@@ -268,6 +268,8 @@ def test_a_stay_on_today(s: Site, app: Any) -> None:
         date(2026, 12, 8),
         date(2026, 12, 10),
     )
+    # Under way, so it is not coming up in the outlook as well.
+    assert all(o.title != "Hotel De Zwaan, Utrecht" for o in today.outlook)
 
 
 FLIGHT = {

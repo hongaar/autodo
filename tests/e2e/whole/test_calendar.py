@@ -1,4 +1,4 @@
-"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012, BRF-020.b, UIX-025.d, CAL-013)."""
+"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012 to EVT-014, BRF-020.b, UIX-025.d, CAL-013)."""
 
 from __future__ import annotations
 
@@ -57,7 +57,9 @@ def test_the_week_fills_a_wide_window(world: World) -> None:
 def test_the_week_as_a_list_on_a_phone(world: World) -> None:
     page = world.open("/calendar", viewport=PHONE)
     expect(screen(page).locator("[data-view=list]")).to_be_visible()
-    expect(page.locator("[data-list-day='2026-12-07']")).to_contain_text(f"Mon 7{DASH}Tue 8")
+    page.get_by_role("button", name="Next week").click()
+    expect(header(page)).to_contain_text("51")
+    expect(page.locator("[data-list-day='2026-12-18']")).to_contain_text(f"Fri 18{DASH}Sun 20")
     expect(page.locator("[data-list-day='2026-12-08']")).to_have_count(0)
     expect(page.get_by_role("button", name="Area")).to_be_visible()
     expect(page.get_by_role("button", name=re.compile("menu", re.I))).to_be_visible()
@@ -230,11 +232,47 @@ def test_a_new_event_by_hand(world: World) -> None:
     assert [a.inputs["title"] for a in made] == ["Dentist check-up"]
 
 
+@pytest.mark.spec("EVT-013.e")
+def test_a_stay_is_one_bar(world: World) -> None:
+    page = world.open("/calendar")
+    bars = screen(page).locator("[data-view=grid] [data-band] [data-event]")
+    expect(bars.filter(has_text="Hotel De Zwaan")).to_have_count(1)
+    expect(page.locator("[data-band] [data-span]")).to_have_count(3)
+    page.locator("[data-band='2026-12-10'] [data-span]").click()
+    sheet = page.locator("[data-event-sheet]")
+    expect(sheet.locator("[data-when]")).to_have_text("Tue 8 to Thu 10 December, 3 days")
+
+
+@pytest.mark.spec("EVT-013.d")
+def test_a_stay_on_today(world: World) -> None:
+    page = world.open("/")
+    row = page.locator("[data-today-events] li").filter(has_text="Hotel De Zwaan")
+    expect(row.locator("[data-event-when]")).to_have_text("Day 2 of 3")
+
+
+@pytest.mark.spec("EVT-014.a")
+def test_what_to_have_at_hand(world: World) -> None:
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Next week").click()
+    expect(header(page)).to_contain_text("Week 51")
+    page.get_by_role("button", name="Next week").click()
+    expect(header(page)).to_contain_text("Week 52")
+    event(page, "Flight EX 1693 to Lisbon").click()
+    sheet = page.locator("[data-event-sheet]")
+    expect(sheet.locator("[data-in-short]")).to_contain_text("Lands at 09:20 Lisbon time.")
+    at_hand = sheet.get_by_role("region", name="To have at hand")
+    expect(at_hand.locator("[data-copy]")).to_have_count(2)
+    expect(at_hand.locator("[data-copy='Booking reference']")).to_contain_text("K7QX2M")
+    expect(at_hand.get_by_role("button", name="Copy: Seats")).to_be_visible()
+    check_in = at_hand.get_by_role("link", name="Check in")
+    expect(check_in).to_have_attribute("href", "https://airline.example.com/check-in")
+
+
 @pytest.mark.spec("BRF-020.b")
 def test_from_today_to_the_calendar(world: World) -> None:
     page = world.open("/")
     block = page.locator("[data-today-events]")
-    expect(block.locator("[data-event]")).to_have_count(2)
+    expect(block.locator("[data-event]")).to_have_count(3)
     block.get_by_role("link", name="Calendar", exact=True).click()
     expect(page).to_have_url(re.compile(r"/calendar$"))
     expect(header(page)).to_contain_text("Week 50")

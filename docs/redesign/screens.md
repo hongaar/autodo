@@ -50,8 +50,8 @@ blocks.
     a todo card has its done words next to it as plain text with a tick ("✓ It's done").
 - "Tomorrow" (with an alarm clock) on a card moves it to tomorrow. Holding it (or hovering, on a wide screen)
   offers "In three days" and "Next week".
-- **Today**, a short list of today's events (time, title, place; a Maybe with Keep and Not right) and a link to
-  the Calendar: after the cards on a phone, at the top of the right column on a wide screen. Not shown on a day
+- **Today**, a short list of today's events (time, or "Day 2 of 3" for a stay; title, place; a Maybe with Keep
+  and Not right) and a link to the Calendar: after the cards on a phone, at the top of the right column on a wide screen. Not shown on a day
   without events.
 - Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
   autodo did since yesterday, with counts that link to the receipt).
@@ -394,12 +394,14 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   the address. At the right a plain link "Calendar app link" (an icon on a phone) and "New event".
 - Wide: the week fills the window without a page scroll. Seven day columns, today's marked; on top a band
   with what is due (yellow, a clock, no tick box) and all-day events; under it the hours, 08:00 to 20:00, wider
-  when an event needs it. Overlapping events sit side by side, each further one indented.
-- Phone: the days stacked as a list, a run of empty days folded into one line; the top row is the same as
-  on Today and the bottom bar keeps its four tabs.
+  when an event needs it. Overlapping events sit side by side, each further one indented. A stay over several
+  days (a hotel, a holiday home) is one bar across its days, its title written once.
+- Phone: the days stacked as a list, a run of empty days folded into one line; a stay shows on each of its
+  days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar keeps its four tabs.
 - A Maybe (an event autodo is not sure of) has a dashed edge and Keep and Not right.
-- An event opens in the side sheet: in short, the question for a Maybe, when and where, where it came from, and
-  Change, Cancel it and Remove; cancelling and removing leave a stamped line with Undo. A cancelled event stays,
+- An event opens in the side sheet: in short (the mail's own note, when it gave one), the question for a Maybe,
+  when and where ("Tue 8 to Thu 10 December, 3 days" for a stay), what to have at hand (a booking reference,
+  seats, each with Copy, and one link such as "Check in"), where it came from, and Change, Cancel it and Remove; cancelling and removing leave a stamped line with Undo. A cancelled event stays,
   struck through.
 - A due todo opens in the side sheet as on Today, with its steps and its done button. A deadline or the end of a
   VAT period opens a short sheet that leads to its place.

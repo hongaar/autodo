@@ -188,6 +188,15 @@ export interface WorldEvent {
   /** The world's mail or paper it came from. */
   mail: string | null;
   paper: string | null;
+  /** The last day of a stay over several days (EVT-013). */
+  last_day?: string;
+  /** What the mail gave to have at hand (EVT-014). */
+  at_hand?: {
+    note: string | null;
+    copy_values: { label: string; value: string }[];
+    link: string | null;
+    link_label: string | null;
+  };
 }
 
 export interface World {

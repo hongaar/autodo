@@ -557,7 +557,7 @@ class TodayService:
         ]
 
     def _events(self, view: View, first: date, last: date) -> list[Coming]:
-        """Planned events in the outlook (BRF-013.c)."""
+        """Planned events in the outlook (BRF-013.c); a stay already under way is not coming (EVT-013)."""
         with self.instance.store.session() as session:
             found = session.calendar_events(first, last, states=[EventState.PLANNED])
         return [
@@ -570,7 +570,7 @@ class TodayService:
                 link=self._link_of_event(e.item_id),
             )
             for e in found
-            if view.keeps(e.scope_id)
+            if view.keeps(e.scope_id) and e.when.day >= first
         ]
 
     def events_today(self, view: View | None = None) -> list[Event]:
