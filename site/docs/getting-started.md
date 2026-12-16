@@ -67,9 +67,8 @@ At first only this computer can open me. To open me from your phone or another c
 1. In the Back office, under **Settings**, turn on **Open on the home network**.
 2. Under **Names on the certificate**, add the names or addresses your other devices use for this computer, for
    example `laptop.local` or `192.168.1.20`.
-3. Let me listen on the home network as well. Without the install's `--lan` option I only listen on this
-   computer. Run `autodo uninstall` (your data stays), then the [install command](/#install) again with `--lan`
-   added at the end.
+3. Let me listen on the home network as well: run `autodo lan on`. `autodo lan off` makes me listen on this
+   computer only again.
 4. [Trust my certificate](#certificate) on the other device, and open me at the name you added.
 
 I only ever answer devices on your own network.

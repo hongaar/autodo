@@ -7,6 +7,7 @@
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
 #   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
+#   autodo lan on | off   let other devices at home reach autodo, or only this computer
 #   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -339,7 +340,11 @@ cmd_status() {
   say "image    $S_IMAGE@sha256:$short"
   say "state    $state$health"
   say "url      $(url)"
-  if [ "$S_LAN" = 1 ]; then say "lan      published on all addresses (port $S_PORT)"; fi
+  if [ "$S_LAN" = 1 ]; then
+    say "lan      on: published on all addresses (port $S_PORT)"
+  else
+    say "lan      off: this computer only"
+  fi
 }
 
 cmd_logs() {
@@ -564,6 +569,34 @@ cmd_papers() {
   fi
 }
 
+# LCH-023: publish on all addresses, or on 127.0.0.1 only, by recreating the container from the
+# same digest with the saved flags. The state volume is not touched.
+cmd_lan() {
+  case "$#:${1:-}" in
+    1:on) lan=1 ;;
+    1:off) lan=0 ;;
+    *) die "use \`autodo lan on\` or \`autodo lan off\`" ;;
+  esac
+  load
+  if [ "$S_LAN" = "$lan" ]; then
+    say "LAN access is already $1."
+    return 0
+  fi
+  own_container
+  S_LAN=$lan
+  remove_container
+  run_container "$S_IMAGE@$S_DIGEST"
+  save
+  wait_healthy || die "autodo did not become healthy within $HEALTH_TIMEOUT seconds; see \`autodo logs\`"
+  if [ "$lan" = 1 ]; then
+    say "autodo now listens on all addresses of this computer (port $S_PORT)."
+    say "Other devices reach it once Open on the home network is on in the Back office, under Settings:"
+    say "  https://autodo.now/docs/getting-started#phone"
+  else
+    say "autodo now listens on this computer only: $(url)"
+  fi
+}
+
 cmd_self_update() {
   work
   fetch autodo "$WORK/autodo" || die "could not download the launcher from $SITE"
@@ -595,6 +628,7 @@ case $command in
   upgrade) cmd_upgrade "$@" ;;
   rollback) cmd_rollback ;;
   papers) cmd_papers "$@" ;;
+  lan) cmd_lan "$@" ;;
   uninstall) cmd_uninstall "$@" ;;
   self-update) cmd_self_update ;;
   help | -h | --help) usage ;;
