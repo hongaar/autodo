@@ -712,6 +712,15 @@ class MailStoreMixin:
     def link_mail_action(self, action_id: int, item_id: int) -> None:
         self.c.execute(insert(t.mail_action).values(action_id=action_id, item_id=item_id))
 
+    def mails_of_actions(self, action_ids: list[int]) -> dict[int, int]:
+        """The mail each of ``action_ids`` was requested for, where it has one."""
+        if not action_ids:
+            return {}
+        query = select(t.mail_action.c.action_id, t.mail_action.c.item_id).where(
+            t.mail_action.c.action_id.in_(action_ids)
+        )
+        return {int(r[0]): int(r[1]) for r in self.c.execute(query)}
+
     def mail_action_ids(self, item_id: int) -> list[int]:
         query = (
             select(t.mail_action.c.action_id)
