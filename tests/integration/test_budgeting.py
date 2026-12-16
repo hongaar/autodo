@@ -131,7 +131,8 @@ def test_narrowed_to_a_category(cats: Cats) -> None:
     )
     view = MoneyView(cats.instance)
     rows = {r.transaction.item_id: r for r in view.payments(None).rows}
-    assert rows[groen].category is not None and rows[groen].category.name == "Groceries"
-    assert rows[pizza].category is not None and rows[pizza].category.name == "Eating out"
+    named = {item: row.category.name if row.category else None for item, row in rows.items()}
+    assert named[groen] == "Groceries"
+    assert named[pizza] == "Eating out"
     only = view.payments(None, category=cats.named("Groceries").id).rows
     assert [r.transaction.item_id for r in only] == [groen]
