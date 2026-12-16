@@ -33,11 +33,14 @@ from autodo.ports.storage import (
     FolderTaken,
     ObjectInfo,
     ObjectMissing,
+    PapersEntry,
     StorageError,
     check_name,
     check_papers_path,
+    listable,
 )
 
+LISTED = "nextPageToken, files(id, name, mimeType, size, modifiedTime, md5Checksum)"
 DRIVER = "google_drive"
 LABEL = "Google Drive"
 HOSTS = ("oauth2.googleapis.com", "www.googleapis.com")
@@ -562,6 +565,52 @@ class GoogleDriveFolder:
             found = self._papers_file(path)
             if found is not None:
                 _execute(self.service.files().delete(fileId=str(found["id"])))
+
+    def papers_list(self) -> list[PapersEntry]:
+        """The files under the papers folder that ``drive.file`` shows: the ones autodo made,
+        wherever they were moved among the folders it can see (STO-025)."""
+        root = self._papers_root(create=False)
+        if root is None:
+            return []
+        found: list[PapersEntry] = []
+        folders = [(root, "")]
+        while folders:
+            folder, at = folders.pop()
+            for item in self._children(folder):
+                name = f"{at}{item.get('name', '')}"
+                if item.get("mimeType") == FOLDER_MIME:
+                    folders.append((str(item["id"]), f"{name}/"))
+                elif listable(name):
+                    size = str(item.get("size", ""))
+                    fingerprint = ":".join(
+                        str(item.get(k, "")) for k in ("size", "modifiedTime", "md5Checksum")
+                    )
+                    found.append(PapersEntry(name, int(size or 0), fingerprint, str(item["id"])))
+        return sorted(found, key=lambda e: e.path)
+
+    def _children(self, folder: str) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        token: str | None = None
+        while True:
+            page = _execute(
+                self.service.files().list(
+                    q=f"'{folder}' in parents and trashed = false",
+                    spaces="drive",
+                    fields=LISTED,
+                    pageSize=1000,
+                    pageToken=token,
+                )
+            )
+            found += [cast(dict[str, Any], f) for f in page.get("files", [])]
+            token = page.get("nextPageToken")
+            if not token:
+                return found
+
+    def papers_get(self, path: str) -> bytes:
+        found = self._papers_file(path)
+        if found is None:
+            raise ObjectMissing(path)
+        return bytes(_execute(self.service.files().get_media(fileId=str(found["id"]))))
 
     def papers_fingerprint(self, path: str) -> str | None:
         found = self._papers_file(path)

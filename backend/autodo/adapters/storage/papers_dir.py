@@ -1,7 +1,8 @@
 """The readable copy of the papers in a folder on this computer: ``/papers`` in the container,
 mounted by the launcher from the folder a user named (ARC-014, LCH-022).
 
-Writes plain files under the root only, replacing them atomically; never reads one (ARC-015).
+Writes plain files under the root only, replacing them atomically, and lists and reads them back
+(ARC-033, STO-025), with the inode as each file's id.
 Its ``Inbox`` folder is the inbox folder while the papers are kept here (INB-003): files there are
 listed, read and moved within it, never deleted.
 """
@@ -19,8 +20,10 @@ from autodo.ports.storage import (
     Capabilities,
     InboxEntry,
     ObjectMissing,
+    PapersEntry,
     check_inbox_path,
     check_papers_path,
+    listable,
 )
 
 MOUNT = Path("/papers")
@@ -77,6 +80,29 @@ class PapersDir:
         except FileNotFoundError:
             return None
         return f"{found.st_size}:{found.st_mtime_ns}"
+
+    def papers_list(self) -> list[PapersEntry]:
+        found: list[PapersEntry] = []
+        for path in self.root.rglob("*"):
+            if path.name.startswith(".autodo-") or not path.is_file():
+                continue
+            name = path.relative_to(self.root).as_posix()
+            if name.startswith(f"{INBOX_FOLDER}/"):
+                continue
+            if not listable(name):
+                continue
+            stat = path.stat()
+            fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+            found.append(
+                PapersEntry(name, stat.st_size, fingerprint, f"{stat.st_dev}:{stat.st_ino}")
+            )
+        return sorted(found, key=lambda e: e.path)
+
+    def papers_get(self, path: str) -> bytes:
+        try:
+            return self._target(path).read_bytes()
+        except (FileNotFoundError, IsADirectoryError):
+            raise ObjectMissing(path) from None
 
     # ── the inbox folder (INB-003) ──────────────────────────────────────────
     @property

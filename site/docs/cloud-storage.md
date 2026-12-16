@@ -32,6 +32,23 @@ there with everything in it and delete nothing.
 - On Proton Drive, a moved backup isn't listed when you set up another computer: type its folder under **Not
   listed? The folder it is in**.
 
+## Change your papers there {#changes}
+
+The readable copy of your papers works both ways. Every 15 minutes I look at the papers folder first:
+
+- **Move or rename** a file and I move or rename the paper in **Papers** too.
+- **Remove** a file and I remove the paper. A business record I must still keep, such as an invoice, I put back,
+  and Today says until when.
+- **Change** a file, for example by adding notes to a PDF, and it comes in as a new paper that replaces the old
+  one. Your version stays as it is.
+- **Add** a file to an area's folder and I file it right there. A file at the top of the folder goes the Inbox
+  way: I pick the area and folder.
+- A folder at the top that isn't one of your areas I leave alone. Areas are made and renamed in the Back office.
+
+Each change shows in **What I did** with **Put it back**. When you change the same paper in autodo before I
+looked, autodo's version wins. On Google Drive I can't see files you add yourself, so only moves, renames,
+changes and removals come back.
+
 ## When the backup runs {#when}
 
 Every 15 minutes, when something changed, while you are logged in after a restart. **Make one now** under

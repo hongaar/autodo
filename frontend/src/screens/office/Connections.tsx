@@ -719,7 +719,7 @@ function PapersRow({
       <Row
         testId="papers"
         title={t("keep.on_service", { label: service.label })}
-        line={`${t("keep.on_service_line", { folder: papers.folder ?? "" })}${papers.inbox ? ` ${t("keep.inbox_line")}` : ""}`}
+        line={`${t("keep.on_service_line", { folder: papers.folder ?? "" })}${papers.inbox ? ` ${t("keep.inbox_line")}` : ""} ${t(service.id === "google_drive" ? "keep.back_line_own" : "keep.back_line")}`}
         state="fine"
         stateText={t("connections.fine")}
         links={
@@ -735,7 +735,7 @@ function PapersRow({
       <Row
         testId="papers"
         title={t("keep.here")}
-        line={`${t("keep.here_line", { folder: papers.folder ?? "" })} ${t("keep.inbox_line")}`}
+        line={`${t("keep.here_line", { folder: papers.folder ?? "" })} ${t("keep.inbox_line")} ${t("keep.back_line")}`}
         state="fine"
         stateText={t("connections.fine")}
         links={links}

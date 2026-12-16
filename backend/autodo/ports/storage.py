@@ -245,9 +245,30 @@ def check_papers_path(path: str) -> str:
     return path
 
 
+@dataclass(frozen=True, slots=True)
+class PapersEntry:
+    """One file under the papers folder, by its path relative to it (STO-025)."""
+
+    path: str
+    size: int
+    fingerprint: str
+    """What :meth:`PapersFolder.papers_fingerprint` gives for it."""
+    id: str | None = None
+    """The service's id for the file, the same after a move or rename; ``None`` without one."""
+
+
+def listable(path: str) -> bool:
+    """Whether a listed path can be named in the papers folder (STO-017)."""
+    try:
+        check_papers_path(path)
+    except InvalidPapersPath:
+        return False
+    return True
+
+
 class PapersFolder(Protocol):
-    """Where the readable copy of the papers is kept (ARC-014, ARC-015, STO-017): a folder on
-    this computer or the papers folder in cloud storage. Plain files only, never read back."""
+    """Where the readable copy of the papers is kept (ARC-014, ARC-033, STO-017): a folder on
+    this computer or the papers folder in cloud storage. Plain files only."""
 
     papers_path: str
     """The papers folder's path in cloud storage, set by whoever opened the backend."""
@@ -266,6 +287,15 @@ class PapersFolder(Protocol):
 
     def papers_fingerprint(self, path: str) -> str | None:
         """Size and change time of a file, without reading it; ``None`` when it is gone."""
+        ...
+
+    def papers_list(self) -> list[PapersEntry]:
+        """Every file under the folder at any depth, outside its top ``Inbox`` folder (STO-025).
+        A service that can't see files others made lists only its own."""
+        ...
+
+    def papers_get(self, path: str) -> bytes:
+        """A file's bytes; :class:`ObjectMissing` when it is gone."""
         ...
 
 

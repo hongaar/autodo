@@ -129,15 +129,30 @@ INBOX_METHODS = {"inbox_location", "inbox_list", "inbox_get", "inbox_move"}
 UNSAFE_PAPERS_PATHS = ("../vault.json", "/etc/passwd", "", "a//b", "a/./b", "a\\b", "C:/x")
 
 
-def check_papers(backend: object, provider_calls: Callable[[], int]) -> None:
-    """A driver with the ``papers`` ability writes a nested plain file, replaces it, removes it,
-    and refuses paths outside its papers folder before contacting the provider (STO-017.a)."""
+def check_papers(
+    backend: object,
+    provider_calls: Callable[[], int],
+    user_move: Callable[[str, str], None] | None = None,
+) -> None:
+    """A driver with the ``papers`` ability writes a nested plain file, lists it, reads it back,
+    replaces it, removes it, and refuses paths outside its papers folder before contacting the
+    provider (STO-017.a). With ``user_move``, which moves a file as a user would, a driver that
+    gives ids lists the moved file with the id it had."""
     papers = papers_of(backend)
     assert papers is not None
     path = "Household/Bills/Energy/Example bill.pdf"
     assert papers.papers_fingerprint(path) is None
     first = papers.papers_put(path, b"%PDF-1.4 synthetic one")
     assert first and papers.papers_fingerprint(path) == first
+    (listed,) = papers.papers_list()
+    assert (listed.path, listed.size, listed.fingerprint) == (path, 22, first)
+    assert papers.papers_get(path) == b"%PDF-1.4 synthetic one"
+    if user_move is not None:
+        moved = "Household/Bills/Energy/Example bill (renamed).pdf"
+        user_move(path, moved)
+        (again,) = papers.papers_list()
+        assert again.path == moved and again.id == listed.id
+        user_move(moved, path)
     second = papers.papers_put(path, b"%PDF-1.4 synthetic, a longer second")
     assert second != first and papers.papers_fingerprint(path) == second
     if (mover := movable(backend)) is not None:  # STO-022: a moved folder keeps its files
@@ -155,6 +170,8 @@ def check_papers(backend: object, provider_calls: Callable[[], int]) -> None:
             papers.papers_remove(bad)
         with pytest.raises(InvalidPapersPath):
             papers.papers_fingerprint(bad)
+        with pytest.raises(InvalidPapersPath):
+            papers.papers_get(bad)
     assert provider_calls() == before
     if isinstance(listing := getattr(backend, "list", None), Callable):
         names = cast("list[str]", listing())

@@ -313,6 +313,29 @@ def test_choosing_where_papers_are_kept(world: World, tmp_path: Path) -> None:
     assert world.instance.paper_copy.place() == "proton_drive"
 
 
+@pytest.mark.spec("STO-021.c")
+def test_the_papers_row_says_changes_come_back(world: World, tmp_path: Path) -> None:
+    instance = world.instance
+    if "google_drive" not in [s.driver for s in instance.cloud.services()]:
+        connect_google(instance)
+    instance.paper_copy.set_place("alex", "google_drive", confirm=True)
+    page = world.open("/office/connections")
+    papers = page.locator("[data-row=papers]")
+    expect(papers).to_contain_text("I do the same here. Files you add there yourself I can't see.")
+    cloud = instance.cloud
+    cloud.drivers["proton_drive"] = FakeProton(tmp_path / "proton").driver()
+    cloud.start("proton_drive", "alex")
+    for _ in range(400):
+        if cloud.poll():
+            break
+        time.sleep(0.025)
+    instance.paper_copy.set_place("alex", "proton_drive", confirm=True)
+    assert instance.paper_copy.place() == "proton_drive"
+    page.reload()
+    expect(papers).to_contain_text("I do the same here; files you add there come in too.")
+    instance.paper_copy.set_place("alex", "nowhere")
+
+
 @pytest.mark.spec("STO-022.a", "STO-022.b")
 def test_moving_the_papers_folder(world: World, tmp_path: Path) -> None:
     proton = FakeProton(tmp_path / "proton")
