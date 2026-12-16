@@ -147,6 +147,21 @@ function Pieces({ theme }: { theme: string }) {
           {t("today.checking")}
         </Button>
       </div>
+      <Label as="h3">With an icon: yellow-lined on a solid button by day, ink-lined on a light one</Label>
+      <div className={styles.line}>
+        <Button kind="act">
+          <Icon name="check-circle" />
+          I've paid it
+        </Button>
+        <Button kind="open">
+          <Icon name="calendar-blank" />
+          Add to calendar
+        </Button>
+        <Button kind="plain">
+          <Icon name="paperclip" size={17} />
+          Link a paper
+        </Button>
+      </div>
       <Label as="h3">Tomorrow, with In three days and Next week</Label>
       <div className={styles.line}>
         <Later title={`Tomorrow (${theme})`} onLater={() => {}} />
