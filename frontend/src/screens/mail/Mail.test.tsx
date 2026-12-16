@@ -45,6 +45,20 @@ test("undo brings the mail back to For reading", async () => {
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
 });
 
+spec(["MTR-042.b"], "putting all mail for reading away, and back with one Undo", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail?folder=for_reading" />);
+  await screen.findByText(/The museum trip is on 17 December/);
+  await user.click(screen.getByRole("button", { name: "Put all 2 away" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("2 mails for reading put away.");
+  await waitFor(() => expect(state()).toHaveTextContent("Nothing is waiting to be read."));
+  expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Put all/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(state()).toHaveTextContent("2 are for reading"));
+  expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
+});
+
 spec(
   ["MTR-024.b", "MTR-030.a"],
   "a mail shows its todo, which opens inside Mail and is done there",

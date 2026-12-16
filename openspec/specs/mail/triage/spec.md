@@ -568,3 +568,16 @@ A `mail.triage` answer SHALL say whether the mail's own text is a record to keep
 - **GIVEN** a mail triaged `fyi` whose text is not a record, with no attachment
 - **WHEN** `mail-sweep` runs
 - **THEN** no document SHALL be filed
+
+### Requirement: MTR-042 Put all away
+A user SHALL be able to put away a list of mails at once, as with `Read it, put it away` (MTR-023): each mail of the list that is in `for_reading` SHALL move to `put_away`, the others SHALL be skipped, and the answer SHALL name the mails put away. Taking the list back SHALL undo each of them. Under `For reading`, the Mail screen SHALL offer `Put all away` for every mail listed there, with one Undo for all of them.
+
+#### Scenario: MTR-042.a All at once and back
+- **GIVEN** the `fyi` mails `Weekly letter, group 5` and `Your parcel is on its way`, and the `action` mail `Renewal 2027` with an open todo
+- **WHEN** `alex` puts away the list of all three, and then takes that list back
+- **THEN** the answer SHALL name the first two, which SHALL first be in `put_away` with no request to the mailbox tools while the third stays in `needs_you`, and then the first two SHALL be in `for_reading` again
+
+#### Scenario: MTR-042.b Putting all away on the Mail screen
+- **GIVEN** the synthetic world
+- **WHEN** a user opens Mail, picks `For reading` and presses `Put all 2 away`
+- **THEN** the list SHALL be empty, one stamped line SHALL say `2 mails for reading put away.` with one Undo, and pressing Undo SHALL list both mails under `For reading` again

@@ -992,6 +992,17 @@ class MailService:
             by, "mail-put-away", "mail.put_away", {"title": found.mail.subject}, str(item_id)
         )
 
+    def put_all_away(self, by: str, item_ids: list[int]) -> list[int]:
+        """Put all away (MTR-042): each listed mail that is for reading; the rest is skipped."""
+        done: list[int] = []
+        for item_id in dict.fromkeys(item_ids):
+            try:
+                self.put_away(by, item_id)
+            except ActionRefused:
+                continue
+            done.append(item_id)
+        return done
+
     def take_back(self, by: str, item_id: int) -> None:
         """Undo putting a mail away (MTR-023)."""
         mail = self._record(item_id)

@@ -682,6 +682,11 @@ def notes():
 def maillist(px, receipt):
     return f"""<div style="display: flex; flex-direction: column">
       {notes()}
+      <sc-if value="{{{{canPutAll}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div data-put-all style="display: flex; justify-content: flex-end; padding: 0 0 8px">
+          <button class="h-pill" onClick="{{{{putAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{putAllLabel}}}}</button>
+        </div>
+      </sc-if>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
         <sc-for list="{{{{rows}}}}" as="row" hint-placeholder-count="3">
           <div class="{{{{row.cls}}}}"><div>
@@ -929,7 +934,7 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </sc-if>
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
-MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
+MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For reading, all put away", {"tab": "For reading", "away": {"parcel": True, "regenboog": True, "ns": True, "gemeente": True, "plein": True}, "notes": [{"id": "all:parcel,regenboog,ns,gemeente,plein", "ids": ["parcel", "regenboog", "ns", "gemeente", "plein"], "text": "5 mails for reading put away."}], "fresh": "all:parcel,regenboog,ns,gemeente,plein"}), ("Put away", {"tab": "Put away"}),
         ("Waiting", {"tab": "Waiting"}), ("A mail you sent, waiting", {"open": "gem", "tab": "Waiting"}),
         ("A follow-up on mail you sent", {"open": "claim"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),

@@ -1,7 +1,7 @@
 /**
  * Mail (screens.md 4, MTR-024): everything that came in by mail, already sorted, for looking things up.
  * One sentence with the counts, four folders (a mail you sent that waits for an answer in Waiting, MTR-039), rows with autodo's line, and an opened mail with
- * "Read it, put it away" for reading mail. Nothing here sends: a reply starts in the person's own mail app.
+ * "Read it, put it away" for reading mail, and "Put all away" for the whole For reading list (MTR-042). Nothing here sends: a reply starts in the person's own mail app.
  */
 
 import { useCallback, useContext, useState } from "react";
@@ -14,12 +14,14 @@ import { useAnswer } from "../../app/useAnswer";
 import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
 import { Title } from "../../ui/Type";
-import { Waiting } from "../../ui/Waiting";
+import { useBusy } from "../../ui/useBusy";
+import { BusyMark, Waiting } from "../../ui/Waiting";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
 import styles from "./Mail.module.css";
@@ -32,6 +34,8 @@ const FOLDERS: Folder[] = ["needs_you", "for_reading", "waiting", "put_away"];
 interface Note {
   id: string;
   text: string;
+  /** Put all away (MTR-042): the mails one Undo brings back. */
+  mails?: string[];
 }
 
 function isFolder(value: string | null): value is Folder {
@@ -481,11 +485,28 @@ export function Mail() {
     navigate(here);
     list.reload();
   };
-  const undo = async (id: string) => {
-    await api.call("mail.undo", { params: { mail: id } });
-    setNotes((found) => found.filter((n) => n.id !== id));
+  const undo = async (note: Note) => {
+    if (note.mails) await api.call("mail.take_all_back", { body: { mails: note.mails } });
+    else await api.call("mail.undo", { params: { mail: note.id } });
+    setNotes((found) => found.filter((n) => n.id !== note.id));
     list.reload();
   };
+  const [putting, busy] = useBusy();
+  /** Put all away (MTR-042): every mail the list shows, with one Undo for all of them. */
+  const putAllAway = (rows: MailRow[]) =>
+    busy(async () => {
+      const done = await api.call("mail.put_all_away", { body: { mails: rows.map((r) => r.id) } });
+      if (done.put_away.length > 0) {
+        const id = `all:${done.put_away.join(",")}`;
+        const count = done.put_away.length;
+        setNotes((found) => [
+          { id, text: t("mail.put_all.line", { count }), mails: done.put_away },
+          ...found,
+        ]);
+      }
+      navigate(here);
+      list.reload();
+    });
   const data = list.data;
   const counts = data?.counts;
   return (
@@ -508,8 +529,24 @@ export function Mail() {
       {notes.length > 0 && (
         <div className={styles.notes}>
           {notes.map((n) => (
-            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => void undo(n.id)} />
+            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => void undo(n)} />
           ))}
+        </div>
+      )}
+      {data && folder === "for_reading" && data.rows.length > 0 && (
+        <div className={styles.putAll}>
+          <button
+            type="button"
+            className={styles.putAllButton}
+            disabled={putting}
+            aria-busy={putting || undefined}
+            onClick={() => void putAllAway(data.rows)}
+            data-put-all
+          >
+            <Icon name="check-circle" size={17} />
+            {t("mail.put_all", { count: data.rows.length })}
+            {putting && <BusyMark />}
+          </button>
         </div>
       )}
       {list.error && <p role="alert">{t(`error.${list.error.code}`)}</p>}

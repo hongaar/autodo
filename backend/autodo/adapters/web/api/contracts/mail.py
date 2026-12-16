@@ -128,7 +128,20 @@ class MovedArea(Model):
     """The area it was in, to move it back with ``back``."""
 
 
+class MailIds(Model):
+    """The mails to put away or take back at once (MTR-042): the ones the list showed."""
+
+    mails: list[str]
+
+
+class PutAway(Model):
+    put_away: list[str]
+    """The mails that were put away; a mail that was not for reading is skipped."""
+
+
 ENDPOINTS = [
+    Endpoint("mail.put_all_away", "POST", "/mail/put-away", PutAway, body=MailIds),
+    Endpoint("mail.take_all_back", "POST", "/mail/take-back", Done, body=MailIds),
     Endpoint("mail.list", "GET", "/mail", MailList, query=MailQuery),
     Endpoint("mail.get", "GET", "/mail/{mail}", MailDetail),
     Endpoint("mail.put_away", "POST", "/mail/{mail}/put-away", Done),

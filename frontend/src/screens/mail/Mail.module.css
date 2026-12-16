@@ -80,6 +80,42 @@
   border-color: transparent;
 }
 
+/* Put all away (MTR-042): one press for the whole For reading list. */
+.putAll {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+/* Drawn as a todo card's done ("It was me"): bold words after a check, no edge (Joram, #445). */
+.putAllButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--press) var(--ease);
+}
+
+.putAllButton:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .putAllButton:hover {
+    opacity: 0.8;
+  }
+}
+
 .notes {
   display: flex;
   flex-direction: column;
