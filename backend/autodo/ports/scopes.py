@@ -123,6 +123,17 @@ class Rule:
 
 
 @dataclass(frozen=True, slots=True)
+class MemorySummary:
+    """An area's summary of its facts and rules, and the items it was made from (MEM-015)."""
+
+    scope_id: int
+    text: str
+    item_ids: tuple[int, ...]
+    made_at: datetime
+    call_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Episode:
     id: int
     scope_id: int
@@ -278,3 +289,8 @@ class ScopeSession(Protocol):
     def set_proposal_action(self, proposal_id: int, action_id: int) -> None: ...
     def last_memory_run(self, scope_id: int) -> int: ...
     def set_memory_run(self, scope_id: int, last_episode_id: int) -> None: ...
+
+    # summaries (MEM-015)
+    def summary(self, scope_id: int) -> MemorySummary | None: ...
+    def set_summary(self, found: MemorySummary) -> None: ...
+    def drop_summary(self, scope_id: int) -> None: ...

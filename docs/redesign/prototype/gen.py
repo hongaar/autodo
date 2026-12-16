@@ -2420,7 +2420,8 @@ SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I kn
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
         ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"})]
-KNOW = [("What I know", {"sec": "know"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
+KNOW = [("What I know", {"sec": "know"}), ("Facts, with the summary", {"sec": "know", "kt": "Facts"}),
+        ("What the summary is made from", {"sec": "know", "kt": "Facts", "sheet": "sum:sumH"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
         ("Changing a warranty", {"sec": "know", "sheet": "w:k14"}), ("A warranty that ended", {"sec": "know", "sheet": "p:k15"})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)

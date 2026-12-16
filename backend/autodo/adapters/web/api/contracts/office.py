@@ -285,10 +285,29 @@ class ChangeWarranty(Model):
     until: date | None = None
 
 
+class SummaryItem(Model):
+    """A fact or rule a summary was made from (CFG-044)."""
+
+    kind: Literal["fact", "rule"]
+    text: str
+
+
+class Summary(Model):
+    """An area's current summary of its facts and rules (MEM-015, CFG-044)."""
+
+    area: int | None
+    text: str
+    facts: int
+    rules: int
+    items: list[SummaryItem]
+
+
 class Know(Model):
     subjects: list[Subject]
     rules: list[KnownItem]
     facts: list[KnownItem]
+    summaries: list[Summary]
+    """Only the areas with a current summary, used when everything doesn't fit (SCP-018)."""
 
 
 class Remember(Model):

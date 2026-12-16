@@ -34,6 +34,18 @@ class ContextScope:
     charter: str
     rules: tuple[Entry, ...] = ()
     facts: tuple[Entry, ...] = ()
+    summary: str = ""
+    """The summary in use, shown after the charter (SCP-018)."""
+    standby: Standby | None = None
+    """A current summary, used only when the items don't all fit (SCP-018)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Standby:
+    """A current summary of an area and the items it was made from (MEM-015)."""
+
+    text: str
+    item_ids: frozenset[int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +53,8 @@ class EffectiveContext:
     scopes: tuple[ContextScope, ...]
     left_out: tuple[Entry, ...] = field(default=())
     budget: int = 0
+    summarised: tuple[Entry, ...] = field(default=())
+    """The items a summary stands in for (SCP-018)."""
 
     @property
     def text(self) -> str:
@@ -59,6 +73,8 @@ def render(scopes: tuple[ContextScope, ...]) -> str:
     parts: list[str] = []
     for s in scopes:
         lines = [f"## Scope {s.id}: {s.name}", f"Charter: {s.charter or '(none)'}"]
+        if s.summary:
+            lines.append(f"In short: {s.summary}")
         if s.rules:
             lines.append("Rules:")
             lines.extend(f"- {r.text}" for r in s.rules)
@@ -79,9 +95,36 @@ def _drop_order(scopes: tuple[ContextScope, ...]) -> list[tuple[int, Entry]]:
     return order
 
 
+def _stand_in(s: ContextScope) -> tuple[ContextScope, list[Entry]]:
+    """``s`` with its summary in place of the items it was made from (SCP-018)."""
+    if s.standby is None:
+        return s, []
+    ids = s.standby.item_ids
+    covered = [e for e in (*s.facts, *s.rules) if e.item_id in ids]
+    return (
+        replace(
+            s,
+            summary=s.standby.text,
+            standby=None,
+            facts=tuple(f for f in s.facts if f.item_id not in ids),
+            rules=tuple(r for r in s.rules if r.item_id not in ids),
+        ),
+        covered,
+    )
+
+
 def build(found: list[ContextScope], budget: int) -> EffectiveContext:
-    """Fit ``found`` into ``budget`` tokens; charters stay (SCP-015)."""
-    scopes = tuple(found)
+    """Fit ``found`` into ``budget`` tokens; charters stay (SCP-015).
+
+    When everything doesn't fit, a current summary stands in for its items (SCP-018). Then the
+    weakest items go, and a summary last.
+    """
+    scopes = tuple(replace(s, standby=None) for s in found)
+    covered: list[list[Entry]] = [[] for _ in found]
+    if tokens(render(scopes)) > budget:
+        stood = [_stand_in(s) for s in found]
+        scopes = tuple(s for s, _ in stood)
+        covered = [c for _, c in stood]
     left: list[Entry] = []
     for index, entry in _drop_order(scopes):
         if tokens(render(scopes)) <= budget:
@@ -94,7 +137,38 @@ def build(found: list[ContextScope], budget: int) -> EffectiveContext:
         )
         scopes = (*scopes[:index], s, *scopes[index + 1 :])
         left.append(entry)
-    return EffectiveContext(scopes, tuple(left), budget)
+    for index, s in enumerate(scopes):
+        if s.summary and tokens(render(scopes)) > budget:
+            scopes = (*scopes[:index], replace(s, summary=""), *scopes[index + 1 :])
+            left.extend(covered[index])
+            covered[index] = []
+    summarised = tuple(e for c in covered for e in c)
+    return EffectiveContext(scopes, tuple(left), budget, summarised)
+
+
+def share_budget(needs: dict[int, int], total: int, favoured: int | None = None) -> dict[int, int]:
+    """Split ``total`` tokens over scopes that each need ``needs[id]`` (SCP-017).
+
+    A scope that needs less than its share gets what it needs; what it leaves goes to the scopes
+    that need more, split evenly, with ``favoured`` (the default area) counting twice.
+    """
+    weight = {i: 2 if i == favoured else 1 for i in needs}
+    shares: dict[int, int] = {}
+    pending = set(needs)
+    left = total
+    while pending:
+        whole = sum(weight[i] for i in pending)
+        content = {i for i in pending if needs[i] * whole <= left * weight[i]}
+        if not content:
+            break
+        for i in content:
+            shares[i] = needs[i]
+            left -= needs[i]
+        pending -= content
+    whole = sum(weight[i] for i in pending)
+    for i in pending:
+        shares[i] = max(1, left * weight[i] // whole)
+    return shares
 
 
 # ── the subjects a scope administers, for scope.assign (SCP-009) ────────────

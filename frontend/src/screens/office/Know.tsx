@@ -8,12 +8,12 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import type { StampWord } from "../../ui/Stamp";
 import { useBusy } from "../../ui/useBusy";
-import type { IdPaper, KnownItem, Subject, Warranty } from "./contract";
+import type { IdPaper, KnownItem, Subject, Summary, Warranty } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
 type List = "subjects" | "rules" | "facts";
-type Sheet = { item: KnownItem } | { subject: Subject };
+type Sheet = { item: KnownItem } | { subject: Subject } | { summary: Summary };
 /** A person or thing put together with another one here, until Undo (CFG-036). */
 type Merged = { into: string; action: string };
 
@@ -188,6 +188,24 @@ export function Know({ onChange }: { onChange: () => void }) {
     );
   };
 
+  // An area's summary, used when everything doesn't fit (CFG-044, SCP-018). Read-only.
+  const summaries = data?.summaries ?? [];
+  const summaryRow = (summary: Summary) => (
+    <Row
+      key={`summary-${summary.area ?? ""}`}
+      testId={`summary-${summary.area ?? ""}`}
+      title={summary.text}
+      meta={withArea(
+        t("know.summary.made_from", {
+          facts: t("know.summary.facts", { count: summary.facts }),
+          rules: t("know.summary.rules", { count: summary.rules }),
+        }),
+        summary.area,
+      )}
+      links={<TextButton onClick={() => setSheet({ summary })}>{t("know.summary.sources")}</TextButton>}
+    />
+  );
+
   const knownRow = (item: KnownItem) => {
     const isGone = gone.has(item.id);
     return (
@@ -251,7 +269,12 @@ export function Know({ onChange }: { onChange: () => void }) {
         />
       </div>
       {empty && <p className={styles.intro}>{t(`know.none.${list}`)}</p>}
-      <Group>{list === "subjects" ? subjects.map(subjectRow) : items.map(knownRow)}</Group>
+      {list === "facts" && summaries.length > 0 && (
+        <Group name={t("know.summary.group")}>{summaries.map(summaryRow)}</Group>
+      )}
+      <Group name={list === "facts" && summaries.length > 0 ? t("know.facts") : undefined}>
+        {list === "subjects" ? subjects.map(subjectRow) : items.map(knownRow)}
+      </Group>
       {sheet && "item" in sheet && (
         <ItemSheet
           item={sheet.item}
@@ -262,6 +285,13 @@ export function Know({ onChange }: { onChange: () => void }) {
             stamp(saved.id, "changed");
             reload();
           }}
+        />
+      )}
+      {sheet && "summary" in sheet && (
+        <SummarySheet
+          summary={sheet.summary}
+          area={area(sheet.summary.area) ?? ""}
+          onClose={() => setSheet(undefined)}
         />
       )}
       {sheet && "subject" in sheet && (
@@ -318,6 +348,37 @@ function AreaChoice({ current, onPick }: { current: number | null; onPick: (area
 }
 
 /** Change a fact or rule: its text and its area, saved together (CFG-035). */
+/** What a summary is made from: its facts and rules, read-only (CFG-044). */
+function SummarySheet({ summary, area, onClose }: { summary: Summary; area: string; onClose: () => void }) {
+  const t = useT();
+  const kinds = [
+    ["fact", t("know.facts"), summary.facts],
+    ["rule", t("know.rules"), summary.rules],
+  ] as const;
+  return (
+    <Opened title={t("know.summary.title")} onClose={onClose}>
+      <div className={styles.form} data-summary-sheet={summary.area ?? ""}>
+        <p>{t("know.summary.line", { area, count: summary.facts + summary.rules })}</p>
+        {kinds.map(
+          ([kind, name, count]) =>
+            count > 0 && (
+              <Group key={kind} name={`${name} (${count})`}>
+                {summary.items
+                  .filter((x) => x.kind === kind)
+                  .map((x, i) => (
+                    <Row key={`${kind}-${i}`} title={x.text} />
+                  ))}
+              </Group>
+            ),
+        )}
+        <div className={styles.links}>
+          <TextButton onClick={onClose}>{t("know.summary.close")}</TextButton>
+        </div>
+      </div>
+    </Opened>
+  );
+}
+
 function ItemSheet({
   item,
   onClose,

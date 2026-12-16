@@ -37,6 +37,7 @@ from autodo.ports.assistant import State
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.lease import Standing
 from autodo.ports.llm import Attempt, ModelInfo, ProviderError
+from autodo.ports.scopes import MemorySummary
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
@@ -301,6 +302,41 @@ def test_changing_a_fact(site: Site, app: TestClient) -> None:
     lines = audit(site)
     assert any(x.startswith("fact.changed") and "at number 12" in x for x in lines)
     assert any(x.startswith("item.moved") for x in lines)
+
+
+def _summary(site: Site, area: int, facts: int, rules: int) -> list[int]:
+    scopes = site.instance.scopes
+    made = [scopes.add_fact("alex", area, f"Synthetic fact {n:02d}") for n in range(facts)]
+    made += [scopes.add_rule("alex", area, f"Synthetic rule {n:02d}") for n in range(rules)]
+    with site.instance.store.session() as session:
+        session.set_summary(
+            MemorySummary(
+                area, "A synthetic household in short.", tuple(made), site.instance.clock()
+            )
+        )
+    return made
+
+
+@pytest.mark.spec("CFG-044.a")
+def test_the_summary_and_its_sources(site: Site, app: TestClient) -> None:
+    home = household(site)
+    _summary(site, home, 42, 7)
+    [summary] = app.get(f"/api/office/know?area={home}").json()["summaries"]
+    assert (summary["area"], summary["text"]) == (home, "A synthetic household in short.")
+    assert (summary["facts"], summary["rules"]) == (42, 7)
+    assert len(summary["items"]) == 49
+    assert {"kind": "rule", "text": "Synthetic rule 00"} in summary["items"]
+
+
+@pytest.mark.spec("CFG-044.b")
+def test_no_current_summary_no_row(site: Site, app: TestClient) -> None:
+    home = household(site)
+    made = _summary(site, home, 3, 0)
+    clock = site.instance.clock
+    assert isinstance(clock, Clock)
+    clock.advance(minutes=1)
+    assert post(app, f"/api/office/know/{made[0]}/forget").status_code == 200
+    assert app.get(f"/api/office/know?area={home}").json()["summaries"] == []
 
 
 @pytest.mark.spec("CFG-035.b")
