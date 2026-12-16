@@ -22,6 +22,7 @@ from autodo.adapters.web.app import create_web_app
 from autodo.chat import ChatService
 from autodo.core.llm.evals import packaged_eval_set
 from autodo.ports.llm import ModelAnswer, ModelRequest
+from autodo.ports.mail import Triage
 from tests.fixtures.search import Searching, searching
 from tests.fixtures.site import ORIGIN, PASSWORD
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
@@ -222,8 +223,19 @@ def test_opened_in_place(s: Searching) -> None:
     paid = api(s).get(f"/api/find/items/{world['payments'][0]}").json()
     assert paid["place"] == "money"
     assert {f["key"] for f in paid["facts"]} >= {"Amount", "Date", "Paper"}
-    mail = api(s).get(f"/api/find/items/{world['mails'][0]}").json()
-    assert mail["place"] == "mail" and mail["short"]
+    mails = world["mails"]
+    with s.instance.store.session() as session:
+        gist = "Your energy bill for December is ready."
+        stored = session.get_mail(mails[0])
+        assert stored is not None
+        done = Triage(mails[0], stored.connection_id, "done", True, False, False, True, gist=gist)
+        session.add_triage(done, stored.imported_at)
+        session.save_triage(done)
+    mail = api(s).get(f"/api/find/items/{mails[0]}").json()
+    assert (mail["place"], mail["short"]) == ("mail", gist)
+    assert [f["key"] for f in mail["facts"]] == ["From", "Date"]
+    unread = api(s).get(f"/api/find/items/{mails[1]}").json()
+    assert unread["short"] is None
     assert api(s).get(f"/api/find/items/{world['subject']}").status_code == 404
 
 

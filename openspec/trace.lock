@@ -734,6 +734,12 @@
       },
       "text": "9198f6878836cd0a"
     },
+    "ARC-039.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_an_unsure_answer_keeps_its_folder": "58c31654a1cff773"
+      },
+      "text": "6c76bc247e3885e0"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/assistant/test_declarations.py::test_registered_tools_are_listed": "3fb0080adb9ddc40"

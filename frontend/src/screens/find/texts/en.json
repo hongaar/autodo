@@ -25,7 +25,6 @@
   "find.not_known": "I looked, and I can't answer that from what I have. I'd rather say so than guess.",
   "find.waiting": "I can't answer right now.",
   "find.found_in": "Found in {place}",
-  "find.in_short": "In short",
   "find.open_in.mail": "Open in Mail",
   "find.open_in.papers": "Open in Papers",
   "find.open_in.money": "Open in Money",

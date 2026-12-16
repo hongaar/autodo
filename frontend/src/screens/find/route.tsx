@@ -11,7 +11,7 @@ import { Button, OpenLink } from "../../ui/Button";
 import { useFindField } from "../../ui/FindField";
 import { Opened } from "../../ui/Opened";
 import { Card, Sheet } from "../../ui/Sheet";
-import { PLACE_ICON, Related } from "../../ui/Side";
+import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
 import { type StepLine, Steps } from "../../ui/Steps";
 import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -433,22 +433,25 @@ function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
   const found = useAnswer(() => api.call("find.item", { params: { item: id } }), [id]);
   const item = found.data;
   if (!item) return null;
+  const place = t(`place.${item.place}`);
   return (
-    <Opened title={item.title} onClose={onClose}>
-      <p className={styles.foundIn}>{t("find.found_in", { place: t(`place.${item.place}`) })}</p>
-      <Sheet className={styles.short}>
-        <Label as="span">{t("find.in_short")}</Label>
-        {item.short && <p className={styles.shortText}>{item.short}</p>}
-        <dl className={styles.facts}>
-          {item.facts.map((f) => (
-            <div key={f.key} className={styles.fact}>
-              <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>
-              <dd>{factValue(t, f, language)}</dd>
-            </div>
-          ))}
-        </dl>
-      </Sheet>
-      <OpenLink to={placePath(item.link.place, item.link.id)}>{t(`find.open_in.${item.place}`)}</OpenLink>
+    <Opened title={item.title} meta={t("find.found_in", { place })} onClose={onClose}>
+      {item.short && <InShort>{item.short}</InShort>}
+      <Section icon={PLACE_ICON[item.place]} label={place} data-found-facts>
+        <Sheet className={styles.foundBox}>
+          <dl className={`${styles.facts} ${styles.foundFacts}`}>
+            {item.facts.map((f) => (
+              <div key={f.key} className={styles.fact}>
+                <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>
+                <dd>{factValue(t, f, language)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Sheet>
+      </Section>
+      <div className={styles.foundOpen}>
+        <OpenLink to={placePath(item.link.place, item.link.id)}>{t(`find.open_in.${item.place}`)}</OpenLink>
+      </div>
       <Prose>{t("find.short_version")}</Prose>
     </Opened>
   );
