@@ -85,27 +85,45 @@ class PapersDir:
         return f"{found.st_size}:{found.st_mtime_ns}"
 
     def papers_list(self) -> list[PapersEntry]:
+        """Regular files only: a symbolic link is never followed, so nothing outside the folder
+        is ever read (ARC-033)."""
         found: list[PapersEntry] = []
-        for path in self.root.rglob("*"):
-            if path.name.startswith(".autodo-") or not path.is_file():
-                continue
-            name = path.relative_to(self.root).as_posix()
-            if name.startswith(f"{INBOX_FOLDER}/"):
-                continue
-            if not listable(name):
-                continue
-            stat = path.stat()
-            fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
-            found.append(
-                PapersEntry(name, stat.st_size, fingerprint, f"{stat.st_dev}:{stat.st_ino}")
-            )
+        for folder, dirs, names in self.root.walk(follow_symlinks=False):
+            if folder == self.root and INBOX_FOLDER in dirs:
+                dirs.remove(INBOX_FOLDER)
+            for leaf in names:
+                if leaf.startswith(".autodo-"):
+                    continue
+                stat = (folder / leaf).lstat()
+                name = (folder / leaf).relative_to(self.root).as_posix()
+                if not S_ISREG(stat.st_mode) or not listable(name):
+                    continue
+                fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+                found.append(
+                    PapersEntry(name, stat.st_size, fingerprint, f"{stat.st_dev}:{stat.st_ino}")
+                )
         return sorted(found, key=lambda e: e.path)
 
     def papers_get(self, path: str) -> bytes:
+        target = self._target(path)
+        folder = target.parent
+        while folder != self.root:
+            if folder.is_symlink():
+                raise ObjectMissing(path)
+            folder = folder.parent
         try:
-            return self._target(path).read_bytes()
-        except (FileNotFoundError, IsADirectoryError):
+            fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
             raise ObjectMissing(path) from None
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise ObjectMissing(path) from None
+            raise
+        if not S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            raise ObjectMissing(path)
+        with os.fdopen(fd, "rb") as found:
+            return found.read()
 
     # ── the inbox folder (INB-003) ──────────────────────────────────────────
     @property
