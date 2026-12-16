@@ -1,11 +1,11 @@
 class Component extends DCLogic {
   accounts() {
     return [
-      { id: 'cur', area: 'Household', name: 'Current account', sub: 'Fakebank · ends in 4821', bal: 3412.18, change: 140 },
-      { id: 'sav', area: 'Household', name: 'Savings', sub: 'Fakebank · ends in 0937', bal: 21500, change: 300 },
+      { id: 'cur', area: 'Household', name: 'Current account', sub: 'Fakebank · ends in 4821 · fetched today 03:10', bal: 3412.18, change: 140 },
+      { id: 'sav', area: 'Household', name: 'Savings', sub: 'Fakebank · ends in 0937 · fetched today 03:10', bal: 21500, change: 300 },
       { id: 'inv', area: 'Household', name: 'Investments', sub: 'Broker Noord · value yesterday', bal: 14200, change: 200 },
-      { id: 'biz', area: 'Business', name: 'Business account', sub: 'Fakebank · ends in 7702', bal: 7914.02, change: 180 },
-      { id: 'tax', area: 'Business', name: 'Tax savings', sub: 'Fakebank · ends in 7710', bal: 1284, change: 300 }
+      { id: 'biz', area: 'Business', name: 'Business account', sub: 'Revolut Business · ends in 7702 · fetched today 03:10', bal: 7914.02, change: 180 },
+      { id: 'tax', area: 'Business', name: 'Tax savings', sub: 'Fakebank · ends in 7710 · statement of 8 Dec', bal: 1284, change: 300 }
     ];
   }
   moves() {

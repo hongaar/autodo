@@ -16,6 +16,9 @@ class Component extends DCLogic {
         steps: ['Read what you asked in your mail below.', 'Ask again: reply to it in your mail app, or call them.', "Your new mail starts a new wait. If they stay quiet, I'll remind you again."], go: '', sources: ['Your mail to Example Insurance, 10 Dec'],
         mail: { from: 'You, to Example Insurance', date: '10 Dec', subject: 'Claim for the broken window', short: 'You asked whether they need a quote from the glazier before they pay the claim.', attach: ['Quote-glazier.pdf, in Papers'], body: ['Dear claims team,', 'Last week a storm broke our living room window. I attached the quote from the glazier. Do you need anything else before you can pay the claim?', { kv: ['Policy', 'HV-55120'] }, 'Kind regards, Alex'] }, copy: [],
         meta: 'Mail you sent · Household', body: 'You asked them something and no answer came. When their answer arrives, I close this card myself.', facts: 'Sent     10 Dec\nTo       Example Insurance\nWaiting  5 days', done: "I've followed up", stamp: 'Done', said: 'Followed up on the window claim.' },
+      bank: { id: 'bank', area: null, kind: 'task', due: 11, title: 'Renew your bank connection: Fakebank', why: 'You allowed me to look until 20 December. Your bank asks again every 180 days.',
+        steps: ['Open Connections in the Back office and press Renew.', 'Sign in at Fakebank as you do in your bank app, and allow autodo again.', "You come back by yourself. I go on fetching every night."], go: 'Open Connections', sources: ['Fakebank, through Enable Banking, connected 28 June'], copy: [],
+        meta: 'Bank', body: 'Banks let an app look for 180 days at a time. Renew before 20 December, or I stop fetching your payments until you do. I can only look; renewing changes nothing else.', facts: 'Ends      20 Dec 2026\nAccounts  current account, savings', done: "I've renewed it", stamp: 'Renewed', said: 'Bank connection renewed until June.' },
       werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
         areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
@@ -42,7 +45,7 @@ class Component extends DCLogic {
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'bank', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
