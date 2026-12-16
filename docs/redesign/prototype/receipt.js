@@ -5,7 +5,7 @@ class Component extends DCLogic {
       { id: 'trip-pdf', day: 'Today, Wed 9 Dec', time: '11:42', kind: 'Papers', area: 'Household', n: 1, text: 'Filed Trip-form.pdf under School.' },
       { id: 'vos-match', day: 'Today, Wed 9 Dec', time: '10:15', kind: 'Money', area: 'Business', n: 1, text: 'Matched € 1.210,00 from Studio Vos to invoice 2026-029.' },
       { id: 'news', day: 'Today, Wed 9 Dec', time: '08:05', kind: 'Mail', area: 'Household', n: 14, text: 'Put 14 newsletters and notifications under For reading.', subs: ['NS: Your travel summary for November', 'Coolblue: How was your order?', 'LinkedIn: 3 notifications', 'Gemeente: Newsletter December', 'and 10 more'] },
-      { id: 'backup', day: 'Today, Wed 9 Dec', time: '03:00', kind: 'Upkeep', area: null, n: 0, fixed: true, text: 'Made the nightly backup.' },
+      { id: 'backup', day: 'Today, Wed 9 Dec', time: '03:00', kind: 'Upkeep', area: null, n: 0, fixed: true, text: 'Made a backup.' },
       { id: 'dentist-mail', day: 'Yesterday, Tue 8 Dec', time: '17:20', kind: 'Mail', area: 'Household', n: 1, text: 'Filed the reminder from Tandartspraktijk Linde with its bill, and made a card for today.' },
       { id: 'eneco-bill', day: 'Yesterday, Tue 8 Dec', time: '16:02', kind: 'Papers', area: 'Household', n: 1, text: 'Filed the Eneco bill for November under Energy.' },
       { id: 'eneco-match', day: 'Yesterday, Tue 8 Dec', time: '16:02', kind: 'Money', area: 'Household', n: 1, text: 'Matched the Eneco direct debit of € 142,10 to that bill.' },

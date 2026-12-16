@@ -86,7 +86,7 @@
     },
     "ACT-009.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_one_timeline": "a6eb3e26280e4d1b",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -128,7 +128,7 @@
     },
     "ACT-011.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d8790476f5a1307d",
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
         "tests/integration/assistant/test_receipt.py::test_nothing_to_put_back": "639aff0ab604c4bb",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -3679,9 +3679,9 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "43676f17ee5045e2"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "c330d17fb60dd7f2"
       },
-      "text": "286e4fcf278ed08a"
+      "text": "a2260d48ce5c6009"
     },
     "HLT-004.d": {
       "tests": {
@@ -3740,7 +3740,7 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "85839321ea5449de"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8b906b6fbd726727"
       },
       "text": "58d6714759bf2aee"
     },
@@ -5310,9 +5310,9 @@
     },
     "MBX-008.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "00f2c621350deadc"
+        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "69fa03081e3468cc"
       },
-      "text": "4477ea9d8e747d5c"
+      "text": "ce09bd43a263a6ea"
     },
     "MBX-009.a": {
       "tests": {

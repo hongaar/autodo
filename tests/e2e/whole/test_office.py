@@ -84,7 +84,7 @@ def test_put_back_in_what_i_did_and_on_the_receipt(world: World) -> None:
 def test_the_receipt_is_one_timeline(world: World) -> None:
     page = world.open("/receipt")
     expect(page.get_by_role("heading", name="Put away", level=1)).to_be_visible()
-    backup = page.get_by_role("article").filter(has_text="Made the nightly backup.")
+    backup = page.get_by_role("article").filter(has_text="Made a backup.")
     expect(backup.get_by_text("Nothing to put back.")).to_be_visible()
     expect(backup.get_by_role("button", name="Put it back")).to_have_count(0)
     expect(
