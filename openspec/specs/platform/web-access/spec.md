@@ -41,8 +41,8 @@ listener (CAL-006) is a separate server and the one exception.
 
 ### Requirement: WEB-003 Browser security and no external resources
 Every response SHALL carry a content security policy that allows resources only from the instance itself and no
-inline scripts or styles, SHALL forbid framing except a paper's own file by the instance itself, SHALL send no
-referrer to other sites, and SHALL disable content sniffing. The entry page and every API answer SHALL not be
+inline scripts or styles, SHALL forbid framing except a paper's own file by the instance itself, SHALL show a paper's own file only
+when its type cannot run code, SHALL send no referrer to other sites, and SHALL disable content sniffing. The entry page and every API answer SHALL not be
 cached. Nothing the app loads SHALL come from another host.
 
 #### Scenario: WEB-003.a Security headers
@@ -62,6 +62,14 @@ cached. Nothing the app loads SHALL come from another host.
 - **THEN** the response SHALL include `Content-Security-Policy` with `default-src 'self'` and
   `frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and no caching,
   and the opened paper in Papers SHALL show the file in its frame
+
+#### Scenario: WEB-003.d A paper that could run code is only downloaded
+- **GIVEN** a filed paper whose type is not a PDF, plain text or a PNG, JPEG, GIF or WebP picture, such as a
+  web page, an SVG drawing, a script or XML that came with a mail
+- **WHEN** its own file is requested
+- **THEN** the response SHALL be `application/octet-stream` with `Content-Disposition: attachment`, a
+  `Content-Security-Policy` with `sandbox` and `frame-ancestors 'none'` and `X-Frame-Options: DENY`, and the
+  opened paper SHALL not show it in a frame or as a picture
 
 ### Requirement: WEB-004 Cross-site requests are refused
 Every request that changes state (every method other than `GET`, `HEAD` and `OPTIONS`, including logging in and
