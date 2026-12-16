@@ -100,7 +100,7 @@ class Inboxed:
 
     @property
     def inbox_dir(self) -> Path:
-        return self.proton.state / "drive" / "my-files" / "autodo" / "autodo papers" / "Inbox"
+        return self.proton.state / "drive" / "my-files" / "autodo papers" / "Inbox"
 
     def drop(self, path: str, data: bytes) -> None:
         target = self.inbox_dir / path

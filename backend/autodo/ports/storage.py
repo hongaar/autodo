@@ -144,11 +144,12 @@ def inbox_of(backend: object) -> InboxFolder | None:
 
 
 PAPERS = "autodo papers"
-"""The default name of the folder next to the vault folder that holds the readable copy of the
-papers (STO-017); a user can pick another."""
+"""The default path of the folder that holds the readable copy of the papers, from the top of the
+service (STO-017); a user can pick another (STO-022)."""
 INBOX_FOLDER = "Inbox"
 """The inbox folder inside the papers folder (STO-016, INB-003). The copy never writes there."""
 FOLDER_NAME_MAX = 80
+FOLDER_DEPTH_MAX = 5
 
 
 class InvalidFolderName(StorageError):
@@ -158,8 +159,8 @@ class InvalidFolderName(StorageError):
 
 
 def check_folder_name(name: str) -> str:
-    """The papers folder name a user typed, trimmed; refused when a file system wouldn't take it
-    as one folder (STO-017)."""
+    """One folder name a user typed, trimmed; refused when a file system wouldn't take it as one
+    folder (STO-022)."""
     found = name.strip()
     if (
         not found
@@ -171,6 +172,56 @@ def check_folder_name(name: str) -> str:
     ):
         raise InvalidFolderName(name)
     return found
+
+
+def check_folder_path(path: str) -> str:
+    """A folder path a user typed, from the top of a cloud service: one to five folder names
+    separated by ``/``, each trimmed (STO-022, STO-023)."""
+    parts = path.strip().split("/")
+    if len(parts) > FOLDER_DEPTH_MAX:
+        raise InvalidFolderName(path)
+    try:
+        return "/".join(check_folder_name(p) for p in parts)
+    except InvalidFolderName:
+        raise InvalidFolderName(path) from None
+
+
+def within(path: str, folder: str) -> bool:
+    """Whether ``path`` is ``folder`` or lies inside it (case as typed)."""
+    return path == folder or path.startswith(folder + "/")
+
+
+class FolderTaken(StorageError):
+    """A folder already exists at the path a folder was to move to (STO-022)."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        super().__init__(f"there is already a folder {path!r}")
+
+
+class MovableFolders(Protocol):
+    """A cloud folder whose vault and papers folders can move (STO-022, STO-023). Paths are from
+    the top of the service, as the user sees them."""
+
+    def folder_path(self) -> str:
+        """Where the vault folder is."""
+        ...
+
+    def move_folder(self, path: str) -> None:
+        """Move the vault folder with everything in it to ``path``, making the folders on the way.
+        Raises :class:`FolderTaken` when a folder is there already; deletes nothing."""
+        ...
+
+    def papers_move(self, path: str) -> None:
+        """Move the papers folder the same way; nothing happens when it doesn't exist yet."""
+        ...
+
+
+def movable(backend: object) -> MovableFolders | None:
+    """The backend's folder moves, if it has them."""
+    if callable(getattr(backend, "move_folder", None)):
+        return cast(MovableFolders, backend)
+    return None
 
 
 class InvalidPapersPath(StorageError):
@@ -198,8 +249,8 @@ class PapersFolder(Protocol):
     """Where the readable copy of the papers is kept (ARC-014, ARC-015, STO-017): a folder on
     this computer or the papers folder in cloud storage. Plain files only, never read back."""
 
-    papers_name: str
-    """The papers folder's name in cloud storage, set by whoever opened the backend."""
+    papers_path: str
+    """The papers folder's path in cloud storage, set by whoever opened the backend."""
 
     def papers_location(self) -> str:
         """Where the folder is, as the user sees it."""

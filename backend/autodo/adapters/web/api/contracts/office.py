@@ -395,7 +395,9 @@ class CloudService(Model):
     label: str
     account: str
     papers_folder: str
-    """The name of its papers folder (STO-017.c)."""
+    """The path of its papers folder from the top of the service (STO-017, STO-022)."""
+    backup_folder: str
+    """The path of its vault folder from the top of the service (STO-023)."""
     inbox: bool
     """Whether it keeps an Inbox folder with the papers (STO-016)."""
 
@@ -731,7 +733,8 @@ class PapersChoice(Model):
 
 
 class FolderName(Model):
-    """A service's papers folder name (STO-017.c)."""
+    """A service's papers or backup folder: a path from the top of the service (STO-022,
+    STO-023)."""
 
     name: str
 
@@ -755,6 +758,8 @@ class OtherData(Model):
 
 class OtherDataList(Model):
     vaults: list[OtherData]
+    by_path: bool
+    """The service finds data elsewhere only by its folder's path (STO-024)."""
     unsaved: bool
     """Changes made here are in no cloud copy yet (SHR-011.b)."""
     synced_at: datetime | None
@@ -768,6 +773,8 @@ class Replacement(Model):
     user: str
     password: str
     acknowledge: bool = False
+    folder: str = ""
+    """The folder the data is in, when it was found by its path (STO-024)."""
 
 
 class BackupChoice(Model):
@@ -1083,6 +1090,13 @@ ENDPOINTS = [
         Done,
         body=FolderName,
     ),
+    Endpoint(
+        "office.backup_folder",
+        "PUT",
+        "/office/connections/storage/{driver}/backup_folder",
+        Done,
+        body=FolderName,
+    ),
     Endpoint("office.disconnect_storage", "DELETE", "/office/connections/storage/{driver}", Done),
     Endpoint("office.ask_lease", "POST", "/office/sharing/ask", Done),
     Endpoint("office.withdraw_ask", "DELETE", "/office/sharing/ask", Done),
@@ -1097,6 +1111,13 @@ ENDPOINTS = [
         body=VersionPick,
     ),
     Endpoint("office.other_data", "GET", "/office/sharing/other/{driver}", OtherDataList),
+    Endpoint(
+        "office.look_for_data",
+        "POST",
+        "/office/sharing/other/{driver}/look",
+        OtherData,
+        body=FolderName,
+    ),
     Endpoint(
         "office.replace_data", "POST", "/office/sharing/other/{driver}", Done, body=Replacement
     ),

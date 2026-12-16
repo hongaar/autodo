@@ -18,6 +18,20 @@ I then make folders of my own there: one for the locked backup, and one for your
 copy there. I touch nothing else. One cloud storage at a time: to switch, disconnect the first one. Disconnecting
 deletes nothing.
 
+## Choose the folders {#folders}
+
+Your papers go to **autodo papers** at the top of your drive, and the backup to a folder named after your data
+(in **autodo** on Proton Drive). To put either somewhere else, press **Change the folder** on its row under
+**Papers and backups** and type a path from the top of your drive, such as `Documents/Papers`. I move the folder
+there with everything in it and delete nothing.
+
+- A folder that is already there, or a place inside one of my folders, can't be used.
+- The backup can't move while another computer uses the same data: it would lose track of it.
+- Google Drive lets me see only the folders I made. If you type a folder you already have, such as `Documents`,
+  Google Drive shows a second one with that name.
+- On Proton Drive, a moved backup isn't listed when you set up another computer: type its folder under **Not
+  listed? The folder it is in**.
+
 ## When the backup runs {#when}
 
 Every 15 minutes, when something changed, while you are logged in after a restart. **Make one now** under
@@ -51,4 +65,5 @@ Mailboxes and AI models on a computer belong to that computer. Elsewhere they sh
 - **Sign in again:** the cloud storage no longer accepts my sign-in. Press **Sign in again** under
   **Connections**. Your folders and backups stay where they are.
 - **It can't be reached:** I try again on my own. Check your cloud storage's status page if it lasts.
-- **Don't delete my folders** in your cloud storage: a restore needs them.
+- **Don't delete my folders** in your cloud storage: a restore needs them. Move them only with **Change the
+  folder**.

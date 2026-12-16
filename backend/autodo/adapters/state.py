@@ -91,7 +91,10 @@ class CloudSettings:
     driver: str
     account: str
     papers: str = PAPERS_FOLDER
-    """The name of its papers folder (STO-017)."""
+    """The path of its papers folder from the top of the service (STO-017, STO-022)."""
+    backup: str = ""
+    """The path of its vault folder from the top of the service; empty means the driver's
+    default (STO-023)."""
 
 
 @dataclass(frozen=True)
@@ -122,7 +125,8 @@ class InstanceSettings:
             body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
         if self.drives:
             body["drives"] = [
-                {"driver": d.driver, "account": d.account, "papers": d.papers} for d in self.drives
+                {"driver": d.driver, "account": d.account, "papers": d.papers, "backup": d.backup}
+                for d in self.drives
             ]
         if self.written_by_version is not None:
             body["written_by_version"] = self.written_by_version
@@ -149,6 +153,7 @@ class InstanceSettings:
                     str(d["driver"]),
                     str(d.get("account", "")),
                     str(d.get("papers") or PAPERS_FOLDER),
+                    str(d.get("backup") or ""),
                 )
                 for d in drives
             ),

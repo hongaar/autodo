@@ -3,9 +3,12 @@
 - Scope ``drive.file`` only: autodo sees only the files it created.
 - Sign-in with the OAuth device flow: the page shows a code to enter at google.com/device, so
   nothing has to redirect back to the container.
-- Files live in one folder ``autodo-<vault id>`` in My Drive. Each object is a file whose Drive
-  name is the object name; ``put`` on an existing name uploads a new revision, which readers see
-  whole or not at all.
+- Files live in one vault folder, ``autodo-<vault id>`` at the top of My Drive unless a user moved
+  it (STO-023). Each object is a file whose Drive name is the object name; ``put`` on an existing
+  name uploads a new revision, which readers see whole or not at all.
+- The vault folder and the papers folder carry an app property, so autodo finds them wherever they
+  are; a move changes their parents and name (STO-022). Folders on the way to a path are looked
+  up among the folders autodo made, the only ones ``drive.file`` shows, and made when missing.
 - Every request goes through :class:`~autodo.adapters.net.egress.AllowlistHttp`, which refuses
   any host but the two declared ones.
 """
@@ -27,6 +30,7 @@ from autodo.ports.cloud import CredentialsSaver, SignedIn, SignInExpired, SignIn
 from autodo.ports.storage import (
     PAPERS,
     Capabilities,
+    FolderTaken,
     ObjectInfo,
     ObjectMissing,
     StorageError,
@@ -221,14 +225,18 @@ class GoogleDrive:
         about = _execute(service.about().get(fields="user(emailAddress)"))
         return str(about.get("user", {}).get("emailAddress", "your Google account"))
 
-    def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> GoogleDriveFolder:
-        return GoogleDriveFolder(self._service(credentials, save), self.folder(vault_id), vault_id)
+    def open(
+        self, credentials: bytes, vault_id: str, save: CredentialsSaver, folder: str = ""
+    ) -> GoogleDriveFolder:
+        return GoogleDriveFolder(
+            self._service(credentials, save), folder or self.folder(vault_id), vault_id
+        )
 
     def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
         """The vault folders autodo created in this account; creates nothing (SHR-001).
         With ``drive.file``, Google shows only folders this app created (owner answer Q75)."""
         service = self._service(credentials, save)
-        query = f"mimeType = '{FOLDER_MIME}' and trashed = false and name contains 'autodo-'"
+        query = f"mimeType = '{FOLDER_MIME}' and trashed = false"
         found = _execute(
             service.files().list(q=query, spaces="drive", fields="files(id, name, appProperties)")
         )
@@ -304,17 +312,17 @@ class GoogleDriveFolder:
     driver = DRIVER
     capabilities = Capabilities(atomic_rename=False, conditional_put=False, papers=True)
 
-    def __init__(self, service: Any, folder_name: str, vault_id: str) -> None:
+    def __init__(self, service: Any, path: str, vault_id: str) -> None:
         self.service = service
-        self.folder_name = folder_name
+        self.path = path
         self.vault_id = vault_id
-        self.papers_name = PAPERS
+        self.papers_path = PAPERS
         self._lock = threading.RLock()
         self._ids: dict[str, str] | None = None
         self.folder_id = self._find_or_create_folder()
 
     def describe(self) -> str:
-        return f"Google Drive, folder {self.folder_name}"
+        return f"Google Drive, folder {self.path}"
 
     def _find_or_create_folder(self) -> str:
         files = self.service.files()
@@ -325,17 +333,73 @@ class GoogleDriveFolder:
         found = _execute(files.list(q=query, spaces="drive", fields="files(id, name)"))
         for item in found.get("files", []):
             return str(item["id"])
-        created = _execute(
-            files.create(
-                body={
-                    "name": self.folder_name,
-                    "mimeType": FOLDER_MIME,
-                    "appProperties": {VAULT_PROPERTY: self.vault_id},
-                },
+        *parents, name = self.path.split("/")
+        body = {
+            "name": name,
+            "mimeType": FOLDER_MIME,
+            "parents": [self._make(parents)],
+            "appProperties": {VAULT_PROPERTY: self.vault_id},
+        }
+        return str(_execute(files.create(body=body, fields="id"))["id"])
+
+    # ── folders on a path, and moving them (STO-022, STO-023) ───────────────
+    def _folder_in(self, parent: str, name: str) -> str | None:
+        found = self._child(parent, name)
+        if found is None or found.get("mimeType") != FOLDER_MIME:
+            return None
+        return str(found["id"])
+
+    def _make(self, parts: list[str]) -> str:
+        """The folder at ``parts`` from the top of My Drive, made where missing; its id."""
+        folder = "root"
+        for part in parts:
+            found = self._folder_in(folder, part)
+            if found is None:
+                body = {"name": part, "mimeType": FOLDER_MIME, "parents": [folder]}
+                found = str(_execute(self.service.files().create(body=body, fields="id"))["id"])
+            folder = found
+        return folder
+
+    def _at(self, path: str) -> str | None:
+        folder: str | None = "root"
+        for part in path.split("/"):
+            folder = None if folder is None else self._folder_in(folder, part)
+        return folder
+
+    def _move(self, folder: str, target: str) -> None:
+        """Move the folder ``folder`` (an id) to ``target`` in one update; never onto a folder
+        that is there already."""
+        if self._at(target) is not None:
+            raise FolderTaken(target)
+        *parents, name = target.split("/")
+        parent = self._make(parents)
+        files = self.service.files()
+        meta = cast(dict[str, Any], _execute(files.get(fileId=folder, fields="parents")))
+        old = cast(list[str], meta.get("parents") or [])
+        _execute(
+            files.update(
+                fileId=folder,
+                body={"name": name},
+                addParents=parent,
+                removeParents=",".join(old),
                 fields="id",
             )
         )
-        return str(created["id"])
+
+    def folder_path(self) -> str:
+        return self.path
+
+    def move_folder(self, path: str) -> None:
+        with self._lock:
+            self._move(self.folder_id, path)
+            self.path = path
+
+    def papers_move(self, path: str) -> None:
+        with self._lock:
+            found = self._papers_root(create=False)
+            if found is None or path == self.papers_path:
+                return
+            self._move(found, path)
 
     def _index(self, refresh: bool = False) -> dict[str, str]:
         with self._lock:
@@ -417,7 +481,7 @@ class GoogleDriveFolder:
 
     # ── the readable copy of the papers (STO-017) ───────────────────────────
     def papers_location(self) -> str:
-        return f"{self.papers_name} in Google Drive"
+        return f"{self.papers_path} in Google Drive"
 
     def _papers_root(self, create: bool) -> str | None:
         files = self.service.files()
@@ -427,16 +491,14 @@ class GoogleDriveFolder:
         )
         found = _execute(files.list(q=query, spaces="drive", fields="files(id, name)"))
         for item in found.get("files", []):
-            if item.get("name") != self.papers_name:
-                # a user picked another name: the same folder is renamed (STO-017.c)
-                body = {"name": self.papers_name}
-                _execute(files.update(fileId=str(item["id"]), body=body, fields="id"))
             return str(item["id"])
         if not create:
             return None
+        *parents, name = self.papers_path.split("/")
         body = {
-            "name": self.papers_name,
+            "name": name,
             "mimeType": FOLDER_MIME,
+            "parents": [self._make(parents)],
             "appProperties": {PAPERS_PROPERTY: self.vault_id},
         }
         return str(_execute(files.create(body=body, fields="id"))["id"])

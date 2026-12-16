@@ -161,7 +161,7 @@ from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
-from autodo.ports.cloud import inbox_folder
+from autodo.ports.cloud import finds_by_path, inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Fact
@@ -1232,6 +1232,7 @@ def cloud_services(instance: Instance) -> list[CloudServiceRow]:
             label=cloud.label_of(d.driver),
             account=d.account,
             papers_folder=d.papers,
+            backup_folder=cloud.folder_of(d.driver) or "",
             inbox=d.driver in cloud.drivers
             and inbox_folder(cloud.drivers[d.driver], d.papers) is not None,
         )
@@ -1345,14 +1346,27 @@ def papers_place(body: PapersChoice, user: _deps.User, instance: Inst) -> Done:
 
 @router.put("/connections/storage/{driver}/folder", response_model=Done)
 def papers_folder(driver: str, body: FolderName, user: _deps.User, instance: Inst) -> Done:
-    """Name a service's papers folder (STO-017.c)."""
+    """Move a service's papers folder to another path (STO-022)."""
     cloud = instance.cloud
     if cloud.service(driver) is None:
         raise ApiError(404, "not_found")
     try:
         cloud.set_papers_folder(driver, body.name, user)
-    except CloudRefused:
-        raise ApiError(422, "invalid") from None
+    except CloudRefused as exc:
+        raise ApiError(422, exc.code) from None
+    return Done()
+
+
+@router.put("/connections/storage/{driver}/backup_folder", response_model=Done)
+def backup_folder(driver: str, body: FolderName, user: _deps.User, instance: Inst) -> Done:
+    """Move a service's vault folder to another path (STO-023)."""
+    cloud = instance.cloud
+    if cloud.service(driver) is None:
+        raise ApiError(404, "not_found")
+    try:
+        cloud.set_backup_folder(driver, body.name, user)
+    except CloudRefused as exc:
+        raise ApiError(422, exc.code) from None
     return Done()
 
 
@@ -1486,9 +1500,23 @@ def other_data(driver: str, _user: _deps.User, instance: Inst) -> OtherDataList:
     last = None if run is None else run.last_success
     return OtherDataList(
         vaults=[OtherData(id=v, users=source.users(v)) for v in found],
+        by_path=finds_by_path(source.driver),
         unsaved=unsaved(instance) is not None,
         synced_at=None if last is None else (last.finished_at or last.started_at),
     )
+
+
+@router.post("/sharing/other/{driver}/look", response_model=OtherData)
+def look_for_data(driver: str, body: FolderName, _user: _deps.User, instance: Inst) -> OtherData:
+    """Find other autodo data by its folder's path (STO-024)."""
+    source = _source(instance, driver)
+    try:
+        found = source.look(body.name)
+    except RestoreFailed:
+        raise ApiError(422, "not_found") from None
+    if found == instance.keys.vault_id:
+        raise ApiError(422, "this_data")
+    return OtherData(id=found, users=source.users(found))
 
 
 @router.post("/sharing/other/{driver}", response_model=Done)
@@ -1499,6 +1527,8 @@ def replace_data(driver: str, body: Replacement, _user: _deps.User, instance: In
     if unsaved(instance) is not None and not body.acknowledge:
         raise ApiError(422, "unsaved")
     try:
+        if body.folder:
+            source.look(body.folder)
         unlocked = source.unlock(body.vault, body.user, body.password)
         source.commit_replace(unlocked, source.stage(unlocked))
     except RestoreFailed:

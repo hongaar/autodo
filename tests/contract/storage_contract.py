@@ -15,6 +15,7 @@ from autodo.ports.storage import (
     ObjectMissing,
     StorageBackend,
     inbox_of,
+    movable,
     papers_of,
 )
 
@@ -139,6 +140,10 @@ def check_papers(backend: object, provider_calls: Callable[[], int]) -> None:
     assert first and papers.papers_fingerprint(path) == first
     second = papers.papers_put(path, b"%PDF-1.4 synthetic, a longer second")
     assert second != first and papers.papers_fingerprint(path) == second
+    if (mover := movable(backend)) is not None:  # STO-022: a moved folder keeps its files
+        mover.papers_move("Archive/Papers")
+        papers.papers_path = "Archive/Papers"
+        assert papers.papers_fingerprint(path) == second
     papers.papers_remove(path)
     assert papers.papers_fingerprint(path) is None
     papers.papers_remove(path)  # gone already: nothing to do

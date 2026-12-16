@@ -35,13 +35,15 @@ from autodo.core.generations import GenerationId, Manifest
 from autodo.core.jobs import JobFailed
 from autodo.core.lease import LeaseRecord, State
 from autodo.core.vault import HEADER_NAME, Header, Keys, Vault, VaultError, WrongSecret
-from autodo.ports.cloud import CloudDriver
+from autodo.ports.cloud import CloudDriver, open_at
 from autodo.ports.storage import (
     Capabilities,
+    InvalidFolderName,
     ObjectInfo,
     ObjectMissing,
     StorageBackend,
     StorageError,
+    check_folder_path,
 )
 from autodo.sharing import Base, Local
 
@@ -136,6 +138,8 @@ class Source:
         self.credentials = credentials
         self.account = account
         self._failures = 0
+        self.paths: dict[str, str] = {}
+        """Vault folders found by a typed path, by vault id (STO-024)."""
 
     def _save(self, raw: bytes) -> None:
         self.credentials = raw
@@ -146,7 +150,28 @@ class Source:
             found = self.driver.vaults(self.credentials, self._save)
         except StorageError as exc:
             raise RestoreFailed(f"{self.driver.label} could not be read: {exc}") from None
-        return [v for v in found if v != exclude]
+        return [v for v in dict.fromkeys([*found, *self.paths]) if v != exclude]
+
+    def look(self, path: str) -> str:
+        """Find a vault folder by its path from the top of the service, for a driver that finds
+        them by path (STO-024); its vault id, which :meth:`vaults` lists from then on."""
+        try:
+            cleaned = check_folder_path(path)
+        except InvalidFolderName:
+            raise RestoreFailed("that folder can't be used") from None
+        try:
+            backend = open_at(self.driver, self.credentials, cleaned, self._save)
+            header = None if backend is None else backend.get(generations.VAULT_HEADER)
+        except (ObjectMissing, StorageError):
+            header = None
+        try:
+            found = None if header is None else Header.from_bytes(header).vault_id
+        except VaultError:
+            found = None
+        if found is None:
+            raise RestoreFailed(f"there is no autodo data in “{cleaned}”")
+        self.paths[found] = cleaned
+        return found
 
     def users(self, vault_id: str) -> list[str]:
         """The login names of a vault folder, from its header, to show it before unlocking
@@ -159,7 +184,9 @@ class Source:
 
     def folder(self, vault_id: str) -> StorageBackend:
         try:
-            return self.driver.open(self.credentials, vault_id, self._save)
+            return self.driver.open(
+                self.credentials, vault_id, self._save, self.paths.get(vault_id, "")
+            )
         except StorageError as exc:
             raise RestoreFailed(f"{self.driver.label} could not be read: {exc}") from None
 
@@ -307,8 +334,8 @@ class Source:
             settings = InstanceSettings(
                 secrets.token_hex(16),
                 StorageSettings(LOCAL_DIR, storage),
-                cloud=CloudSettings(self.driver.name, self.account),
-                drives=(CloudSettings(self.driver.name, self.account),),
+                cloud=self._service(unlocked),
+                drives=(self._service(unlocked),),
                 written_by_version=running_version(),
                 language=language,
             )
@@ -351,8 +378,8 @@ class Source:
             settings = replace(
                 old_settings,
                 instance_id=secrets.token_hex(16),
-                cloud=CloudSettings(self.driver.name, self.account),
-                drives=(CloudSettings(self.driver.name, self.account),),
+                cloud=self._service(unlocked),
+                drives=(self._service(unlocked),),
             )
             save_settings(paths, settings)
             instance.reload()
@@ -376,6 +403,11 @@ class Source:
             shutil.rmtree(staging, ignore_errors=True)
         shutil.rmtree(retired, ignore_errors=True)
         instance.sessions.end_all()
+
+    def _service(self, unlocked: Unlocked) -> CloudSettings:
+        """The service as it is kept in ``instance.json``, with a vault folder found by path."""
+        found = CloudSettings(self.driver.name, self.account)
+        return replace(found, backup=self.paths.get(unlocked.vault_id, ""))
 
     def _adopt(self, unlocked: Unlocked, machine: str) -> None:
         """Seal the sign-in under the new vault and store the local lease state: a reader that

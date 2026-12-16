@@ -22,6 +22,7 @@ type Sheet =
   | { change: string; view?: MailboxView }
   | { cloud: true }
   | { drive: string }
+  | { folder: FolderKind; driver: string }
   | { backup: true }
   | { papers: true }
   | { other: string }
@@ -93,6 +94,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
     [answer.reload, onChange],
   );
   const c = answer.data;
+  const backupService = c?.storage.services.find((d) => d.id === c.storage.backup);
   const stateWord = (state: "fine" | "needs_you") => t(`connections.${state}`);
   return (
     <>
@@ -209,6 +211,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
               papers={c.storage.papers}
               services={c.storage.services}
               onChange={() => setSheet({ papers: true })}
+              onFolder={(driver) => setSheet({ folder: "papers", driver })}
             />
             <Row
               testId="storage"
@@ -217,7 +220,11 @@ export function Connections({ onChange }: { onChange: () => void }) {
                   ? t("connections.storage.cloud", { cloud: c.storage.cloud })
                   : t("connections.storage.none")
               }
-              line={c.storage.cloud ? t("connections.storage.cloud_line") : t("connections.storage.here")}
+              line={
+                backupService
+                  ? t("connections.storage.cloud_line", { folder: backupService.backup_folder })
+                  : t("connections.storage.here")
+              }
               meta={
                 made
                   ? t("connections.storage.backup", { when: t("did.today") })
@@ -261,9 +268,16 @@ export function Connections({ onChange }: { onChange: () => void }) {
               }
               links={
                 c.storage.cloud && (
-                  <TextButton onClick={() => setSheet({ backup: true })}>
-                    {t("connections.change")}
-                  </TextButton>
+                  <>
+                    <TextButton onClick={() => setSheet({ backup: true })}>
+                      {t("connections.change")}
+                    </TextButton>
+                    {backupService && (
+                      <TextButton onClick={() => setSheet({ folder: "backup", driver: backupService.id })}>
+                        {t("connections.change_folder")}
+                      </TextButton>
+                    )}
+                  </>
                 )
               }
             />
@@ -319,6 +333,15 @@ export function Connections({ onChange }: { onChange: () => void }) {
           onClose={close}
           onDone={done}
           onOther={() => setSheet({ other: sheet.drive })}
+          onFolder={(what) => setSheet({ folder: what, driver: sheet.drive })}
+        />
+      )}
+      {sheet && "folder" in sheet && c && (
+        <FolderSheet
+          service={c.storage.services.find((d) => d.id === sheet.driver)}
+          what={sheet.folder}
+          onClose={close}
+          onDone={done}
         />
       )}
       {sheet && "share" in sheet && c?.storage.sharing && (
@@ -502,8 +525,9 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
   );
 }
 
-/** A connected cloud storage service (STO-019): its account, the name of its papers folder
- * (STO-017.c), and `Disconnect`, which asks first and deletes nothing there (STO-018.b). */
+/** A connected cloud storage service (STO-019): its account, the folders autodo keeps there with
+ * links to move them (STO-022, STO-023), and `Disconnect`, which asks first and deletes nothing there
+ * (STO-018.b). */
 function Drive({
   service,
   backup,
@@ -511,6 +535,7 @@ function Drive({
   onClose,
   onDone,
   onOther,
+  onFolder,
 }: {
   service: CloudService | undefined;
   backup: boolean;
@@ -518,35 +543,26 @@ function Drive({
   onClose: () => void;
   onDone: () => void;
   onOther: () => void;
+  onFolder: (what: FolderKind) => void;
 }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
-  const [folder, setFolder] = useState(service?.papers_folder ?? "");
-  const [refused, setRefused] = useState(false);
   if (!service) return null;
   const disconnect = async () => {
     await api.call("office.disconnect_storage", { params: { driver: service.id } });
     onDone();
   };
-  const [saving, whileSaving] = useBusy();
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    setRefused(false);
-    try {
-      await api.call("office.papers_folder", {
-        params: { driver: service.id },
-        body: { name: folder },
-      });
-      onDone();
-    } catch (error) {
-      if (error instanceof ApiError) setRefused(true);
-      else throw error;
-    }
-  };
   const uses = [
     backup && t("drive.uses.backup"),
     papers && t("drive.uses.papers"),
     papers && service.inbox && t("drive.uses.inbox"),
+  ].filter(Boolean);
+  const keeps = [
+    papers &&
+      t(service.inbox ? "drive.keeps.papers_inbox" : "drive.keeps.papers", {
+        folder: service.papers_folder,
+      }),
+    backup && t("drive.keeps.backup", { folder: service.backup_folder }),
   ].filter(Boolean);
   return (
     <Opened
@@ -569,31 +585,116 @@ function Drive({
             </div>
           </>
         ) : (
-          <form onSubmit={(e) => void whileSaving(() => save(e))}>
-            <p>{t(service.inbox ? "drive.line_inbox" : "drive.line", { account: service.account })}</p>
-            <label>
-              {t(service.inbox ? "drive.folder_inbox" : "drive.folder")}
-              <input
-                className={styles.field}
-                name="folder"
-                value={folder}
-                onChange={(e) => setFolder(e.target.value)}
-              />
-            </label>
-            <p>{t("drive.folder_hint")}</p>
-            {refused && <p role="alert">{t("drive.folder_refused")}</p>}
+          <>
+            <p>
+              {t("drive.line", { account: service.account })}
+              {keeps.length > 0 && ` ${t("drive.keeps", { where: keeps.join(t("drive.keeps.and")) })}`}
+            </p>
+            {keeps.length > 0 && <p>{t("drive.keeps.choose")}</p>}
             <div className={styles.links}>
-              <Button kind="act" type="submit" busy={saving}>
-                {t("action.save")}
-              </Button>
+              {papers && (
+                <TextButton onClick={() => onFolder("papers")}>{t("drive.change_papers")}</TextButton>
+              )}
+              {backup && (
+                <TextButton onClick={() => onFolder("backup")}>{t("drive.change_backup")}</TextButton>
+              )}
               <TextButton onClick={onOther}>{t("share.other_title", { label: service.label })}</TextButton>
               <TextButton onClick={() => setAsking(true)}>
                 {t("drive.disconnect.ask", { label: service.label })}
               </TextButton>
             </div>
-          </form>
+          </>
         )}
       </div>
+    </Opened>
+  );
+}
+
+type FolderKind = "papers" | "backup";
+
+/** Why a folder can't move, by the code the API answers (STO-022.b, STO-023.b). */
+const FOLDER_REFUSALS = new Set(["invalid", "taken", "inside", "shared", "unreachable", "failed"]);
+
+/** The papers or backup folder on a service, a path from its top (STO-022, STO-023): saving another
+ * path moves the folder with everything in it, and deletes nothing. */
+function FolderSheet({
+  service,
+  what,
+  onClose,
+  onDone,
+}: {
+  service: CloudService | undefined;
+  what: FolderKind;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const now = (what === "papers" ? service?.papers_folder : service?.backup_folder) ?? "";
+  const [typed, setTyped] = useState(now);
+  const [refused, setRefused] = useState<{ code: string; to: string } | null>(null);
+  const [saving, whileSaving] = useBusy();
+  if (!service) return null;
+  const to = typed
+    .split("/")
+    .map((p) => p.trim())
+    .join("/");
+  const label = service.label;
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setRefused(null);
+    if (to === now) return onClose();
+    try {
+      await api.call(what === "papers" ? "office.papers_folder" : "office.backup_folder", {
+        params: { driver: service.id },
+        body: { name: to },
+      });
+      onDone();
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      setRefused({ code: FOLDER_REFUSALS.has(error.code) ? error.code : "failed", to });
+    }
+  };
+  const inbox = what === "papers" && service.inbox;
+  return (
+    <Opened title={t(`folder.${what}_title`)} onClose={onClose}>
+      <form className={styles.form} data-folder={what} onSubmit={(e) => void whileSaving(() => save(e))}>
+        {saving ? (
+          <p role="status">{t(`folder.moving_${what}`, { to, label })}</p>
+        ) : (
+          <>
+            <p>
+              {t(inbox ? "folder.papers_line_inbox" : `folder.${what}_line`, { label })}{" "}
+              {t("folder.top", { label })}
+              {service.id === "google_drive" && ` ${t("folder.google")}`}
+            </p>
+            {refused ? (
+              <p role="alert">{t(`folder.refused.${refused.code}`, { to: refused.to, label })}</p>
+            ) : (
+              to !== now && to && <p>{t(inbox ? "folder.moves_inbox" : "folder.moves", { now, to })}</p>
+            )}
+          </>
+        )}
+        <label>
+          {t("folder.field")}
+          <input
+            className={styles.field}
+            name="folder"
+            value={typed}
+            placeholder={what === "papers" ? "Documents/Papers" : "Backups/autodo"}
+            disabled={saving}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setRefused(null);
+            }}
+          />
+        </label>
+        <div className={styles.links}>
+          <Button kind="act" type="submit" busy={saving}>
+            {t("action.save")}
+          </Button>
+          <TextButton onClick={onClose}>{t("action.back")}</TextButton>
+        </div>
+      </form>
     </Opened>
   );
 }
@@ -603,10 +704,12 @@ function PapersRow({
   papers,
   services,
   onChange,
+  onFolder,
 }: {
   papers: Papers;
   services: CloudService[];
   onChange: () => void;
+  onFolder: (driver: string) => void;
 }) {
   const t = useT();
   const service = services.find((d) => d.id === papers.place);
@@ -619,7 +722,12 @@ function PapersRow({
         line={`${t("keep.on_service_line", { folder: papers.folder ?? "" })}${papers.inbox ? ` ${t("keep.inbox_line")}` : ""}`}
         state="fine"
         stateText={t("connections.fine")}
-        links={links}
+        links={
+          <>
+            {links}
+            <TextButton onClick={() => onFolder(service.id)}>{t("connections.change_folder")}</TextButton>
+          </>
+        }
       />
     );
   if (papers.place === "this_computer")

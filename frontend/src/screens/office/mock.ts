@@ -338,6 +338,9 @@ export function resetOfficeMock(): void {
   state.check = true;
   state.banks = true;
   state.cloud = true;
+  DRIVE.papers_folder = "autodo papers";
+  DRIVE.backup_folder = "autodo-0f959b9a";
+  byPath = false;
   sharing = null;
   state.called = "Alex";
   setMockPicture(true);
@@ -373,8 +376,25 @@ const DRIVE = {
   label: "Google Drive",
   account: "alex@example.com",
   papers_folder: "autodo papers",
+  backup_folder: "autodo-0f959b9a",
   inbox: false,
 };
+
+/** Whether `Use other data` also takes a folder's path, as Proton Drive's does (STO-024). */
+let byPath = false;
+
+/** The service finds other data only by its folder's path, for STO-024. */
+export function findsByPath(): void {
+  byPath = true;
+}
+
+/** Refuse a folder path as the API does (STO-022.b): a part left empty, or a taken example path. */
+function folderRefusal(name: string): string | null {
+  const parts = name.split("/").map((p) => p.trim());
+  if (parts.length > 5 || parts.some((p) => !p || p.startsWith("."))) return "invalid";
+  if (name.toLowerCase() === "documents/scans") return "taken";
+  return null;
+}
 
 /** Where papers are kept: in the drive when there is one, else only in the app (STO-021). */
 function papersRow() {
@@ -1027,7 +1047,18 @@ export const mock: Mocks<Endpoints> = {
   "office.connect_storage": () => ok,
   "office.backup_target": () => ok,
   "office.papers_place": () => ok,
-  "office.papers_folder": () => ok,
+  "office.papers_folder": ({ body }) => {
+    const refused = folderRefusal(body.name);
+    if (refused) throw new ApiError(422, refused);
+    DRIVE.papers_folder = body.name;
+    return ok;
+  },
+  "office.backup_folder": ({ body }) => {
+    const refused = sharing ? "shared" : folderRefusal(body.name);
+    if (refused) throw new ApiError(422, refused);
+    DRIVE.backup_folder = body.name;
+    return ok;
+  },
   "office.ask_lease": () => {
     if (sharing) sharing = { ...sharing, state: "asking" };
     return ok;
@@ -1057,9 +1088,14 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.other_data": () => ({
     vaults: [{ id: "vault-kim", users: ["kim"] }],
+    by_path: byPath,
     unsaved: true,
     synced_at: at(today, "07:30"),
   }),
+  "office.look_for_data": ({ body }) => {
+    if (body.name !== "Backups/autodo") throw new ApiError(422, "not_found");
+    return { id: "vault-moved", users: ["kim"] };
+  },
   "office.replace_data": ({ body }) => {
     if (body.password !== "synthetic-password") throw new ApiError(422, "refused");
     return ok;

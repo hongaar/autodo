@@ -103,6 +103,7 @@ CHANGE_CODES = frozenset(
         "card.later",
         "card.undone",
         "charter.saved",
+        "cloud.backup_folder",
         "cloud.backup_to",
         "cloud.connected",
         "cloud.disconnected",

@@ -279,6 +279,8 @@ class Component extends DCLogic {
       const DV = { proton: { name: 'Proton Drive', acct: 'alex@proton.example', inbox: true, how: 'link' }, google: { name: 'Google Drive', acct: 'alex@example.com', inbox: false, how: 'code' } };
       const drives = (F('drives') ?? (fresh ? [] : ['proton'])).filter((d) => DV[d]);
       const rootOf = (d) => F('root:' + d) ?? 'autodo papers';
+      // The backup's folder (STO-023): a path from the top of the drive, like the papers folder.
+      const backOf = (d) => F('broot:' + d) ?? (d === 'google' ? 'autodo-a1b2c3d4' : 'autodo/a1b2c3d4');
       const on = (d) => (d && drives.includes(d) ? d : null);
       const bk = on(F('bk') === undefined ? drives[0] : F('bk'));
       const papers = F('papers') === undefined ? (fresh ? 'none' : drives[0] || 'none') : on(F('papers')) || (F('papers') === 'here' ? 'here' : 'none');
@@ -424,10 +426,40 @@ class Component extends DCLogic {
         }
         if (k.startsWith('drive:')) {
           const d = k.slice(6), v = DV[d];
-          return { title: v.name, lines: ['Signed in as ' + v.acct + '. I use two folders of my own there: one for the locked backup, and one for your papers' + (v.inbox ? ', with an Inbox when your papers are kept there.' : '.') + ' I touch nothing else.'],
-            fields: [field('root:' + d, 'The folder for papers' + (v.inbox ? ' and the Inbox' : ''), rootOf(d), 'I make it if it is not there yet, and leave the old one as it is.')],
-            buttons: [{ label: 'Save', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['root:' + d]: F('v:root:' + d) || rootOf(d), ['saved:d-' + d]: true } }) },
+          const where = [papers === d ? 'your papers in “' + rootOf(d) + '”' + (v.inbox ? ', with its Inbox' : '') : '', bk === d ? 'the locked backup in “' + backOf(d) + '”' : ''].filter(Boolean);
+          return { title: v.name, lines: ['Signed in as ' + v.acct + '. I only use folders of my own there, and touch nothing else.' + (where.length ? ' I keep ' + where.join(', and ') + '.' : ''),
+              ...(where.length ? ['You choose those folders, and move them, under Papers and backups.'] : [])],
+            buttons: [...(papers === d ? [{ label: 'Change the papers folder', go: open('folder:papers:' + d) }] : []), ...(bk === d ? [{ label: 'Change the backup folder', go: open('folder:backup:' + d) }] : []),
               { label: 'Use other data from ' + v.name, go: open('replace:' + d) }, { label: 'Disconnect ' + v.name, go: open('disconnect:' + d) }] };
+        }
+        if (k.startsWith('folder:')) {
+          // The papers folder (STO-017, STO-022) and the backup folder (STO-023) are paths from the top of the
+          // drive. Saving another one moves the folder with everything in it and deletes nothing.
+          const [, what, d] = k.split(':'), v = DV[d], isP = what === 'papers', key = (isP ? 'root:' : 'broot:') + d;
+          const now = isP ? rootOf(d) : backOf(d);
+          const typed = (F('v:' + key) ?? now).split('/').map((p) => p.trim()).join('/');
+          const bad = !typed || typed.split('/').length > 5 || typed.split('/').some((p) => !p || p.startsWith('.') || p.endsWith('.') || /[\\:*?"<>|]/.test(p));
+          const sib = isP ? backOf(d) : rootOf(d);
+          const taken = !bad && typed !== now && v.inbox && (typed.toLowerCase() === 'documents/scans' || typed === sib);
+          const inside = !bad && typed !== now && (typed.startsWith(now + '/') || typed.startsWith(sib + '/'));
+          const shared = !isP && sharing !== 'Alone' && !(sharing === 'Asked to hand over' && F('handed'));
+          const name = isP ? 'your papers' : 'the backup';
+          if (F('mv:' + key) === 'busy') return { title: isP ? 'The papers folder' : 'The backup folder', lines: ['Moving ' + name + ' to “' + typed + '”… It is one step in ' + v.name + ', so it takes a moment, not long.'], fields: [], buttons: [] };
+          const what2 = shared && typed !== now ? 'I can’t move the backup while ' + other.machine + ' uses this data too: it would lose track of it. Stop sharing first, or leave it where it is.'
+            : bad ? 'That can’t be a folder. Use folder names with / between them, like Documents/Papers.'
+            : taken ? 'There is already a folder “' + typed + '” in ' + v.name + '. Choose another, or move that folder away there first.'
+            : inside ? 'That folder is inside one of my folders. Choose a place outside it.'
+            : typed === now ? '' : 'When you save, I move “' + now + '” with everything in it' + (isP && v.inbox ? ', the Inbox too,' : '') + ' to “' + typed + '”. Nothing is deleted.';
+          const go = () => {
+            if (bad || taken || inside || (shared && typed !== now)) return;
+            if (typed === now) return this.put({ sheet: null, f: { ...this.cur().f, ['v:' + key]: undefined } });
+            setF('mv:' + key, 'busy');
+            setTimeout(() => this.put({ sheet: null, f: { ...this.cur().f, ['mv:' + key]: null, [key]: typed, ['v:' + key]: undefined, [isP ? 'saved:c6' : 'saved:c7']: true } }), 1500);
+          };
+          return { title: isP ? 'The papers folder' : 'The backup folder',
+            lines: [(isP ? 'Your papers are kept as ordinary files in this folder' + (v.inbox ? ', with the Inbox in it' : '') : 'The locked backup is kept in this folder') + ', in your ' + v.name + '. It starts at the top of your ' + v.name + '; use / for a folder in a folder.' + (v.inbox ? '' : ' I can only see folders I made: if you already have a “Documents”, Google Drive shows a second one.'), ...(what2 ? [what2] : [])],
+            fields: [field(key, 'The folder', now, isP ? 'Documents/Papers' : 'Backups/autodo')],
+            buttons: [{ label: 'Save', primary: true, go }, { label: 'Back', go: shut }] };
         }
         if (k.startsWith('disconnect:')) {
           const d = k.slice(11), v = DV[d];
@@ -470,7 +502,10 @@ class Component extends DCLogic {
         if (k.startsWith('replace:') && k !== 'replace:unlock') {
           const v = DV[k.slice(8)];
           return { title: 'Use other data from ' + v.name, lines: ['This puts another autodo from your ' + v.name + ' on this computer, instead of what is here now. Your own settings on this computer stay.', 'The data here now stays in its own folder there, untouched.'],
-            groups: [{ name: '', rows: [R({ id: 'v1', title: 'autodo of Alex and Sam', line: 'Last copy today at 09:55, from ' + other.machine, actLabel: 'Use this', act: open('replace:unlock') })] }], buttons: [{ label: 'Back', go: open('drive:' + k.slice(8)) }] };
+            groups: [{ name: '', rows: [R({ id: 'v1', title: 'autodo of Alex and Sam', line: 'Last copy today at 09:55, from ' + other.machine, actLabel: 'Use this', act: open('replace:unlock') })] }],
+            // Proton Drive is searched by path: a backup moved elsewhere (STO-023) is found by typing its folder.
+            ...(v.inbox ? { fields: [field('rpath', 'Not listed? The folder it is in', '', 'Backups/autodo')] } : {}),
+            buttons: [...(v.inbox ? [{ label: 'Look there', go: open('replace:unlock') }] : []), { label: 'Back', go: open('drive:' + k.slice(8)) }] };
         }
         if (k === 'replace:unlock') {
           return { title: 'Unlock autodo of Alex and Sam', lines: ['Your password for that autodo, or its recovery key.', 'Changes made here in the last 2 hours are in no copy yet. They are lost when you go on.'],
@@ -496,18 +531,18 @@ class Component extends DCLogic {
             R({ id: 'cadd', line: svcs.length ? 'Connect another one, online or on this computer.' : 'No AI service yet.', actLabel: 'Add an AI service', act: open('add') })
           ] },
           { name: 'Cloud storage', rows: [
-            ...drives.map((d) => R({ id: 'd-' + d, title: DV[d].name, line: 'Signed in as ' + DV[d].acct + '.' + (papers === d ? ' Your papers are kept in “' + rootOf(d) + '”.' : ''),
+            ...drives.map((d) => R({ id: 'd-' + d, title: DV[d].name, line: 'Signed in as ' + DV[d].acct + '.' + (papers === d ? ' Your papers are kept in “' + rootOf(d) + '”.' : '') + (bk === d ? ' The backup is in “' + backOf(d) + '”.' : ''),
               meta: F('new:' + d) ? 'Connected just now' : 'Checked today at 08:00', ...saved('d-' + d), ...(F('new:' + d) && !F('saved:d-' + d) ? { stampText: 'Connected' } : { status: 'Fine' }), links: [B('Change', open('drive:' + d))] })),
             ...Object.keys(DV).filter((d) => F('x:d-' + d) && !drives.includes(d)).map((d) => R({ id: 'xd-' + d, title: DV[d].name, strike: 'line-through', op: 0.6, stampText: 'Disconnected', links: [] })),
             R({ id: 'dadd', line: drives.length ? 'Connect another one.' : 'No cloud storage yet. Add one to keep a backup, and your papers if you like.', actLabel: 'Add cloud storage', act: open('cloud') })
           ] },
           { name: 'Papers and backups', rows: [
-            R({ id: 'c6', ...saved('c6'), links: [B('Change', open('papers'))],
+            R({ id: 'c6', ...saved('c6'), links: [B('Change', open('papers')), ...(DV[papers] ? [B('Change the folder', open('folder:papers:' + papers))] : [])],
               ...(DV[papers] ? { title: 'Papers are also kept in your ' + DV[papers].name, line: (fresh ? 'Sorted in folders' : '1.284 papers, 2,1 GB, sorted in folders') + ' in “' + rootOf(papers) + '”, as ordinary files you can open.' + (DV[papers].inbox ? ' Put a file in its Inbox folder and I take it in.' : ''), status: 'Fine' }
                 : papers === 'here' ? { title: 'Papers are also kept in a folder on your computer', line: 'Ordinary files in ~/autodo-papers, sorted in folders, to open with any app. Put a file in its Inbox folder and I take it in.', status: 'Fine' }
                 : { title: 'Papers are not available outside the autodo app', line: 'Locked away: you open them, and add new ones, in Papers. Want to open them with other apps too, or drop new ones in an Inbox folder? Keep them as ordinary files in a folder as well.', status: 'Off' }) }),
             bk
-              ? R({ id: 'c7', title: 'Backup, to your ' + DV[bk].name, line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.', ...saved('c7'), links: [B('Change', open('backup'))],
+              ? R({ id: 'c7', title: 'Backup, to your ' + DV[bk].name, line: 'Every night at 3, kept for 30 days, in “' + backOf(bk) + '”. Locked, so only autodo can read it.', ...saved('c7'), links: [B('Change', open('backup')), B('Change the folder', open('folder:backup:' + bk))],
                   ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
                     : { meta: F('backup') === 'done' ? 'Last made just now' : F('backup') === 'busy' || fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
               : R({ id: 'c7', title: 'No backup', line: 'Everything is kept on this computer only. If it breaks, everything is lost.', status: 'Needs you', warn: true,

@@ -8,7 +8,9 @@ It runs the official Proton Drive CLI, one call at a time:
 - Its traffic goes through :class:`~autodo.adapters.net.egress.ConnectProxy`, which tunnels only
   to Proton's declared hosts: the API and its block-storage hosts (STO-013.b, STO-013.d). A failed
   call names a refused host and never shows the CLI's stack trace (STO-013.e).
-- Files live flat in ``/my-files/autodo/<vault id>``: an object name's ``/`` is stored as ``~``.
+- Files live flat in the vault folder, ``/my-files/autodo/<vault id>`` unless a user moved it
+  (STO-023): an object name's ``/`` is stored as ``~``. The papers folder is at the path a user
+  chose from the top of the drive (STO-017, STO-022); both move with one ``move`` call.
 - The file inbox (STO-016) is a real folder ``inbox`` next to them, created on connect. Users drop
   files there under any name and in subfolders; autodo lists, downloads and moves them (to
   ``inbox/archive``, INB-007), and never uploads to or deletes from it. The ``move`` command and its
@@ -45,6 +47,7 @@ from autodo.ports.storage import (
     INBOX_FOLDER,
     PAPERS,
     Capabilities,
+    FolderTaken,
     InboxEntry,
     ObjectInfo,
     ObjectMissing,
@@ -272,21 +275,33 @@ class ProtonDrive:
         self.cli = cli or ProtonCli()
 
     def folder(self, vault_id: str) -> str:
-        return f"{ROOT}/{PARENT}/{vault_id}"
+        return f"{PARENT}/{vault_id}"
 
     def inbox_folder(self, papers: str) -> str:
         """The inbox folder in a papers folder, as the user sees it in Proton Drive
         (STO-016)."""
-        return f"/{PARENT}/{papers}/{INBOX_FOLDER}"
+        return f"/{papers}/{INBOX_FOLDER}"
 
     def start_sign_in(self) -> ProtonSignIn:
         if shutil.which(self.cli.executable) is None and not Path(self.cli.executable).is_file():
             raise SignInFailed("the Proton Drive CLI is not installed in this image")
         return ProtonSignIn(self.cli)
 
-    def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> ProtonDriveFolder:
+    def open(
+        self, credentials: bytes, vault_id: str, save: CredentialsSaver, folder: str = ""
+    ) -> ProtonDriveFolder:
         session = cast(dict[str, str], json.loads(credentials))
-        return ProtonDriveFolder(self.cli, session, save, self.folder(vault_id))
+        return ProtonDriveFolder(
+            self.cli, session, save, f"{ROOT}/{folder or self.folder(vault_id)}"
+        )
+
+    def open_at(
+        self, credentials: bytes, path: str, save: CredentialsSaver
+    ) -> ProtonDriveFolder | None:
+        """The folder at ``path`` if it exists; creates nothing (STO-024)."""
+        session = cast(dict[str, str], json.loads(credentials))
+        found = ProtonDriveFolder(self.cli, session, save, f"{ROOT}/{path}", ensure=False)
+        return found if found.exists(found.path) else None
 
     def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
         """The vault folders under ``/my-files/autodo``; creates nothing (SHR-001)."""
@@ -316,7 +331,7 @@ class ProtonDriveFolder:
         self.session = session
         self.save = save
         self.path = path
-        self.papers_name = PAPERS
+        self.papers_path = PAPERS
         self._index: dict[str, int] | None = None
         self._lock = threading.RLock()
         if ensure:
@@ -351,12 +366,49 @@ class ProtonDriveFolder:
         return found
 
     def _ensure_folder(self) -> None:
-        parent = f"{ROOT}/{PARENT}"
-        if f"{PARENT}/" not in self._children(ROOT):
-            self._run(["filesystem", "create-folder", ROOT, PARENT])
-        vault = self.path.rsplit("/", 1)[1]
-        if f"{vault}/" not in self._children(parent):
-            self._run(["filesystem", "create-folder", parent, vault])
+        self._make(self.path.removeprefix(f"{ROOT}/").split("/"))
+
+    def _make(self, parts: list[str]) -> str:
+        """Make the folders ``parts`` from the top of the drive where missing; their path."""
+        folder = ROOT
+        for part in parts:
+            if f"{part}/" not in self._children(folder):
+                self._run(["filesystem", "create-folder", folder, part])
+            folder = f"{folder}/{part}"
+        return folder
+
+    def exists(self, path: str) -> bool:
+        """Whether a folder is at the absolute ``path``."""
+        parent, _, name = path.rpartition("/")
+        try:
+            return f"{name}/" in self._children(parent or ROOT)
+        except StorageError:
+            return False
+
+    def _move(self, source: str, target: str) -> None:
+        """Move the folder at the absolute ``source`` to ``target``, a path from the top of the
+        drive, in one call; never onto an existing folder (STO-022, STO-023)."""
+        *parents, name = target.split("/")
+        if self.exists(f"{ROOT}/{target}"):
+            raise FolderTaken(target)
+        folder = self._make(parents)
+        self._run(["filesystem", "move", source, folder, "--name", name])
+
+    # ── moving the folders (STO-022, STO-023) ───────────────────────────────
+    def folder_path(self) -> str:
+        return self.path.removeprefix(f"{ROOT}/")
+
+    def move_folder(self, path: str) -> None:
+        with self._lock:
+            self._move(self.path, path)
+            self.path = f"{ROOT}/{path}"
+            self._index = None
+
+    def papers_move(self, path: str) -> None:
+        with self._lock:
+            if path == self.papers_path or not self.exists(self._papers):
+                return
+            self._move(self._papers, path)
 
     def _names(self, refresh: bool = False) -> dict[str, int]:
         with self._lock:
@@ -421,11 +473,7 @@ class ProtonDriveFolder:
     def _ensure_inbox(self) -> None:
         """Make the papers folder and its inbox folder while the papers are kept here."""
         with self._lock:
-            folder = f"{ROOT}/{PARENT}"
-            for part in (self.papers_name, INBOX_FOLDER):
-                if f"{part}/" not in self._children(folder):
-                    self._run(["filesystem", "create-folder", folder, part])
-                folder = f"{folder}/{part}"
+            self._make([*self.papers_path.split("/"), INBOX_FOLDER])
 
     def inbox_location(self) -> str:
         return f"{self._inbox.removeprefix(ROOT)} in Proton Drive"
@@ -471,7 +519,7 @@ class ProtonDriveFolder:
     # ── the readable copy of the papers (STO-017) ───────────────────────────
     @property
     def _papers(self) -> str:
-        return f"{ROOT}/{PARENT}/{self.papers_name}"
+        return f"{ROOT}/{self.papers_path}"
 
     def papers_location(self) -> str:
         return f"{self._papers.removeprefix(ROOT)} in Proton Drive"
@@ -493,11 +541,7 @@ class ProtonDriveFolder:
         check_papers_path(path)
         *parts, name = path.split("/")
         with self._lock:
-            folder = f"{ROOT}/{PARENT}"
-            for part in (self.papers_name, *parts):
-                if f"{part}/" not in self._children(folder):
-                    self._run(["filesystem", "create-folder", folder, part])
-                folder = f"{folder}/{part}"
+            folder = self._make([*self.papers_path.split("/"), *parts])
             self._run(
                 [
                     "filesystem",

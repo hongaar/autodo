@@ -278,9 +278,11 @@ sections are a plain menu on the left.
 - Cloud storage works like AI services: each connected service (Proton Drive, Google Drive) with its account and
   "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
   backup row is always there: "Backup, to your Google Drive" with "Make one now" and "Change" (any connected
-  service, or no backup), or "No backup", which needs you.
+  service, or no backup), or "No backup", which needs you. The backup row names its folder and has "Change the
+  folder".
 - The papers row, above the backup, is always there too: papers also kept in a connected service (in its papers
-  folder, `autodo papers` unless renamed on the service's "Change" sheet), in a folder on your computer, or "not
+  folder, `autodo papers` at the top of the service until moved with the row's "Change the folder"), in a folder
+  on your computer, or "not
   available outside the autodo app" (Off). Its "Change" sheet says first that those files are not locked; picking
   the folder on your computer while none is there shows the launcher command `autodo papers ~/autodo-papers`, and
   stopping asks whether to leave the files. The Inbox folder is mentioned only where it exists: in the papers
@@ -291,6 +293,14 @@ sections are a plain menu on the left.
   "Choose one" (a sheet with each version's machine and numbers) and afterwards "Delete the other version".
   Alone, there is no such row. A service's "Change" sheet also holds "Use other data from …": the other autodo
   data in that account, then its login name and password, naming first the changes here that no copy holds.
+  On Proton Drive it also takes "Not listed? The folder it is in" with "Look there", for data moved out of
+  `autodo/`; Setup's "Use your existing data" has the same field.
+- "Change the folder" opens a sheet with one field, a path from the top of the service with `/` between folder
+  names. It says what saving does (moves the folder with everything in it, deletes nothing), shows "Moving…"
+  while it runs, and says why a path is refused: not a folder name, already there, inside one of autodo's
+  folders, or, for the backup, another computer uses this data. On Google Drive it warns that a parent folder
+  you made yourself shows up a second time. A service's "Change" sheet names both folders with links to these
+  sheets.
 - AI has four rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
   with "Turn on"), hiding names and numbers (On or Off; turning it off asks first, naming where the text
   would go), and this month's cost against the limit ("€ 3,12 of € 10 spent this month") with "Change the
@@ -300,7 +310,7 @@ sections are a plain menu on the left.
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
   provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
   mailbox's "Change" (its details, below), adding cloud storage (a sign-in, then
-  "Connecting…" while it is set up), a cloud service's "Change" (its papers folder name and "Disconnect"), where
+  "Connecting…" while it is set up), a cloud service's "Change" (its folders and "Disconnect"), a folder's "Change the folder", where
   the backup goes, and where papers are kept.
 - A mailbox's "Change" opens its details, each change saved straight away: the sign-in ("Change the sign-in";
   an empty password keeps the stored one), the certificate for a self-signed server (its fingerprint, "Trust

@@ -169,8 +169,10 @@ export interface CloudService {
   id: string;
   label: string;
   account: string;
-  /** The name of its papers folder (STO-017.c). */
+  /** The path of its papers folder from the top of the service (STO-017, STO-022). */
   papers_folder: string;
+  /** The path of its vault folder from the top of the service (STO-023). */
+  backup_folder: string;
   /** Whether it keeps an Inbox folder with the papers (STO-016). */
   inbox: boolean;
 }
@@ -288,7 +290,7 @@ export interface FeedPause {
   paused: boolean;
 }
 
-/** A service's papers folder name (STO-017.c). */
+/** A service's papers or backup folder: a path from the top of the service (STO-022, STO-023). */
 export interface FolderName {
   name: string;
 }
@@ -550,6 +552,8 @@ export interface OtherData {
 
 export interface OtherDataList {
   vaults: OtherData[];
+  /** The service finds data elsewhere only by its folder's path (STO-024). */
+  by_path: boolean;
   /** Changes made here are in no cloud copy yet (SHR-011.b). */
   unsaved: boolean;
   /** The last copy that holds them; ``None`` when there never was one. */
@@ -674,6 +678,8 @@ export interface Replacement {
   user: string;
   password: string;
   acknowledge?: boolean;
+  /** The folder the data is in, when it was found by its path (STO-024). */
+  folder?: string;
 }
 
 /** One finding of a check. The frontend writes its sentence from ``health.said.<code>``. */
@@ -1180,6 +1186,12 @@ export interface Endpoints {
     body: FolderName;
     answer: Done;
   };
+  "office.backup_folder": {
+    params: { driver: string | number };
+    query: undefined;
+    body: FolderName;
+    answer: Done;
+  };
   "office.disconnect_storage": {
     params: { driver: string | number };
     query: undefined;
@@ -1227,6 +1239,12 @@ export interface Endpoints {
     query: undefined;
     body: undefined;
     answer: OtherDataList;
+  };
+  "office.look_for_data": {
+    params: { driver: string | number };
+    query: undefined;
+    body: FolderName;
+    answer: OtherData;
   };
   "office.replace_data": {
     params: { driver: string | number };
@@ -1505,6 +1523,7 @@ export const endpoints = {
   "office.backup_target": { method: "PUT", path: "/office/connections/storage/backup" },
   "office.papers_place": { method: "PUT", path: "/office/connections/storage/papers" },
   "office.papers_folder": { method: "PUT", path: "/office/connections/storage/{driver}/folder" },
+  "office.backup_folder": { method: "PUT", path: "/office/connections/storage/{driver}/backup_folder" },
   "office.disconnect_storage": { method: "DELETE", path: "/office/connections/storage/{driver}" },
   "office.ask_lease": { method: "POST", path: "/office/sharing/ask" },
   "office.withdraw_ask": { method: "DELETE", path: "/office/sharing/ask" },
@@ -1513,6 +1532,7 @@ export const endpoints = {
   "office.choose_version": { method: "POST", path: "/office/sharing/choose" },
   "office.delete_set_aside": { method: "POST", path: "/office/sharing/set_aside/delete" },
   "office.other_data": { method: "GET", path: "/office/sharing/other/{driver}" },
+  "office.look_for_data": { method: "POST", path: "/office/sharing/other/{driver}/look" },
   "office.replace_data": { method: "POST", path: "/office/sharing/other/{driver}" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },

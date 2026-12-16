@@ -51,6 +51,8 @@ class Setup(Model):
     pending: SignInPrompt | None
     pending_driver: str | None
     vaults: list[str]
+    by_path: bool
+    """The chosen service finds data outside ``autodo/`` only by its folder's path (STO-024)."""
     sheet: Sheet | None
 
 
@@ -83,6 +85,12 @@ class DriverChoice(Model):
 
 class VaultChoice(Model):
     vault: str
+
+
+class VaultFolder(Model):
+    """The folder of existing data, from the top of the service (STO-024)."""
+
+    folder: str
 
 
 class Unlock(Model):
@@ -256,6 +264,9 @@ ENDPOINTS = [
     Endpoint("firstrun.setup_confirm", "POST", "/firstrun/setup/confirm", Where, body=LastGroup),
     Endpoint("firstrun.setup_cloud", "POST", "/firstrun/setup/cloud", Done, body=DriverChoice),
     Endpoint("firstrun.setup_vault", "PUT", "/firstrun/setup/vault", Done, body=VaultChoice),
+    Endpoint(
+        "firstrun.setup_vault_folder", "PUT", "/firstrun/setup/vault_folder", Done, body=VaultFolder
+    ),
     Endpoint("firstrun.setup_unlock", "POST", "/firstrun/setup/unlock", Where, body=Unlock),
     Endpoint("firstrun.login", "POST", "/firstrun/login", Where, body=Login),
     Endpoint("firstrun.passkey_possible", "GET", "/firstrun/passkey/possible", PasskeyPossible),
