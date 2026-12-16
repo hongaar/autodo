@@ -32,6 +32,13 @@ export function settingHelp(t: T, setting: Setting): string {
   return own(t, setting, "help", setting.help);
 }
 
+/** A group's heading in the page's language, else the group as the backend names it. */
+export function groupName(t: T, group: string): string {
+  const key = `settings.group.${group}`;
+  const found = t(key);
+  return found === key ? group : found;
+}
+
 /** A choice's option as words: the catalogue's, else the option key itself. */
 export function optionLabel(t: T, setting: Setting, option: string): string {
   const own = `settings.option.${setting.key}.${option}`;
@@ -124,9 +131,7 @@ export function commentsIn(t: T, text: string): string {
       const header = HEADER.indexOf(line);
       if (header >= 0) return `# ${t(`settings.text.header.${header + 1}`)}`;
       if (!line.startsWith("# ")) return line;
-      const key = `settings.group.${line.slice(2)}`;
-      const group = t(key);
-      return group === key ? line : `# ${group}`;
+      return `# ${groupName(t, line.slice(2))}`;
     })
     .join("\n");
 }

@@ -19,12 +19,13 @@ KEY = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")
 GROUPS = (
     "You",
     "Trust",
-    "Today",
     "Mail",
     "Papers",
     "Money",
+    "Calendar",
     "AI and privacy",
     "Updates",
+    "Regional settings",
     "This installation",
     "Look",
 )
