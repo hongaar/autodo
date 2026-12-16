@@ -17,7 +17,7 @@ import logging
 from collections.abc import Callable, Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from autodo.core import redaction as secrets
@@ -29,6 +29,7 @@ from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.mail import parse, reading
 from autodo.core.mail import shelf as sh
 from autodo.core.mail import triage as tr
+from autodo.core.mail import waiting as wt
 from autodo.core.mail.rules import (
     BEHIND_HOURS,
     INBOX,
@@ -50,6 +51,7 @@ from autodo.core.mail.rules import (
 from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
+from autodo.core.todos.rules import DONE as TODO_DONE
 from autodo.core.todos.rules import (
     TodoRejected,
     check_title,
@@ -77,6 +79,7 @@ from autodo.ports.mail import (
     MessageNotFound,
     NewMail,
     Triage,
+    Wait,
     WaitingAction,
     WriteAllowed,
 )
@@ -99,7 +102,7 @@ DESCRIPTION = (
     "Mail from your mailboxes: imported, kept and shown here, sorted into noise, fyi, action "
     "and document, and, where you turn it on, tidied in the mailbox."
 )
-WORKLOADS: tuple[Workload, ...] = (tr.MAIL_TRIAGE, tr.MAIL_EXTRACT_ACTIONS)
+WORKLOADS: tuple[Workload, ...] = (tr.MAIL_TRIAGE, tr.MAIL_EXTRACT_ACTIONS, wt.MAIL_AWAITS_REPLY)
 ADAPTER_VERSION = "imap-1"
 PENDING, WAITING, DONE = "pending", "waiting", "done"
 SEEN = "\\Seen"
@@ -195,6 +198,8 @@ class Shelved:
     at: datetime
     card_id: str | None = None
     """The id of its todo's card, which ``Go to todo`` opens (MTR-024)."""
+    sent: bool = False
+    """Imported only from the sent mailbox: its row names its recipient (MTR-039)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -817,6 +822,8 @@ class MailService:
                             head.date,
                             meta.size or len(fetched.raw),
                             backfill,
+                            head.in_reply_to,
+                            head.references,
                         ),
                         head.subject or "(no subject)",
                         f"mail:{c.name}",
@@ -925,8 +932,9 @@ class MailService:
         with self._session() as session:
             rows = session.shelf(scope_ids)
             away = session.put_away_ids()
+            waiting = {w.item_id for w in session.reply_waits(None, (wt.WAITING,))}
         return [
-            self._shelved(mail, triage, mail.item_id in away)
+            self._shelved(mail, triage, mail.item_id in away, mail.item_id in waiting)
             for mail, triage in rows
             if triage is None or triage.placed
         ]
@@ -936,9 +944,12 @@ class MailService:
         with self._session() as session:
             triage = session.triage(item_id)
             away = item_id in session.put_away_ids()
-        return self._shelved(mail, triage, away)
+            wait = session.reply_wait(item_id)
+        return self._shelved(mail, triage, away, wait is not None and wait.state == wt.WAITING)
 
-    def _shelved(self, mail: MailRecord, triage: Triage | None, away: bool) -> Shelved:
+    def _shelved(
+        self, mail: MailRecord, triage: Triage | None, away: bool, waiting: bool = False
+    ) -> Shelved:
         todos = [t for t in self.instance.todos.following(mail.item_id) if not t.closed]
         category = triage.category if triage else None
         review = triage is not None and triage.review is not None
@@ -948,12 +959,15 @@ class MailService:
             review=review,
             open_todo=bool(todos),
             put_away=away,
+            waiting=waiting,
         )
         card = todos[0].title if todos else (sh.REVIEW_CARD if review and not category else None)
         gist = triage.gist if triage else None
         at = mail.internal_date or mail.sent_at or mail.imported_at
         card_id = f"todo:{todos[0].item_id}" if todos else None
-        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at, card_id)
+        sent = triage is not None and not triage.categorise
+        line = gist or mail.subject or "(no subject)"
+        return Shelved(mail, found, line, card, at, card_id, sent)
 
     def noise_count(self, rows: list[Shelved]) -> int:
         """How many of ``rows`` are noise from the last 7 days (MTR-021, D4)."""
@@ -1111,6 +1125,7 @@ class MailService:
             follow = session.followups_due(c.id, tr.BATCH)
         for found in follow:
             self._follow_up(found)
+        self._waits(run)
 
     @contextmanager
     def _writing(self) -> Generator[None]:
@@ -1162,6 +1177,9 @@ class MailService:
         if not found.categorise:
             with self._session() as session:
                 session.save_triage(dataclasses.replace(found, state=DONE))
+                if self.follow_up_days() is not None:
+                    sent = mail.sent_at or mail.internal_date or self._now()
+                    session.add_reply_wait(mail.item_id, c.id, sent)
             return
         scope_id = self.instance.scopes.item(mail.item_id).scope_id
         context = self.instance.scopes.context(
@@ -1330,6 +1348,218 @@ class MailService:
             with self._session() as session:
                 session.delete_waiting(w.id)
             self._request(run, w.tool, w.scope_id, dict(w.inputs), w.reason, (), w.item_id)
+
+    # ── waiting for an answer (MTR-036 to MTR-039) ──────────────────────────
+    def follow_up_days(self) -> int | None:
+        """After how many days without an answer a sent mail gets its follow-up; ``None``: off."""
+        with self._session() as session:
+            return wt.days(session.get_setting(wt.SETTING))
+
+    def _waits(self, run: _Run) -> None:
+        """Read new sent mail, end the waits an answer came for, follow up the rest."""
+        c = run.connection
+        after = self.follow_up_days()
+        with self._session() as session:
+            checks = session.reply_waits(c.id, (wt.CHECK,), wt.BATCH) if after is not None else []
+        for w in checks:
+            self._check_wait(w)
+        with self._session() as session:
+            waiting = session.reply_waits(c.id, (wt.WAITING,))
+        if not waiting:
+            return
+        waiting = self._answered(c.id, waiting)
+        if after is None:
+            return
+        today = self.instance.todos.today()
+        for w in waiting:
+            if w.todo_action_id is None and wt.follow_up_due(
+                w.sent_at.astimezone(UTC).date(), today, after
+            ):
+                self._follow_up_wait(w, after, today)
+
+    def _check_wait(self, w: Wait) -> None:
+        """``mail.awaits_reply`` reads a sent mail once; a waiting call is tried again (MTR-036)."""
+        with self._session() as session:
+            mail = session.get_mail(w.item_id)
+        if mail is None:
+            with self._session() as session:
+                session.save_reply_wait(dataclasses.replace(w, state=wt.NONE))
+            return
+        scope_id = self.instance.scopes.item(mail.item_id).scope_id
+        context = self.instance.scopes.context(
+            scope_id, wt.MAIL_AWAITS_REPLY.context_tokens, wt.MAIL_AWAITS_REPLY.name
+        ).text
+        data = {"mail": self._summary(mail), "scope_context": context}
+        gateway = self.instance.llm.gateway
+        try:
+            outcome = gateway.call(wt.MAIL_AWAITS_REPLY.name, data, ACTOR)
+        except GatewayError as exc:
+            with self._session() as session:
+                session.save_reply_wait(dataclasses.replace(w, state=wt.NONE, reason=exc.kind))
+            return
+        if not isinstance(outcome, Answered):
+            return
+        confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        asks = outcome.output.get("asks") is True and confidence >= gateway.threshold_pm()
+        ask = " ".join(str(outcome.output.get("ask", "")).split())[: tr.GIST_LIMIT] or None
+        reason = str(outcome.output.get("reason", "")).strip() or None
+        with self._session() as session:
+            session.save_reply_wait(
+                dataclasses.replace(
+                    w,
+                    state=wt.WAITING if asks else wt.NONE,
+                    ask=ask if asks else None,
+                    reason=reason,
+                    call_id=outcome.call_id,
+                )
+            )
+
+    def _answered(self, connection_id: int, waiting: list[Wait]) -> list[Wait]:
+        """End the waits an answer came for, closing their follow-ups (MTR-037); the rest."""
+        since = min(w.sent_at for w in waiting)
+        with self._session() as session:
+            replies = session.inbox_mails_since(connection_id, since)
+            known = session.connection_message_ids(connection_id)
+            sent = {w.item_id: session.get_mail(w.item_id) for w in waiting}
+        left: list[Wait] = []
+        for w in waiting:
+            mail = sent[w.item_id]
+            if mail is None:
+                continue
+            to = wt.addresses(mail.recipients, mail.cc)
+            found = next(
+                (
+                    r
+                    for r in replies
+                    if wt.answers(
+                        sent_id=mail.message_id,
+                        sent_subject=mail.subject,
+                        sent_to=to,
+                        sent_at=w.sent_at,
+                        reply_refs=wt.message_ids(r.in_reply_to, r.references),
+                        reply_subject=r.subject,
+                        reply_from=wt.addresses(r.sender),
+                        reply_at=r.sent_at or r.internal_date or r.imported_at,
+                        known=known,
+                    )
+                ),
+                None,
+            )
+            if found is None:
+                left.append(w)
+                continue
+            self._end_wait(w, wt.ANSWERED, ACTOR, answer=found.item_id)
+            self._close_follow_up(w, mail)
+        return left
+
+    def _close_follow_up(self, w: Wait, mail: MailRecord) -> None:
+        """An open follow-up todo is marked done by the assistant, undoable (MTR-037.c)."""
+        if w.todo_action_id is None:
+            return
+        found = self.instance.assistant.action(w.todo_action_id)
+        todo = (found.result or {}).get("todo_id")
+        if not isinstance(todo, int):
+            return
+        if self.instance.todos.todo(todo).closed:
+            return
+        done = self.instance.assistant.request(
+            TODO_DONE,
+            self.instance.scopes.item(mail.item_id).scope_id,
+            {"todo_id": todo},
+            f"an answer came to {mail.subject or 'the mail'}",
+            context_items=(mail.item_id,),
+        )
+        if done.action_id is not None:
+            with self._session() as session:
+                session.link_mail_action(done.action_id, mail.item_id)
+
+    def _follow_up_wait(self, w: Wait, after: int, today: date) -> None:
+        """No answer in time: one follow-up todo, due today (MTR-038)."""
+        with self._session() as session:
+            mail = session.get_mail(w.item_id)
+        if mail is None:
+            return
+        scope_id = self.instance.scopes.item(mail.item_id).scope_id
+        words = wt.follow_up(
+            mail.subject, w.sent_at.astimezone(UTC).date(), after, self.instance.language()
+        )
+        inputs: dict[str, Any] = {
+            **words,
+            "due": today.isoformat(),
+            "follows_up": mail.item_id,
+            "source": wt.MAIL_AWAITS_REPLY.name,
+        }
+        if w.call_id:
+            inputs["call_id"] = w.call_id
+        done = self.instance.assistant.request(
+            TODO_CREATE,
+            scope_id,
+            inputs,
+            f"no answer to {mail.subject or 'the mail'} in {after} days",
+            call_ids=(w.call_id,) if w.call_id else (),
+            context_items=(mail.item_id,),
+        )
+        if done.action_id is None:
+            return
+        with self._session() as session:
+            session.link_mail_action(done.action_id, mail.item_id)
+            session.save_reply_wait(dataclasses.replace(w, todo_action_id=done.action_id))
+
+    def _end_wait(self, w: Wait, state: str, by: str, answer: int | None = None) -> None:
+        with self._session() as session:
+            session.save_reply_wait(
+                dataclasses.replace(
+                    w, state=state, answer_item_id=answer, ended_by=by, ended_at=self._now()
+                )
+            )
+
+    def waiting_for(self, item_id: int) -> Wait | None:
+        """The wait of a mail, if it waits for an answer (MTR-039)."""
+        with self._session() as session:
+            found = session.reply_wait(item_id)
+        return found if found is not None and found.state == wt.WAITING else None
+
+    def end_wait(self, by: str, item_id: int, state: str) -> None:
+        """They answered, or no answer needed: the user ends a wait (MTR-039)."""
+        if state not in wt.ENDED:
+            raise ActionRefused(f"there is no way to end a wait as {state}")
+        found = self.waiting_for(item_id)
+        if found is None:
+            raise ShelfRefused("not_waiting")
+        mail = self._record(item_id)
+        at = self.instance.attribution(f"user:{by}")
+        self._end_wait(found, state, f"user:{by}")
+        with self._session() as session:
+            if state == wt.NOT_NEEDED:
+                session.add_episode(
+                    self.instance.scopes.item(item_id).scope_id,
+                    item_id,
+                    f"sent mail “{mail.subject or '(no subject)'}” read as waiting for an answer",
+                    f"{by} said it needs no answer",
+                    Outcome.CORRECTED,
+                    at,
+                )
+            session.add_event(
+                at, "mail-wait", f"mail.wait_{state}", {"title": mail.subject}, str(item_id)
+            )
+
+    def take_back_wait(self, by: str, item_id: int) -> None:
+        """Undo They answered or No answer needed: the mail waits again (MTR-039)."""
+        with self._session() as session:
+            found = session.reply_wait(item_id)
+        if found is None or found.state not in wt.ENDED or found.ended_by != f"user:{by}":
+            raise ShelfRefused("not_ended")
+        mail = self._record(item_id)
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.save_reply_wait(
+                dataclasses.replace(
+                    found, state=wt.WAITING, answer_item_id=None, ended_by=None, ended_at=None
+                )
+            )
+            session.add_event(
+                at, "mail-wait", "mail.wait_taken_back", {"title": mail.subject}, str(item_id)
+            )
 
     # ── follow-ups: todos and filing (MTR-010, MTR-011) ─────────────────────
     def _follow_up(self, found: Triage) -> None:

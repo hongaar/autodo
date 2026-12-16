@@ -1,4 +1,4 @@
-"""Mail (screens.md 4, MTR-020 to MTR-023): three folders, a mail opened, read and put away.
+"""Mail (screens.md 4, MTR-020 to MTR-023, MTR-039): four folders, a mail opened, read and put away.
 
 Nothing here writes to a mailbox: putting away is local to autodo (redesign-mail D3) and a reply
 starts in the person's own mail app.
@@ -18,6 +18,7 @@ from autodo.adapters.web.api.contracts._common import WhereAndWhy
 from autodo.adapters.web.api.contracts.mail import (
     Attachment,
     Counts,
+    EndWait,
     Folder,
     MadeTodo,
     MailDetail,
@@ -26,6 +27,7 @@ from autodo.adapters.web.api.contracts.mail import (
     MailRow,
     MoveArea,
     MovedArea,
+    Waits,
 )
 from autodo.adapters.web.api.today import cards, todos_following
 from autodo.core.mail import triage as tr
@@ -38,13 +40,15 @@ Inst = Annotated[Instance, Depends(_deps.instance)]
 
 
 def _row(found: Shelved, areas: _deps.Areas) -> MailRow:
+    who = found.mail.recipients if found.sent else found.mail.sender
     return MailRow(
         id=str(found.mail.item_id),
         area=areas.area_of(found.mail.scope_id),
-        sender=sender(found.mail.sender)[0],
+        sender=sender(who)[0],
         at=found.at,
         summary=found.line,
         on_today=found.card is not None,
+        sent=found.sent,
     )
 
 
@@ -81,7 +85,8 @@ def listing(
 ) -> MailList:
     rows = [r for r in instance.mail.shelf() if areas.keeps(r.mail.scope_id)]
     count = {
-        f: sum(1 for r in rows if r.folder == f) for f in ("needs_you", "for_reading", "put_away")
+        f: sum(1 for r in rows if r.folder == f)
+        for f in ("needs_you", "for_reading", "waiting", "put_away")
     }
     return MailList(
         counts=Counts(**count),
@@ -115,8 +120,18 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         ],
         where=_where(view),
         can_put_away=found.folder == "for_reading",
-        can_make_todo=found.card is None and instance.mail.can_make_todo(found.mail.item_id),
+        can_make_todo=found.card is None
+        and not found.sent
+        and instance.mail.can_make_todo(found.mail.item_id),
+        waits=_waits(instance, found),
     )
+
+
+def _waits(instance: Instance, found: Shelved) -> Waits | None:
+    wait = instance.mail.waiting_for(found.mail.item_id)
+    if wait is None or found.folder != "waiting":
+        return None
+    return Waits(since=wait.sent_at, ask=wait.ask, follow_up_days=instance.mail.follow_up_days())
 
 
 @router.post("/mail/{mail}/put-away", response_model=Done)
@@ -181,4 +196,26 @@ def kind(mail: str, body: MailKind, user: _deps.User, instance: Inst) -> Done:
         instance.mail.set_category(user, found.mail.item_id, body.kind)
     except ActionRefused:
         raise ApiError(409, "refused") from None
+    return Done()
+
+
+@router.put("/mail/{mail}/wait", response_model=Done)
+def end_wait(mail: str, body: EndWait, user: _deps.User, instance: Inst) -> Done:
+    """They answered, or no answer needed: the wait ends (MTR-039)."""
+    found = _shelved(instance, mail)
+    try:
+        instance.mail.end_wait(user, found.mail.item_id, body.ended)
+    except ShelfRefused as exc:
+        raise ApiError(409, exc.code) from None
+    return Done()
+
+
+@router.post("/mail/{mail}/wait/undo", response_model=Done)
+def wait_undo(mail: str, user: _deps.User, instance: Inst) -> Done:
+    """Undo They answered or No answer needed: it waits again (MTR-039)."""
+    found = _shelved(instance, mail)
+    try:
+        instance.mail.take_back_wait(user, found.mail.item_id)
+    except ShelfRefused as exc:
+        raise ApiError(409, exc.code) from None
     return Done()
