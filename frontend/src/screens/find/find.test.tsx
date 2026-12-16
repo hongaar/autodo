@@ -53,6 +53,23 @@ spec(["CHT-018.b"], "a source opens beside the chat, which stays as it was", asy
   expect(screen.queryByRole("link", { name: /Open in Papers/ })).not.toBeInTheDocument();
 });
 
+spec(
+  ["SRH-016.a"],
+  "a mail opens in place like every side sheet: where it was found, its gist, then its facts",
+  async () => {
+    setWide(true);
+    const user = await typeInFind("daycare");
+    await user.click(await screen.findByRole("button", { name: /Renewal 2027/ }));
+    const opened = await screen.findByRole("region", { name: "De Kleine Beer: Renewal 2027" });
+    expect(within(opened).getByText("Found in Mail")).toBeInTheDocument();
+    const short = within(opened).getByRole("region", { name: "In short" });
+    expect(short).toHaveTextContent("The daycare contract for 2027 is ready to sign.");
+    const facts = within(opened).getByRole("region", { name: "Mail" });
+    expect(facts).toHaveTextContent("De Kleine Beer");
+    expect(within(opened).getByRole("link", { name: /Open in Mail/ })).toHaveAttribute("href", "/mail/beer");
+  },
+);
+
 spec(["CHT-019.b"], "with nothing typed: the recent chats, Show all, then things to try", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/find" />);
