@@ -40,7 +40,7 @@ def argv(i: Inboxed, since: int = 0) -> list[list[str]]:
 
 
 def moves(calls: list[list[str]]) -> list[list[str]]:
-    return [c for c in calls if c[:2] == ["filesystem", "move"]]
+    return [c for c in calls if c[:2] in (["filesystem", "move"], ["filesystem", "rename"])]
 
 
 def removals(calls: list[list[str]]) -> list[list[str]]:
@@ -62,7 +62,8 @@ def test_proton_moves_the_papers_folder_with_its_inbox(i: Inboxed) -> None:
     calls = argv(i, before)
     assert ["filesystem", "create-folder", "/my-files", "Documents"] in calls
     assert moves(calls) == [
-        ["filesystem", "move", "/my-files/autodo papers", "/my-files/Documents", "--name", "Papers"]
+        ["filesystem", "rename", "/my-files/autodo papers", "Papers"],
+        ["filesystem", "move", "/my-files/Papers", "/my-files/Documents"],
     ]
     assert removals(calls) == []
     assert not (drive(i) / "autodo papers").exists()
@@ -118,7 +119,10 @@ def test_moving_the_backup_on_proton(i: Inboxed) -> None:
     calls = argv(i, before)
     assert ["filesystem", "create-folder", "/my-files", "Backups"] in calls
     source = f"/my-files/autodo/{vault_id}"
-    assert moves(calls) == [["filesystem", "move", source, "/my-files/Backups", "--name", "autodo"]]
+    assert moves(calls) == [
+        ["filesystem", "rename", source, "autodo"],
+        ["filesystem", "move", "/my-files/autodo/autodo", "/my-files/Backups"],
+    ]
     assert removals(calls) == []
     assert not (drive(i) / "autodo" / vault_id).exists()
     assert instance.cloud.folder() == "Backups/autodo"
