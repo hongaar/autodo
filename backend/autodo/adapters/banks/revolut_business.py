@@ -19,7 +19,7 @@ import httpx2 as httpx
 from autodo.adapters.banks.guard import Allowed, NotAllowed
 from autodo.adapters.net.onehost import Refused
 from autodo.core.ledger.money import MoneyRejected, to_minor
-from autodo.ports.banks import BankAccount, BankError, BankRefused, Fetched
+from autodo.ports.banks import BankAccount, BankError, BankRefused, BankUnreachable, Fetched
 from autodo.ports.statements import Balance, Entry
 
 NAME = "revolut-business"
@@ -94,9 +94,9 @@ class RevolutBusiness:
         except (NotAllowed, Refused):
             raise
         except httpx.TimeoutException:
-            raise BankError("Revolut did not answer in time") from None
+            raise BankUnreachable("Revolut did not answer in time") from None
         except httpx.HTTPError as exc:
-            raise BankError(f"Revolut could not be reached: {type(exc).__name__}") from None
+            raise BankUnreachable(f"Revolut could not be reached: {type(exc).__name__}") from None
         if response.status_code in (401, 403):
             raise BankRefused("Revolut refused the key; make a new read-only key")
         if response.status_code >= 400:

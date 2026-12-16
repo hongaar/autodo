@@ -27,7 +27,14 @@ from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
 from autodo.core.todos.rules import CREATE, DONE
 from autodo.ledger import IMPORT
-from autodo.ports.banks import BankConnection, BankError, BankLink, BankRefused, BankSource
+from autodo.ports.banks import (
+    BankConnection,
+    BankError,
+    BankLink,
+    BankRefused,
+    BankSource,
+    BankUnreachable,
+)
 from autodo.ports.todos import TodoState
 
 if TYPE_CHECKING:
@@ -42,7 +49,11 @@ log = logging.getLogger(__name__)
 
 
 class ActionRefused(Exception):
-    """A bank action that may not be done. The message is user-facing."""
+    """A bank action that may not be done: ``code`` for the screens, the message for logs."""
+
+    def __init__(self, message: str, code: str = "refused") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 JOB = "bank-fetch"
@@ -109,6 +120,21 @@ class Status:
     state: str
     """``fine``, ``needs_you`` or ``ended``."""
     reason: str | None
+    """``off`` (the fetch did not add up), ``refused``, ``unreachable``, ``failed``, ``ends``,
+    ``ended``."""
+    off_minor: int | None = None
+    off_currency: str | None = None
+
+
+def error_code(exc: Exception) -> str:
+    """How a failed fetch is kept on its connection: a code, with the difference for ``off``."""
+    if isinstance(exc, fetches.FetchOff):
+        return f"off {exc.minor} {exc.currency}"
+    if isinstance(exc, BankRefused):
+        return "refused"
+    if isinstance(exc, BankUnreachable):
+        return "unreachable"
+    return "failed"
 
 
 class BankService:
@@ -145,7 +171,7 @@ class BankService:
         with self._session() as session:
             app = session.bank_app(ENABLE_BANKING)
         if app is None or app[0] is None:
-            raise ActionRefused("set up the connection to your bank first")
+            raise ActionRefused("set up the connection to your bank first", "setup")
         return EnableBanking(app[0], app[1], self._net(ENABLE_BANKING), self._now().date())
 
     def _revolut(self, key: str) -> RevolutBusiness:
@@ -189,12 +215,10 @@ class BankService:
     def set_app_id(self, by: str, app_id: str) -> Setup:
         app_id = app_id.strip()
         if not APP_ID.match(app_id):
-            raise ActionRefused(
-                "the application id looks like 1a2b3c4d-0000-4000-8000-000000000001"
-            )
+            raise ActionRefused("that is not an application id", "app_id")
         with self._session() as session:
             if session.bank_app(ENABLE_BANKING) is None:
-                raise ActionRefused("download the public key first")
+                raise ActionRefused("download the public key first", "setup")
             session.set_bank_app_id(ENABLE_BANKING, app_id.lower())
             session.add_event(
                 self.instance.attribution(f"user:{by}"), "bank", "bank.app_saved", None, None
@@ -235,7 +259,7 @@ class BankService:
         same = [c for c in exact if c.country == country] or exact
         if len(same) == 1:
             return Bank(same[0].name, same[0].country)
-        raise ActionRefused(f"choose {name} from the list of banks")
+        raise ActionRefused(f"{name} is not on the list of banks", "not_listed")
 
     # ── connecting (SEB-002, SRB-001) ───────────────────────────────────────
     def start(
@@ -256,7 +280,7 @@ class BankService:
         try:
             return self._enable_banking().start(bank, valid_until.astimezone(UTC), state, back)
         except BankError as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), "provider") from None
 
     def finish(self, by: str, address: str) -> BankConnection:
         """The return address, from the browser or pasted (SEB-002.a, .b); a state autodo did
@@ -269,17 +293,17 @@ class BankService:
             found = session.take_bank_auth(state, self._now() - SIGN_IN_MAX_AGE) if state else None
         if found is None:
             raise ActionRefused(
-                "this address does not answer a sign-in autodo started in the last 30 minutes; "
-                "start again"
+                "this address does not answer a sign-in autodo started in the last 30 minutes",
+                "state",
             )
         if error or not code:
-            raise ActionRefused("the bank did not give permission; start again")
+            raise ActionRefused("the bank did not give permission", "denied")
         _bank, country, renewing = found
         api = self._enable_banking()
         try:
             session_made = api.open_session(code)
         except BankError as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), "provider") from None
         attribution = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             if renewing is not None:
@@ -313,13 +337,13 @@ class BankService:
         """A read-only key, checked by listing the accounts first (SRB-001)."""
         key = key.strip()
         if not key:
-            raise ActionRefused("paste the key from Revolut Business")
+            raise ActionRefused("paste the key from Revolut Business", "key_empty")
         try:
             accounts = self._revolut(key).accounts()
         except BankRefused:
-            raise ActionRefused("Revolut refused the key") from None
+            raise ActionRefused("Revolut refused the key", "key_refused") from None
         except BankError as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), "provider") from None
         secrets.register(key)
         attribution = self.instance.attribution(f"user:{by}")
         with self._session() as session:
@@ -365,7 +389,7 @@ class BankService:
         with self._session() as session:
             found = session.bank_connection(connection_id)
         if found is None or found.removed:
-            raise ActionRefused("no such bank connection")
+            raise ActionRefused("no such bank connection", "not_found")
         return found
 
     def ended(self, connection: BankConnection) -> bool:
@@ -374,12 +398,17 @@ class BankService:
     def status(self, connection: BankConnection) -> Status:
         """``Needs you`` with its reason, or fine (CON-024, SEB-005)."""
         if self.ended(connection):
-            return Status("ended", "the permission at the bank has ended")
-        if connection.last_error:
-            return Status("needs_you", connection.last_error)
+            return Status("ended", "ended")
+        error = connection.last_error
+        if error:
+            code, _, rest = error.partition(" ")
+            if code == "off" and rest:
+                minor, _, currency = rest.partition(" ")
+                return Status("needs_you", "off", int(minor), currency)
+            return Status("needs_you", code)
         until = connection.valid_until
         if until is not None and until - self._now() <= RENEW_LEAD:
-            return Status("needs_you", f"the permission ends on {until.date().isoformat()}")
+            return Status("needs_you", "ends")
         return Status("fine", None)
 
     def fetching(self) -> bool:
@@ -414,7 +443,7 @@ class BankService:
         except (BankError, LedgerRejected, ActionRefused) as exc:
             reason = secrets.redact(str(exc))
             with self._session() as session:
-                session.set_bank_fetched(connection.id, now, reason)
+                session.set_bank_fetched(connection.id, now, error_code(exc))
                 session.add_event(
                     self.instance.attribution(f"user:{by}" if by else "assistant"),
                     "bank",

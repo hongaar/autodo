@@ -150,7 +150,7 @@ def test_the_application_id_is_kept_for_the_next_bank(rig: Rig) -> None:
 
 def test_a_wrong_application_id_is_refused(rig: Rig) -> None:
     rig.banks.start_setup("alex")
-    with pytest.raises(ActionRefused, match="application id"):
+    with pytest.raises(ActionRefused, match="not an application id"):
         rig.banks.set_app_id("alex", "not-an-id")
 
 
@@ -333,7 +333,8 @@ def test_a_fetch_that_does_not_add_up(rig: Rig) -> None:
     assert "ending in" in message and "0.05 EUR" in message
     assert rig.transactions(current.iban) == []
     status_now = rig.banks.status(rig.banks.connection(made.id))
-    assert status_now.state == "needs_you" and "0.05 EUR" in (status_now.reason or "")
+    assert (status_now.state, status_now.reason) == ("needs_you", "off")
+    assert (status_now.off_minor, status_now.off_currency) == (5, "EUR")
     current.balance = None  # the bank sorts itself out; the next fetch tries again
     rig.clock.advance(hours=1)
     assert rig.run()[0] is JobStatus.SUCCEEDED

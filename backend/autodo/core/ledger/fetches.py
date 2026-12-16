@@ -144,6 +144,19 @@ def read(data: bytes) -> Fetch:
     )
 
 
+class FetchOff(LedgerRejected):
+    """A fetch that does not add up to the last one (LED-029.b)."""
+
+    def __init__(self, account: str, minor: int, currency: str) -> None:
+        self.minor = minor
+        self.currency = currency
+        shown = to_text(minor, currency)
+        super().__init__(
+            f"the fetch of {account} does not add up: it is {shown} {currency} off the balance "
+            "the bank gives"
+        )
+
+
 def base_after(balance: Balance, entries: Sequence[Entry]) -> int:
     """The balance the next fetch starts from: ``balance`` less the entries booked on or after
     its day, since the next fetch asks for that day again."""
@@ -163,8 +176,4 @@ def check_fetch(
     counted = sum(e.amount_minor for e in entries if e.booked >= since)
     difference = base_minor + counted - balance.amount_minor
     if difference:
-        shown = to_text(abs(difference), balance.currency)
-        raise LedgerRejected(
-            f"the fetch of {account} does not add up: it is {shown} {balance.currency} off the "
-            "balance the bank gives"
-        )
+        raise FetchOff(account, abs(difference), balance.currency)

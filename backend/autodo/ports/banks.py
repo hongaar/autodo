@@ -20,6 +20,10 @@ class BankError(Exception):
     never holds a key or token."""
 
 
+class BankUnreachable(BankError):
+    """The provider could not be reached or did not answer in time; the next try may work."""
+
+
 class BankRefused(BankError):
     """A credential or permission the bank refused: the person has to act."""
 

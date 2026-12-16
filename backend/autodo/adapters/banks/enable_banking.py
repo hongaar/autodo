@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from autodo.adapters.banks.guard import Allowed, NotAllowed
 from autodo.adapters.net.onehost import Refused
 from autodo.core.ledger.money import MoneyRejected, to_minor
-from autodo.ports.banks import BankAccount, BankError, BankRefused, Fetched
+from autodo.ports.banks import BankAccount, BankError, BankRefused, BankUnreachable, Fetched
 from autodo.ports.statements import Balance, Entry
 
 NAME = "enable-banking"
@@ -230,9 +230,11 @@ class EnableBanking:
         except (NotAllowed, Refused):
             raise
         except httpx.TimeoutException:
-            raise BankError("Enable Banking did not answer in time") from None
+            raise BankUnreachable("Enable Banking did not answer in time") from None
         except httpx.HTTPError as exc:
-            raise BankError(f"Enable Banking could not be reached: {type(exc).__name__}") from None
+            raise BankUnreachable(
+                f"Enable Banking could not be reached: {type(exc).__name__}"
+            ) from None
         if response.status_code in (401, 403):
             raise BankRefused("the bank or Enable Banking refused the permission; renew it")
         if response.status_code == 422 and "EXPIRED" in response.text.upper():

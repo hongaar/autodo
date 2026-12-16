@@ -88,12 +88,85 @@ export interface BackupChoice {
   driver: string | null;
 }
 
+/** An account read from statement files only (CON-023). */
 export interface Bank {
   id: string;
   /** The last four characters of the account number; the rest is never shown. */
   last4: string;
   area: number | null;
   last_statement: string | null;
+}
+
+export interface BankAddress {
+  /** The address the browser landed on after signing in at the bank. */
+  address: string;
+}
+
+export interface BankAppId {
+  app_id: string;
+}
+
+export interface BankAreas {
+  /** Each account's area by its id; ``None`` leaves it out. */
+  areas: Record<string, number | null>;
+}
+
+export interface BankChoice {
+  name: string;
+  country: string;
+  how: "sign_in" | "key";
+}
+
+/** Every bank to choose from, and whether the one-time setup is done (CON-025, SEB-001). */
+export interface BankChoices {
+  banks: BankChoice[];
+  ready: boolean;
+}
+
+/** A bank connection in Connections (CON-023, CON-024). */
+export interface BankConnectionRow {
+  id: number;
+  bank: string;
+  /** Signed in at the bank, or a key (Revolut Business). */
+  how: "sign_in" | "key";
+  accounts: BankLine[];
+  last_fetch: string | null;
+  /** When the permission at the bank ends; ``None`` for a key. */
+  until: string | null;
+  state: "fine" | "needs_you" | "ended";
+  reason: "off" | "refused" | "unreachable" | "failed" | "ends" | "ended" | null;
+  /** How far a fetch was off the bank's balance, for ``off``. */
+  off: Money | null;
+}
+
+export interface BankKey {
+  key: string;
+}
+
+/** An account of a bank connection (SEB-007). */
+export interface BankLine {
+  id: number;
+  name: string;
+  last4: string;
+  currency: string;
+  /** ``None`` while the account is left out. */
+  area: number | null;
+  /** The bank says it is a business account. */
+  business: boolean;
+}
+
+/** The one-time setup: the public key to download and the return address to register. */
+export interface BankSetup {
+  public_key: string;
+  back: string;
+  app_id: string | null;
+}
+
+export interface BankStart {
+  name: string;
+  country?: string;
+  /** Renewing this connection. */
+  connection?: number | null;
 }
 
 export interface Certificate {
@@ -202,6 +275,8 @@ export interface ConnectionChange {
 
 export interface Connections {
   mailboxes: Mailbox[];
+  bank_connections: BankConnectionRow[];
+  /** Accounts read only from statement files. */
   banks: Bank[];
   ai: AiState;
   services: AiService[];
@@ -1108,6 +1183,60 @@ export interface Endpoints {
     body: NewService;
     answer: Added;
   };
+  "office.bank_choices": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: BankChoices;
+  };
+  "office.bank_setup": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: BankSetup;
+  };
+  "office.bank_app_id": {
+    params: undefined;
+    query: undefined;
+    body: BankAppId;
+    answer: BankSetup;
+  };
+  "office.bank_start": {
+    params: undefined;
+    query: undefined;
+    body: BankStart;
+    answer: SignInStart;
+  };
+  "office.bank_address": {
+    params: undefined;
+    query: undefined;
+    body: BankAddress;
+    answer: BankConnectionRow;
+  };
+  "office.bank_key": {
+    params: undefined;
+    query: undefined;
+    body: BankKey;
+    answer: BankConnectionRow;
+  };
+  "office.bank_areas": {
+    params: { connection: string | number };
+    query: undefined;
+    body: BankAreas;
+    answer: BankConnectionRow;
+  };
+  "office.bank_fetch": {
+    params: { connection: string | number };
+    query: undefined;
+    body: undefined;
+    answer: BankConnectionRow;
+  };
+  "office.bank_remove": {
+    params: { connection: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
   "office.sign_in": {
     params: undefined;
     query: undefined;
@@ -1510,6 +1639,15 @@ export const endpoints = {
   "office.choose_search": { method: "PUT", path: "/office/connections/ai/search" },
   "office.hide_names": { method: "PUT", path: "/office/connections/ai/hide-names" },
   "office.add_service": { method: "POST", path: "/office/connections/ai" },
+  "office.bank_choices": { method: "GET", path: "/office/connections/bank/banks" },
+  "office.bank_setup": { method: "POST", path: "/office/connections/bank/setup" },
+  "office.bank_app_id": { method: "PUT", path: "/office/connections/bank/setup" },
+  "office.bank_start": { method: "POST", path: "/office/connections/bank/start" },
+  "office.bank_address": { method: "POST", path: "/office/connections/bank/address" },
+  "office.bank_key": { method: "POST", path: "/office/connections/bank/key" },
+  "office.bank_areas": { method: "PUT", path: "/office/connections/bank/{connection}/areas" },
+  "office.bank_fetch": { method: "POST", path: "/office/connections/bank/{connection}/fetch" },
+  "office.bank_remove": { method: "DELETE", path: "/office/connections/bank/{connection}" },
   "office.sign_in": { method: "POST", path: "/office/connections/ai/openrouter" },
   "office.sign_in_code": { method: "POST", path: "/office/connections/ai/openrouter/code" },
   "office.service": { method: "GET", path: "/office/connections/ai/{service}" },

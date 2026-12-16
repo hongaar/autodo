@@ -31,6 +31,16 @@ from autodo.adapters.web.api.contracts.office import (
     AreaView,
     BackupChoice,
     Bank,
+    BankAddress,
+    BankAppId,
+    BankAreas,
+    BankChoice,
+    BankChoices,
+    BankConnectionRow,
+    BankKey,
+    BankLine,
+    BankSetup,
+    BankStart,
     Certificate,
     CertificateTrust,
     Change,
@@ -144,6 +154,8 @@ from autodo.adapters.web.api.contracts.office import (
 )
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
+from autodo.banks import REVOLUT, links_by_account
+from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
@@ -176,6 +188,7 @@ from autodo.sharing import LeaseRefused, Mode
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
     from autodo.core.health import HealthReport
+    from autodo.ports.banks import BankConnection
     from autodo.ports.scopes import Fact, Rule, Scope
 
 router = APIRouter(prefix="/office")
@@ -899,6 +912,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
     backup_at, sync_failed = sync_state(instance)
     cloud = instance.cloud.label() if instance.cloud.connected() else None
     storage_state: State = "needs_you" if sync_failed or not cloud else "fine"  # STO-018
+    fetched = links_by_account(instance.banks.connections())
     return Connections(
         mailboxes=[
             Mailbox(
@@ -913,6 +927,9 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             )
             for c in instance.mail.connections()
         ],
+        bank_connections=[
+            bank_row(instance, c, areas.area_of) for c in instance.banks.connections()
+        ],
         banks=[
             Bank(
                 id=f"bank:{a.id}",
@@ -921,6 +938,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
                 last_statement=a.balance_on,
             )
             for a in instance.ledger.accounts()
+            if (a.iban, a.currency) not in fetched
         ],
         ai=AiState(
             model=ai_choice(instance, settings.model, False, uses),
@@ -1126,6 +1144,155 @@ def add_service(
     except ModelRefused:
         raise ApiError(422, "refused") from None
     return Added(id=service_id(made), state="fine")
+
+
+# ── bank connections (CON-023 to CON-025, SEB, SRB) ─────────────────────────────
+def bank_row(
+    instance: Instance, c: BankConnection, area_of: Callable[[int], int | None] = lambda s: s
+) -> BankConnectionRow:
+    status = instance.banks.status(c)
+    off = (
+        Money(minor=status.off_minor, currency=status.off_currency)
+        if status.off_minor is not None and status.off_currency
+        else None
+    )
+    return BankConnectionRow(
+        id=c.id,
+        bank=c.bank,
+        how="key" if c.adapter == REVOLUT else "sign_in",
+        accounts=[
+            BankLine(
+                id=link.id,
+                name=link.name,
+                last4=link.iban[-4:],
+                currency=link.currency,
+                area=None if link.scope_id is None else area_of(link.scope_id),
+                business=link.business,
+            )
+            for link in c.links
+        ],
+        last_fetch=c.last_fetch_at,
+        until=c.valid_until,
+        state=status.state,  # pyright: ignore[reportArgumentType]
+        reason=status.reason,  # pyright: ignore[reportArgumentType]
+        off=off,
+    )
+
+
+def _bank(action: Callable[[], BankConnection]) -> BankConnection:
+    try:
+        return action()
+    except BankActionRefused as exc:
+        status = 404 if exc.code == "not_found" else 422
+        code = "not_found" if status == 404 else "refused"
+        raise ApiError(status, code, {"bank": exc.code}) from None
+
+
+def bank_back(request: Request) -> str:
+    return str(request.url_for("bank_back"))
+
+
+@router.get("/connections/bank/banks", response_model=BankChoices)
+def bank_choices(_user: _deps.User, instance: Inst) -> BankChoices:
+    """One list of banks, the service behind each left out (CON-025)."""
+    return BankChoices(
+        banks=[
+            BankChoice(
+                name=c.name, country=c.country, how="key" if c.adapter == REVOLUT else "sign_in"
+            )
+            for c in instance.banks.choices()
+        ],
+        ready=instance.banks.setup().ready,
+    )
+
+
+@router.post("/connections/bank/setup", response_model=BankSetup)
+def bank_setup(request: Request, user: _deps.User, instance: Inst) -> BankSetup:
+    """The one-time setup: a key pair made once, of which only the public half leaves (SEB-001)."""
+    setup = instance.banks.start_setup(user)
+    assert setup.public_key is not None  # noqa: S101 - made above
+    return BankSetup(public_key=setup.public_key, back=bank_back(request), app_id=setup.app_id)
+
+
+@router.put("/connections/bank/setup", response_model=BankSetup)
+def bank_app_id(request: Request, body: BankAppId, user: _deps.User, instance: Inst) -> BankSetup:
+    try:
+        setup = instance.banks.set_app_id(user, body.app_id)
+    except BankActionRefused as exc:
+        raise ApiError(422, "invalid", {"app_id": exc.code}) from None
+    assert setup.public_key is not None  # noqa: S101 - set up before
+    return BankSetup(public_key=setup.public_key, back=bank_back(request), app_id=setup.app_id)
+
+
+@router.post("/connections/bank/start", response_model=SignInStart)
+def bank_start(request: Request, body: BankStart, user: _deps.User, instance: Inst) -> SignInStart:
+    """The address to sign in at the bank, for account information only (SEB-002)."""
+    try:
+        url = instance.banks.start(
+            user, body.name, body.country, bank_back(request), body.connection
+        )
+    except BankActionRefused as exc:
+        raise ApiError(422, "refused", {"bank": exc.code}) from None
+    return SignInStart(url=url)
+
+
+@router.post("/connections/bank/address", response_model=BankConnectionRow)
+def bank_address(body: BankAddress, user: _deps.User, instance: Inst) -> BankConnectionRow:
+    """The address the browser landed on, pasted from another device (SEB-002.b)."""
+    made = _bank(lambda: instance.banks.finish(user, body.address))
+    return bank_row(instance, made)
+
+
+# A page the browser comes back to, not a JSON endpoint: it has no contract (API-004).
+@router.get("/connections/bank/back", name="bank_back", include_in_schema=False)
+def bank_came_back(request: Request, user: _deps.User, instance: Inst) -> RedirectResponse:
+    """The bank's return address: open the session, then the accounts' areas (SEB-002.a)."""
+    try:
+        made = instance.banks.finish(user, str(request.url))
+    except BankActionRefused as exc:
+        return RedirectResponse(f"/office/connections?bank_error={exc.code}", status_code=303)
+    return RedirectResponse(f"/office/connections?bank={made.id}", status_code=303)
+
+
+@router.post("/connections/bank/key", response_model=BankConnectionRow)
+def bank_key(body: BankKey, user: _deps.User, instance: Inst) -> BankConnectionRow:
+    """Revolut Business with a read-only key, checked first (SRB-001)."""
+    try:
+        made = instance.banks.connect_revolut(user, body.key)
+    except BankActionRefused as exc:
+        raise ApiError(422, "invalid", {"key": exc.code}) from None
+    return bank_row(instance, made)
+
+
+@router.put("/connections/bank/{connection}/areas", response_model=BankConnectionRow)
+def bank_areas(
+    connection: int, body: BankAreas, user: _deps.User, instance: Inst
+) -> BankConnectionRow:
+    """Each account's area, or left out (SEB-007); a first fetch follows at once."""
+    try:
+        areas = {int(k): v for k, v in body.areas.items()}
+    except ValueError:
+        raise ApiError(422, "invalid", {"areas": "id"}) from None
+    _bank(lambda: instance.banks.set_areas(user, connection, areas))
+    if any(v is not None for v in areas.values()):
+        instance.banks.fetch(connection, user)
+    return bank_row(instance, instance.banks.connection(connection))
+
+
+@router.post("/connections/bank/{connection}/fetch", response_model=BankConnectionRow)
+def bank_fetch(connection: int, user: _deps.User, instance: Inst) -> BankConnectionRow:
+    """Fetch now (SEB-003.c)."""
+    _bank(lambda: instance.banks.connection(connection))
+    instance.banks.fetch(connection, user)
+    return bank_row(instance, instance.banks.connection(connection))
+
+
+@router.delete("/connections/bank/{connection}", response_model=Done)
+def bank_remove(connection: int, user: _deps.User, instance: Inst) -> Done:
+    """Remove: the permission ends at the provider, the payments stay (SEB-006)."""
+    _bank(lambda: instance.banks.connection(connection))
+    instance.banks.remove(user, connection)
+    return Done()
 
 
 def callback_url(request: Request) -> str:

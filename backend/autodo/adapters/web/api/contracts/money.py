@@ -5,7 +5,7 @@ a subscription, it has stopped, its dates; SUB-007), each with its undo."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import Field
@@ -74,6 +74,10 @@ class Account(Model):
     balance: Money | None
     """The latest balance or value; ``None`` before any."""
     on: date | None
+    fetched_from: str | None = None
+    """The bank connection that reads the account; ``None`` for statement files, whose latest
+    statement is of ``on`` (LED-030)."""
+    fetched_at: datetime | None = None
 
 
 class Maybe(Model):
