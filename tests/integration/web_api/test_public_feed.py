@@ -2,8 +2,8 @@
 
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
-``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. CAL-014.a/b/c:
-tailnet devices Tailscale forwards to the loopback stay out. EVT-014.c: no
+``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections.
+CAL-014.a/b/c/d: tailnet devices Tailscale forwards to the loopback stay out. EVT-014.c: no
 booking details in either feed. The listener runs for real on a free port; the internet is a
 ``client`` address. Synthetic only.
 """
@@ -16,11 +16,13 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+import uvicorn
 from starlette.testclient import TestClient as FeedClient
 
 from autodo.adapters.net.tailscale import TailscalePublisher
@@ -32,9 +34,10 @@ from autodo.settings.calendar import PUBLIC_PORT_SETTING
 from autodo.settings.region import TIME_ZONE_SETTING
 from tests.fixtures.followups import events
 from tests.fixtures.ics import events as events_of
+from tests.fixtures.ports import serving
 from tests.fixtures.site import ORIGIN, Site
 from tests.fixtures.tailscale import HOST, FakeTailscale
-from tests.integration.web_api.conftest import app_client, log_in
+from tests.integration.web_api.conftest import log_in
 from tests.integration.web_api.test_calendar_api import WED, flight, home
 
 INTERNET = "203.0.113.7"
@@ -72,8 +75,26 @@ def s(site: Site) -> Site:
 
 
 @pytest.fixture
-def app(s: Site, built: Path) -> Iterator[Any]:
-    client = log_in(s, app_client(s, built))
+def held() -> Iterator[int]:
+    """A loopback port with a real connection behind it, as every loopback client has (CAL-014)."""
+    with (
+        socket.create_server(("127.0.0.1", 0)) as server,
+        socket.create_connection(server.getsockname()) as connection,
+    ):
+        yield connection.getsockname()[1]
+
+
+def loopback(s: Site, built: Path, held: int) -> FeedClient:
+    """The app, asked by a loopback client that holds a real connection."""
+    context = dataclasses.replace(s.context(), built=built)
+    return FeedClient(
+        create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", held), follow_redirects=False
+    )
+
+
+@pytest.fixture
+def app(s: Site, built: Path, held: int) -> Iterator[Any]:
+    client = log_in(s, loopback(s, built, held))
     s.instance.setting_store.set("alex", TIME_ZONE_SETTING, "Europe/Amsterdam")
     yield client
 
@@ -277,9 +298,14 @@ def test_tailscale_up_with_the_switch(
 
 @pytest.mark.spec("CAL-009.b")
 def test_tailscale_down_with_the_switch(
-    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+    s: Site,
+    app: Any,
+    built: Path,
+    held: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
 ) -> None:
-    sam = log_in(s, app_client(s, built), "sam")
+    sam = log_in(s, loopback(s, built, held), "sam")
     go_public(app)
     go_public(sam)
     listener.wait()
@@ -332,7 +358,12 @@ def test_tailscale_only_through_the_proxy(
 
 @pytest.mark.spec("CAL-010.a")
 def test_the_key_is_asked_once(
-    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+    s: Site,
+    app: Any,
+    built: Path,
+    held: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
 ) -> None:
     asked = post(app, "/api/calendar/feed/public", {"public": True, "plain_titles": False})
     assert asked.status_code == 422
@@ -341,7 +372,7 @@ def test_the_key_is_asked_once(
     assert not listener.publisher.running
     go_public(app, key=KEY)
     assert feed(app)["public"] is True
-    sam = log_in(s, app_client(s, built), "sam")
+    sam = log_in(s, loopback(s, built, held), "sam")
     assert go_public(sam, key=None)["feed"]["public"] is True
     listener.wait()
     assert fake.keys() == [KEY]
@@ -487,75 +518,87 @@ def test_details_never_in_the_feed(s: Site, app: Any) -> None:
             assert secret not in feed
 
 
-def laptop(s: Site, built: Path, port: int = 50001) -> FeedClient:
-    """The app, asked from a loopback client address: what Tailscale's forwarding looks like."""
+@pytest.fixture
+def served(s: Site, built: Path) -> Iterator[int]:
+    """The app on a real loopback port, so its clients are real connections (CAL-014)."""
     context = dataclasses.replace(s.context(), built=built)
-    return FeedClient(create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", port))
+    config = uvicorn.Config(create_web_app(context), port=0, log_level="warning", log_config=None)
+    with serving(uvicorn.Server(config)) as port:
+        yield port
 
 
-def proxy_of(fake: FakeTailscale) -> tuple[str, int]:
-    (daemon,) = fake.calls("tailscaled")
-    host, port = daemon["env"]["HTTPS_PROXY"].removeprefix("http://").split(":")
-    return host, int(port)
+def get(path: str = "/") -> bytes:
+    return f"GET {path} HTTP/1.1\r\nHost: testserver\r\nConnection: close\r\n\r\n".encode()
 
 
-def ask_proxy(fake: FakeTailscale, name_as: str | None = None) -> bytes:
-    """A CONNECT through the feed's proxy, from a loopback port named as ``name_as`` if given."""
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        if name_as is not None:
-            fake.on_tailnet(f"127.0.0.1:{sock.getsockname()[1]}", name_as)
-        sock.settimeout(5)
-        sock.connect(proxy_of(fake))
+def status(reply: bytes) -> int:
+    return int(reply.split(b" ", 2)[1]) if reply.startswith(b"HTTP/1.1 ") else 0
+
+
+def locally(port: int, send: bytes) -> bytes:
+    """What a client of the app's own gets back when it sends ``send`` to the loopback ``port``."""
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
         try:
-            sock.sendall(b"CONNECT controlplane.tailscale.com:443 HTTP/1.1\r\n\r\n")
+            sock.sendall(send)
             return sock.recv(100)
         except OSError:
             return b""
 
 
+def proxy_of(fake: FakeTailscale) -> int:
+    (daemon,) = fake.calls("tailscaled")
+    return int(daemon["env"]["HTTPS_PROXY"].rsplit(":", 1)[1])
+
+
+CONNECT = b"CONNECT controlplane.tailscale.com:443 HTTP/1.1\r\n\r\n"
+
+
 @pytest.mark.spec("CAL-014.a")
 def test_a_tailnet_device_is_refused(
-    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+    app: Any, served: int, fake: FakeTailscale, listener: PublicFeedListener
 ) -> None:
     go_public(app)
     listener.wait()
-    fake.on_tailnet("127.0.0.1:50001", "laptop")
-    refused = laptop(s, built).get("/")
-    assert refused.status_code == 403
-    assert {
-        "path": "/localapi/v0/whois",
-        "addr": "127.0.0.1:50001",
-        "host": "local-tailscaled.sock",
-    } in fake.asked()
-    fake.whois_fails()
-    assert laptop(s, built, 50002).get("/").status_code == 403
+    assert status(fake.forward(served, get())) == 403
+    assert status(locally(served, get())) not in (0, 403)
 
 
 @pytest.mark.spec("CAL-014.b")
 def test_a_local_client_is_served(
-    s: Site, app: Any, built: Path, port: int, fake: FakeTailscale, listener: PublicFeedListener
+    app: Any, served: int, port: int, fake: FakeTailscale, listener: PublicFeedListener
 ) -> None:
-    assert laptop(s, built).get("/").status_code != 403
-    assert fake.asked() == []
+    before = status(locally(served, get()))
+    assert before not in (0, 403)
     body = go_public(app)
     listener.wait()
-    fake.on_tailnet("127.0.0.1:50009", "laptop")
     assert app.get("/api/calendar/feed").status_code == 200
-    assert laptop(s, built).get("/").status_code != 403
-    assert any(a["addr"] == "127.0.0.1:50001" for a in fake.asked())
+    assert status(locally(served, get())) == before
     wait(port, True)
     fetched = httpx.get(f"http://127.0.0.1:{port}/feed/{token_of(body['url'])}.ics")
     assert fetched.status_code == 200 and "VCALENDAR" in fetched.text
+    assert fake.asked() == []
 
 
 @pytest.mark.spec("CAL-014.c")
 def test_the_proxy_refuses_a_tailnet_device(
-    app: Any, fake: FakeTailscale, listener: PublicFeedListener
+    app: Any, fake: FakeTailscale, listener: PublicFeedListener, tmp_path: Path
 ) -> None:
     go_public(app)
     listener.wait()
-    assert ask_proxy(fake).startswith(b"HTTP/1.1 200")
-    assert ask_proxy(fake, name_as="laptop") == b""
-    fake.whois_fails()
-    assert ask_proxy(fake) == b""
+    assert locally(proxy_of(fake), CONNECT).startswith(b"HTTP/1.1 200")
+    assert fake.forward(proxy_of(fake), CONNECT) == b""
+    listener.publisher.proc = tmp_path / "no-proc"
+    assert locally(proxy_of(fake), CONNECT) == b""
+    assert fake.asked() == []
+
+
+@pytest.mark.spec("CAL-014.d")
+def test_a_burst_of_local_requests_is_served(
+    app: Any, served: int, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    go_public(app)
+    listener.wait()
+    with ThreadPoolExecutor(30) as pool:
+        answers = list(pool.map(lambda _: status(locally(served, get())), range(30)))
+    assert all(found not in (0, 403) for found in answers), answers
+    assert fake.asked() == []

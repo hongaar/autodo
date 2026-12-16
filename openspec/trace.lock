@@ -1398,7 +1398,7 @@
     },
     "CAL-009.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "82688dcbc3e08325"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "0202fcbb7e3365cb"
       },
       "text": "d8dcc6316d40eb52"
     },
@@ -1411,7 +1411,7 @@
     "CAL-010.a": {
       "tests": {
         "tests/e2e/whole/test_calendar.py::test_the_key_is_asked_when_turning_it_on": "f2ee81c0fbbb8a15",
-        "tests/integration/web_api/test_public_feed.py::test_the_key_is_asked_once": "e167c3eb751ddeae"
+        "tests/integration/web_api/test_public_feed.py::test_the_key_is_asked_once": "98042c415578352f"
       },
       "text": "c5860eda73d14ab2"
     },
@@ -1457,21 +1457,27 @@
     },
     "CAL-014.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_a_tailnet_device_is_refused": "9a7de1d664c08f59"
+        "tests/integration/web_api/test_public_feed.py::test_a_tailnet_device_is_refused": "cbfaaa861997412d"
       },
-      "text": "0bed86f8112d8b48"
+      "text": "4b44965ac8c8fedc"
     },
     "CAL-014.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_a_local_client_is_served": "29f6fa9da2ab7f57"
+        "tests/integration/web_api/test_public_feed.py::test_a_local_client_is_served": "c983eefe365ff8ec"
       },
-      "text": "0a7d34342ae0c0c6"
+      "text": "cdddb5e8fb241f5a"
     },
     "CAL-014.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "92f34039e2572956"
+        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "20bf46ef228a1720"
       },
-      "text": "7f3a8697709b8473"
+      "text": "10013f85ca747cda"
+    },
+    "CAL-014.d": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_a_burst_of_local_requests_is_served": "c093c6cacc17d326"
+      },
+      "text": "4b9bc1d8caa50808"
     },
     "CAT-001.a": {
       "tests": {

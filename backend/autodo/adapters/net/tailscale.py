@@ -7,14 +7,15 @@ feed-only listener on the container's loopback. Its TCP goes only through autodo
 only (``TS_DEBUG_ALWAYS_USE_DERP``), and nothing is logged to Tailscale (``--no-logs-no-support``).
 The auth key goes to ``tailscale up`` in a file that is deleted at once, never on a command line.
 
-In that mode a tailnet device's connection to the device reaches the container's loopback, so
-while it runs the app and the proxies ask its local API who a loopback client is (CAL-014).
+In that mode ``tailscaled`` hands a tailnet device's connection to the container's loopback by
+dialling it from its own process, so while it runs the app and the proxies refuse a loopback
+client whose end of the connection ``tailscaled`` holds (CAL-014). They find that end in the
+kernel's socket table and look for it among ``tailscaled``'s open files, without asking it.
 """
 
 from __future__ import annotations
 
 import contextlib
-import http.client
 import ipaddress
 import json
 import logging
@@ -47,8 +48,7 @@ HOSTNAME = "autodo"
 FUNNEL_PORT = 443
 STARTUP_SECONDS = 20.0
 COMMAND_SECONDS = 90.0
-WHOIS_SECONDS = 2.0
-LOCAL_API_HOST = "local-tailscaled.sock"
+PROC = Path("/proc")
 
 
 def _problem(output: str, default: str) -> str:
@@ -81,6 +81,7 @@ class TailscalePublisher:
         self._proxy: ConnectProxy | None = None
         self._run: Path | None = None
         self._state = Published(problem="offline")
+        self.proc = PROC
 
     # ── what the Calendar and health show ───────────────────────────────────
     def state(self) -> Published:
@@ -198,28 +199,28 @@ class TailscalePublisher:
     def _socket(self) -> Path:
         return self._running_dir() / "tailscaled.sock"
 
-    def forwarded(self, address: str, port: int) -> bool:
-        """Whether ``tailscaled`` forwarded this loopback client from a tailnet device (CAL-014).
+    def forwarded(self, address: str, port: int, to: int | None = None) -> bool:
+        """Whether ``tailscaled`` holds this loopback client's end of the connection (CAL-014).
 
-        Its local API ``whois`` knows every connection it forwarded; when it can't answer, the
-        client counts as forwarded.
+        ``to`` is the port the client connected to. A client whose end can't be found counts as
+        forwarded.
         """
-        daemon, run = self._daemon, self._run
-        if daemon is None or run is None or daemon.poll() is not None:
+        daemon = self._daemon
+        if daemon is None or daemon.poll() is not None:
             return False
         ip = _ip(address)
         if ip is None or not ip.is_loopback or ip.version != 4:
             return False  # tailscaled dials 127.0.0.1 only
         try:
-            status = _whois(run / "tailscaled.sock", f"{ip}:{port}")
-        except (OSError, http.client.HTTPException) as exc:
-            log.warning("refused a loopback client: Tailscale could not say who it is (%s)", exc)
+            inodes = _sockets(self.proc, ip, port, to)
+            held = _held(self.proc, daemon.pid)
+        except OSError as exc:
+            log.warning("refused a loopback client: could not check who holds it (%s)", exc)
             return True
-        if status == 404:
-            return False
-        if status != 200:
-            log.warning("refused a loopback client: Tailscale could not say who it is (%s)", status)
-        return True
+        if not inodes:
+            log.warning("refused a loopback client: its end of the connection is gone")
+            return True
+        return bool(inodes & held)
 
     def _stop(self) -> None:
         CALLERS.discard(self.forwarded)
@@ -252,34 +253,38 @@ def _ip(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     return ip
 
 
-class _LocalApi(http.client.HTTPConnection):
-    """HTTP to ``tailscaled``'s local API on its Unix socket."""
+def _sockets(proc: Path, ip: ipaddress.IPv4Address, port: int, to: int | None) -> set[int]:
+    """The inodes of the TCP sockets bound to ``ip:port`` (connected to port ``to``, if given)."""
+    local = f"{int.from_bytes(ip.packed, 'little'):08X}:{port:04X}"
+    mapped = f"0000000000000000FFFF0000{local}"
+    found: set[int] = set()
+    for table in ("tcp", "tcp6"):
+        path = proc / "net" / table
+        if table == "tcp6" and not path.exists():
+            continue  # a kernel without IPv6
+        for line in path.read_text().splitlines()[1:]:
+            fields = line.split()
+            if len(fields) < 10 or fields[1] not in (local, mapped):
+                continue
+            if to is not None and int(fields[2].rsplit(":", 1)[1], 16) != to:
+                continue
+            if fields[9] != "0":
+                found.add(int(fields[9]))
+    return found
 
-    def __init__(self, path: Path) -> None:
-        super().__init__(LOCAL_API_HOST, timeout=WHOIS_SECONDS)
-        self.path = path
 
-    def connect(self) -> None:
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(WHOIS_SECONDS)
+def _held(proc: Path, pid: int) -> set[int]:
+    """The socket inodes among process ``pid``'s open files."""
+    held: set[int] = set()
+    fds = proc / str(pid) / "fd"
+    for fd in fds.iterdir():
         try:
-            sock.connect(str(self.path))
+            target = str(fd.readlink())
         except OSError:
-            sock.close()
-            raise
-        self.sock = sock
-
-
-def _whois(path: Path, address: str) -> int:
-    """The status of the local API's ``whois`` for ``address``: 200 names a peer, 404 none."""
-    api = _LocalApi(path)
-    try:
-        api.request("GET", f"/localapi/v0/whois?addr={address}&proto=tcp")
-        answer = api.getresponse()
-        answer.read()
-        return answer.status
-    finally:
-        api.close()
+            continue  # closed meanwhile
+        if target.startswith("socket:["):
+            held.add(int(target[8:-1]))
+    return held
 
 
 def _nothing(_code: str, _host: str | None) -> None:
