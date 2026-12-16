@@ -3,6 +3,7 @@ import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
+import { CopyRow, GoLink } from "../../ui/Copy";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
@@ -12,7 +13,7 @@ import styles from "./Calendar.module.css";
 import type { EventLine } from "./contract";
 import { noon } from "./dates";
 import type { Note } from "./notes";
-import { KeepOrNot } from "./Week";
+import { dayOf, KeepOrNot } from "./Week";
 
 export interface EventActs {
   keep: (event: EventLine) => void;
@@ -22,7 +23,7 @@ export interface EventActs {
   change: (event: EventLine) => void;
 }
 
-/** `Wed 9 Dec · 16:00–16:30`, or all day. */
+/** `Wed 9 Dec · 16:00–16:30`, or all day; a stay reads `Tue 8 to Thu 10 Dec`, and long `…, 3 days` (EVT-013). */
 export function useWhen(): (event: EventLine, long?: boolean) => string {
   const t = useT();
   const language = useContext(LanguageContext);
@@ -33,6 +34,25 @@ export function useWhen(): (event: EventLine, long?: boolean) => string {
         day: "numeric",
         month: long ? "long" : "short",
       });
+    if (event.last_day) {
+      const first = noon(event.day);
+      const last = noon(event.last_day);
+      const month = long ? "long" : "short";
+      // Weekday, day, month: `Thu 10 December`, `do 10 december`; the month only once in the same month.
+      const part = (at: Date, withMonth: boolean) =>
+        [
+          at.toLocaleDateString(language, { weekday: "short" }),
+          at.toLocaleDateString(language, { day: "numeric" }),
+          withMonth ? at.toLocaleDateString(language, { month }) : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      const sameMonth = first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear();
+      const span = t("calendar.span", { from: part(first, !sameMonth), until: part(last, true) });
+      return long
+        ? t("calendar.span_days", { span, n: dayOf(event, event.last_day)?.of ?? 1 })
+        : `${span} · ${t("calendar.all_day")}`;
+    }
     if (event.all_day) {
       const until = event.end_day ? ` – ${day(event.end_day)}` : "";
       return `${day(event.day)}${until} · ${t("calendar.all_day")}`;
@@ -74,16 +94,19 @@ export function EventSheet({
   const area = areaById(event.area);
   const meta = [when(event), several && area ? area.name : null].filter(Boolean).join(" · ");
   const source = opened.sources[0];
+  const atHand = opened.at_hand;
   const inShort =
     event.state === "proposed"
       ? t("calendar.event.in_short.maybe")
       : event.state === "cancelled"
         ? t("calendar.event.in_short.cancelled")
-        : source
-          ? t(`calendar.event.in_short.${source.place === "mail" ? "mail" : "paper"}`, {
-              title: source.title,
-            })
-          : t("calendar.event.in_short.by_hand");
+        : atHand.note
+          ? atHand.note
+          : source
+            ? t(`calendar.event.in_short.${source.place === "mail" ? "mail" : "paper"}`, {
+                title: source.title,
+              })
+            : t("calendar.event.in_short.by_hand");
   return (
     <Opened title={event.title} meta={meta} onClose={onClose}>
       <div className={styles.sheet} data-event-sheet={event.id} data-state={event.state}>
@@ -113,6 +136,21 @@ export function EventSheet({
             )}
           </dl>
         </Section>
+        {(atHand.copy_values.length > 0 || atHand.link) && (
+          <Section icon="ticket" label={t("calendar.event.at_hand")} data-at-hand>
+            <div className={styles.atHand}>
+              {atHand.copy_values.map((v) => (
+                <CopyRow key={v.label} item={{ key: v.label, value: v.value }} />
+              ))}
+              {atHand.link && (
+                <GoLink href={atHand.link}>
+                  {atHand.link_label ??
+                    t("calendar.event.open_site", { site: new URL(atHand.link).hostname })}
+                </GoLink>
+              )}
+            </div>
+          </Section>
+        )}
         <Related
           label={t("calendar.event.came_from")}
           items={opened.sources.map((s) => ({

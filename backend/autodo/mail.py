@@ -1234,6 +1234,7 @@ class MailService:
             answered=answered,
             review=review,
             gist=tr.gist(outcome.output),
+            record=tr.record(outcome.output),
             call_id=outcome.call_id,
             model=outcome.model,
             triaged_at=now,
@@ -1767,7 +1768,8 @@ class MailService:
 
     def _file(self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage) -> str:
         """PDFs and photos of fyi, action and document mail; other files and the text of a
-        document mail (MTR-011). Images shown in the body, like logos, are not files to keep."""
+        document mail (MTR-011), and the text of a mail that is itself a bill, receipt or order
+        confirmation (MTR-041). Images shown in the body, like logos, are not files to keep."""
         from autodo.archive import Filed, FileSource
         from autodo.ports.ocr import ocr_type
 
@@ -1795,7 +1797,7 @@ class MailService:
             data = got[1]
             key = f"{a.index}:{hashlib.sha256(data).hexdigest()}"
             files.append(FileSource(mail.item_id, key, a.filename, a.mime, data, source))
-        if document and not pdfs:
+        if (document or found.record) and not pdfs:
             body = summary["text"]
             name = f"{mail.subject or 'mail'}.txt"
             files.append(

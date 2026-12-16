@@ -1,6 +1,7 @@
 """The Calendar's endpoints and the events on Today and in the feed (tasks/events).
 
-EVT-004.c (the week), EVT-006.a/b/c, EVT-011.a, BRF-020.a/c, BRF-013.c, CAL-004.a. Synthetic only.
+EVT-004.c (the week), EVT-006.a/b/c, EVT-011.a, BRF-020.a/c, BRF-013.c, CAL-004.a, EVT-013.a/b/c/d,
+EVT-014.a/b. Synthetic only.
 """
 
 from __future__ import annotations
@@ -202,3 +203,116 @@ def test_events_in_the_feed(s: Site, app: Any) -> None:
     assert str(evening["LOCATION"]) == "De Regenboog"
     assert found["Museum trip"]["DTSTART"].dt == date(2026, 12, 17)
     assert [str(z["TZID"]) for z in calendar.walk("VTIMEZONE")] == ["Europe/Amsterdam"]
+
+
+# ── stays over several days (EVT-013) and what to have at hand (EVT-014) ────
+def stay(site: Site, title: str, day: str, last: str) -> int:
+    return site.instance.events.add("alex", home(site), title, day, last_day=last)
+
+
+@pytest.mark.spec("EVT-013.a")
+def test_a_stay_over_several_days(s: Site, app: Any) -> None:
+    stay(s, "Casa Example, Lisbon", "2026-12-19", "2026-12-26")
+    w51 = Week.model_validate(app.get("/api/calendar?week=2026-W51").json())
+    w52 = Week.model_validate(app.get("/api/calendar?week=2026-W52").json())
+    assert titles(w51, "2026-12-18") == []
+    for day in ("2026-12-19", "2026-12-20"):
+        (line,) = [e for d in w51.days if d.day.isoformat() == day for e in d.events]
+        assert (line.title, line.day, line.last_day) == (
+            "Casa Example, Lisbon",
+            date(2026, 12, 19),
+            date(2026, 12, 26),
+        )
+    held = [d.day.isoformat() for d in w52.days if d.events]
+    assert held == [f"2026-12-{n}" for n in range(21, 27)]
+
+
+@pytest.mark.spec("EVT-013.b")
+def test_wrong_last_days_are_refused(s: Site, app: Any) -> None:
+    area = home(s)
+    for body in (
+        {"title": "Backwards", "day": "2026-12-19", "last_day": "2026-12-18", "area": area},
+        {"title": "Too long", "day": "2026-12-01", "last_day": "2027-01-01", "area": area},
+        {
+            "title": "Timed",
+            "day": "2026-12-19",
+            "last_day": "2026-12-20",
+            "start": "10:00",
+            "end": "11:00",
+            "area": area,
+        },
+    ):
+        answer = post(app, "/api/calendar/events", body)
+        assert answer.status_code == 422, body
+        assert list(answer.json()["error"]["fields"]) == ["last_day"]
+    assert s.instance.events.events() == []
+
+
+@pytest.mark.spec("EVT-013.c")
+def test_one_event_in_the_feed(s: Site, app: Any) -> None:
+    stay(s, "Casa Example, Lisbon", "2026-12-19", "2026-12-26")
+    token = s.instance.calendar.new_url("alex")
+    calendar = cast(Any, Calendar.from_ical(s.client().get(f"/calendar/{token}.ics").content))
+    (found,) = list(calendar.walk("VEVENT"))
+    assert str(found["SUMMARY"]) == "Casa Example, Lisbon"
+    assert (found["DTSTART"].dt, found["DTEND"].dt) == (date(2026, 12, 19), date(2026, 12, 27))
+
+
+@pytest.mark.spec("EVT-013.d")
+def test_a_stay_on_today(s: Site, app: Any) -> None:
+    stay(s, "Hotel De Zwaan, Utrecht", "2026-12-08", "2026-12-10")
+    today = Today.model_validate(app.get("/api/today").json())
+    (line,) = today.events
+    assert (line.title, line.day, line.last_day) == (
+        "Hotel De Zwaan, Utrecht",
+        date(2026, 12, 8),
+        date(2026, 12, 10),
+    )
+    # Under way, so it is not coming up in the outlook as well.
+    assert all(o.title != "Hotel De Zwaan, Utrecht" for o in today.outlook)
+
+
+FLIGHT = {
+    "title": "Flight EX 1693 to Lisbon",
+    "day": "2026-12-19",
+    "start": "07:05",
+    "end": "10:20",
+    "note": "Lands at 09:20 Lisbon time.",
+    "copy": [
+        {"label": "Booking reference", "value": "K7QX2M"},
+        {"label": "Seats", "value": "14A to 14D"},
+    ],
+    "link": "https://airline.example.com/check-in",
+    "link_label": "Check in",
+}
+
+
+def flight(site: Site) -> int:
+    done = site.instance.assistant.request(
+        "event.create", home(site), FLIGHT, "the airline sent the booking"
+    )
+    assert done.result is not None
+    return int(done.result["event_id"])
+
+
+@pytest.mark.spec("EVT-014.a")
+def test_details_kept_and_shown_in_the_api(s: Site, app: Any) -> None:
+    event_id = flight(s)
+    opened = app.get(f"/api/calendar/events/{event_id}").json()
+    assert opened["at_hand"] == {
+        "note": "Lands at 09:20 Lisbon time.",
+        "copy_values": FLIGHT["copy"],
+        "link": "https://airline.example.com/check-in",
+        "link_label": "Check in",
+    }
+
+
+@pytest.mark.spec("EVT-014.b")
+def test_a_link_that_is_not_a_web_address_is_refused(s: Site, app: Any) -> None:
+    from autodo.core.assistant.tools import InvalidInput
+
+    with pytest.raises(InvalidInput, match="link"):
+        s.instance.assistant.request(
+            "event.create", home(s), FLIGHT | {"link": "javascript:alert(1)"}, "a bad link"
+        )
+    assert s.instance.events.events() == []

@@ -22,6 +22,9 @@ depends_on = None
 def upgrade() -> None:
     with op.batch_alter_table("mail_triage") as batch:
         batch.add_column(sa.Column("gist", sa.Text()))
+        batch.add_column(
+            sa.Column("record", sa.Integer(), nullable=False, server_default=sa.text("0"))
+        )
     op.create_table(
         "mail_put_away",
         sa.Column("item_id", sa.Integer(), sa.ForeignKey("item.id"), primary_key=True),
@@ -34,4 +37,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("mail_put_away")
     with op.batch_alter_table("mail_triage") as batch:
+        batch.drop_column("record")
         batch.drop_column("gist")

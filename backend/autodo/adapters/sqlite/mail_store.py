@@ -172,6 +172,7 @@ def _triage_of(m: Any) -> Triage:
         m["answered"],
         m["no_todo"],
         m["gist"],
+        bool(m["record"]),
     )
 
 
@@ -631,6 +632,7 @@ class MailStoreMixin:
                 answered=triage.answered,
                 no_todo=triage.no_todo,
                 gist=triage.gist,
+                record=int(triage.record),
             )
         )
 

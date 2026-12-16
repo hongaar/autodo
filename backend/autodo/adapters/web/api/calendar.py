@@ -14,7 +14,9 @@ from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api._events import event_line, sources
 from autodo.adapters.web.api._mailtext import from_mail
 from autodo.adapters.web.api.contracts.calendar import (
+    AtHand,
     Changed,
+    CopyValue,
     Event,
     EventChange,
     Feed,
@@ -210,8 +212,15 @@ def event(event: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
     found = instance.events.event(_event_id(instance, event))
     links = sources(instance, found.item_id)
     mail = next((from_mail(instance, int(s.id)) for s in links if s.place == "mail"), None)
+    hand = found.at_hand
     return Event(
         event=event_line(instance, found, areas),
+        at_hand=AtHand(
+            note=hand.note,
+            copy_values=[CopyValue(label=k, value=v) for k, v in hand.copy],
+            link=hand.link,
+            link_label=hand.link_label,
+        ),
         time_zone=found.when.zone,
         sources=links,
         mail=mail,
@@ -234,7 +243,14 @@ def add(
         raise ApiError(422, "invalid", {"area": "unknown"})
     try:
         item_id = instance.events.add(
-            user, area, new.title, new.day.isoformat(), new.start, new.end, new.place
+            user,
+            area,
+            new.title,
+            new.day.isoformat(),
+            new.start,
+            new.end,
+            new.place,
+            new.last_day.isoformat() if new.last_day else None,
         )
     except ActionRefused as exc:
         raise _refused(exc) from None
@@ -253,8 +269,9 @@ def change(
 ) -> Changed:
     item_id = _event_id(instance, event)
     given = what.model_dump(exclude_none=True)
-    if "day" in given:
-        given["day"] = given["day"].isoformat()
+    for key in ("day", "last_day"):
+        if key in given:
+            given[key] = given[key].isoformat()
     if given.get("area") is not None and given["area"] not in areas.ids:
         raise ApiError(422, "invalid", {"area": "unknown"})
     try:
