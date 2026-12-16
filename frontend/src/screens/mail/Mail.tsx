@@ -14,13 +14,14 @@ import { useAnswer } from "../../app/useAnswer";
 import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
 import { Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
-import { Waiting } from "../../ui/Waiting";
+import { BusyMark, Waiting } from "../../ui/Waiting";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
 import styles from "./Mail.module.css";
@@ -534,9 +535,18 @@ export function Mail() {
       )}
       {data && folder === "for_reading" && data.rows.length > 0 && (
         <div className={styles.putAll}>
-          <Button kind="plain" busy={putting} onClick={() => void putAllAway(data.rows)} data-put-all>
+          <button
+            type="button"
+            className={styles.putAllButton}
+            disabled={putting}
+            aria-busy={putting || undefined}
+            onClick={() => void putAllAway(data.rows)}
+            data-put-all
+          >
+            <Icon name="check-circle" size={17} />
             {t("mail.put_all", { count: data.rows.length })}
-          </Button>
+            {putting && <BusyMark />}
+          </button>
         </div>
       )}
       {list.error && <p role="alert">{t(`error.${list.error.code}`)}</p>}

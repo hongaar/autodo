@@ -684,7 +684,7 @@ def maillist(px, receipt):
       {notes()}
       <sc-if value="{{{{canPutAll}}}}" hint-placeholder-val="{{{{false}}}}">
         <div data-put-all style="display: flex; justify-content: flex-end; padding: 0 0 8px">
-          <button onClick="{{{{putAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">{{{{putAllLabel}}}}</button>
+          <button class="h-pill" onClick="{{{{putAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{putAllLabel}}}}</button>
         </div>
       </sc-if>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
