@@ -124,11 +124,14 @@ class FakeEnableBanking(httpx2.BaseTransport):
             return httpx2.Response(401, json={"message": "bad signature"})
         path, method = request.url.path, request.method
         if method == "GET" and path == "/aspsps":
-            country = request.url.params.get("country", "NL")
-            names = self.banks.get(country, [])
-            return httpx2.Response(
-                200, json={"aspsps": [{"name": n, "country": country} for n in names]}
-            )
+            wanted = request.url.params.get("country")
+            listed = [
+                {"name": n, "country": c}
+                for c, names in self.banks.items()
+                if wanted in (None, c)
+                for n in names
+            ]
+            return httpx2.Response(200, json={"aspsps": listed})
         if method == "POST" and path == "/auth":
             body = json.loads(request.content)
             self.auths.append(body)
@@ -199,15 +202,15 @@ class FakeEnableBanking(httpx2.BaseTransport):
         start = params.get("date_from", "0000")
         end = params.get("date_to", "9999")
         listed = [
-            t
-            for t in account.transactions
+            (i, t)
+            for i, t in enumerate(account.transactions)
             if t.booked is None or t.status != "BOOK" or start <= t.booked <= end
         ]
         offset = int(params.get("continuation_key", "0") or 0)
         page = listed[offset : offset + self.page_size]
         more = offset + self.page_size < len(listed)
         out: list[dict[str, Any]] = []
-        for i, t in enumerate(page, offset):
+        for i, t in page:
             debit = t.amount.startswith("-")
             other = {"name": t.counterparty} if t.counterparty else None
             other_account = {"iban": t.counterparty_iban} if t.counterparty_iban else None

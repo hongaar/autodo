@@ -246,10 +246,12 @@ class EnableBanking:
         except ValueError:
             raise BankError("Enable Banking's answer is not JSON") from None
 
-    def banks(self, country: str) -> list[Bank]:
-        answer = self._call("GET", "/aspsps", params={"country": country, "service": "AIS"})
+    def banks(self, country: str | None = None) -> list[Bank]:
+        """The banks that give account information, in ``country`` or everywhere."""
+        params = {"service": "AIS"} | ({"country": country} if country else {})
+        answer = self._call("GET", "/aspsps", params=params)
         found = [
-            Bank(str(_obj(a).get("name")), str(_obj(a).get("country", country)))
+            Bank(str(_obj(a).get("name")), str(_obj(a).get("country", country or "")))
             for a in _list(_obj(answer).get("aspsps"))
             if _text(_obj(a).get("name"))
         ]

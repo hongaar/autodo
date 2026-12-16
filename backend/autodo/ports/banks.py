@@ -9,7 +9,7 @@ Amounts are integer minor units with an ISO 4217 currency (P10), signed like sta
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
 from autodo.ports.statements import Balance, Entry
@@ -50,3 +50,41 @@ class BankSource(Protocol):
     host: str
 
     def fetch(self, account: BankAccount, since: date) -> Fetched: ...
+
+
+@dataclass(frozen=True, slots=True)
+class BankLink:
+    """One account of a bank connection; ``scope_id`` ``None`` means it is left out (SEB-007)."""
+
+    id: int
+    connection_id: int
+    uid: str
+    iban: str
+    currency: str
+    name: str
+    business: bool
+    scope_id: int | None
+    base_minor: int | None
+    """The balance the next fetch starts from: the last booked balance less the entries booked on
+    or after its day, which the next fetch asks for again (LED-029)."""
+    base_day: date | None
+    last_fetch_at: datetime | None
+
+    def account(self) -> BankAccount:
+        return BankAccount(self.uid, self.iban, self.currency, self.name, self.business)
+
+
+@dataclass(frozen=True, slots=True)
+class BankConnection:
+    id: int
+    adapter: str
+    bank: str
+    country: str
+    session_id: str | None
+    valid_until: datetime | None
+    last_fetch_at: datetime | None
+    last_error: str | None
+    renew_todo_id: int | None
+    created_at: datetime
+    removed: bool
+    links: tuple[BankLink, ...]

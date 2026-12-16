@@ -119,6 +119,7 @@ _JOB_TOPICS: dict[str, tuple[str, ...]] = {
     "mail-sweep": (MAIL,),
     "inbox-sweep": (PAPERS,),
     "fx-rates-fetch": (MONEY,),
+    "bank-fetch": (MONEY,),
     "deadlines": (CALENDAR,),
     "memory-update": (),
 }

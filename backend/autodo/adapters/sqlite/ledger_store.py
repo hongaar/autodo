@@ -202,6 +202,17 @@ class LedgerStoreMixin:
         return row is not None
 
     # ── transactions (LED-010) ──────────────────────────────────────────────
+    def entry_sources(self, item_id: int) -> list[str]:
+        """The other files and fetches that also held a transaction, by name."""
+        s, e = t.bank_statement, t.bank_entry_source
+        rows = self.c.execute(
+            select(s.c.filename)
+            .join(e, e.c.statement_row == s.c.id)
+            .where(e.c.item_id == item_id, s.c.deleted_at.is_(None))
+            .order_by(s.c.id)
+        )
+        return [str(r[0]) for r in rows]
+
     def known_entries(self, account_id: int, keys: list[str]) -> dict[str, KnownEntry]:
         rows = self.c.execute(
             select(t.bank_transaction.c.entry_key, t.item.c.id, t.item.c.deleted_at)
@@ -301,5 +312,6 @@ class LedgerStoreMixin:
             str(m["source"]),
             str(m["adapter_version"]),
             m["source_item"],
+            tuple(self.entry_sources(item_id)),
         )
         return _transaction(m), trace

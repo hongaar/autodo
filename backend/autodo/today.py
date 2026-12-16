@@ -160,6 +160,7 @@ FIXED_IN_CONNECTIONS = (
     "check:cloud-storage",
     "job:sync",
     f"job:{SWEEP_JOB}",
+    "job:bank-fetch",
 )
 """Problems fixed in Connections: mailboxes, models, and the sync (JOB-004.b)."""
 
