@@ -1,10 +1,12 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { ApiError, client } from "../../app/api";
-import { type Language, LanguageContext, useT } from "../../app/i18n";
+import { type Language, LanguageContext, translate, type Vars } from "../../app/i18n";
 import { passkeysWork } from "../../app/passkeys";
-import { Button } from "../../ui/Button";
+import { Back, Button } from "../../ui/Button";
+import { CopyButton } from "../../ui/Copy";
 import { FilterRow } from "../../ui/Pill";
 import { Label } from "../../ui/Type";
+import { Waiting } from "../../ui/Waiting";
 import { type Endpoints, endpoints, type Setup as SetupState } from "./contract";
 import { Field, Frame, Option } from "./Frame";
 import styles from "./firstrun.module.css";
@@ -33,11 +35,12 @@ function Form({ onSubmit, children }: { onSubmit: () => Promise<void>; children:
 
 /** Setting up this computer (CFG-020), before anyone can log in. */
 export function Setup() {
-  const t = useT();
   const [state, setState] = useState<SetupState>();
   const [error, setError] = useState<string>();
   const [values, setValues] = useState<Record<string, string>>({});
   const [language, setLanguage] = useState<Language>("en");
+  /** The words in the language picked on this screen, at once (CFG-020.e). */
+  const t = (key: string, vars?: Vars) => translate(language, key, vars);
   const [offerTo, setOfferTo] = useState<string>();
   /** What is on its way: "form" for a step's own button, or a driver's id; its button is busy meanwhile. */
   const [busy, setBusy] = useState<string>();
@@ -102,23 +105,27 @@ export function Setup() {
     }
   };
   const back = state.step !== "token" && state.step !== "start" && (
-    <div className={styles.nav}>
-      <Button
-        kind="plain"
-        onClick={() =>
-          void run(
-            () => api.call("firstrun.setup_back"),
-            () => "",
-            leaveTo,
-            "back",
-          )
-        }
-      >
-        <span aria-hidden="true">‹ </span>
-        {t("firstrun.back")}
-      </Button>
-    </div>
+    <Back
+      onClick={() =>
+        void run(
+          () => api.call("firstrun.setup_back"),
+          () => "",
+          leaveTo,
+          "back",
+        )
+      }
+    >
+      {t("firstrun.back")}
+    </Back>
   );
+  /** Back on the left and the step's own button on the right, as First run's questions have them. */
+  const nav = (next?: ReactNode) =>
+    (back || next) && (
+      <div className={styles.nav}>
+        {back || <span />}
+        {next}
+      </div>
+    );
   const alert = error && (
     <p className={styles.error} role="alert">
       {error}
@@ -140,9 +147,11 @@ export function Setup() {
           <p className={styles.big}>{t("setup.token.line")}</p>
           <Field name="token" label={t("setup.token.field")} value={value("token")} onChange={set("token")} />
           {alert}
-          <Button kind="go" type="submit" busy={busy === "form"}>
-            {t("setup.go_on")}
-          </Button>
+          {nav(
+            <Button kind="go" type="submit" busy={busy === "form"}>
+              {t("setup.go_on")}
+            </Button>,
+          )}
         </Form>
       );
       break;
@@ -211,9 +220,11 @@ export function Setup() {
             onChange={setLanguage}
           />
           {alert}
-          <Button kind="go" type="submit" busy={busy === "form"}>
-            {t("setup.go_on")}
-          </Button>
+          {nav(
+            <Button kind="go" type="submit" busy={busy === "form"}>
+              {t("setup.go_on")}
+            </Button>,
+          )}
         </Form>
       );
       break;
@@ -255,9 +266,11 @@ export function Setup() {
             autoComplete="new-password"
           />
           {alert}
-          <Button kind="go" type="submit" busy={busy === "form"}>
-            {t("setup.go_on")}
-          </Button>
+          {nav(
+            <Button kind="go" type="submit" busy={busy === "form"}>
+              {t("setup.go_on")}
+            </Button>,
+          )}
         </Form>
       );
       break;
@@ -274,12 +287,19 @@ export function Setup() {
         >
           <h1 className={styles.question}>{t("setup.sheet.title")}</h1>
           <p className={styles.big}>{t("setup.sheet.line")}</p>
-          <div className={styles.groups} data-recovery-sheet>
-            {state.sheet?.groups.map((group, i) => (
-              <span key={`${i}-${group}`} className={styles.code} data-group={group}>
-                {group}
-              </span>
-            ))}
+          <div className={styles.sheet}>
+            {/* Plain spaces between the groups, so a copied selection reads as one line. */}
+            <p className={styles.groups} data-recovery-sheet>
+              {state.sheet?.groups.map((group, i) => (
+                <span key={`${i}-${group}`}>
+                  {i > 0 && " "}
+                  <span className={styles.group} data-group={group}>
+                    {group}
+                  </span>
+                </span>
+              ))}
+            </p>
+            <CopyButton text={state.sheet?.groups.join("-") ?? ""} label={t("setup.sheet.title")} />
           </div>
           <p className={styles.small}>
             {state.sheet?.computer} · {state.sheet?.vault_id} · {state.sheet?.created}
@@ -291,9 +311,11 @@ export function Setup() {
             onChange={set("last")}
           />
           {alert}
-          <Button kind="act" type="submit" busy={busy === "form"}>
-            {t("setup.sheet.done")}
-          </Button>
+          {nav(
+            <Button kind="go" type="submit" busy={busy === "form"}>
+              {t("setup.sheet.done")}
+            </Button>,
+          )}
         </Form>
       );
       break;
@@ -302,8 +324,8 @@ export function Setup() {
         <>
           <h1 className={styles.question}>{t("setup.cloud.title")}</h1>
           {state.pending ? (
-            <div role="status">
-              <p className={styles.big}>{t("setup.cloud.waiting")}</p>
+            <div className={styles.signingIn}>
+              <Waiting line={t("setup.cloud.waiting")} />
               <p className={styles.small}>
                 {t(state.pending.code ? "firstrun.backup.open" : "firstrun.backup.open_link")}
               </p>
@@ -336,6 +358,7 @@ export function Setup() {
             </div>
           )}
           {alert}
+          {nav()}
         </>
       );
       break;
@@ -385,6 +408,7 @@ export function Setup() {
             </Form>
           )}
           {alert}
+          {nav()}
         </>
       );
       break;
@@ -411,9 +435,11 @@ export function Setup() {
             type="password"
           />
           {alert}
-          <Button kind="go" type="submit" busy={busy === "form"}>
-            {t("setup.go_on")}
-          </Button>
+          {nav(
+            <Button kind="go" type="submit" busy={busy === "form"}>
+              {t("setup.go_on")}
+            </Button>,
+          )}
         </Form>
       );
       break;
@@ -424,7 +450,6 @@ export function Setup() {
         <section data-setup-step={state.step}>
           <Label as="span">{t("setup.title")}</Label>
           {body}
-          {back}
         </section>
       </Frame>
     </LanguageContext.Provider>

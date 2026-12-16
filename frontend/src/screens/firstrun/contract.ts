@@ -44,6 +44,10 @@ export interface Machine {
   language: "en" | "nl";
 }
 
+export interface MailCertificate {
+  fingerprint: string;
+}
+
 export interface MailChoice {
   preset: "gmail" | "proton-bridge" | "other";
   address: string;
@@ -65,6 +69,8 @@ export interface MailPresets {
 export interface Mailbox {
   address: string;
   connected: boolean;
+  /** The fingerprint of a certificate the server showed, not trusted yet (CON-009). */
+  certificate: string | null;
 }
 
 export interface ModelAnswer {
@@ -226,7 +232,6 @@ export interface Where {
 
 export interface You {
   name: string;
-  language: "en" | "nl";
 }
 
 export interface Endpoints {
@@ -344,6 +349,12 @@ export interface Endpoints {
     body: undefined;
     answer: MailPresets;
   };
+  "firstrun.mail_certificate": {
+    params: undefined;
+    query: undefined;
+    body: MailCertificate;
+    answer: Done;
+  };
   "firstrun.mail": {
     params: undefined;
     query: undefined;
@@ -426,6 +437,7 @@ export const endpoints = {
   "firstrun.state": { method: "GET", path: "/firstrun" },
   "firstrun.you": { method: "PUT", path: "/firstrun/you" },
   "firstrun.presets": { method: "GET", path: "/firstrun/mail" },
+  "firstrun.mail_certificate": { method: "POST", path: "/firstrun/mail/certificate" },
   "firstrun.mail": { method: "POST", path: "/firstrun/mail" },
   "firstrun.runtime": { method: "GET", path: "/firstrun/model" },
   "firstrun.model": { method: "POST", path: "/firstrun/model" },

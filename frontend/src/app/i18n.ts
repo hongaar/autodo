@@ -2,7 +2,8 @@
  * Texts (ADR 0018: texts live in the frontend). Catalogues are flat JSON, found by folder:
  * `texts/<lang>.json` for shared words and `screens/<name>/texts/<lang>.json` for a screen's words.
  * `{name}` is a placeholder; keys ending in `.one` and `.other` are chosen by `count`. Both languages hold the
- * same keys (LNG-008); a key missing in either falls back to English, then to the key itself.
+ * same keys (LNG-008); a key missing in either falls back to English, then to the key itself. A counted key without
+ * `.one` and `.other` forms is the same text for every count, in the chosen language first.
  */
 
 import { createContext, useContext } from "react";
@@ -29,7 +30,8 @@ export function translate(language: Language, key: string, vars: Vars = {}): str
     const form = new Intl.PluralRules(language).select(vars.count) === "one" ? "one" : "other";
     found = `${key}.${form}`;
   }
-  const text = catalogues[language][found] ?? catalogues.en[found] ?? catalogues.en[key] ?? key;
+  const own = catalogues[language];
+  const text = own[found] ?? own[key] ?? catalogues.en[found] ?? catalogues.en[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
 }
 

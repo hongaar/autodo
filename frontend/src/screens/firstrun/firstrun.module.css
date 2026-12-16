@@ -293,11 +293,48 @@
   }
 }
 
-.groups {
-  display: flex;
-  flex-wrap: wrap;
+/* The recovery key: 13 groups on two rows on a wide screen, plain spaces between them so a copy is one line. */
+.sheet {
+  display: grid;
+  justify-items: start;
   gap: 8px;
   margin: 16px 0;
+}
+
+.groups {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 18px;
+  line-height: 2.4;
+}
+
+.group {
+  display: inline-block;
+  line-height: 1.4;
+  padding: 3px 8px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius-control);
+}
+
+/* The name the first question greets, and a sign-in that is waiting. */
+.greeting {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 24px 0 0;
+}
+
+.signingIn {
+  margin-top: 24px;
+}
+
+.fingerprint {
+  display: block;
+  font-family: var(--mono);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin: 6px 0 12px;
 }
 
 .word {

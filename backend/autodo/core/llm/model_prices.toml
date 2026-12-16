@@ -38,3 +38,9 @@ checked = "2026-12-13"
 input = "1.00"
 output = "5.00"
 checked = "2026-12-13"
+
+# Source: https://developers.openai.com/api/docs/models/gpt-6-luna (standard input and output).
+[openai_compatible."gpt-6-luna"]
+input = "0.10"
+output = "0.50"
+checked = "2026-12-16"

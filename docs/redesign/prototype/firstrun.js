@@ -1,5 +1,5 @@
 class Component extends DCLogic {
-  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 1, read: 0, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { step: 0, name: '', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 1, read: 0, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   go(step) {
     this.put({ step, flip: this.cur().flip + 1, read: 0 });
@@ -36,7 +36,6 @@ class Component extends DCLogic {
       start: () => this.go(1), back: () => this.go(s.step - 1), next: () => { if (canNext) this.go(s.step + 1); },
       nextOp: canNext ? 1 : 0.4, cantNext: !canNext,
       name: s.name, typeName: (e) => this.put({ name: e.target.value }), nameKey: (e) => { if (e.key === 'Enter' && name) this.go(2); },
-      langs: ['English', 'Nederlands'].map((l) => ({ label: l, ...pick('lang', l) })),
       hello: name ? 'Hello, ' + name + '.' : '',
       providers: ['Gmail', 'Outlook', 'iCloud', 'Another'].map((l) => ({ label: l, ...pick('provider', l, { mail: 'none' }) })),
       mailNone: s.mail === 'none' || s.mail === 'skipped', mailConnecting: s.mail === 'connecting', mailDone: hasMail,
