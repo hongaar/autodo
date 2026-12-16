@@ -1,9 +1,9 @@
 """Banks read through an API: their accounts and booked payments (constitution P3, P6).
 
-A bank source only reads. It lists the accounts a permission covers and fetches an account's booked
-balance and booked entries since a day. Amounts are integer minor units with an ISO 4217 currency
-(P10), signed like statement entries. ``raw`` keeps the bank's answers as they came, for the raw
-object of the import (P4).
+A bank source only reads: it fetches an account's booked balance and booked entries since a day.
+How the accounts are found differs per provider, so connecting is the adapter's own business.
+Amounts are integer minor units with an ISO 4217 currency (P10), signed like statement entries.
+``raw`` keeps the bank's answers as they came, for the raw object of the import (P4).
 """
 
 from __future__ import annotations
@@ -48,7 +48,5 @@ class BankSource(Protocol):
     name: str
     version: str
     host: str
-
-    def accounts(self) -> list[BankAccount]: ...
 
     def fetch(self, account: BankAccount, since: date) -> Fetched: ...
