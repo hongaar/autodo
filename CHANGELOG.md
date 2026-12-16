@@ -2,6 +2,57 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.0.0-rc.9 (2026-12-16)
+
+### New
+- Money puts every payment in a category and says what went out this month, with a filter beside In and out to show one category. Set a monthly limit per category, shown only on Money, and change a payment's category, also to a new one of your own. On a phone, Comes back starts folded.
+- A Calendar, right below Today: the events autodo finds in your mail and papers, events you add yourself, and what is due, one week at a time. Today lists today's events, and your calendar app gets them too.
+- The calendar for Proton or Google Calendar goes on the internet by itself: paste a Tailscale auth key the first time you turn it on, and autodo runs Tailscale inside its container and shows the public link once it is up. Change or remove the key in Connections. The health check says why the link can't be reached, with a link to the article on how to set it up.
+- In Money, you can confirm or turn down the paper autodo thinks a payment belongs to, right on the payment's row, and link a paper to a payment yourself from its sheet. Every press can be undone.
+- Asking in Find or ask now feels like a chat: you see each step while the answer is worked out, can open what the model was thinking, stop an answer, and ask on underneath it. The first-use interview is gone.
+- Pause the calendar for Proton or Google Calendar for everyone from Connections, and turn it on again later: the key and everyone's links stay the same.
+- autodo now knows when a passport, ID card or driving licence runs out and puts a card on Today four months before. Add one under a person in What I know, or file a scan of a passport or ID card: autodo reads the date on this computer, without an AI, and keeps the number hidden.
+- Papers now shows the files from your Inbox folder that need a look: one I couldn't add, one waiting for the AI model, or one whose area I wasn't sure of. For that last one, answer "Yes" or move it to another area in one press, with Undo.
+- Install autodo as an app on your computer: Chrome and Edge show an install icon in the address bar, and Safari on a Mac offers Add to Dock. autodo then opens in its own window with its own icon. Your browser needs to trust autodo's certificate first.
+- The new autodo lan on command lets your phone and other devices at home reach autodo without installing it again, and autodo lan off makes it reachable from this computer only. The autodo status command shows which one is set.
+- Screens now keep up by themselves: a new todo, mail that came in, a problem the checks find or a change made in another tab shows up without reloading the page.
+- When autodo is not sure which area a mail belongs to, it asks you on Today and on the mail, with the areas as buttons in their colours. Another area moves the mail with its paper and todos, and Undo puts it back.
+- Bookings in your mail become proper Calendar events: a hotel stay is one bar across its days ("Day 2 of 3" on Today), and a flight, train, ticket or parcel keeps its booking reference, seats and check-in link at hand, each with Copy. None of it goes into the calendar feed. A bill or receipt that is only in the mail's text is now filed on Papers too.
+- You can move a mail or a paper to another area from where it is opened. A mail takes its papers and its open todo along, and autodo learns where mail like it belongs. Undo puts it all back.
+- Proton Calendar and Google Calendar can subscribe to your calendar: turn on "Also for Proton or Google Calendar" under Calendar app link. You can show only "autodo" as the title there.
+- You can steer which mail becomes a todo. On a todo from a mail, "Don't make todos like this" drops it and teaches autodo to skip mail like it, next to "Improve this" (the new name for "Change how this works"). An opened mail without a todo offers "Make a todo from this", and autodo writes the todo for you.
+- Money now finds what comes back: subscriptions and other plans you pay every month, quarter or year. It says what they cost per month, asks when one goes up, adds a todo for a new one and before the last day to cancel a yearly plan, and lets you say "Not a subscription" or "It has stopped". Pick an account above In and out to see only its payments.
+- When what autodo knows about an area grows too long to send to the AI whole, it writes a short summary each night and sends that instead, so nothing is quietly left out. What I know shows the summary on top of Facts, with what it's made from. Sorting incoming mail and papers into areas also shares its room by need, so a small area leaves more for a large one.
+- autodo.now has docs now: plain steps for mail, AI, backups, the calendar feed and more. Where a setup step needs you, the app links straight to the right step.
+- Energy, phone and internet contracts now sit on their plan in Money, with their fixed term, notice and what comes after, and "Change the contract" to correct them. A "Compare offers" todo comes 60 days before the fixed term ends, and once a year for energy that runs on. A phone contract gets a todo 30 days before the phone is paid off.
+- Mail you sent that asks something now waits in a new Mail folder, Waiting, until an answer comes in. With no answer after 5 days, a todo to follow up comes on Today; "They answered" and "No answer needed" end the wait yourself. Settings has one row to pick the days or turn it off.
+- A receipt or invoice for something that lasts, from € 50, now gives that thing a warranty in What I know: the day it was bought and until when it is covered, 2 years by law unless the paper says longer. The opened receipt says how long, Find answers "is it still under warranty?", and Change on the thing sets other dates. Manuals are a kind of paper too and join the thing they are about.
+
+### Better
+- After a restart, autodo knows sooner which computer makes the changes when you share your data through cloud storage: it no longer downloads the descriptions of saved copies it has read before.
+- In Find or ask, the mails, papers and payments an answer used now open beside the chat, so the conversation stays in view. Clicking the find field opens Find at once, with your recent chats to pick up again (Show all lists every one) and things to try.
+- Buttons that act are solid ink and buttons that open something have an ink edge, so a highlighted phrase never looks like a button. The highlighter is a marker stroke that no longer covers the line above, turns pink on butter paper, and is calmer at night.
+- A todo now shows the mail it came from, and an opened mail shows all its todos, which you can do right there. Which kind of mail it is, you answer on the mail itself. You can also put a todo off for three days.
+- An opened paper now starts with a short summary drawn as the paper itself. Tap the amount, date or sender to correct it, and do its todos right there. A payment that needs your answer asks its question on the payment.
+- You choose where your papers and the backup live in Proton Drive or Google Drive: "Change the folder" on their rows takes a path from the top of the drive, folders in folders too, and moves everything there. Papers now start in "autodo papers" at the top. Setting up another computer finds a backup moved on Proton Drive by its folder.
+- Your picture now shows next to your name in the sidebar and on the menu button on a phone, and the menu there opens Your profile.
+- Settings is now simply every setting in one table. Your look moved to Your profile, what AI may cost to Connections, and the language to a new Regional settings section, where you can also choose a 12-hour clock.
+
+### Fixed
+- The find field no longer jumps when you click it. It stays where it is while the page you were on slides away and Find comes in.
+- The calendar for Proton or Google Calendar now opens over HTTPS: Tailscale may fetch the link's certificate from Let's Encrypt, which autodo blocked before.
+- Your theme and text size stay as you set them after you reload the page.
+- When autodo itself fails while you log in, the login screen now says so, instead of telling you your name, password or passkey was wrong.
+- The Back office opens again when there is no area yet, and says so instead of failing.
+- Today no longer warns that a backup stopped working when the old backup job, which autodo replaced with copies to your cloud storage, once failed. Only the work autodo still does can show up as a problem.
+- A paper that is a web page, a drawing or a script, for example one that came with a mail, is now only downloaded instead of opened inside autodo, so it can never run anything in the app.
+- Papers no longer all land in Unsorted when an area has no folders yet: filing starts a fitting folder at the top.
+- While the public calendar feed is on, other devices on your tailnet can no longer open autodo through the feed's Tailscale; only the feed itself is published.
+- Today shows right after you log in. It used to wait for the health checks first, which took up to half a minute with cloud storage connected; the checks now start as you log in, and any problem they find shows up on Today moments later.
+
+### Heads-up
+- autodo's own certificate now only vouches for local names, so a copied key can't stand in for another website. Trust the certificate again on each device once. A host name that isn't local makes a new certificate.
+
 ## 1.0.0-rc.8 (2026-12-14)
 
 ### New
