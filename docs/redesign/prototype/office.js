@@ -319,7 +319,7 @@ class Component extends DCLogic {
       const keyOf = (n) => (n === 'Wise' ? 'wise' : n === 'Fakebank' ? 'eb' : 'other');
       const areaOf = (a) => F('acc:' + a[0]) ?? a[3];
       const acctRow = (a, biz) => R({ id: 'ba-' + a[0], title: a[1] + ', ends in ' + a[2], line: biz ? 'A business account. Enable Banking\'s free use is meant for your own accounts, so for a business account it counts as a trial. It works the same.' : '',
-        pills: [...AREAS, SKIP].map((x) => P(x, areaOf(a) === x, () => setF('acc:' + a[0], x))) });
+        pills: [...AREAS, SKIP].map((x) => ({ ...P(x, areaOf(a) === x, () => setF('acc:' + a[0], x)), hasDot: x !== SKIP, dot: ({ Household: '#2FC27D', Business: '#4A9DFF' })[x] || '' })) });
       const banks = ['eb', 'wise', 'other', 'rev'].filter((b) => !F('x:bank-' + b) && (F('bank:' + b) || (!fresh && (b === 'eb' || b === 'rev'))));
       const ebReady = F('ebsetup') || banks.some((b) => b !== 'rev');
       const listOf = (b) => {

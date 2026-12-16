@@ -2445,8 +2445,8 @@ def sheet(wide):
                   </sc-if>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px">
-                  <sc-if value="{{{{r.hasPills}}}}" hint-placeholder-val="{{{{false}}}}"><span role="group" aria-label="{{{{r.title}}}}" style="display: inline-flex; gap: 4px; flex-wrap: wrap">
-                    <sc-for list="{{{{r.pills}}}}" as="o" hint-placeholder-count="2"><button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 3px 11px; min-height: 34px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s">{{{{o.label}}}}</button></sc-for>
+                  <sc-if value="{{{{r.hasPills}}}}" hint-placeholder-val="{{{{false}}}}"><span role="group" aria-label="{{{{r.title}}}}" style="display: inline-flex; gap: 6px; flex-wrap: wrap">
+                    <sc-for list="{{{{r.pills}}}}" as="o" hint-placeholder-count="2"><button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-size: 15px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 8px; transition: background-color .2s, color .2s"><sc-if value="{{{{o.hasDot}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{o.dot}}}}"></span></sc-if>{{{{o.label}}}}</button></sc-for>
                   </span></sc-if>
                   <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
                   <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
