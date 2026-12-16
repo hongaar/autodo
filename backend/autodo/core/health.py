@@ -33,8 +33,7 @@ ENGLISH = {
     "mail.state": "{name}: {state}",
     "mail.behind": "{name} is behind, no successful check since {at}",
     "jobs.fine": "no job's latest run failed",
-    "jobs.failed": "latest run failed: {names}",
-    "jobs.see": "see the changes in This installation for what happened",
+    "jobs.failed": "{name} failed at {at}: {message}",
     "space.free": "{path}: {free} free ({percent}%)",
     "space.unmeasured": "no filesystem could be measured",
     "storage.where": "stored in {where} ({driver})",
@@ -239,21 +238,30 @@ def mail(mailboxes: Sequence[Mailbox], now: datetime) -> CheckResult:
 
 
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
-    """A warning naming each job autodo runs whose latest run failed (JOB-004). The time and
-    message are shown once, with the job in the jobs list (HLT-013)."""
+    """A warning naming each job autodo runs whose latest run failed, with that run's time and
+    message (JOB-004, HLT-004)."""
     name = "jobs"
     failed = [
-        job
+        h.latest
         for job, h in sorted(histories.items())
         if job in JOBS and h.latest is not None and h.latest.status is JobStatus.FAILED
     ]
     if not failed:
         return CheckResult(name, Status.OK, (Said("jobs.fine"),))
-    names = ", ".join(failed)
     return CheckResult(
         name,
         Status.WARN,
-        (Said("jobs.failed", {"names": names}), Said("jobs.see")),
+        tuple(
+            Said(
+                "jobs.failed",
+                {
+                    "name": run.job,
+                    "at": _finished(run),
+                    "message": run.message.strip().rstrip(".") or "-",
+                },
+            )
+            for run in failed
+        ),
         ("jobs.fix",),
     )
 

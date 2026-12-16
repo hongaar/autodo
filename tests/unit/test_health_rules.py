@@ -81,10 +81,8 @@ def test_failed_job_warns_naming_only_that_job() -> None:
     }
     result = health.jobs(histories)
     assert result.status is Status.WARN
-    assert result.summary == (
-        "latest run failed: mail-sweep; see the changes in This installation for what happened"
-    )
-    assert "login failed" not in result.summary  # the message is in the jobs list (HLT-013)
+    at = (NOW - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M UTC")
+    assert result.summary == f"mail-sweep failed at {at}: login failed"
     assert result.hint == (
         "fix the cause shown in This installation; the job runs again on its own"
     )

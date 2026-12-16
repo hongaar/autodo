@@ -51,10 +51,12 @@ from autodo.ports.storage import (
     InboxEntry,
     ObjectInfo,
     ObjectMissing,
+    PapersEntry,
     StorageError,
     check_inbox_path,
     check_name,
     check_papers_path,
+    listable,
 )
 
 DRIVER = "proton_drive"
@@ -607,6 +609,37 @@ class ProtonDriveFolder:
             self._run(["filesystem", "trash", f"{self._papers}/{path}"])
             self._run(["filesystem", "delete", f"/trash/{name}"])
 
+    def papers_list(self) -> list[PapersEntry]:
+        """Every file under the papers folder outside its Inbox, one ``filesystem list`` per
+        folder, with the node's uid as its id when the CLI gives one (STO-025)."""
+        found: list[PapersEntry] = []
+        folders = [""]
+        while folders:
+            at = folders.pop()
+            nodes = self._papers_nodes(f"{self._papers}/{at}".rstrip("/"))
+            for name, node in (nodes or {}).items():
+                path = f"{at}{name}"
+                if str(node.get("type", "file")).lower() == "folder":
+                    if path != INBOX_FOLDER:
+                        folders.append(f"{path}/")
+                elif listable(path):
+                    size = _node_size(node)
+                    fingerprint = f"{size}:{_node_time(node).isoformat()}"
+                    found.append(PapersEntry(path, size, fingerprint, _node_uid(node)))
+        return sorted(found, key=lambda e: e.path)
+
+    def papers_get(self, path: str) -> bytes:
+        check_papers_path(path)
+        name = path.rsplit("/", 1)[-1]
+        with self._lock:
+            _, after = self._call(
+                ["filesystem", "download", f"{self._papers}/{path}", "{transfer}"]
+            )
+        data = after.get(name)
+        if data is None:
+            raise ObjectMissing(path)
+        return data
+
     def papers_fingerprint(self, path: str) -> str | None:
         check_papers_path(path)
         folder, _, name = f"{self._papers}/{path}".rpartition("/")
@@ -645,6 +678,15 @@ def _node_name(node: dict[str, Any]) -> str | None:
     if isinstance(name, dict):  # the SDK's Result shape: {"ok": true, "value": "..."}
         name = cast(dict[str, Any], name).get("value")
     return name if isinstance(name, str) and name else None
+
+
+def _node_uid(node: dict[str, Any]) -> str | None:
+    """The node's uid, which stays when it is moved or renamed; ``None`` when not listed."""
+    for key in ("uid", "nodeUid", "linkId"):
+        value = node.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return None
 
 
 def _node_size(node: dict[str, Any]) -> int:

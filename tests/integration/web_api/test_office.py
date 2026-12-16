@@ -811,7 +811,7 @@ def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
     health = client(site, tmp_path).get("/api/office/installation/health").json()["health"]
     assert [(h["check"], h["state"], [s["code"] for s in h["says"]]) for h in health] == [
         ("disk-space", "needs_you", ["space.free"]),
-        ("jobs", "needs_you", ["jobs.failed", "jobs.see"]),
+        ("jobs", "needs_you", ["jobs.failed"]),
         ("storage", "fine", ["storage.where", "lease.single"]),
     ]
 

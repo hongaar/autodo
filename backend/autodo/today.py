@@ -459,6 +459,10 @@ class TodayService:
             latest = histories[w.job].latest
             since = None if latest is None else latest.finished_at or latest.started_at
             found.append(problem(f"job:{w.job}", rules.Cause("job", w.job), since))
+        for p in instance.paper_copy.problems():  # ARC-035.b, ARC-037.a
+            found.append(
+                problem(f"copy:{p.kind}:{p.name}", rules.Cause(p.kind, p.name, p.until), p.at)
+            )
         newest = self._newest_too_old(now)
         if newest is not None:
             at, machine = newest
@@ -799,7 +803,10 @@ class TodayService:
     def _check_again(self, user: str, key: str, health: Health) -> bool:
         what, _, name = key.partition(":")
         instance = self.instance
-        if what == "mail":
+        if what == "copy":  # seen: autodo already put the copy back (ARC-035, ARC-037)
+            kind, _, named = name.partition(":")
+            instance.paper_copy.dismiss(kind, named)
+        elif what == "mail":
             instance.mail.test_connection(user, int(name))
         elif what == "model":
             instance.llm.check_service(user, int(name))

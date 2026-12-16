@@ -18,6 +18,7 @@ type Tab = "all" | "mail" | "papers" | "money";
 const KNOWN = new Set([
   "file_paper",
   "file_inbox",
+  "move_paper",
   "mail_move",
   "mail_label",
   "mail_mark_read",

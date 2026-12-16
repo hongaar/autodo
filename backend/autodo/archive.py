@@ -41,6 +41,7 @@ from autodo.core.archive.fields import (
     is_utility,
 )
 from autodo.core.archive.folders import (
+    DEPTH_MAX,
     UNSORTED,
     FolderRejected,
     Tree,
@@ -80,6 +81,7 @@ SUBJECT_KIND = "subject"
 SUPERSEDES = "supersedes"
 FOLDERS = "archive.folders"
 REMOVE = "archive.remove"
+MOVE = "archive.move"
 WORKLOADS = (DOCUMENT_EXTRACT_FIELDS, ARCHIVE_TAXONOMY)
 EARLIER_MAX = 10
 
@@ -283,9 +285,16 @@ class ArchiveService:
         reason: str,
         call_ids: tuple[str, ...] = (),
         by: str = ASSISTANT,
+        *,
+        place_in: str | None = None,
+        name: str | None = None,
+        replaces: int | None = None,
     ) -> tuple[Filed, int | None]:
         """Extract a file's fields and request ``archive.file``; the action's id, if any.
-        ``by`` is who files it: the assistant, or a user who added the file (INB-005)."""
+        ``by`` is who files it: the assistant, or a user who added the file (INB-005). A file
+        from the papers copy comes with its ``folder`` and ``title`` and, when it is an edited
+        copy, the document it ``replaces``, whatever the model answers (ARC-033, ARC-036).
+        ``place_in`` is an existing folder's path; empty for ``Unsorted``."""
         if self.filed(source.item_id, source.file_key) is not None:
             return Filed.DONE, None
         objects = self._objects()
@@ -333,7 +342,11 @@ class ArchiveService:
             call_id, model = outcome.call_id, outcome.model
             answer_pm = round(float(outcome.output.get("confidence", 0)) * 1000)
             events = [dataclasses.asdict(e) for e in found_events(outcome.output, answer_pm)]
-        title = found.title or str(source.summary.get("subject") or "") or source.filename
+        title = name or found.title or str(source.summary.get("subject") or "") or source.filename
+        if place_in is not None:
+            folder = place_in or UNSORTED
+        if replaces is not None:
+            supersedes = replaces
         inputs: dict[str, Any] = {
             "source_item": source.item_id,
             "file_key": source.file_key,
@@ -347,7 +360,9 @@ class ArchiveService:
             inputs["ocr_sha"] = ocr_sha
         if folder:
             inputs["folder"] = folder
-        if supersedes is not None and supersedes in {e["id"] for e in earlier}:
+        if supersedes is not None and (
+            replaces is not None or supersedes in {e["id"] for e in earlier}
+        ):
             inputs["supersedes"] = supersedes
         subjects = self._subjects_of(source.item_id, scope_id)
         if subjects:
@@ -724,6 +739,117 @@ class ArchiveService:
             )
         return parent
 
+    # archive.move: a move or rename made in the papers copy (ARC-034)
+    def _from_copy(
+        self, session: SqliteSession, scope_id: int, names: list[str], at: Attribution
+    ) -> int | None:
+        """The folder a path of the papers copy names, made where missing, at most 3 deep: the
+        copy writes names made safe for every file system, so a folder matches by that too."""
+        from autodo.core.archive.copy import safe
+
+        parent: int | None = None
+        for raw in names[:DEPTH_MAX]:
+            tree = self._tree(session, scope_id)
+            found = next(
+                (
+                    c
+                    for c in tree.children(parent)
+                    if safe(tree.name(c)).casefold() == raw.casefold()
+                ),
+                None,
+            )
+            if found is None:
+                try:
+                    name = check_name(raw[:80])
+                except FolderRejected:
+                    break
+                found = session.add_folder(scope_id, parent, name, None, at)
+            parent = found
+        return parent
+
+    def copy_folder(self, actor: str, scope_id: int, names: list[str]) -> str:
+        """The path of the folder ``names`` of the papers copy stands for, made where missing;
+        empty for the area's root (ARC-036)."""
+        with self._session() as session:
+            found = self._from_copy(session, scope_id, names, self._at(actor))
+            return "" if found is None else self._tree(session, scope_id).path(found)
+
+    def _run_move(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        item_id = int(call.inputs["document_id"])
+        found = session.get_document(item_id)
+        if found is None or found.scope_id != call.scope_id:
+            raise ActionRefused("there is no such document")
+        came_from = self._names(session, found)
+        raw: list[object] = list(call.inputs.get("folders") or [])
+        names = [str(n) for n in raw]
+        to = self._from_copy(session, call.scope_id, names, call.at)
+        if to != found.folder_id:
+            session.set_document_folder(item_id, to)
+            self._tidy(session, found.folder_id)
+        title = str(call.inputs.get("title") or "").strip()[: af.TITLE_MAX]
+        if title and title != found.title:
+            session.set_document_fields(
+                item_id, dataclasses.replace(_fields(found), title=title), found.review, call.at
+            )
+        path = self._tree(session, call.scope_id).path(to)
+        session.add_event(
+            call.at,
+            "document",
+            "document.moved",
+            {"title": found.title, "path": path},
+            str(item_id),
+        )
+        self._correct(session, found, "folder corrected by the user", call.at)
+        return {"item_id": item_id, "document_id": item_id, "from": came_from, "title": found.title}
+
+    def _move_back(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        item_id = int(result["document_id"])
+        found = session.get_document(item_id)
+        if found is None:
+            return
+        raw: list[object] = list(result.get("from") or [])
+        back = self._rebuild(session, call.scope_id, [str(n) for n in raw], call.at)
+        if back != found.folder_id:
+            session.set_document_folder(item_id, back)
+            self._tidy(session, found.folder_id)
+        title = str(result.get("title") or "")
+        if title and title != found.title:
+            session.set_document_fields(
+                item_id, dataclasses.replace(_fields(found), title=title), found.review, call.at
+            )
+
+    def _describe_move(self, call: Call) -> dict[str, str | None]:
+        return {"title": self.instance.scopes.title(call.inputs.get("document_id"))}
+
+    def _move_tool(self) -> Tool:
+        return Tool(
+            MOVE,
+            "Moves or renames a document as a user did in the papers copy.",
+            {
+                "type": "object",
+                "properties": {
+                    "document_id": {"type": "integer"},
+                    "folders": {
+                        "type": "array",
+                        "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "maxItems": 20,
+                    },
+                    "title": {"type": "string", "maxLength": 400},
+                },
+                "required": ["document_id", "folders"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._run_move,
+            effect=Effect.INTERNAL,
+            code="move_paper",
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._move_back,
+            describe=self._describe_move,
+        )
+
     def _describe_remove(self, call: Call) -> dict[str, str | None]:
         return {"title": self.instance.scopes.title(call.inputs.get("document_id"))}
 
@@ -735,6 +861,7 @@ class ArchiveService:
                 self._tool(),
                 self._folders_tool(),
                 self._remove_tool(),
+                self._move_tool(),
             ),
             keys=(CONTRACT_KEY,),
             link_types=(

@@ -289,11 +289,11 @@ def interpret_terms(output: dict[str, Any], doc_type: str) -> dict[str, Any] | N
 
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
     """An answer becomes fields, or ``other`` with ``needs review``, keeping its folder
-    (ARC-003.b, ARC-033)."""
+    (ARC-003.b, ARC-039)."""
     confidence = round(float(output.get("confidence", 0)) * 1000)
     folder = str(output.get("folder") or "")[:400]
     if confidence < threshold_pm:
-        # The fields are dropped, the folder is kept: it is cheap to correct (ARC-033).
+        # The fields are dropped, the folder is kept: it is cheap to correct (ARC-039).
         return Extracted(DocumentFields(), LOW_CONFIDENCE, folder)
     try:
         found = check_fields(output)

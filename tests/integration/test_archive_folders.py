@@ -224,7 +224,7 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
 
 
-@pytest.mark.spec("ARC-033.a")
+@pytest.mark.spec("ARC-039.a")
 def test_an_unsure_answer_keeps_its_folder(s: ArchiveSite) -> None:
     make(s, "Receipts")
     receipt = {**INVOICE, "type": "receipt", "folder": "Receipts"}

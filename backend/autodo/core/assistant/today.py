@@ -23,7 +23,7 @@ OUTLOOK_DAYS = 14
 """How far the outlook looks ahead (BRF-013); a setting of #203 later."""
 OUTLOOK_MAX = 5
 
-CauseKind = Literal["mailbox", "model", "job", "check", "newest"]
+CauseKind = Literal["mailbox", "model", "job", "check", "newest", "kept", "folder"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +43,10 @@ class Cause:
 
     kind: CauseKind
     name: str
-    """The job or check, the mailbox's address, the AI service's or the other computer's name."""
+    """The job or check, the mailbox's address, the AI service's or the other computer's name; a
+    paper's title (``kept``) or a folder of the papers copy (``folder``)."""
+    until: str | None = None
+    """For ``kept``: the business record's keep-until date (ARC-035.b)."""
 
 
 @dataclass(frozen=True, slots=True)

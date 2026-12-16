@@ -30,6 +30,8 @@ class DriveFile:
     content: bytes = b""
     app_properties: dict[str, str] = field(default_factory=dict[str, str])
     revisions: int = 1
+    by_app: bool = True
+    """Made by autodo; ``drive.file`` shows autodo no other file (STO-025)."""
 
 
 class FakeGoogle:
@@ -68,6 +70,21 @@ class FakeGoogle:
         assert found is not None
         made = DriveFile(next(self.ids), name, "application/octet-stream", [found.id], content)
         self.files[made.id] = made
+
+    def put_foreign(self, parent: str, name: str, content: bytes) -> DriveFile:
+        """A file another app or the user made, which ``drive.file`` hides from autodo."""
+        made = DriveFile(next(self.ids), name, "application/pdf", [parent], content, by_app=False)
+        self.files[made.id] = made
+        return made
+
+    def path_of(self, file_id: str) -> list[str]:
+        """A file's names from the top of My Drive."""
+        names: list[str] = []
+        found = self.files.get(file_id)
+        while found is not None:
+            names.insert(0, found.name)
+            found = self.files.get(found.parents[0]) if found.parents else None
+        return names
 
     def http(self) -> FakeHttp:
         return FakeHttp(self)
@@ -166,7 +183,7 @@ class FakeHttp:
         match = re.fullmatch(r"/(upload/)?drive/v3/files/([^/]+)", path)
         assert match is not None, path
         found = g.files.get(match[2])
-        if found is None:
+        if found is None or not found.by_app:
             return _response(404, {"error": {"code": 404}})
         if method == "DELETE":
             del g.files[found.id]
@@ -238,7 +255,18 @@ class FakeHttp:
                     for f in folders
                 ]
             hits = [f for f in g.files.values() if parent[1] in f.parents]
-        return [{"id": f.id, "name": f.name, "mimeType": f.mime} for f in hits]
+        return [
+            {
+                "id": f.id,
+                "name": f.name,
+                "mimeType": f.mime,
+                "size": str(len(f.content)),
+                "modifiedTime": "2026-12-07T12:00:00.000Z",
+                "md5Checksum": hashlib.md5(f.content).hexdigest(),  # noqa: S324 - as Drive does
+            }
+            for f in hits
+            if f.by_app
+        ]
 
 
 def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:

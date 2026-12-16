@@ -3,7 +3,7 @@ CFG-030).
 
 First run is for the user who set up a fresh instance. Its progress (which questions were
 answered or skipped, whether the report was reached) is one row in the settings table. The
-answers themselves live where the rest of autodo reads them: the instance language, the mail and
+answers themselves live where the rest of autodo reads them: the mail and
 model connections, cloud storage, the release check, and the settings ``you.name.<user>``,
 ``trust.level`` and ``papers.copy_to``. Leaving halfway therefore loses nothing.
 """
@@ -167,14 +167,13 @@ class FirstRun:
         return found if found in (NOWHERE, THIS_COMPUTER) else "drive"
 
     # ── answers ──────────────────────────────────────────────────────────
-    def answer_you(self, user: str, name: str, language: str) -> None:
-        """``you.name`` for this user and ``region.language`` for the instance (CFG-023)."""
+    def answer_you(self, user: str, name: str) -> None:
+        """``you.name`` for this user (CFG-023); the language was chosen while setting up."""
         cleaned = name.strip()
         if not cleaned:
             raise FirstRunRefused("missing")
         if cleaned != self.name(user):
             self.instance.setting_store.set(user, NAME, cleaned)
-        self.instance.set_language(user, language)
         self._mark(user, "you", ANSWERED)
 
     def mail_connected(self, user: str) -> None:

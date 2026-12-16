@@ -11,7 +11,7 @@ import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
-import { Button, OpenLink } from "../Button";
+import { Back, Button, OpenLink } from "../Button";
 import { CopyRow, GoLink } from "../Copy";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
@@ -149,6 +149,7 @@ function Pieces({ theme }: { theme: string }) {
         <Button kind="go">Next</Button>
         <Button kind="open">How to sign</Button>
         <Button kind="plain">{t("action.tomorrow")}</Button>
+        <Back>{t("action.back")}</Back>
         <OpenLink to="/gallery">All details</OpenLink>
       </div>
       <Label as="h3">Disabled</Label>

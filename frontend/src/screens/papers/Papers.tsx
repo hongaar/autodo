@@ -5,7 +5,7 @@ import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Button } from "../../ui/Button";
+import { BackMark, Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import type { IconName } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
@@ -458,7 +458,7 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
   return (
     <>
       <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back>
-        <span aria-hidden="true">‹ </span>
+        <BackMark />
         {view?.parent?.name ?? t("papers.all_folders")}
       </Link>
       {view && (
@@ -764,7 +764,7 @@ function MovePicker({
       ) : (
         <>
           <Button kind="plain" className={styles.moveBack} onClick={back} data-move-back>
-            <span aria-hidden="true">‹ </span>
+            <BackMark />
             {level.parent ?? t("papers.every_folder")}
           </Button>
           <p className={styles.moveTitle}>{level.name}</p>

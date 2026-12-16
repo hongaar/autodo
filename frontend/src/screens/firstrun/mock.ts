@@ -5,6 +5,9 @@ import type { Endpoints, PasskeyPossible, Setup, State } from "./contract";
 
 type Question = State["questions"][number];
 
+/** A synthetic certificate fingerprint, as Proton Mail Bridge's own would show. */
+const FINGERPRINT = "SHA256:" + "AB:".repeat(31) + "CD";
+
 const QUESTIONS: Question[] = ["you", "mail", "ai", "backup", "papers", "trust", "updates"];
 
 /** A fresh instance as First run sees it, set up by Alex of the synthetic world. */
@@ -50,6 +53,11 @@ export function passkeysAt(found: PasskeyPossible): void {
 /** Answer as an instance where a model is reachable, so the AI question is not asked (CFG-025.b). */
 export function withReachableModel(): void {
   state.modelReachable = true;
+}
+
+/** Answer as an instance set up in `language` (CFG-020.e). */
+export function inLanguage(language: State["language"]): void {
+  state.language = language;
 }
 
 /** Answer as if the launcher mounted a folder at `/papers` (ARC-014). */
@@ -114,7 +122,6 @@ export const mock: Mocks<Endpoints> = {
   "firstrun.you": ({ body }) => {
     if (!body.name.trim()) throw new ApiError(422, "invalid", { name: "missing" });
     state.name = body.name.trim();
-    state.language = body.language;
     mark("you", "answered");
     return ok;
   },
@@ -128,7 +135,19 @@ export const mock: Mocks<Endpoints> = {
   "firstrun.mail": ({ body }) => {
     if (state.mailbox) throw new ApiError(409, "conflict");
     state.connects += 1;
-    state.mailbox = { address: body.address, connected: true };
+    if (body.preset === "proton-bridge") {
+      // Proton Mail Bridge makes its own certificate: it waits to be trusted (CFG-024.c).
+      state.mailbox = { address: body.address, connected: false, certificate: FINGERPRINT };
+      throw new ApiError(422, "invalid", { password: "certificate_not_trusted" });
+    }
+    state.mailbox = { address: body.address, connected: true, certificate: null };
+    mark("mail", "answered");
+    return ok;
+  },
+  "firstrun.mail_certificate": ({ body }) => {
+    if (!state.mailbox?.certificate) throw new ApiError(409, "conflict");
+    if (body.fingerprint !== state.mailbox.certificate) throw new ApiError(409, "conflict");
+    state.mailbox = { ...state.mailbox, connected: true, certificate: null };
     mark("mail", "answered");
     return ok;
   },

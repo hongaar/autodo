@@ -124,6 +124,7 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
     assert not instance.release_check.enabled()
 
     expect(page.get_by_role("heading", name="Foggy, Alex.")).to_be_visible(timeout=10_000)
+    expect(page.get_by_role("link", name="Open Today")).to_have_attribute("href", "/")
     page.get_by_role("button", name="Connect a mailbox first").click()
     expect(page.get_by_role("heading", name="Which mail shall I read?")).to_be_visible()
 
@@ -143,16 +144,17 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
 
 
 @pytest.mark.spec("CFG-023.a")
-def test_a_name_is_needed_and_the_language_follows(fresh: Fresh) -> None:
+def test_a_name_is_needed_and_only_the_name(fresh: Fresh) -> None:
     page = fresh.set_up()
     page.get_by_role("button", name="Start").click()
     page.get_by_role("button", name="Next").click(force=True)
     expect(page.get_by_label("Your name")).to_be_visible()
+    expect(page.get_by_role("radio", name="Nederlands")).to_have_count(0)
     page.get_by_label("Your name").fill("Alex")
-    page.get_by_role("radio", name="Nederlands").click()
+    expect(page.locator("[data-greeting]")).to_have_text("Hello, Alex.")
     page.get_by_role("button", name="Next").click()
-    expect(page.get_by_role("heading", name="Welke mail zal ik lezen?")).to_be_visible()
-    assert fresh.site.instance.setting_store.get("alex", "region.language") == "nl"
+    expect(page.get_by_role("heading", name="Which mail shall I read?")).to_be_visible()
+    assert fresh.site.instance.setting_store.get("alex", "you.name") == "Alex"
 
 
 @pytest.mark.spec("WEB-005.a", "WEB-005.b")
