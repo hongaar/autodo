@@ -191,10 +191,7 @@ spec(["BRF-023.a"], "a proposal from a mail links to that mail", async () => {
   const card = await screen.findByRole("heading", { name: away.title });
   const sheet = card.closest("[data-card]") as HTMLElement;
   expect(within(sheet).getByRole("button", { name: "Yes" })).toBeInTheDocument();
-  expect(within(sheet).getByRole("link", { name: /Look at the mail/ })).toHaveAttribute(
-    "href",
-    "/mail/beer",
-  );
+  expect(within(sheet).getByRole("link", { name: /Look at the mail/ })).toHaveAttribute("href", "/mail/beer");
   const plain = (await screen.findByRole("heading", { name: "Add the todo?" })).closest(
     "[data-card]",
   ) as HTMLElement;
