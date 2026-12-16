@@ -2559,7 +2559,11 @@ AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
 if "open('backup')" in officejs:  # cloud storage after setup (#251)
-    CONN += [("A cloud storage", {"sheet": "drive:proton"}), ("Disconnect", {"sheet": "disconnect:proton"}),
+    CONN += [("A cloud storage", {"sheet": "drive:proton"}),
+             ("Moving the papers folder", {"sheet": "drive:proton", "f": {"v:root:proton": "Documents/Papers"}}),
+             ("Papers folder already there", {"sheet": "drive:proton", "f": {"v:root:proton": "Documents/Scans"}}),
+             ("Google Drive's papers folder", {"sheet": "drive:google", "f": {"drives": ["proton", "google"], "v:root:google": "Documents/Papers"}}),
+             ("Disconnect", {"sheet": "disconnect:proton"}),
              ("Where your papers are kept", {"sheet": "papers"}), ("A folder on your computer", {"sheet": "papers:here"}), ("Where the backup goes", {"sheet": "backup"}),
              ("Two versions", {"sheet": "fork"}), ("Use other data", {"sheet": "replace:proton"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,

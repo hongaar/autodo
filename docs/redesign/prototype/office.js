@@ -423,10 +423,29 @@ class Component extends DCLogic {
             ...(link ? {} : { code: 'ABCD-EFGH' }), buttons: [{ label: 'Done, I signed in', primary: true, go: done }, { label: 'Back', go: open('cloud') }] };
         }
         if (k.startsWith('drive:')) {
-          const d = k.slice(6), v = DV[d];
-          return { title: v.name, lines: ['Signed in as ' + v.acct + '. I use two folders of my own there: one for the locked backup, and one for your papers' + (v.inbox ? ', with an Inbox when your papers are kept there.' : '.') + ' I touch nothing else.'],
-            fields: [field('root:' + d, 'The folder for papers' + (v.inbox ? ' and the Inbox' : ''), rootOf(d), 'I make it if it is not there yet, and leave the old one as it is.')],
-            buttons: [{ label: 'Save', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['root:' + d]: F('v:root:' + d) || rootOf(d), ['saved:d-' + d]: true } }) },
+          // The papers folder is a path from the top of the drive (STO-017); saving another one moves the
+          // folder with everything in it, the Inbox too, and deletes nothing (STO-022).
+          const d = k.slice(6), v = DV[d], now = rootOf(d);
+          const typed = (F('v:root:' + d) ?? now).split('/').map((p) => p.trim()).join('/');
+          const bad = !typed || typed.split('/').length > 5 || typed.split('/').some((p) => !p || p.startsWith('.') || p.endsWith('.') || /[\\:*?"<>|]/.test(p));
+          const taken = !bad && typed !== now && v.inbox && typed.toLowerCase() === 'documents/scans';
+          const inside = !bad && typed !== now && typed.startsWith(now + '/');
+          const keeps = papers === d;
+          if (F('mv:' + d) === 'busy') return { title: v.name, lines: ['Moving your papers to “' + typed + '”… It is one step in ' + v.name + ', so it takes a moment, not long.'], fields: [], buttons: [] };
+          const what = bad ? 'That can’t be a folder. Use folder names with / between them, like Documents/Papers.'
+            : taken ? 'There is already a folder “' + typed + '” in ' + v.name + '. Choose another, or move that folder away there first.'
+            : inside ? 'That folder is inside the one your papers are in now. Choose a place outside it.'
+            : typed === now ? '' : keeps ? 'When you save, I move “' + now + '” with everything in it' + (v.inbox ? ', the Inbox too,' : '') + ' to “' + typed + '”. Nothing is deleted.'
+            : 'I make “' + typed + '” once your papers are kept in ' + v.name + '.';
+          const go = () => {
+            if (bad || taken || inside) return;
+            if (!keeps || typed === now) return this.put({ sheet: null, f: { ...this.cur().f, ['root:' + d]: typed, ['v:root:' + d]: undefined, ['saved:d-' + d]: typed !== now } });
+            setF('mv:' + d, 'busy');
+            setTimeout(() => this.put({ sheet: null, f: { ...this.cur().f, ['mv:' + d]: null, ['root:' + d]: typed, ['v:root:' + d]: undefined, ['saved:d-' + d]: true, 'saved:c6': true } }), 1500);
+          };
+          return { title: v.name, lines: ['Signed in as ' + v.acct + '. I use two folders of my own there: one for the locked backup, and one for your papers' + (v.inbox ? ', with an Inbox when your papers are kept there.' : '.') + ' I touch nothing else.', 'The folder for papers starts at the top of your ' + v.name + '. Use / for a folder in a folder.' + (v.inbox ? '' : ' I can only see folders I made: if you already have a “Documents”, Google Drive shows a second one.'), ...(what ? [what] : [])],
+            fields: [field('root:' + d, 'The folder for papers' + (v.inbox ? ' and the Inbox' : ''), now, 'Documents/Papers')],
+            buttons: [{ label: 'Save', primary: true, go },
               { label: 'Use other data from ' + v.name, go: open('replace:' + d) }, { label: 'Disconnect ' + v.name, go: open('disconnect:' + d) }] };
         }
         if (k.startsWith('disconnect:')) {
