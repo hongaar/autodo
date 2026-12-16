@@ -492,6 +492,7 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
             "label": "Google Drive",
             "account": "alex@example.com",
             "papers_folder": "autodo papers",
+            "backup_folder": f"autodo-{site.instance.keys.vault_id}",
             "inbox": False,
         }
     ]
@@ -534,8 +535,15 @@ def test_where_papers_are_kept(site: Site, app: TestClient) -> None:
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage["papers"]["folder"] == "Papers"
     assert storage["services"][0]["papers_folder"] == "Papers"
-    bad = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "a/b"})
-    assert bad.status_code == 422
+    bad = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "a//b"})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "invalid"
+    inside = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "Papers/x"})
+    assert inside.status_code == 422 and inside.json()["error"]["code"] == "inside"
+    nested = {"name": "Backups/autodo"}
+    moved = put(app, "/api/office/connections/storage/google_drive/backup_folder", nested)
+    assert moved.is_success
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage["services"][0]["backup_folder"] == "Backups/autodo"
     gone = put(app, "/api/office/connections/storage/proton_drive/folder", {"name": "Papers"})
     assert gone.status_code == 404
 
