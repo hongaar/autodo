@@ -2,8 +2,12 @@ class Component extends DCLogic {
   // Events (EVT): from mail, papers or by hand. `maybe`: I'm not sure, so it waits for Keep or Not right.
   events() {
     return [
+      { id: 'fair', area: 'Business', date: '2026-12-08', last: '2026-12-10', allDay: true, title: 'Hotel De Zwaan, Utrecht', where: 'Stationsplein 4, Utrecht', src: 'mail', srcLabel: 'Hotel De Zwaan, your booking', srcDate: '20 Nov',
+        why: 'Two nights for the Example Trade Fair. Check in from 15:00, out by 11:00; breakfast is included.', subjects: ['Example Trade Fair'],
+        details: [['Booking reference', 'HZ-48213']], link: ['Manage the booking', 'https://hotel.example.com/booking'] },
       { id: 'delivery', area: 'Household', date: '2026-12-09', start: '13:00', end: '17:00', maybe: true, title: 'Washing machine delivery', where: 'Home', src: 'mail', srcLabel: 'Witgoedwinkel, your order is on its way', srcDate: '7 Dec',
-        why: 'Their mail says "Wednesday afternoon, between 13:00 and 17:00". It does not say which Wednesday, so I am not sure it is this one.', subjects: ['Washing machine'] },
+        why: 'Their mail says "Wednesday afternoon, between 13:00 and 17:00". It does not say which Wednesday, so I am not sure it is this one. Example Parcel brings it.', subjects: ['Washing machine'],
+        details: [['Tracking code', 'EX1234567890']], link: ['Track the parcel', 'https://parcel.example.com/track'] },
       { id: 'evening', area: 'Household', date: '2026-12-09', start: '16:00', end: '16:30', title: "Parents' evening", where: 'De Regenboog, room 5', src: 'mail', srcLabel: "De Regenboog, parents' evenings", srcDate: '30 Nov',
         why: "Ten minutes with Noor's teacher about the first report. You picked this slot in the parent portal.", subjects: ['Noor', 'De Regenboog'] },
       { id: 'vos', area: 'Business', date: '2026-12-10', start: '10:00', end: '11:00', title: 'Call with Studio Vos', where: 'Video call, link in the mail', src: 'mail', srcLabel: 'Studio Vos, new campaign', srcDate: '4 Dec',
@@ -19,7 +23,13 @@ class Component extends DCLogic {
       { id: 'dinner', area: 'Household', date: '2026-12-17', start: '17:30', end: '19:00', maybe: true, title: 'Christmas dinner at school', where: 'De Regenboog', src: 'mail', srcLabel: 'De Regenboog, December news', srcDate: '7 Dec',
         why: 'The newsletter mentions a Christmas dinner "on Thursday". I think it is the 17th, but it could be the week after.', subjects: ['Noor', 'De Regenboog'] },
       { id: 'dentist', area: 'Household', date: '2026-12-22', start: '08:45', end: '09:15', title: 'Dentist check-up', where: 'Tandartspraktijk Linde', src: 'paper', srcLabel: 'Tandartspraktijk Linde, appointment card', srcDate: '12 Nov',
-        why: 'The half-yearly check-up for Alex.', subjects: ['Tandartspraktijk Linde'] }
+        why: 'The half-yearly check-up for Alex.', subjects: ['Tandartspraktijk Linde'] },
+      { id: 'flight', area: 'Household', date: '2026-12-19', start: '07:05', end: '10:20', title: 'Flight EX 1693 to Lisbon', where: 'Schiphol, departures 2', src: 'mail', srcLabel: 'Example Airways, your booking', srcDate: '14 Oct',
+        why: 'Lands at 09:20 Lisbon time. Check in opens a day before; the bag drop closes at 06:20.', subjects: ['Lisbon trip'],
+        details: [['Flight', 'EX 1693'], ['Booking reference', 'K7QX2M'], ['Seats', '14A to 14D']], link: ['Check in', 'https://airline.example.com/check-in'] },
+      { id: 'casa', area: 'Household', date: '2026-12-19', last: '2026-12-26', allDay: true, title: 'Casa Example, Lisbon', where: 'Rua Example 12, Lisbon', src: 'mail', srcLabel: 'Example Stays, booking confirmed', srcDate: '14 Oct',
+        why: 'Seven nights for the four of you. Check in from 16:00, out by 10:00. The keys are in a lockbox; they send its code two days before.', subjects: ['Lisbon trip'],
+        details: [['Booking reference', '5531907']], link: ['Open the booking', 'https://stays.example.com/trips'] }
     ];
   }
   // What is due: deadline facts, VAT period ends and open todos with a due date. No tick boxes here; each opens its own place.
@@ -73,21 +83,27 @@ class Component extends DCLogic {
     const h1 = Math.max(20, ...weekTimed.map((e) => Math.ceil(this.mins(e.end) / 60)));
     const span = (h1 - h0) * 60;
     const strip = (a) => (s.area === 'Everything' ? strong[a] : 'transparent');
-    const evRow = (e) => {
+    // A stay or trip runs from its first day to its last (`last`): drawn as one bar across the days.
+    const on = (e, key) => key >= e.date && key <= (e.last || e.date);
+    const nDays = (e) => Math.round((this.day(e.last || e.date) - this.day(e.date)) / 86400000) + 1;
+    const dayOf = (e, key) => (e.last ? 'Day ' + (Math.round((this.day(key) - this.day(e.date)) / 86400000) + 1) + ' of ' + nDays(e) : '');
+    const evRow = (e, key) => {
       const state = s.said[e.id];
       const maybe = e.maybe && state !== 'Kept';
       const cancelled = state === 'Cancelled';
-      return { id: e.id, title: e.title, when: e.allDay ? 'All day' : e.start + '–' + e.end, start: e.allDay ? 'All day' : e.start, where: e.where, maybe, cancelled, plain: !maybe && !cancelled,
-        deco: cancelled ? 'line-through' : 'none', fromMail: e.src === 'mail', fromPaper: e.src === 'paper', strip: strip(e.area), edge: maybe ? 'dashed' : 'solid',
-        ring: s.open === e.id ? ink : 'transparent', open: () => this.put({ open: e.id, closing: false, feed: false }),
+      const first = !key || key === e.date || key === this.iso(mon), lastDay = !key || key === (e.last || e.date) || key === this.iso(sun);
+      return { id: e.id, title: e.title, when: e.allDay ? 'All day' : e.start + '–' + e.end, start: e.allDay ? 'All day' : e.start, where: (key && e.last ? dayOf(e, key) + ' · ' : '') + e.where, maybe, cancelled, plain: !maybe && !cancelled,
+        label: first ? e.title : '', radius: (first ? '8px ' : '0 ') + (lastDay ? '8px 8px ' : '0 0 ') + (first ? '8px' : '0'), joinRight: lastDay ? '0' : '-6px', stripW: first ? '4px' : '0', zi: first ? 2 : 1, wrap: e.last ? 'nowrap' : 'normal', multi: !!e.last,
+        deco: cancelled ? 'line-through' : 'none', fromMail: e.src === 'mail' && lastDay, fromPaper: e.src === 'paper' && lastDay, strip: strip(e.area), edge: maybe ? 'dashed' : 'solid',
+        ring: s.open === e.id ? ink : 'transparent', open: () => this.put({ open: e.id, closing: false, feed: false, copiedDetail: null }),
         keep: () => this.say(e.id, e.title + ' is in the calendar.', 'Kept'), wrong: () => this.say(e.id, "I took out " + e.title.toLowerCase() + ". I won't propose it again.", 'Not right') };
     };
     const dueRow = (d) => ({ title: d.title, kind: d.kind, strip: strip(d.area), ring: s.open === 'due:' + d.id ? ink : 'transparent', open: () => this.put({ open: 'due:' + d.id, closing: false, feed: false }) });
     const days = [...Array(7)].map((_, i) => {
       const d = this.plus(mon, i), key = this.iso(d);
       const isToday = key === this.iso(today);
-      const de = evs.filter((e) => e.date === key);
-      const allDay = de.filter((e) => e.allDay).map(evRow);
+      const de = evs.filter((e) => on(e, key));
+      const allDay = [...de.filter((e) => e.allDay && e.last), ...de.filter((e) => e.allDay && !e.last)].map((e) => evRow(e, key));
       const dd = dues.filter((x) => x.date === key).map(dueRow);
       // Timed events side by side where they overlap.
       const lanes = [], placed = de.filter((e) => !e.allDay).sort((a, b) => this.mins(a.start) - this.mins(b.start)).map((e) => {
@@ -97,11 +113,11 @@ class Component extends DCLogic {
         return { e, lane };
       });
       const n = Math.max(1, lanes.length);
-      const blocks = placed.map(({ e, lane }) => ({ ...evRow(e), top: ((this.mins(e.start) - h0 * 60) / span * 100) + '%', height: 'calc(' + ((this.mins(e.end) - this.mins(e.start)) / span * 100) + '% - 3px)',
+      const blocks = placed.map(({ e, lane }) => ({ ...evRow(e, key), top: ((this.mins(e.start) - h0 * 60) / span * 100) + '%', height: 'calc(' + ((this.mins(e.end) - this.mins(e.start)) / span * 100) + '% - 3px)',
         left: (lane * 30) + '%', width: (100 - lane * 30) + '%', z: lane + 1, short: (this.mins(e.end) - this.mins(e.start)) < 70, long: (this.mins(e.end) - this.mins(e.start)) >= 70 }));
-      const list = [...allDay, ...placed.map(({ e }) => evRow(e))];
+      const list = [...allDay, ...placed.map(({ e }) => evRow(e, key))];
       return { name: wd[i], num: d.getUTCDate(), label: wd[i] + ' ' + d.getUTCDate() + (isToday ? ' · today' : ''), isToday, headBg: isToday ? ink : 'transparent', headFg: isToday ? paper : ink,
-        colBg: isToday ? sheet : 'transparent', allDay, dues: dd, top: [...dd.map((x) => ({ ...x, isDue: true, isEvent: false })), ...allDay.map((x) => ({ ...x, isDue: false, isEvent: true }))],
+        colBg: isToday ? sheet : 'transparent', allDay, dues: dd, top: [...allDay.filter((x) => x.multi).map((x) => ({ ...x, isDue: false, isEvent: true })), ...dd.map((x) => ({ ...x, isDue: true, isEvent: false })), ...allDay.filter((x) => !x.multi).map((x) => ({ ...x, isDue: false, isEvent: true }))],
         blocks, list, dueList: dd, empty: list.length === 0 && dd.length === 0, hasTop: dd.length + allDay.length > 0 };
     });
     // The week picker: a small month calendar, one row per week.
@@ -120,6 +136,8 @@ class Component extends DCLogic {
     const due = s.open && s.open.startsWith('due:') ? this.dues().find((d) => 'due:' + d.id === s.open) : null;
     const dd = due ? this.day(due.date) : null;
     const od = open ? this.day(open.date) : null;
+    const ol = open && open.last ? this.day(open.last) : null;
+    const stay = (long) => wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + (long ? '' : '') + ' to ' + wd[(ol.getUTCDay() + 6) % 7] + ' ' + ol.getUTCDate() + ' ' + (long ? months[ol.getUTCMonth()] : months[ol.getUTCMonth()].slice(0, 3));
     const openState = open ? s.said[open.id] : null;
     const weekHasAny = days.some((d) => !d.empty);
     // Phone: a run of empty days (not today) folds into one quiet line.
@@ -146,11 +164,15 @@ class Component extends DCLogic {
       // The opened event, in the side sheet (#323).
       isOpen: !!open || !!due || s.feed, isEvent: !!open, isDue: !!due, isFeed: s.feed && !open && !due, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeEvent: () => { if (s.feed) { this.put({ closing: true }); this.after(240, () => this.put({ feed: false, closing: false })); } else this.close(); },
       openTitle: open ? open.title : due ? due.title : s.feed ? 'In your own calendar app' : '', openWhy: open ? open.why : due ? due.why : '',
-      openMeta: due ? due.kind + ' · due ' + wd[(dd.getUTCDay() + 6) % 7] + ' ' + dd.getUTCDate() + ' ' + months[dd.getUTCMonth()].slice(0, 3) + ' · ' + due.area : s.feed && !open ? 'Calendar' : open ? wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()].slice(0, 3) + ' · ' + (open.allDay ? 'All day' : open.start + '–' + open.end) + ' · ' + open.area : '',
+      openMeta: due ? due.kind + ' · due ' + wd[(dd.getUTCDay() + 6) % 7] + ' ' + dd.getUTCDate() + ' ' + months[dd.getUTCMonth()].slice(0, 3) + ' · ' + due.area : s.feed && !open ? 'Calendar' : open && ol ? stay(false) + ' · ' + open.area : open ? wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()].slice(0, 3) + ' · ' + (open.allDay ? 'All day' : open.start + '–' + open.end) + ' · ' + open.area : '',
       openMaybe: !!(open && open.maybe && !openState), openKept: openState === 'Kept', openCancelled: openState === 'Cancelled',
-      openFacts: open ? [['When', wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()] + (open.allDay ? ', all day' : ', ' + open.start + ' to ' + open.end)], ['Where', open.where], ['Area', open.area]].map(([k, v]) => ({ k, v })) : [],
+      openFacts: open ? [['When', ol ? stay(true) + ', ' + nDays(open) + ' days' : wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()] + (open.allDay ? ', all day' : ', ' + open.start + ' to ' + open.end)], ['Where', open.where], ['Area', open.area]].map(([k, v]) => ({ k, v })) : [],
       withRows: due ? [{ label: due.src, where: due.srcWhere, mail: due.srcWhere.startsWith('Mail'), paper: due.srcWhere === 'Papers', money: due.srcWhere === 'Money', reply: false, plain: false, out: false, inside: true }] : open ? [{ label: open.srcLabel, where: (open.src === 'mail' ? 'Mail' : 'Papers') + ' · ' + open.srcDate, mail: open.src === 'mail', paper: open.src === 'paper', reply: false, money: false, plain: false, out: false, inside: true }] : [],
       subjects: open ? open.subjects.map((n) => ({ n })) : [],
+      // What the mail gave to have at hand: values to copy and one link (booking, check in, tracking).
+      hasDetails: !!(open && (open.details || open.link)),
+      openDetails: open && open.details ? open.details.map(([k, v]) => ({ k, v, label: s.copiedDetail === k ? 'Copied' : 'Copy', cls: s.copiedDetail === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copiedDetail: k }); } })) : [],
+      openLink: open && open.link ? open.link[0] : '', openHref: open && open.link ? open.link[1] : '#',
       keepOpen: () => open && this.say(open.id, open.title + ' is in the calendar.', 'Kept'),
       wrongOpen: () => { if (!open) return; this.say(open.id, 'I took out ' + open.title.toLowerCase() + ". I won't propose it again.", 'Not right'); this.close(); },
       cancelOpen: () => open && this.say(open.id, open.title + ' is cancelled. It stays in the calendar, struck through.', 'Cancelled'),

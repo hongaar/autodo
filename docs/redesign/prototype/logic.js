@@ -150,6 +150,7 @@ class Component extends DCLogic {
     // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).
     const ev = s.ev || {};
     const todayEvents = [
+      { id: 'fair', area: 'Business', when: 'Day 2 of 3', title: 'Hotel De Zwaan', where: 'Utrecht' },
       { id: 'delivery', area: 'Household', when: '13:00–17:00', title: 'Washing machine delivery', where: 'home', maybe: true },
       { id: 'evening', area: 'Household', when: '16:00', title: "Parents' evening", where: 'De Regenboog' }
     ].filter((e) => ev[e.id] !== 'gone' && (s.area === 'Everything' || e.area === s.area));
