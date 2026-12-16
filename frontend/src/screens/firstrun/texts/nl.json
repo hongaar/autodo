@@ -145,6 +145,7 @@
   "login.wrong_login": "Die naam en dat wachtwoord passen niet bij elkaar.",
   "login.locked": "Te veel pogingen met deze naam. Probeer het later opnieuw.",
   "login.newer_database": "Deze gegevens zijn geschreven door een nieuwere autodo. Werk autodo eerst bij.",
+  "login.fault": "Ik kon je inlog nu niet controleren. Dat ligt niet aan jou: probeer het zo nog eens.",
   "login.forgot": "Wachtwoord vergeten?",
   "login.passkey.line": "Met de toegangssleutel op dit apparaat: je vingerafdruk, je gezicht of de schermvergrendeling. Je naam komt vanzelf mee.",
   "login.passkey.submit": "Inloggen met een toegangssleutel",
