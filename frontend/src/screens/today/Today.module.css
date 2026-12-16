@@ -555,3 +555,19 @@
 .lead .events {
   margin-bottom: 16px;
 }
+
+/* Hover (guidelines, Hover): "Tomorrow" on a card fades like plain words, in a bar it turns ink-deep like a solid
+   button, and a later choice fills with paper like a menu item. */
+@media (hover: hover) {
+  .cardAction:hover {
+    opacity: 0.8;
+  }
+
+  .barButton:hover {
+    background: var(--ink-deep);
+  }
+
+  .laterChoice:hover {
+    background: var(--paper);
+  }
+}

@@ -30,6 +30,19 @@
   color: var(--ink);
 }
 
+/* A paper stock's panel: its sheet and its buttons keep the same gap as the lines above them. */
+.stocks .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .pieces {
   display: flex;
   flex-direction: column;
