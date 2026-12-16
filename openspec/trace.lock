@@ -236,7 +236,7 @@
     },
     "API-008.b": {
       "tests": {
-        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "44595953df764572"
+        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "832ddbec10a06523"
       },
       "text": "ef0533068178fd47"
     },
@@ -248,7 +248,7 @@
     },
     "API-008.d": {
       "tests": {
-        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "44595953df764572"
+        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "832ddbec10a06523"
       },
       "text": "85c891a0e238f23b"
     },
@@ -8313,7 +8313,7 @@
     },
     "STO-020.a": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_following_the_sign_in_does_not_wait": "b25dae9304f697a1"
+        "tests/integration/test_cloud_sync.py::test_following_the_sign_in_does_not_wait": "abe256b9842f9d05"
       },
       "text": "3f0178383c21c71c"
     },
