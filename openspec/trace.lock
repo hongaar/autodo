@@ -475,18 +475,6 @@
       },
       "text": "525f4f072c097d90"
     },
-    "ARC-015.a": {
-      "tests": {
-        "tests/integration/test_paper_copy.py::test_the_persons_own_files_are_left_alone": "36532530131a90cb"
-      },
-      "text": "9f94dd78c3df6463"
-    },
-    "ARC-015.b": {
-      "tests": {
-        "tests/integration/test_paper_copy.py::test_an_area_named_inbox": "c05f685b7b50e972"
-      },
-      "text": "ee819c273b22dfc8"
-    },
     "ARC-016.a": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "b21d144a5180d63e",
@@ -678,6 +666,72 @@
         "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
       },
       "text": "8bde28927e60496d"
+    },
+    "ARC-033.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_put_in_an_area_folder_is_taken_in": "773891687a312321"
+      },
+      "text": "902be950f5bb7cda"
+    },
+    "ARC-033.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_an_area_named_inbox": "27c337e4ab7ed8de"
+      },
+      "text": "58edf2fb754b0de1"
+    },
+    "ARC-033.c": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_an_edited_file_supersedes_the_original": "7195709969e2ad5c"
+      },
+      "text": "bd0b9c6aa75484c1"
+    },
+    "ARC-034.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_moved_in_the_copy": "1d98c05e2d6678e6"
+      },
+      "text": "ae7ab7fe1d058717"
+    },
+    "ARC-034.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_renamed_in_the_copy": "bea1241ebc0c73ce"
+      },
+      "text": "b3ec94890d887f55"
+    },
+    "ARC-035.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_file_removed_from_the_copy": "364311cbe8649046"
+      },
+      "text": "72a86c0a6522b0c5"
+    },
+    "ARC-035.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_business_record_is_kept": "dbea2c9b88cc9f0e"
+      },
+      "text": "733b98cfec003c30"
+    },
+    "ARC-036.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_new_file_at_the_top_goes_the_inbox_way": "4c71db3cc758efed"
+      },
+      "text": "905147f15c0b132b"
+    },
+    "ARC-037.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_a_top_folder_that_is_no_area": "46f6c23092c83cda"
+      },
+      "text": "abdd075907068169"
+    },
+    "ARC-038.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_the_app_wins": "0090c8c18fa7ed4f"
+      },
+      "text": "599202d91405bcd3"
+    },
+    "ARC-038.b": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_putting_a_change_back": "d8884f9b094c186b"
+      },
+      "text": "9198f6878836cd0a"
     },
     "AUT-001.a": {
       "tests": {
@@ -4880,7 +4934,9 @@
     },
     "LNG-002.a": {
       "tests": {
-        "tests/devtools/test_voice.py::test_every_text_comes_from_the_table": "0b5f87ad8342228d"
+        "tests/devtools/test_voice.py::test_every_text_comes_from_the_table": "0b5f87ad8342228d",
+        "tests/unit/test_settings_words.py::test_every_group_has_a_place": "89d153e6945ca938",
+        "tests/unit/test_settings_words.py::test_every_setting_has_words": "11daea0c795a23b1"
       },
       "text": "cea8e50ca8f3d76d"
     },
@@ -8260,9 +8316,9 @@
     },
     "STO-017.a": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_drivers_with_the_papers_ability_pass": "71b833dee4d72234"
+        "tests/contract/test_storage_contract.py::test_drivers_with_the_papers_ability_pass": "3c363f4c5b3fea93"
       },
-      "text": "e687bbc3baefc33c"
+      "text": "e67b85a27ab27f99"
     },
     "STO-017.b": {
       "tests": {
@@ -8337,6 +8393,12 @@
       },
       "text": "f4aec51e8278cbed"
     },
+    "STO-021.c": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_the_papers_row_says_changes_come_back": "faecfe5f55be2246"
+      },
+      "text": "4f72bd6477cd8c52"
+    },
     "STO-022.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::moving the papers folder from its row": "36c754ccca2d0856",
@@ -8373,6 +8435,12 @@
         "tests/integration/test_cloud_folders.py::test_finding_a_moved_backup_by_its_path": "58f0403ed0ca7a8a"
       },
       "text": "751c019106a89aab"
+    },
+    "STO-025.a": {
+      "tests": {
+        "tests/integration/test_paper_copy_back.py::test_google_drive_lists_only_its_own_files": "4f86f759626300cc"
+      },
+      "text": "d1d1b1cd87c4b20b"
     },
     "SUB-001.a": {
       "tests": {
