@@ -34,7 +34,7 @@ class PapersDir:
     def __init__(self, root: Path = MOUNT, shown: str | None = None) -> None:
         self.root = root
         self.shown = shown
-        self.papers_name = ""
+        self.papers_path = ""
 
     def mounted(self) -> bool:
         return self.root.is_dir()

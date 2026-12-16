@@ -142,6 +142,8 @@ export interface Setup {
   pending: SignInPrompt | null;
   pending_driver: string | null;
   vaults: string[];
+  /** The chosen service finds data outside ``autodo/`` only by its folder's path (STO-024). */
+  by_path: boolean;
   sheet: Sheet | null;
 }
 
@@ -212,6 +214,11 @@ export interface VaultChoice {
   vault: string;
 }
 
+/** The folder of existing data, from the top of the service (STO-024). */
+export interface VaultFolder {
+  folder: string;
+}
+
 /** Where the browser goes next, an address of the app. */
 export interface Where {
   to: string;
@@ -275,6 +282,12 @@ export interface Endpoints {
     params: undefined;
     query: undefined;
     body: VaultChoice;
+    answer: Done;
+  };
+  "firstrun.setup_vault_folder": {
+    params: undefined;
+    query: undefined;
+    body: VaultFolder;
     answer: Done;
   };
   "firstrun.setup_unlock": {
@@ -403,6 +416,7 @@ export const endpoints = {
   "firstrun.setup_confirm": { method: "POST", path: "/firstrun/setup/confirm" },
   "firstrun.setup_cloud": { method: "POST", path: "/firstrun/setup/cloud" },
   "firstrun.setup_vault": { method: "PUT", path: "/firstrun/setup/vault" },
+  "firstrun.setup_vault_folder": { method: "PUT", path: "/firstrun/setup/vault_folder" },
   "firstrun.setup_unlock": { method: "POST", path: "/firstrun/setup/unlock" },
   "firstrun.login": { method: "POST", path: "/firstrun/login" },
   "firstrun.passkey_possible": { method: "GET", path: "/firstrun/passkey/possible" },

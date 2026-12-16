@@ -178,7 +178,7 @@ def test_only_the_papers_folder_is_plain(c: C) -> None:
     google = c.i.google
     papers = next(f for f in google.files.values() if f.name == "autodo papers")
     vault = google.folder(c.i.instance.keys.vault_id)
-    assert vault is not None and papers.parents == []
+    assert vault is not None and papers.parents == ["root"]
 
     def under(f: object, root: str) -> bool:
         seen = getattr(f, "parents", [])
@@ -210,7 +210,7 @@ def test_papers_on_a_service_that_is_not_the_backup(c: C) -> None:
     google = c.i.google
     papers = next(f for f in google.files.values() if f.name == "autodo papers")
     assert google.names_in(papers.id) == ["Household"]
-    assert not (c.i.proton.state / "drive" / "my-files" / "autodo" / "autodo papers").exists()
+    assert not (c.i.proton.state / "drive" / "my-files" / "autodo papers").exists()
 
 
 @pytest.mark.spec("ARC-015.b")
@@ -251,14 +251,20 @@ def test_another_folder_name(c: C) -> None:
     c.i.connect_google()
     instance.paper_copy.set_place("alex", "google_drive", confirm=True)
     c.run()
-    instance.cloud.set_papers_folder("google_drive", "  Family papers ", "alex")
-    c.run()
     google = c.i.google
-    names = [f.name for f in google.files.values() if not f.parents and f.mime.endswith("folder")]
-    assert "Family papers" in names and "autodo papers" not in names
+    papers = next(f for f in google.files.values() if f.name == "autodo papers")
+    written = {f.id: f.revisions for f in google.files.values() if f.content}
+    instance.cloud.set_papers_folder("google_drive", "  Family / Papers ", "alex")
+    assert "up to date" in c.run()
+    family = next(f for f in google.files.values() if f.name == "Family")
+    assert family.parents == ["root"]
+    assert papers.name == "Papers" and papers.parents == [family.id]
+    assert google.names_in(papers.id) == ["Household"]
+    assert {f.id: f.revisions for f in google.files.values() if f.content} == written
     assert not any(m == "DELETE" for m, _ in google.requests)
     found = [(e.code, e.facts) for e in events(instance, "setting")]
-    assert ("cloud.papers_folder", {"service": "Google Drive", "folder": "Family papers"}) in found
+    facts = {"service": "Google Drive", "folder": "Family/Papers", "was": "autodo papers"}
+    assert ("cloud.papers_folder", facts) in found
     with pytest.raises(CloudRefused):
         instance.cloud.set_papers_folder("google_drive", "../vault", "alex")
 

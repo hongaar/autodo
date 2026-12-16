@@ -44,7 +44,7 @@ def test_google_device_sign_in_asks_for_drive_file_only() -> None:
     assert google.device_requests[0]["scope"] == [google_drive.SCOPE]
     backend = driver.open(signed.credentials, VAULT, lambda _: None)
     assert google.folder(VAULT) is not None
-    assert backend.folder_name == f"autodo-{VAULT}"
+    assert backend.folder_path() == f"autodo-{VAULT}"
 
 
 @pytest.mark.spec("STO-015.a")
@@ -324,7 +324,7 @@ def test_proton_lists_the_vault_folders_and_creates_none(tmp_path: Path) -> None
 def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
     proton = FakeProton(tmp_path)
     backend = proton_folder(proton)
-    inbox = proton.state / "drive" / "my-files" / "autodo" / "autodo papers" / "Inbox"
+    inbox = proton.state / "drive" / "my-files" / "autodo papers" / "Inbox"
     assert not inbox.exists()  # made while the papers are kept here, not on connect
     assert backend.inbox_list() == []
     assert inbox.is_dir()
@@ -354,5 +354,5 @@ def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
         for arg in cast(list[str], call["argv"])[2:3]
     ]
     assert len(touched) == 3
-    assert all(a.startswith("/my-files/autodo/autodo papers/Inbox/") for a in touched)
-    assert backend.inbox_location() == "/autodo/autodo papers/Inbox in Proton Drive"
+    assert all(a.startswith("/my-files/autodo papers/Inbox/") for a in touched)
+    assert backend.inbox_location() == "/autodo papers/Inbox in Proton Drive"

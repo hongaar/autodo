@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, cast
 
 from autodo.ports.storage import StorageBackend, StorageError
 
@@ -63,8 +63,11 @@ class CloudDriver(Protocol):
 
     def start_sign_in(self) -> SignIn: ...
 
-    def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> StorageBackend:
-        """autodo's folder for ``vault_id``, created when missing (STO-006)."""
+    def open(
+        self, credentials: bytes, vault_id: str, save: CredentialsSaver, folder: str = ""
+    ) -> StorageBackend:
+        """autodo's folder for ``vault_id``, created when missing (STO-006): at ``folder``, a path
+        from the top of the service, or where :meth:`folder` says when it is empty (STO-023)."""
         ...
 
     def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
@@ -73,7 +76,7 @@ class CloudDriver(Protocol):
         ...
 
     def folder(self, vault_id: str) -> str:
-        """The folder's name as the user sees it in their cloud storage."""
+        """The vault folder's default path from the top of the service (STO-023)."""
         ...
 
 
@@ -81,6 +84,22 @@ def keeps_papers(driver: CloudDriver) -> bool:
     """Whether a driver's folders have the ``papers`` ability (STO-017), known without opening
     one, so choosing a place never waits for a running sync."""
     return bool(getattr(driver, "papers", False))
+
+
+def open_at(
+    driver: CloudDriver, credentials: bytes, path: str, save: CredentialsSaver
+) -> StorageBackend | None:
+    """The existing folder at ``path`` for a driver that finds vault folders by path (STO-024),
+    without creating anything; ``None`` when no folder is there."""
+    method = getattr(driver, "open_at", None)
+    if not callable(method):
+        return None
+    return cast(StorageBackend | None, method(credentials, path, save))
+
+
+def finds_by_path(driver: CloudDriver) -> bool:
+    """Whether a moved vault folder is only found by typing its path (STO-024)."""
+    return callable(getattr(driver, "open_at", None))
 
 
 def inbox_folder(driver: CloudDriver, papers: str) -> str | None:

@@ -52,11 +52,14 @@ from autodo.ports.cloud import (
     SignInPrompt,
 )
 from autodo.ports.storage import (
+    FolderTaken,
     InvalidFolderName,
     ObjectMissing,
     StorageBackend,
     StorageError,
-    check_folder_name,
+    check_folder_path,
+    movable,
+    within,
 )
 
 if TYPE_CHECKING:
@@ -160,7 +163,12 @@ def names_digest(names: Iterable[str]) -> str:
 
 
 class CloudRefused(Exception):
-    """A cloud storage action that may not be done. The message is user-facing."""
+    """A cloud storage action that may not be done. The message is user-facing; ``code`` is
+    stable for the API (API-003)."""
+
+    def __init__(self, message: str, code: str = "refused") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass
@@ -234,10 +242,24 @@ class CloudService:
         return None if driver is None else driver.label
 
     def folder(self) -> str | None:
-        driver = self.driver()
-        if driver is None or not self.instance.unlocked:
+        """The backup's vault folder, as a path from the top of its service (STO-023)."""
+        found = self.settings()
+        if found is None or not self.instance.unlocked:
             return None
-        return driver.folder(self.instance.keys.vault_id)
+        return self.folder_of(found.driver)
+
+    def folder_of(self, driver: str) -> str | None:
+        """A connected service's vault folder path: the one a user chose, or the default."""
+        found, made = self.service(driver), self.drivers.get(driver)
+        if made is None or not self.instance.unlocked:
+            return None
+        return (found.backup if found is not None else "") or made.folder(
+            self.instance.keys.vault_id
+        )
+
+    def _backup_path(self, driver: str) -> str:
+        found = self.service(driver)
+        return found.backup if found is not None else ""
 
     def choices(self) -> list[tuple[str, str]]:
         return [(name, d.label) for name, d in self.drivers.items()]
@@ -283,7 +305,10 @@ class CloudService:
                 raise JobFailed(NOT_CONNECTED)
             try:
                 self._backend = driver.open(
-                    self._unseal(), self.instance.keys.vault_id, self._sealer(found.driver)
+                    self._unseal(),
+                    self.instance.keys.vault_id,
+                    self._sealer(found.driver),
+                    self._backup_path(found.driver),
                 )
             except SignInExpired as exc:
                 raise JobFailed(f"{exc} (Connections in the Back office)") from None
@@ -294,8 +319,8 @@ class CloudService:
 
     def _name_papers(self, backend: object, driver: str) -> None:
         found = self.service(driver)
-        if found is not None and hasattr(backend, "papers_name"):
-            backend.papers_name = found.papers  # type: ignore[attr-defined]
+        if found is not None and hasattr(backend, "papers_path"):
+            backend.papers_path = found.papers  # type: ignore[attr-defined]
 
     def backend_of(self, name: str) -> StorageBackend:
         """Any connected service's folder, opened with its own sealed sign-in (STO-019): the
@@ -312,7 +337,10 @@ class CloudService:
                 raise JobFailed(f"{self.label_of(name)} is not connected")
             try:
                 opened = driver.open(
-                    self._unseal(name), self.instance.keys.vault_id, self._sealer(name)
+                    self._unseal(name),
+                    self.instance.keys.vault_id,
+                    self._sealer(name),
+                    self._backup_path(name),
                 )
             except SignInExpired as exc:
                 raise JobFailed(f"{exc} (Connections in the Back office)") from None
@@ -322,36 +350,97 @@ class CloudService:
             self._others[name] = opened
             return opened
 
-    def set_papers_folder(self, name: str, folder: str, by: str) -> None:
-        """Name a service's papers folder (STO-017.c). Google Drive renames its folder; on
-        another service a new folder is made, and nothing in the old one is deleted."""
+    def _path(self, name: str, folder: str) -> tuple[CloudSettings, str]:
         found = self.service(name)
         if found is None:
-            raise CloudRefused(f"{self.label_of(name)} is not connected")
+            raise CloudRefused(f"{self.label_of(name)} is not connected", "not_connected")
         try:
-            cleaned = check_folder_name(folder)
+            return found, check_folder_path(folder)
         except InvalidFolderName:
-            raise CloudRefused("that folder name can't be used") from None
-        if cleaned == found.papers:
-            return
+            raise CloudRefused("that folder can't be used", "invalid") from None
+
+    def _moving(self, name: str, move: Callable[[StorageBackend], None]) -> None:
+        """Run a folder move on a service's folder; refusals carry a stable code."""
+        try:
+            backend = self.backend_of(name)
+        except JobFailed as exc:
+            raise CloudRefused(str(exc), "unreachable") from None
+        if movable(backend) is None:
+            raise CloudRefused("this service's folders can't move", "refused")
+        try:
+            move(backend)
+        except FolderTaken:
+            raise CloudRefused("there is already a folder there", "taken") from None
+        except StorageError as exc:
+            raise CloudRefused(f"the folder could not be moved: {exc}", "failed") from None
+
+    def _save_drive(self, name: str, **changes: str) -> None:
         with self._lock:
             drives = tuple(
-                replace(d, papers=cleaned) if d.driver == name else d
+                replace(d, **changes) if d.driver == name else d
                 for d in self.instance.settings.drives
             )
             backup = self.settings()
             self.instance.set_cloud(
-                replace(backup, papers=cleaned) if backup and backup.driver == name else backup,
+                replace(backup, **changes) if backup and backup.driver == name else backup,
                 drives,
             )
-            for opened in (
-                self._backend if backup and backup.driver == name else None,
-                self._others.get(name),
-            ):
-                if opened is not None:
-                    self._name_papers(opened, name)
-        facts = {"service": self.label_of(name), "folder": cleaned}
+
+    def set_papers_folder(self, name: str, folder: str, by: str) -> None:
+        """Choose a service's papers folder, a path from its top (STO-022): the folder moves
+        there with everything in it, and nothing is deleted."""
+        found, cleaned = self._path(name, folder)
+        old = found.papers
+        if cleaned == old:
+            return
+        vault = self.folder_of(name) or ""
+        if within(cleaned, old) or within(cleaned, vault) or within(vault, cleaned):
+            raise CloudRefused("that folder is inside one of autodo's folders", "inside")
+
+        def move(backend: StorageBackend) -> None:
+            mover = movable(backend)
+            assert mover is not None  # noqa: S101 - checked by _moving
+            mover.papers_move(cleaned)
+            backend.papers_path = cleaned  # type: ignore[attr-defined]
+
+        self._moving(name, move)
+        self._save_drive(name, papers=cleaned)
+        facts = {"service": self.label_of(name), "folder": cleaned, "was": old}
         self.instance.record(f"user:{by}", "setting", "cloud.papers_folder", facts)
+
+    def shared(self) -> bool:
+        """Whether another computer uses this data now (SHR-002), so the vault folder stays put."""
+        sharing = self.instance.sharing
+        if not sharing.holds_lease():
+            return True
+        return any(p.live and not p.this for p in sharing.peers())
+
+    def set_backup_folder(self, name: str, folder: str, by: str) -> None:
+        """Choose a service's vault folder, a path from its top (STO-023): it moves there with
+        everything in it while no ``sync`` runs, and nothing is deleted. Refused while another
+        computer uses the data, which would lose track of it."""
+        found, cleaned = self._path(name, folder)
+        old = self.folder_of(name) or ""
+        if cleaned == old:
+            return
+        if within(cleaned, old) or within(cleaned, found.papers) or within(found.papers, cleaned):
+            raise CloudRefused("that folder is inside one of autodo's folders", "inside")
+        backup = self.settings()
+        is_backup = backup is not None and backup.driver == name
+        lock = self.instance.sharing.lock if is_backup else contextlib.nullcontext()
+        with lock:
+            if is_backup and self.shared():
+                raise CloudRefused("another computer uses this data", "shared")
+
+            def move(backend: StorageBackend) -> None:
+                mover = movable(backend)
+                assert mover is not None  # noqa: S101 - checked by _moving
+                mover.move_folder(cleaned)
+
+            self._moving(name, move)
+            self._save_drive(name, backup=cleaned)
+        facts = {"service": self.label_of(name), "folder": cleaned, "was": old}
+        self.instance.record(f"user:{by}", "setting", "cloud.backup_folder", facts)
 
     # ── connecting (STO-006) ────────────────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:

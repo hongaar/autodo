@@ -148,7 +148,7 @@ def main() -> None:
     elif command == ["filesystem", "move"]:
         source, folder = at(rest[0]), at(rest[1])
         name = rest[rest.index("--name") + 1] if "--name" in rest else source.name
-        if not source.is_file() or not folder.is_dir():
+        if not source.exists() or not folder.is_dir():
             _fail(f"Node not found: {rest[0]}")
         if (folder / name).exists():
             _fail("conflict")

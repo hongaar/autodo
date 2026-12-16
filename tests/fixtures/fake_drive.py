@@ -172,8 +172,11 @@ class FakeHttp:
             del g.files[found.id]
             return _response(204)
         if method == "PATCH" and not match[1]:
-            # a metadata update, such as a new name
+            # a metadata update: a new name, and a move with addParents and removeParents
             found.name = str(json.loads(raw or b"{}").get("name", found.name))
+            gone = ",".join(query.get("removeParents", [])).split(",")
+            found.parents = [p for p in found.parents if p not in gone]
+            found.parents += [p for p in query.get("addParents", []) if p]
             return _response(200, {"id": found.id})
         if method == "PATCH":
             if g.fail_upload(found.name):
@@ -189,6 +192,7 @@ class FakeHttp:
         return _response(
             200,
             {
+                "parents": list(found.parents),
                 "size": str(len(found.content)),
                 "modifiedTime": "2026-12-07T12:00:00.000Z",
                 "md5Checksum": hashlib.md5(found.content).hexdigest(),  # noqa: S324 - as Drive does
@@ -201,7 +205,7 @@ class FakeHttp:
             id=next(g.ids),
             name=str(meta.get("name", "")),
             mime=str(meta.get("mimeType", "application/octet-stream")),
-            parents=list(meta.get("parents", [])),
+            parents=list(meta.get("parents") or ["root"]),
             content=content,
             app_properties=dict(meta.get("appProperties", {})),
         )
@@ -226,7 +230,13 @@ class FakeHttp:
             hits = [f for f in g.files.values() if f.app_properties.get(key) == value]
         else:
             parent = re.search(r"'([^']+)' in parents", q)
-            assert parent is not None, q
+            if parent is None:
+                # every folder autodo made: drive.file shows no others
+                folders = [f for f in g.files.values() if f.mime.endswith(".folder")]
+                return [
+                    {"id": f.id, "name": f.name, "appProperties": dict(f.app_properties)}
+                    for f in folders
+                ]
             hits = [f for f in g.files.values() if parent[1] in f.parents]
         return [{"id": f.id, "name": f.name, "mimeType": f.mime} for f in hits]
 

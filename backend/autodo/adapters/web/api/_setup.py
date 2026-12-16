@@ -13,7 +13,7 @@ from __future__ import annotations
 import contextlib
 import secrets
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Annotated
 
@@ -35,6 +35,7 @@ from autodo.adapters.web.api.contracts.firstrun import (
     Token,
     Unlock,
     VaultChoice,
+    VaultFolder,
     Where,
 )
 from autodo.cloud import CloudRefused
@@ -42,7 +43,7 @@ from autodo.core import auth, vault
 from autodo.core.vault import NewVault
 from autodo.firstrun import FirstRun
 from autodo.instance import Instance
-from autodo.ports.cloud import SignedIn, SignIn, SignInFailed
+from autodo.ports.cloud import SignedIn, SignIn, SignInFailed, finds_by_path
 from autodo.restore import RestoreFailed, Source
 
 router = APIRouter()
@@ -72,6 +73,8 @@ class Progress:
     sign_in: SignIn | None = None
     signed: SignedIn | None = None
     vault_id: str = ""
+    paths: dict[str, str] = field(default_factory=dict[str, str])
+    """Vault folders found by a typed path, by vault id (STO-024)."""
 
 
 _lock = threading.Lock()
@@ -113,7 +116,9 @@ def _at(request: Request, *steps: str) -> tuple[str, Progress]:
 def _source(instance: Instance, progress: Progress) -> Source:
     assert progress.signed is not None  # noqa: S101 - only after the sign-in
     driver = instance.cloud.drivers[progress.driver]
-    return Source(instance, driver, progress.signed.credentials, progress.signed.account)
+    found = Source(instance, driver, progress.signed.credentials, progress.signed.account)
+    found.paths.update(progress.paths)
+    return found
 
 
 def _poll(progress: Progress) -> None:
@@ -177,6 +182,9 @@ def get(request: Request, instance: Inst) -> Setup:
             "pending": None if pending is None else {"url": pending.url, "code": pending.code},
             "pending_driver": progress.driver or None,
             "vaults": vaults,
+            "by_path": bool(progress.driver)
+            and progress.driver in instance.cloud.drivers
+            and finds_by_path(instance.cloud.drivers[progress.driver]),
             "sheet": sheet,
         }
     )
@@ -303,6 +311,21 @@ def pick_vault(body: VaultChoice, request: Request, instance: Inst) -> Done:
     if body.vault not in vaults:
         raise ApiError(422, "invalid", {"vault": "unknown"})
     progress.vault_id = body.vault
+    progress.step = "machine"
+    return Done()
+
+
+@router.put("/firstrun/setup/vault_folder", response_model=Done)
+def vault_folder(body: VaultFolder, request: Request, instance: Inst) -> Done:
+    """Find existing data by its folder's path, when it is not in ``autodo/`` (STO-024)."""
+    progress = _at(request, "folder")[1]
+    source = _source(instance, progress)
+    try:
+        found = source.look(body.folder)
+    except RestoreFailed:
+        raise ApiError(422, "invalid", {"folder": "not_found"}) from None
+    progress.paths[found] = source.paths[found]
+    progress.vault_id = found
     progress.step = "machine"
     return Done()
 
