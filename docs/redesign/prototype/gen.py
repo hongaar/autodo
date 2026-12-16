@@ -11,7 +11,7 @@ OUTS=OUT.replace('width="16" height="16"','width="13" height="13"')
 def ico(name, size=16):
     """An icon from Phosphor (MIT, icons/), duotone: its second layer is filled with the highlight yellow (#323)."""
     svg = open(f"icons/{name}.svg").read().strip()
-    # The line stands clear of the light layer: ink on solid yellow on a light surface, yellow on a faint yellow
+    # Bright yellow on every surface: ink line on a solid yellow layer on a light surface, a yellow line with no
     # layer on a dark one (--il, --io: set per board and on solid buttons). Carets and arrows keep the words' colour.
     duotone = 'opacity="0.2"' in svg
     svg = svg.replace('opacity="0.2"', 'style="fill: var(--it, #FFF04D); opacity: var(--io, 1)"')
@@ -2944,7 +2944,7 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
     quiet = lambda label, extra="": f'<button style="background: transparent; color: {ink}; border: 0; padding: 6px 2px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
     pill = lambda label, on, extra="": f'<span style="border: 2px solid {ink}; border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 500; background: {ink if on else "transparent"}; color: {sheet if on else ink}; {extra}">{label}</span>'
     stampw = lambda w: f'<span style="{STAMP}; color: {stamp}; border: 2px solid {stamp}">{w}</span>'
-    il, io, sl, so = ("#FFF04D", ".3", "currentColor", "1") if night else ("currentColor", "1", "#FFF04D", ".3")
+    il, io, sl, so = ("#FFF04D", "0", "currentColor", "1") if night else ("currentColor", "1", "#FFF04D", "0")
     solid = f"--il: {sl}; --io: {so}"
     return f"""<section aria-label="{name}" style="flex: 1 1 0; background: {paper}; color: {ink}; --il: {il}; --io: {io}; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
   <div style="{M}">{name}</div>

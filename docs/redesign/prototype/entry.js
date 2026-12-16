@@ -11,7 +11,7 @@ class Component extends DCLogic {
     const go = (step) => () => this.put({ step, refused: false, added: false });
     const pick = (value) => ({ on: s.start === value, bg: s.start === value ? ink : sheet, fg: s.start === value ? sheet : ink, pick: () => this.put({ start: value }) });
     return {
-      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '.3' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '.3',
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0',
       isLogin: s.screen === 'login', isOffer: s.screen === 'offer', isRecovery: s.screen === 'recovery', isSetup: s.screen === 'setup', isTls: s.screen === 'tls',
       refused: s.refused, refuse: () => this.put({ refused: true }), forgot: () => this.put({ screen: 'recovery', refused: false }),
       toLogin: () => this.put({ screen: 'login', mode: 'password', refused: false }),

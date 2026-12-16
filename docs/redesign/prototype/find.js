@@ -120,7 +120,7 @@ class Component extends DCLogic {
       };
     });
     return {
-      paper, sheet, ink, line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)', hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '.3' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '.3', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
+      paper, sheet, ink, line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)', hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
       q: s.q, type: (e) => this.put({ q: e.target.value, asked: null, turns: [], open: null }), key: (e) => { if (e.key === 'Enter') this.ask(this.cur().q); },
       clear: () => this.put({ q: '', asked: null, turns: [], person: null }), hasQ: s.q.length > 0,
       isEmpty: !s.q && !s.asked, isTyping: typing, groups, noHits: typing && groups.length === 0 && words.length < 2,

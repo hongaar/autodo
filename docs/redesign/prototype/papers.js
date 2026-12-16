@@ -108,7 +108,7 @@ class Component extends DCLogic {
     const showAdded = s.added > 0 && s.area !== 'Business';
     const n = fresh.length + (showAdded && s.added === 2 ? 1 : 0);
     return {
-      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '.3' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '.3', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       page: night ? '#FFF6F7' : '#FFFFFF', pageInk: '#1F2DBA',
       isEmpty: !!s.empty, hasPapers: !s.empty,
       summary: s.empty ? 'No papers yet.' : (n ? n + (n === 1 ? ' paper' : ' papers') + ' came in since yesterday.' : 'Nothing new since yesterday.') + this.filedLine(s, inArea),

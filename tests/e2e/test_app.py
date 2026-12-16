@@ -324,7 +324,7 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
 def test_duotone_icons_keep_their_line_clear_of_the_light_layer(app: App, browser: Browser) -> None:
     """#366: a duotone icon's line stands clear of its light layer. On a light surface the line is
     the words' colour over solid yellow; on a dark one (a solid ink button by day, the page at
-    night) the line is yellow over a faint yellow layer.
+    night) the line is bright yellow and the light layer is left out.
     The gallery shows the bar in both themes."""
     yellow = "rgb(255, 240, 77)"
     paint = """(button) => {
@@ -333,7 +333,7 @@ def test_duotone_icons_keep_their_line_clear_of_the_light_layer(app: App, browse
       return [l.fill === getComputedStyle(button).color ? 'words' : l.fill, t.fill, t.opacity];
     }"""
     on_light = ["words", yellow, "1"]
-    on_dark = [yellow, yellow, "0.3"]
+    on_dark = [yellow, yellow, "0"]
     for scheme, on_card in (("light", on_light), ("dark", on_dark)):
         context = new_context(browser, viewport=WIDE, color_scheme=scheme)
         page = log_in(context, app.url)

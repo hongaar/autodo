@@ -161,7 +161,7 @@ class Component extends DCLogic {
     const summary = (needs ? needs + ' ' + plural(needs, 'mail needs', 'mails need') + ' you.' : 'No mail needs you.') + ' ' + (reading ? reading + ' ' + plural(reading, 'is', 'are') + ' for reading when you have time.' : 'Nothing is waiting to be read.') + ' The rest is put away.';
     const empty = { 'Needs you': 'No mail needs you. Enjoy it.', 'For reading': 'Nothing to read. I put it all away.', 'Put away': 'Nothing put away here yet.' };
     return {
-      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '.3' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '.3', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       summary, rows, isEmpty: rows.length === 0, emptyText: empty[s.tab], listCls: s.flip % 2 ? 'a-in' : 'a-in2',
       showNoise: s.tab === 'Put away',
       tabs: [tab('Needs you', String(needs)), tab('For reading', String(reading)), tab('Put away', '')],
