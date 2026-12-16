@@ -38,16 +38,16 @@ Before doing anything else, `autodo run` SHALL refuse to start, exit non-zero an
 - **THEN** the start-up SHALL continue, and nothing SHALL be read from or written to `/backup` or `/shared`
 
 ### Requirement: CTR-004 The instance's own certificate authority
-On start, `autodo run` SHALL make sure `/state/tls` holds a CA, created once and then kept, and a server certificate signed by it for `localhost`, `127.0.0.1`, `::1` and every name in `computer.hostnames` (SET-011), valid for at most 397 days and reissued when under 30 days remain or the names change. Private keys SHALL be owner-readable only and never served. The `/tls` page, served without login, SHALL show the CA fingerprint, trust instructions per OS, and the CA as PEM and DER.
+On start, `autodo run` SHALL make sure `/state/tls` holds a CA, kept as in CTR-010, and a server certificate signed by it for `localhost`, `127.0.0.1`, `::1` and every name in `computer.hostnames` (SET-011), valid for at most 397 days and reissued when under 30 days remain or the names change. Private keys SHALL be owner-readable only and never served. The `/tls` page, served without login, SHALL show the CA fingerprint, trust instructions per OS, and the CA as PEM and DER.
 
 #### Scenario: CTR-004.a First start creates the CA and certificate
 - **GIVEN** an empty `/state`
-- **WHEN** `autodo run` starts, and later restarts after `computer.hostnames` was set to `autodo.example.com` and `192.168.1.20`
+- **WHEN** `autodo run` starts, and later restarts after `computer.hostnames` was set to `autodo.home.arpa` and `192.168.1.20`
 - **THEN** `/state/tls` SHALL hold a CA certificate and key and a server certificate and key, the first server certificate SHALL name the three defaults, the one after the restart SHALL be signed by the same CA and also name both host names, both key files SHALL be readable by the owner only, and the instance SHALL serve the current certificate
 
 #### Scenario: CTR-004.b Restart keeps the CA and renews when needed
 - **GIVEN** an existing CA and server certificate
-- **WHEN** the instance restarts with unchanged names and more than 30 days left, and again after the names change, and again with fewer than 30 days left
+- **WHEN** the instance restarts with unchanged names and more than 30 days left, and again after the names change to other local names, and again with fewer than 30 days left
 - **THEN** the first restart SHALL keep both certificates, and each later restart SHALL issue a new server certificate signed by the same, unchanged CA
 
 #### Scenario: CTR-004.c CA download and keys stay private
@@ -170,3 +170,16 @@ The `runtime` stage of the `Containerfile` SHALL build on the digest-pinned base
 #### Scenario: CTR-009.c No development tools or secrets
 - **WHEN** the image contract check inspects the `runtime` stage
 - **THEN** it SHALL fail when the stage installs or copies in uv, Node, git, a compiler, `pass` or GnuPG, or sets an `ENV` or `ARG` whose name contains `PASSWORD`, `SECRET`, `TOKEN` or `KEY`, naming the line
+
+### Requirement: CTR-010 The certificate authority signs only local names
+The CA SHALL carry a critical name constraint that permits only `localhost`, names under `local`, `lan`, `home.arpa`, `internal` and `ts.net`, the address ranges of WEB-002, and the names in `computer.hostnames` when the CA is made. The CA SHALL be kept while it permits every wanted name; when one is not permitted, the start SHALL make a new CA that permits it and log that devices must trust it again. The `/tls` page SHALL say that the CA vouches only for local names.
+
+#### Scenario: CTR-010.a A leaked CA key signs only local names
+- **GIVEN** a CA made while `computer.hostnames` held `autodo.example.com`
+- **WHEN** someone with the CA key signs certificates for `bank.example.org`, `203.0.113.7` and `nas.example.com`, and a client that trusts the CA checks them and the instance's own certificate
+- **THEN** the three SHALL fail the check, and the instance's certificate for `localhost`, `autodo.example.com`, `laptop.local`, `192.168.1.20` and `fd12::1` SHALL pass
+
+#### Scenario: CTR-010.b A name outside the CA makes a new CA
+- **GIVEN** a CA made with no host names
+- **WHEN** the instance restarts after `computer.hostnames` was set to `laptop.local`, and again after it was set to `autodo.example.com`
+- **THEN** the first restart SHALL keep the CA, and the second SHALL make a new CA that permits `autodo.example.com`, sign the server certificate with it, and log that devices must trust the new CA again

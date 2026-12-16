@@ -1,8 +1,9 @@
-"""The instance's own certificate authority and server certificate (spec CTR-004, design 3).
+"""The instance's own certificate authority and server certificate (spec CTR-004, CTR-010).
 
-The CA is created once and kept, because people install it on their devices. The server
-certificate is reissued when it nears expiry or its names change. Keys are written owner-only,
-through a temporary file and a rename.
+The CA is kept, because people install it on their devices, while its name constraint permits
+every wanted name. It signs only local names, so a leaked key cannot vouch for other sites. The
+server certificate is reissued when it nears expiry or its names change. Keys are written
+owner-only, through a temporary file and a rename.
 """
 
 from __future__ import annotations
@@ -20,7 +21,11 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+from autodo.core.clients import ALLOWED_NETWORKS
+
 DEFAULT_NAMES = ("localhost", "127.0.0.1", "::1")
+LOCAL_DOMAINS = ("localhost", "local", "lan", "home.arpa", "internal", "ts.net")
+"""Names the CA may sign for, each with every name under it (CTR-010)."""
 CA_VALIDITY = timedelta(days=3650)
 SERVER_VALIDITY = timedelta(days=397)
 RENEW_BEFORE = timedelta(days=30)
@@ -58,6 +63,8 @@ class TlsState:
     fingerprint: str
     """SHA-256 of the CA certificate, as colon-separated upper-case hex."""
     ca_created: bool
+    ca_replaced: bool
+    """A CA existed but did not permit a wanted name, so devices must trust the new one."""
     server_issued: bool
 
 
@@ -131,7 +138,46 @@ def _normalised(names: Iterable[str]) -> frozenset[str]:
     return frozenset(result)
 
 
-def _create_ca(files: TlsFiles, now: datetime) -> None:
+Network = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+
+def name_constraints(names: Iterable[str]) -> x509.NameConstraints:
+    """The local names and WEB-002 ranges, plus the given names outside them (CTR-010)."""
+    domains: list[str] = list(LOCAL_DOMAINS)
+    networks: list[Network] = list(ALLOWED_NETWORKS)
+    for name in _normalised(names):
+        if _permitted(name, domains, networks):
+            continue
+        try:
+            networks.append(ipaddress.ip_network(name))
+        except ValueError:
+            domains.append(name)
+    subtrees: list[x509.GeneralName] = [x509.DNSName(d) for d in domains]
+    subtrees += [x509.IPAddress(n) for n in networks]
+    return x509.NameConstraints(permitted_subtrees=subtrees, excluded_subtrees=None)
+
+
+def _permitted(name: str, domains: Iterable[str], networks: Iterable[Network]) -> bool:
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        return any(name == d or name.endswith(f".{d}") for d in domains)
+    return any(ip.version == n.version and ip in n for n in networks)
+
+
+def ca_permits(ca: x509.Certificate, names: Iterable[str]) -> bool:
+    """Whether the CA's name constraint lets it sign for every one of ``names``."""
+    try:
+        constraints = ca.extensions.get_extension_for_class(x509.NameConstraints).value
+    except x509.ExtensionNotFound:
+        return True
+    subtrees = constraints.permitted_subtrees or []
+    domains = [str(n.value).lower() for n in subtrees if isinstance(n, x509.DNSName)]
+    networks: list[Network] = [n.value for n in subtrees if isinstance(n, x509.IPAddress)]  # pyright: ignore[reportAssignmentType]
+    return all(_permitted(name, domains, networks) for name in _normalised(names))
+
+
+def _create_ca(files: TlsFiles, names: tuple[str, ...], now: datetime) -> None:
     key = ec.generate_private_key(ec.SECP256R1())
     name = x509.Name(
         [
@@ -148,6 +194,7 @@ def _create_ca(files: TlsFiles, now: datetime) -> None:
         .not_valid_before(now - BACKDATE)
         .not_valid_after(now + CA_VALIDITY)
         .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
+        .add_extension(name_constraints(names), critical=True)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=False,
@@ -214,19 +261,21 @@ def _server_current(files: TlsFiles, names: tuple[str, ...], now: datetime) -> b
 def ensure_tls(
     directory: Path, hostnames: Iterable[str], clock: Callable[[], datetime]
 ) -> TlsState:
-    """Create the CA once, and (re)issue the server certificate when needed (CTR-004.a, .b)."""
+    """Keep or make the CA, and (re)issue the server certificate when needed (CTR-004, CTR-010)."""
     if not directory.exists():
         directory.mkdir(mode=DIR_MODE, parents=True)
     directory.chmod(DIR_MODE)
     files = TlsFiles(directory)
     now = clock()
-    ca_created = not (files.ca_cert.is_file() and files.ca_key.is_file())
-    if ca_created:
-        _create_ca(files, now)
     names = wanted_names(hostnames)
+    existing = files.ca_cert.is_file() and files.ca_key.is_file()
+    ca_replaced = existing and not ca_permits(load_cert(files.ca_cert), names)
+    ca_created = not existing or ca_replaced
+    if ca_created:
+        _create_ca(files, names, now)
     issued = ca_created or not _server_current(files, names, now)
     if issued:
         _issue_server(files, names, now)
     for key in (files.ca_key, files.server_key):
         key.chmod(KEY_MODE)
-    return TlsState(files, fingerprint(load_cert(files.ca_cert)), ca_created, issued)
+    return TlsState(files, fingerprint(load_cert(files.ca_cert)), ca_created, ca_replaced, issued)

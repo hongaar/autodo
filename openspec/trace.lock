@@ -236,7 +236,7 @@
     },
     "API-008.b": {
       "tests": {
-        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "44595953df764572"
+        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "832ddbec10a06523"
       },
       "text": "ef0533068178fd47"
     },
@@ -248,7 +248,7 @@
     },
     "API-008.d": {
       "tests": {
-        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "44595953df764572"
+        "tests/integration/web_api/test_live.py::test_only_topic_names_and_logging_out_ends_it": "832ddbec10a06523"
       },
       "text": "85c891a0e238f23b"
     },
@@ -2782,16 +2782,16 @@
     },
     "CTR-004.a": {
       "tests": {
-        "tests/integration/test_run.py::test_restart_after_host_names_were_set": "1ae9ba3391a8f026",
-        "tests/unit/test_tls.py::test_first_start_creates_ca_and_certificate": "f9f7e70047495fee"
+        "tests/integration/test_run.py::test_restart_after_host_names_were_set": "ee4712074b977b64",
+        "tests/unit/test_tls.py::test_first_start_creates_ca_and_certificate": "1042856a14a63354"
       },
-      "text": "17e91f3de88f2a72"
+      "text": "edb13e550c96db89"
     },
     "CTR-004.b": {
       "tests": {
-        "tests/unit/test_tls.py::test_restart_keeps_the_ca_and_renews_when_needed": "15b1f4d8e9024a0e"
+        "tests/unit/test_tls.py::test_restart_keeps_the_ca_and_renews_when_needed": "b6bfe7cdb351e5d2"
       },
-      "text": "ecf7e9a5b2f0dd67"
+      "text": "dd03e56e16049946"
     },
     "CTR-004.c": {
       "tests": {
@@ -2937,6 +2937,19 @@
         "tests/devtools/test_image_contract.py::test_development_tools_and_secrets_are_refused": "e72eb7d2fa36c3b7"
       },
       "text": "e112844e0ac9f7d0"
+    },
+    "CTR-010.a": {
+      "tests": {
+        "tests/unit/test_tls.py::test_a_leaked_ca_key_signs_only_local_names": "32d7a58b904e6c1f"
+      },
+      "text": "cbdcf2a9e66f99a9"
+    },
+    "CTR-010.b": {
+      "tests": {
+        "tests/integration/test_run.py::test_a_name_outside_the_ca_logs_a_new_ca": "1edc600fdeabe629",
+        "tests/unit/test_tls.py::test_a_name_outside_the_ca_makes_a_new_ca": "7ab6e728527c68fc"
+      },
+      "text": "6510b5672f0fe987"
     },
     "DEV-001.a": {
       "tests": {
@@ -8300,7 +8313,7 @@
     },
     "STO-020.a": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_following_the_sign_in_does_not_wait": "b25dae9304f697a1"
+        "tests/integration/test_cloud_sync.py::test_following_the_sign_in_does_not_wait": "abe256b9842f9d05"
       },
       "text": "3f0178383c21c71c"
     },

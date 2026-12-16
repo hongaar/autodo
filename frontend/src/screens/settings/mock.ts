@@ -184,7 +184,7 @@ function definitions(): Def[] {
       group: "This installation",
       kind: "list",
       name: "Names on the certificate",
-      help: "Host names or addresses other devices use to reach autodo.",
+      help: "Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local: any other name makes a new certificate, which each device must trust again.",
       default: [],
       restart: true,
     }),

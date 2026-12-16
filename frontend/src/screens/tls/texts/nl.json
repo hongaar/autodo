@@ -32,5 +32,5 @@
   "tls.ios_install_where": "Instellingen → Algemeen → VPN en apparaatbeheer",
   "tls.ios_trust": "Zet het aan onder {where}.",
   "tls.ios_trust_where": "Instellingen → Algemeen → Info → Certificaatvertrouwen",
-  "tls.private_key": "De certificeringsinstantie staat alleen in voor het eigen certificaat van deze computer. De privésleutel blijft in mijn {volume}-volume en wordt nooit uitgeleverd."
+  "tls.private_key": "De certificeringsinstantie staat alleen in voor lokale namen, zoals de namen van deze computer op je thuisnetwerk, en kan zich dus nooit voordoen als een andere website. De privésleutel blijft in mijn {volume}-volume en wordt nooit uitgeleverd."
 }

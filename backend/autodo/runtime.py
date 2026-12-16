@@ -142,6 +142,11 @@ def _prepare(layout: ContainerLayout, port: int, clock: Clock) -> TlsState | int
         return EXIT_FAILED
     _say(f"autodo {running_version()}: dashboard on https://localhost:{port}/")
     _say(f"instance CA fingerprint (SHA-256): {tls.fingerprint}")
+    if tls.ca_replaced:
+        _say(
+            "made a new certificate authority, because a host name is not a local name: "
+            "trust the new one on your devices again (see /tls)"
+        )
     if tls.server_issued:
         _say("issued a new server certificate for: " + ", ".join(("localhost", *hostnames)))
     setup = SetupToken(layout.state, clock)

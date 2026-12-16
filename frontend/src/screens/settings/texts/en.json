@@ -91,7 +91,7 @@
   "setting.computer.lan.name": "Open on the home network",
   "setting.computer.lan.help": "Off: only this computer can open autodo.",
   "setting.computer.hostnames.name": "Names on the certificate",
-  "setting.computer.hostnames.help": "Host names or addresses other devices use to reach autodo.",
+  "setting.computer.hostnames.help": "Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local: any other name makes a new certificate, which each device must trust again.",
   "setting.look.night_shift.name": "Night shift",
   "setting.look.night_shift.help": "The dark version of the page.",
   "setting.look.text_size.name": "Text size",

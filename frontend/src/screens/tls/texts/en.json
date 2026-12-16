@@ -32,5 +32,5 @@
   "tls.ios_install_where": "Settings → General → VPN & Device Management",
   "tls.ios_trust": "Turn it on under {where}.",
   "tls.ios_trust_where": "Settings → General → About → Certificate Trust Settings",
-  "tls.private_key": "The certificate authority only vouches for this computer's own certificate. Its private key stays in my {volume} volume and is never served."
+  "tls.private_key": "The certificate authority only vouches for local names, such as this computer's names on your home network, so it can never stand in for another website. Its private key stays in my {volume} volume and is never served."
 }
