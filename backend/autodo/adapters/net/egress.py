@@ -173,10 +173,11 @@ class ConnectProxy:
         client.settimeout(30)
         try:
             address, port = client.getpeername()[:2]
+            to = client.getsockname()[1]
         except OSError:
             client.close()
             return
-        if CALLERS.forwarded(address, port):
+        if CALLERS.forwarded(address, port, to):
             # A tailnet device the feed's Tailscale forwarded to the loopback (CAL-014).
             log.warning("%s: refused a client from the tailnet", self.allowlist.owner)
             client.close()

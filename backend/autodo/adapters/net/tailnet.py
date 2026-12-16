@@ -2,7 +2,7 @@
 
 In userspace networking mode ``tailscaled`` hands a connection to the device's tailnet address to
 the same port on the container's loopback, from ``127.0.0.1``. While it runs, it registers here how
-to ask it about a client address, and the app and every ``CONNECT`` proxy refuse a client it names.
+to tell such a client, and the app and every ``CONNECT`` proxy refuse one it points out.
 """
 
 from __future__ import annotations
@@ -10,8 +10,9 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
-Lookup = Callable[[str, int], bool]
-"""Whether this client address and port came from the tailnet; ``True`` too when unsure."""
+Lookup = Callable[[str, int, int | None], bool]
+"""Whether this client address and port, connected to that port, came from the tailnet; ``True``
+too when unsure."""
 
 
 class TailnetCallers:
@@ -32,12 +33,12 @@ class TailnetCallers:
         """Whether any Tailscale runs: without one no client is asked about."""
         return bool(self._lookups)
 
-    def forwarded(self, address: str | None, port: int | None) -> bool:
+    def forwarded(self, address: str | None, port: int | None, to: int | None = None) -> bool:
         with self._lock:
             lookups = list(self._lookups)
         if not lookups or not address or not port:
             return False
-        return any(lookup(address, port) for lookup in lookups)
+        return any(lookup(address, port, to) for lookup in lookups)
 
 
 CALLERS = TailnetCallers()
