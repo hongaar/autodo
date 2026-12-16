@@ -123,6 +123,8 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     SubjectRef,
+    Summary,
+    SummaryItem,
     Switch,
     Tailscale,
     TailscaleKey,
@@ -168,6 +170,7 @@ from autodo.profile import PICTURE_TYPE, ProfileRefused
 from autodo.restore import RestoreFailed, unsaved
 from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
+from autodo.scopes import ScopeService
 from autodo.sharing import LeaseRefused, Mode
 
 if TYPE_CHECKING:
@@ -564,6 +567,22 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
             for v in views
             for f in sorted(v.facts, key=newest, reverse=True)
         ],
+        summaries=[summary for a in chosen if (summary := summary_of(scopes, areas, a.id))],
+    )
+
+
+def summary_of(scopes: ScopeService, areas: _deps.AreaFilter, area: int) -> Summary | None:
+    """An area's current summary with what it was made from, or ``None`` (CFG-044)."""
+    found = scopes.summary(area)
+    if found is None:
+        return None
+    summary, items = found
+    return Summary(
+        area=areas.area_of(area),
+        text=summary.text,
+        facts=sum(1 for k in items if not k.is_rule),
+        rules=sum(1 for k in items if k.is_rule),
+        items=[SummaryItem(kind="rule" if k.is_rule else "fact", text=k.text) for k in items],
     )
 
 

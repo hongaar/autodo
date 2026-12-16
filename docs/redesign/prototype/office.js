@@ -135,7 +135,24 @@ class Component extends DCLogic {
           links: [...(F('x:' + k.id) || k.example ? [] : [B('Change', open('k:' + k.id))]), ...g.links] });
       };
       const tabs = { 'People and things': people, Rules: rules0, Facts: facts0 };
+      // The summary of an area's memory (MEM-015, CFG-044): only once its facts and rules no longer all fit what I may
+      // send to the AI. Read-only: change the facts and rules, and I make it again overnight.
+      const sums = [
+        { id: 'sumH', area: 'Household', facts: 176, rules: 12, text: 'A family of four. Energy comes from Eneco until the end of 2026 and is paid by direct debit. Noor is in group 6 at De Regenboog and swims on Wednesdays. The parking permit is renewed every December, and the spare key is with the neighbours at number 12.' },
+        { id: 'sumB', area: 'Business', facts: 31, rules: 5, text: 'A one-person BV with quarterly VAT, due at the end of January, April, July and October. Studio Vos is the main client and pays within about 20 days; its invoices carry 21% VAT.' }
+      ];
+      const sumRow = (m) => R({ id: m.id, title: m.text, meta: 'Made from ' + m.facts + ' facts and ' + m.rules + ' rules · ' + m.area, links: [B('What it’s made from', open('sum:' + m.id))] });
       const sheetFor = (key) => {
+        if (key.startsWith('sum:')) {
+          const m = sums.find((x) => 'sum:' + x.id === key), mine = (k) => (now(k).area || 'Household') === m.area;
+          return { title: 'What the summary is made from',
+            lines: ['When everything I know about ' + m.area + ' doesn’t fit what I may send to the AI, I send this summary instead of these ' + (m.facts + m.rules) + '. To change it, change them: I make it again overnight.'],
+            groups: [
+              { name: 'Facts (' + m.facts + ')', rows: facts0.filter((k) => !k.fresh && mine(k)).map((k) => R({ id: 's-' + k.id, title: now(k).title, meta: k.from })) },
+              { name: 'Rules (' + m.rules + ')', rows: rules0.filter((k) => !k.example && mine(k)).map((k) => R({ id: 's-' + k.id, title: now(k).title, meta: k.from })) }
+            ],
+            buttons: [{ label: 'Close', go: shut }] };
+        }
         if (key.startsWith('id:')) {
           const [, pid, doc] = key.split(':'), p = people0.find((x) => x.id === pid), name = DOCS.find((d) => d[0] === doc)[1];
           const was = idOf(p, doc) || { date: '', end: '' }, draft = (k) => F('d:' + k);
@@ -206,7 +223,9 @@ class Component extends DCLogic {
         hasTell: true, tell: s.tell || '', typeTell: (e) => this.put({ tell: e.target.value }), tellKey: (e) => { if (e.key === 'Enter') remember(); }, remember, tellOp: tell ? 1 : 0.5,
         filters: [{ label: 'What', opts: Object.keys(tabs).map((l) => P(l + ' (' + tabs[l].length + ')', tab === l, () => this.put({ kt: l }))) }],
         sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
-        groups: [{ name: '', rows: tab === 'People and things' ? people.map((p) => R(p)) : tabs[tab].map(known) }],
+        groups: tab === 'Facts' && s.ksum !== false
+          ? [{ name: 'In short, when it doesn’t all fit', rows: sums.map(sumRow) }, { name: 'Facts', rows: facts0.map(known) }]
+          : [{ name: '', rows: tab === 'People and things' ? people.map((p) => R(p)) : tabs[tab].map(known) }],
         none: '', foot: []
       };
     }
@@ -747,7 +766,7 @@ class Component extends DCLogic {
       sheetFields: rv.sheet ? (rv.sheet.fields || []).map((x) => ({ ...x, isLong: !!x.long, isShort: !x.long })) : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map(ruled) : [],
       sheetLinks: rv.sheet ? rv.sheet.links || [] : [], sheetHasFoot: !!(rv.sheet && rv.sheet.foot), sheetFoot: rv.sheet ? rv.sheet.foot || '' : '', sheetButtons: rv.sheet ? [...(rv.sheet.buttons || []), ...(rv.sheet.back ? [rv.sheet.back] : [])].map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
-      bg, ink, soft, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7',
+      bg, ink, soft, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0',
       sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, sheet: null, flip: s.flip + 1 }) })),
       isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isSet: s.sec === 'set', isRows: !!cur && !['may', 'set'].includes(s.sec),
       secName: cur ? cur.name : '', secState: cur ? cur.state : '', home: () => this.put({ sec: null, flip: s.flip + 1 }), viewCls: s.flip % 2 ? 'a-in' : 'a-in2',

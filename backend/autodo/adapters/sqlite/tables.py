@@ -355,6 +355,17 @@ scope_memory_run = Table(
     sqlite_strict=True,
 )
 
+memory_summary = Table(
+    "memory_summary",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), primary_key=True),
+    Column("text", Text, nullable=False),
+    Column("item_ids", Text, nullable=False),
+    Column("made_at", Text, nullable=False),
+    Column("call_id", Text),
+    sqlite_strict=True,
+)
+
 # ── assistant core (assistant-core, design D2 to D10) ──────────────────────
 autonomy = Table(
     "autonomy",
