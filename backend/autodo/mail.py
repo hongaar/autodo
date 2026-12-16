@@ -1245,12 +1245,17 @@ class MailService:
         if found.category and found.tidy and c.tidy:
             self._tidy(run, mail.item_id, scope_id, found)
 
+    def _why(self, found: Triage) -> str:
+        """The reason on a mail's proposals and files: the model's own words, in the person's
+        language, without the internal category."""
+        return (found.reason or "").strip() or tr.reason("none", self.instance.language())
+
     def _tidy(self, run: _Run, item_id: int, scope_id: int, found: Triage) -> None:
         """Request the mailbox tools for a category under the scope's autonomy (MTR-006)."""
         c = run.connection
         assert found.category is not None  # noqa: S101 - only categorised mail is tidied
         scope = self.instance.scopes.scope(scope_id)
-        why = _why(found)
+        why = self._why(found)
         calls = (found.call_id,) if found.call_id else ()
         for step in tr.plan(found.category, scope.name):
             inputs = step.inputs(item_id)
@@ -1328,7 +1333,7 @@ class MailService:
                 tr.CREATE,
                 scope_id,
                 {"connection": c.id, "mailbox": mailbox},
-                f"{mailbox} does not exist yet, and {tool} needs it ({why})",
+                tr.reason("folder", self.instance.language(), mailbox=mailbox),
                 call_ids=calls,
                 context_items=(item_id,),
             )
@@ -1467,7 +1472,7 @@ class MailService:
             TODO_DONE,
             self.instance.scopes.item(mail.item_id).scope_id,
             {"todo_id": todo},
-            f"an answer came to {mail.subject or 'the mail'}",
+            tr.reason("answered", self.instance.language(), subject=mail.subject),
             context_items=(mail.item_id,),
         )
         if done.action_id is not None:
@@ -1496,7 +1501,7 @@ class MailService:
             TODO_CREATE,
             scope_id,
             inputs,
-            f"no answer to {mail.subject or 'the mail'} in {after} days",
+            tr.reason("no_answer", self.instance.language(), subject=mail.subject, days=after),
             call_ids=(w.call_id,) if w.call_id else (),
             context_items=(mail.item_id,),
         )
@@ -1781,7 +1786,7 @@ class MailService:
             "text": summary["text"][:1000],
         }
         document = found.category == tr.DOCUMENT
-        why = _why(found)
+        why = self._why(found)
         calls = (found.call_id,) if found.call_id else ()
         files: list[FileSource] = []
         pdfs = 0
@@ -1869,7 +1874,7 @@ class MailService:
                 session.save_triage(dataclasses.replace(found, completed=False))
             return
         scope_id = self.instance.scopes.item(item_id).scope_id
-        why = "its todos are done"
+        why = tr.reason("done", self.instance.language())
         calls = (found.call_id,) if found.call_id else ()
         with self._writing():
             if not found.seen:
@@ -2517,9 +2522,3 @@ class TodoSorter:
 
     def kept(self, output: Mapping[str, Any], options: Mapping[str, str]) -> list[str]:
         return [title for title, _ in todo_entries(output, options)]
-
-
-def _why(found: Triage) -> str:
-    """The reason shown on a mail's proposals and files: the model's own words, in the person's
-    language, without the internal category."""
-    return (found.reason or "").strip() or "no reason given"
