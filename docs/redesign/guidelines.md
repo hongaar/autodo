@@ -110,8 +110,10 @@ they apply: In short, the todos or the question, how to do it, the thing itself 
 Related, Where I put it, and "Improve this".
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
-- One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
-  layer in the highlighter yellow (at night a deeper mustard, so the pink line on it stays readable): In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
+- One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight. Its line always
+  stands clear of the light layer under it: on a light surface the line takes the words' colour over a solid
+  highlighter-yellow layer; on a dark surface (a solid ink button by day, the page at night) the line turns
+  highlighter yellow over a faint yellow layer: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
   ticked circle, Tomorrow alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
   arrows use the regular weight.

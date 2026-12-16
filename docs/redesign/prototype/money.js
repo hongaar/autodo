@@ -182,7 +182,7 @@ class Component extends DCLogic {
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
-      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '.3' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '.3', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
       accounts: [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }, ...accs].map((a) => ({ dot: a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : '#FF6F91', name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, weight: s.acc === a.id ? 700 : 500, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, flip: s.flip + 1 }) })),
       accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen }),

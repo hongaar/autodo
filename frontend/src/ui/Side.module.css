@@ -5,11 +5,15 @@
   flex: none;
 }
 
-/* The light layer of a duotone icon: the highlighter yellow by day, a deeper mustard at night, so the light
-   ink line on top of it stays readable (#366). */
+/* A duotone icon's two layers (tokens.css): the line stands clear of the light layer under it, on light and
+   dark surfaces alike. An icon with no light layer (a caret, an arrow) keeps the words' colour. */
+.line {
+  fill: var(--icon-line);
+}
+
 .tone {
   fill: var(--icon-tone);
-  opacity: 1;
+  opacity: var(--icon-tone-opacity);
 }
 
 .section {

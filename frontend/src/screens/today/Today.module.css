@@ -189,7 +189,9 @@
   padding: 0 16px;
   background: var(--ink);
   color: var(--solid-text, var(--sheet));
+  --icon-line: var(--solid-line);
   --icon-tone: var(--solid-tone);
+  --icon-tone-opacity: var(--solid-tone-opacity);
   border: 0;
   border-radius: var(--radius-control);
   font-family: var(--display);

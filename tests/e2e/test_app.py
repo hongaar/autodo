@@ -321,19 +321,26 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
     context.close()
 
 
-def test_duotone_icons_keep_their_line_readable_at_night(app: App, browser: Browser) -> None:
-    """#366: at night the light layer of a duotone icon is a deeper yellow, so the pink line on it
-    stays readable, on a card and on a solid ink button alike. The gallery shows the bar in both
-    themes."""
+def test_duotone_icons_keep_their_line_clear_of_the_light_layer(app: App, browser: Browser) -> None:
+    """#366: a duotone icon's line stands clear of its light layer. On a light surface the line is
+    the words' colour over solid yellow; on a dark one (a solid ink button by day, the page at
+    night) the line is yellow over a faint yellow layer.
+    The gallery shows the bar in both themes."""
     yellow = "rgb(255, 240, 77)"
-    mustard = "rgb(179, 154, 0)"
-    tone = "(button) => getComputedStyle(button.querySelector('svg path')).fill"
-    for scheme, on_card in (("light", yellow), ("dark", mustard)):
+    paint = """(button) => {
+      const [tone, line] = button.querySelectorAll('svg path');
+      const t = getComputedStyle(tone), l = getComputedStyle(line);
+      return [l.fill === getComputedStyle(button).color ? 'words' : l.fill, t.fill, t.opacity];
+    }"""
+    on_light = ["words", yellow, "1"]
+    on_dark = [yellow, yellow, "0.3"]
+    for scheme, on_card in (("light", on_light), ("dark", on_dark)):
         context = new_context(browser, viewport=WIDE, color_scheme=scheme)
         page = log_in(context, app.url)
         done = page.get_by_role("button", name="I've paid it").first
-        assert done.evaluate(tone) == on_card, scheme
+        assert done.evaluate(paint) == on_card, scheme
         page.goto(f"{app.url}/gallery")
         in_bar = page.get_by_role("button", name=re.compile(r"Tomorrow, in a bar"))
-        assert {b.evaluate(tone) for b in in_bar.all()} == {yellow, mustard}, scheme
+        seen = sorted(tuple(b.evaluate(paint)) for b in in_bar.all())
+        assert seen == sorted([tuple(on_light), tuple(on_dark)]), scheme
         context.close()

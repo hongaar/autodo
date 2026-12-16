@@ -18,9 +18,15 @@
   /* Yellow vanishes on butter paper: there the highlighter is pink. */
   --highlighter-on-butter: #ffb8c8;
   --stock-ink: #1f2dba;
+  /* A duotone icon (guidelines §Side sheets): on a light surface its line is the words' colour over a solid
+     highlighter layer; on a dark surface the line turns highlighter yellow over a faint yellow layer, so the
+     line always stands clear of the layer under it. A solid ink button is a dark surface by day. */
+  --icon-line: currentColor;
   --icon-tone: var(--highlighter);
-  /* The light layer of an icon on a solid ink button. */
+  --icon-tone-opacity: 1;
+  --solid-line: #fff04d;
   --solid-tone: #fff04d;
+  --solid-tone-opacity: 0.3;
   --stamp: #c2271d;
   --in-short: #fff7b0;
   --in-short-ink: #1f2dba;
@@ -69,8 +75,12 @@
   --highlighter: #3b45c4;
   --highlighter-on-butter: #3b45c4;
   --highlighter-ink: #fff04d;
-  --icon-tone: #b39a00;
-  --solid-tone: #b39a00;
+  --icon-line: #fff04d;
+  --icon-tone: #fff04d;
+  --icon-tone-opacity: 0.3;
+  --solid-line: currentColor;
+  --solid-tone: #fff04d;
+  --solid-tone-opacity: 1;
   --bar: #ffdde4;
   --bar-text: #121750;
   --rail: #1c2370;
@@ -91,8 +101,12 @@
     --highlighter: #3b45c4;
     --highlighter-on-butter: #3b45c4;
     --highlighter-ink: #fff04d;
-    --icon-tone: #b39a00;
-    --solid-tone: #b39a00;
+    --icon-line: #fff04d;
+    --icon-tone: #fff04d;
+    --icon-tone-opacity: 0.3;
+    --solid-line: currentColor;
+    --solid-tone: #fff04d;
+    --solid-tone-opacity: 1;
     --bar: #ffdde4;
     --bar-text: #121750;
     --rail: #1c2370;
