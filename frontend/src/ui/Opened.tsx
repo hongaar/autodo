@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../app/i18n";
+import { BackMark } from "./Button";
 import { after, CLOSE_MS } from "./motion";
 import styles from "./Opened.module.css";
 import { useWide } from "./useWide";
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /**
- * An opened item (UIX-028): the whole screen on a phone with "‹ Back", a floating sheet on the right on a
+ * An opened item (UIX-028): the whole screen on a phone with "Back", a floating sheet on the right on a
  * wide screen, wider for something to read, its meta and title at the top beside the close button (#323). Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
@@ -92,7 +93,7 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
               </p>
             )}
             <button type="button" className={styles.back} onClick={close}>
-              <span aria-hidden="true">‹ </span>
+              <BackMark />
               {t("action.back")}
             </button>
           </>

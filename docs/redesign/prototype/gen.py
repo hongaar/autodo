@@ -2792,10 +2792,6 @@ def runbody(big, px, today):
           <h1 style="{Q}">What shall I call you?</h1>
           <input type="text" aria-label="Your name" autoFocus="{{{{true}}}}" value="{{{{name}}}}" onChange="{{{{typeName}}}}" onKeyDown="{{{{nameKey}}}}" placeholder="Your first name" style="box-sizing: border-box; width: 100%; max-width: 360px; border: 2px solid {{{{ink}}}}; border-radius: 16px; background: {{{{sheet}}}}; color: {{{{ink}}}}; font: inherit; font-size: 24px; font-weight: 600; padding: 10px 16px; min-height: 58px; outline-offset: 2px">
           <sc-if value="{{{{hello}}}}" hint-placeholder-val="{{{{false}}}}"><p class="a-in" style="{P}">{{{{hello}}}}</p></sc-if>
-          <div style="display: flex; flex-direction: column; gap: 8px">
-            <div style="{P}">And I write in</div>
-            {pills("langs")}
-          </div>
           {nav}
         </div>
       </sc-if>

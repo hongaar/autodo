@@ -125,7 +125,7 @@ export function Field({
   );
 }
 
-/** A big choice: a title, one line, and an optional tag ("A good start"). */
+/** A big choice: a title, an optional line, and an optional tag ("A good start"). */
 export function Option({
   title,
   line,
@@ -135,7 +135,7 @@ export function Option({
   name,
 }: {
   title: string;
-  line: string;
+  line?: string;
   tag?: string;
   chosen: boolean;
   onPick: () => void;
@@ -154,7 +154,7 @@ export function Option({
         {title}
         {tag && <span className={styles.tag}>{tag}</span>}
       </span>
-      <span className={styles.optionLine}>{line}</span>
+      {line && <span className={styles.optionLine}>{line}</span>}
     </button>
   );
 }

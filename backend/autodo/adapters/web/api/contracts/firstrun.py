@@ -149,6 +149,12 @@ class Recovery(Model):
 class Mailbox(Model):
     address: str
     connected: bool
+    certificate: str | None = None
+    """The fingerprint of a certificate the server showed, not trusted yet (CON-009)."""
+
+
+class MailCertificate(Model):
+    fingerprint: str
 
 
 class ModelAnswer(Model):
@@ -188,7 +194,6 @@ class State(Model):
 
 class You(Model):
     name: str
-    language: Language
 
 
 class MailPreset(Model):
@@ -276,6 +281,13 @@ ENDPOINTS = [
     Endpoint("firstrun.state", "GET", "/firstrun", State),
     Endpoint("firstrun.you", "PUT", "/firstrun/you", Done, body=You),
     Endpoint("firstrun.presets", "GET", "/firstrun/mail", MailPresets),
+    Endpoint(
+        "firstrun.mail_certificate",
+        "POST",
+        "/firstrun/mail/certificate",
+        Done,
+        body=MailCertificate,
+    ),
     Endpoint("firstrun.mail", "POST", "/firstrun/mail", Done, body=MailChoice),
     Endpoint("firstrun.runtime", "GET", "/firstrun/model", Runtime),
     Endpoint("firstrun.model", "POST", "/firstrun/model", Done, body=ModelChoice),

@@ -162,6 +162,9 @@
 
 .back {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--ink);
   font-family: var(--display);
   font-size: 17px;

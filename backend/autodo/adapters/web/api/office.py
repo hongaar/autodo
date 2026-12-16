@@ -150,6 +150,7 @@ from autodo.core.health import Status
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
 from autodo.core.llm.gateway import split_key
+from autodo.core.llm.suggest import suggested_model
 from autodo.core.scopes.stocks import STOCKS, next_stock
 from autodo.core.tuning import Example as TuningExample
 from autodo.core.warranties import BOUGHT_ON, UNTIL
@@ -1043,6 +1044,7 @@ def service_models(instance: Instance, service: Service) -> ServiceModels:
         here=service.local,
         work=[choice(m) for m in service.models if not m.embedding],
         search=[choice(m) for m in service.models if m.embedding],
+        suggested=suggested_model(service.kind, (m.id for m in service.models if not m.embedding)),
     )
 
 
