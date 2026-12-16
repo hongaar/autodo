@@ -13,7 +13,7 @@ Before the first bank is connected through Enable Banking, autodo SHALL make an 
 - **THEN** autodo SHALL skip the setup and go straight to choosing the bank, and its requests SHALL be signed with the same key and carry that application id
 
 ### Requirement: SEB-002 Connecting a bank
-autodo SHALL list Enable Banking's banks for a country and, on a choice, ask for an authorisation for account information only, valid as long as the bank allows and at most 180 days. The person signs in at their bank in their own browser. On the return address, or the address they landed on pasted in, autodo SHALL check it answers its own request, open the session and list the accounts. Connecting SHALL be audited.
+On a choice of bank from the list (CON-023), and after the setup the first time (SEB-001), autodo SHALL ask for an authorisation for account information only, valid as long as the bank allows and at most 180 days. The person signs in at their bank in their own browser. On the return address, or the address they landed on pasted in, autodo SHALL check it answers its own request, open the session and list the accounts. Connecting SHALL be audited.
 
 #### Scenario: SEB-002.a Two accounts at one bank
 - **GIVEN** a fake Enable Banking that offers `Fakebank` in `NL` with a current account and a savings account, each with a generated `FAKE` IBAN in `EUR`
@@ -81,9 +81,14 @@ Removing a bank connection SHALL end its session at Enable Banking, delete its c
 - **THEN** a `DELETE /sessions/<id>` SHALL be sent, the account and its 12 transactions SHALL remain, and `bank-fetch` SHALL no longer fetch it
 
 ### Requirement: SEB-007 Each account picks its area
-The person SHALL pick an area for each account a new connection gives (LED-008); an account already known keeps its area. An account the bank calls a business account SHALL carry a warning that Enable Banking's free use is meant for the person's own accounts, and SHALL still be connectable.
+The person SHALL pick an area for each account a new connection gives, or leave it out (LED-008); an account already known keeps its area, and a left-out account is not fetched. An account the bank calls a business account SHALL carry a warning that Enable Banking's free use is meant for the person's own accounts, and SHALL still be connectable.
 
 #### Scenario: SEB-007.a A business account
 - **GIVEN** a fake bank that gives one personal and one business account
 - **WHEN** the accounts are listed for their areas
 - **THEN** only the business account SHALL carry the warning, and both SHALL be connectable
+
+#### Scenario: SEB-007.b An account left out
+- **GIVEN** a fake bank that gives a current account and a savings account
+- **WHEN** a user picks `Household` for the current account and leaves the savings account out
+- **THEN** only the current account SHALL be connected and fetched

@@ -19,6 +19,7 @@ without ever being able to move money.
   traceable to what the bank sent, never added twice, and refused when the balance does not add up.
 - **One account, two sources.** An account the person also gives statement files for (same IBAN and currency) is
   one account, and a payment in both is kept once.
+- **Connect a bank** opens one list of banks (Enable Banking's and Revolut Business alike, the provider not named); each account found can be put in an area or left out.
 - **Connections > Bank** lists bank connections, their accounts and areas, the last fetch and when the permission
   ends, with Connect a bank, Fetch now, Change and Remove. Money's account line says where its payments come from.
 - **Read-only, provably.** The adapters send only reads (and Enable Banking's own calls to start, open and close a
@@ -46,8 +47,8 @@ Violates none.
 
 ## Scenarios
 
-Added: SEB-001.a–b, SEB-002.a–c, SEB-003.a–c, SEB-004.a, SEB-005.a–c, SEB-006.a, SEB-007.a; SRB-001.a–b,
-SRB-002.a, SRB-003.a; CON-023.a–b, CON-024.a; LED-027.a–b, LED-028.a–b, LED-029.a–b, LED-030.a.
+Added: SEB-001.a–b, SEB-002.a–c, SEB-003.a–c, SEB-004.a, SEB-005.a–c, SEB-006.a, SEB-007.a–b; SRB-001.a–b,
+SRB-002.a, SRB-003.a; CON-023.a–b, CON-024.a, CON-025.a; LED-027.a–b, LED-028.a–b, LED-029.a–b, LED-030.a.
 Modified: JOB-004 (adds JOB-004.d).
 Removed: none.
 
