@@ -71,21 +71,53 @@ function when(event: EventLine, allDay: string): string {
   return event.all_day ? allDay : `${event.start}–${event.end}`;
 }
 
-/** An event in the band of a day: all day. */
-function AllDay({ event, onOpen }: { event: EventLine; onOpen: () => void }) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Which day of a stay over several days ``day`` is, and how many days it has (EVT-013). */
+export function dayOf(event: EventLine, day: string): { n: number; of: number } | null {
+  if (!event.last_day) return null;
+  const n = Math.round((noon(day).getTime() - noon(event.day).getTime()) / DAY_MS) + 1;
+  const of = Math.round((noon(event.last_day).getTime() - noon(event.day).getTime()) / DAY_MS) + 1;
+  return { n, of };
+}
+
+/** Stays over several days first, so their bars line up across the days. */
+function allDayFirst(events: EventLine[]): EventLine[] {
+  const all = events.filter((e) => e.all_day);
+  return [...all.filter((e) => e.last_day), ...all.filter((e) => !e.last_day)];
+}
+
+/** An event in the band of a day: all day. A stay over several days is one bar across its days of
+ * the week: its title on the first, joined on the others (EVT-013.e). */
+function AllDay({
+  event,
+  day,
+  week,
+  onOpen,
+}: {
+  event: EventLine;
+  day: string;
+  week: Week;
+  onOpen: () => void;
+}) {
   const edge = useEdge()(event.area);
+  const several = Boolean(event.last_day);
+  const first = !several || day === event.day || day === week.first;
+  const last = !several || day === event.last_day || day === week.last;
   return (
     <button
       type="button"
       className={styles.allDay}
       data-event={event.id}
       data-state={event.state}
+      data-span={several ? `${first ? "first" : ""}${last ? " last" : ""}`.trim() || "middle" : undefined}
+      aria-label={several && !first ? event.title : undefined}
       style={edge ? ({ "--edge": edge } as CSSProperties) : undefined}
       onClick={onOpen}
     >
-      <span className={styles.eventTitle}>{event.title}</span>
-      {event.state === "proposed" && <Maybe />}
-      <From event={event} />
+      <span className={styles.eventTitle}>{first ? event.title : ""}</span>
+      {first && event.state === "proposed" && <Maybe />}
+      {last && <From event={event} />}
     </button>
   );
 }
@@ -154,6 +186,11 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
         <span className={styles.bandLabel}>{t("calendar.band")}</span>
         {week.days.map((d) => (
           <div key={d.day} className={styles.band} data-band={d.day}>
+            {allDayFirst(d.events)
+              .filter((e) => e.last_day)
+              .map((e) => (
+                <AllDay key={e.id} event={e} day={d.day} week={week} onOpen={() => presses.event(e)} />
+              ))}
             {d.due.map((due) => (
               <DueChip
                 key={`${due.kind}:${due.card ?? due.key ?? due.title}`}
@@ -161,10 +198,10 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
                 onOpen={() => presses.due(due)}
               />
             ))}
-            {d.events
-              .filter((e) => e.all_day)
+            {allDayFirst(d.events)
+              .filter((e) => !e.last_day)
               .map((e) => (
-                <AllDay key={e.id} event={e} onOpen={() => presses.event(e)} />
+                <AllDay key={e.id} event={e} day={d.day} week={week} onOpen={() => presses.event(e)} />
               ))}
           </div>
         ))}
@@ -292,8 +329,12 @@ export function PhoneWeek({ week, presses }: { week: Week; presses: WeekPresses 
                 onOpen={() => presses.due(due)}
               />
             ))}
-            {day.events.map((event) => {
+            {[...allDayFirst(day.events), ...day.events.filter((e) => !e.all_day)].map((event) => {
               const colour = edge(event.area);
+              const span = dayOf(event, day.day);
+              const where = [span ? t("calendar.day_of", { n: span.n, of: span.of }) : null, event.place]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <div
                   key={event.id}
@@ -308,10 +349,10 @@ export function PhoneWeek({ week, presses }: { week: Week; presses: WeekPresses 
                     </span>
                     <span className={styles.rowText}>
                       <span className={styles.eventTitle}>{event.title}</span>
-                      {(event.place || event.state === "proposed") && (
+                      {(where || event.state === "proposed") && (
                         <span className={styles.rowPlace}>
                           {event.state === "proposed" && <Maybe />}
-                          {event.place}
+                          {where}
                         </span>
                       )}
                     </span>

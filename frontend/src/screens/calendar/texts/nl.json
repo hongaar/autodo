@@ -1,6 +1,9 @@
 {
   "calendar.today": "vandaag",
   "calendar.all_day": "Hele dag",
+  "calendar.span": "{from} t/m {until}",
+  "calendar.span_days": "{span}, {n} dagen",
+  "calendar.day_of": "Dag {n} van {of}",
   "calendar.band": "Moet af · hele dag",
   "calendar.nothing": "Niets gepland",
   "calendar.maybe": "Misschien",
@@ -36,6 +39,8 @@
   "calendar.event.when": "Wanneer",
   "calendar.event.where": "Waar",
   "calendar.event.area": "Gebied",
+  "calendar.event.at_hand": "Bij de hand",
+  "calendar.event.open_site": "Open {site}",
   "calendar.event.came_from": "Waar het vandaan komt",
   "calendar.event.change": "Wijzigen",
   "calendar.event.cancel": "Gaat niet door",

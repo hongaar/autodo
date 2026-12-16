@@ -1,5 +1,6 @@
 """The Calendar's part of the world (change ``calendar-events``): each event of the world, made
-the way a workload makes it, following up its mail or paper, in the instance's time zone."""
+the way a workload makes it, following up its mail or paper, in the instance's time zone; a stay
+with its last day and what to have at hand (change ``mail-cards``)."""
 
 from __future__ import annotations
 
@@ -33,6 +34,16 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             inputs |= {"start": event["start"], "end": event["end"]}
         if event["place"]:
             inputs["place"] = event["place"]
+        if event.get("last_day"):
+            inputs["last_day"] = event["last_day"]
+        at_hand: dict[str, Any] = event.get("at_hand") or {}
+        given: dict[str, Any] = {
+            "note": at_hand.get("note"),
+            "copy": at_hand.get("copy_values"),
+            "link": at_hand.get("link"),
+            "link_label": at_hand.get("link_label"),
+        }
+        inputs |= {k: v for k, v in given.items() if v}
         source = mail.get(event["mail"] or "") or papers.get(event["paper"] or "")
         if source is not None:
             inputs["follows_up"] = source

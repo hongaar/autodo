@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, insert, select, update
+from sqlalchemy import Row, func, insert, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.events import Event, EventState, EventValues, When
+from autodo.ports.events import AtHand, Event, EventState, EventValues, When
 from autodo.ports.store import Attribution
 
 if TYPE_CHECKING:
@@ -34,6 +35,33 @@ def _when(m: Any) -> When:
         None if starts is None else datetime.fromisoformat(starts),
         None if ends is None else datetime.fromisoformat(ends),
         str(m["time_zone"]),
+        None if m["last_day"] is None else date.fromisoformat(m["last_day"]),
+    )
+
+
+def _at_hand(raw: str | None) -> AtHand:
+    if not raw:
+        return AtHand()
+    m: dict[str, Any] = json.loads(raw)
+    pairs: list[list[str]] = m.get("copy") or []
+    return AtHand(
+        m.get("note"),
+        tuple((str(k), str(v)) for k, v in pairs),
+        m.get("link"),
+        m.get("link_label"),
+    )
+
+
+def _at_hand_json(at_hand: AtHand) -> str | None:
+    if not at_hand:
+        return None
+    return json.dumps(
+        {
+            "note": at_hand.note,
+            "copy": [list(pair) for pair in at_hand.copy],
+            "link": at_hand.link,
+            "link_label": at_hand.link_label,
+        }
     )
 
 
@@ -52,6 +80,7 @@ def _event(row: Row[Any]) -> Event:
         updated_at=datetime.fromisoformat(m["updated_at"]),
         call_id=m["call_id"],
         todo_id=None if m["todo_id"] is None else int(m["todo_id"]),
+        at_hand=_at_hand(m["at_hand"]),
     )
 
 
@@ -91,12 +120,14 @@ class EventStoreMixin:
         return {
             "title": values.title,
             "day": w.day.isoformat(),
+            "last_day": None if w.last is None else w.last.isoformat(),
             "starts_at": _local(w.starts_at),
             "ends_at": _local(w.ends_at),
             "time_zone": w.zone,
             "place": values.place,
             "state": values.state.value,
             "todo_id": values.todo_id,
+            "at_hand": _at_hand_json(values.at_hand),
             "updated_at": _ts(by.at),
             "updated_by": by.actor,
         }
@@ -136,7 +167,7 @@ class EventStoreMixin:
         e = t.calendar_event.c
         query = self._events()
         if first is not None:
-            query = query.where(e.day >= first.isoformat())
+            query = query.where(func.coalesce(e.last_day, e.day) >= first.isoformat())
         if last is not None:
             query = query.where(e.day <= last.isoformat())
         if scope_ids is not None:

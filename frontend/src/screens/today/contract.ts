@@ -138,6 +138,8 @@ export interface EventLine {
   end: string | null;
   /** The day it ends, when that is a later day. */
   end_day: string | null;
+  /** The last day of an all-day event over several days (EVT-013); it shows on each day. */
+  last_day: string | null;
   place: string | null;
   state: "planned" | "proposed" | "cancelled";
   area: number | null;

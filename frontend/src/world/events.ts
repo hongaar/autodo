@@ -3,6 +3,25 @@ import type { WorldEvent } from "./types";
 /** The world's events (EVT, #356): this week and the next two, with two Maybes. */
 export const events: WorldEvent[] = [
   {
+    id: "fair",
+    area: "business",
+    title: "Hotel De Zwaan",
+    day: "2026-12-08",
+    last_day: "2026-12-10",
+    start: null,
+    end: null,
+    place: "Utrecht",
+    state: "planned",
+    mail: null,
+    paper: null,
+    at_hand: {
+      note: "Two nights for the Example Trade Fair. Check in from 15:00, out by 11:00.",
+      copy_values: [{ label: "Booking number", value: "HZ-48213" }],
+      link: "https://hotel.example.com/booking",
+      link_label: "See the booking",
+    },
+  },
+  {
     id: "delivery",
     area: "household",
     title: "Washing machine delivery",
@@ -97,5 +116,26 @@ export const events: WorldEvent[] = [
     state: "planned",
     mail: "linde",
     paper: null,
+  },
+  {
+    id: "flight",
+    area: "household",
+    title: "Flight EX 1693 to Lisbon",
+    day: "2026-12-21",
+    start: "07:05",
+    end: "10:20",
+    place: "Amsterdam Airport",
+    state: "planned",
+    mail: null,
+    paper: null,
+    at_hand: {
+      note: "Lands at 09:20 Lisbon time. Check in opens a day before.",
+      copy_values: [
+        { label: "Booking reference", value: "K7QX2M" },
+        { label: "Seats", value: "14A to 14D" },
+      ],
+      link: "https://airline.example.com/check-in",
+      link_label: "Check in",
+    },
   },
 ];

@@ -3,7 +3,7 @@ import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Out } from "../../ui/Button";
+import { CopyRow, GoLink } from "../../ui/Copy";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { InShort, MailText, PLACE_ICON, Related, type RelatedItem, Section } from "../../ui/Side";
@@ -11,7 +11,7 @@ import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { type Presses, useTitle } from "./CardView";
 import { ChangeHow } from "./ChangeHow";
-import type { Card, CardDetail, Copyable, Draft, FromMail, Link } from "./contract";
+import type { Card, CardDetail, Draft, FromMail, Link } from "./contract";
 import { Later } from "./Later";
 import styles from "./Today.module.css";
 
@@ -19,33 +19,6 @@ import styles from "./Today.module.css";
 function mailto(draft: Draft): string {
   const subject = encodeURIComponent(draft.subject);
   return `mailto:${draft.to ?? ""}?subject=${subject}&body=${encodeURIComponent(draft.body)}`;
-}
-
-/** A value to copy, its key above it; `wrote` marks a key autodo wrote itself, in the language it wrote in. */
-function CopyRow({ item, wrote = false }: { item: Copyable; wrote?: boolean }) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className={styles.copyRow} data-copy={item.key}>
-      <div className={styles.copyText}>
-        <span className={styles.copyKey} data-autodo-wrote={wrote || undefined}>
-          {item.key}
-        </span>
-        <span className={styles.copyValue}>{item.value}</span>
-      </div>
-      <button
-        type="button"
-        className={`${styles.copy} ${copied ? styles.copied : ""}`}
-        aria-label={`${t("action.copy")}: ${item.key}`}
-        onClick={() => {
-          void navigator.clipboard?.writeText(item.value).catch(() => {});
-          setCopied(true);
-        }}
-      >
-        {copied ? t("action.copied") : t("action.copy")}
-      </button>
-    </div>
-  );
 }
 
 type Writing = "writing" | "failed" | null;
@@ -206,17 +179,15 @@ export function OpenedCard({
               {detail.draft && (
                 <div className={styles.draft} data-draft>
                   <CopyRow item={{ key: t("today.opened.draft"), value: detail.draft.body }} />
-                  <a className={styles.go} href={mailto(detail.draft)}>
+                  <GoLink href={mailto(detail.draft)} newTab={false}>
                     {t("today.opened.write")}
-                    <Out />
-                  </a>
+                  </GoLink>
                 </div>
               )}
               {detail.go && (
-                <a className={styles.go} href={detail.go.url} target="_blank" rel="noopener noreferrer">
+                <GoLink href={detail.go.url}>
                   {detail.go.label ?? t("today.opened.go", { site: new URL(detail.go.url).hostname })}
-                  <Out />
-                </a>
+                </GoLink>
               )}
               <p className={styles.small}>{t("today.opened.never")}</p>
             </div>

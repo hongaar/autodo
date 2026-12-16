@@ -1,6 +1,9 @@
 {
   "calendar.today": "today",
   "calendar.all_day": "All day",
+  "calendar.span": "{from} to {until}",
+  "calendar.span_days": "{span}, {n} days",
+  "calendar.day_of": "Day {n} of {of}",
   "calendar.band": "Due · all day",
   "calendar.nothing": "Nothing planned",
   "calendar.maybe": "Maybe",
@@ -36,6 +39,8 @@
   "calendar.event.when": "When",
   "calendar.event.where": "Where",
   "calendar.event.area": "Area",
+  "calendar.event.at_hand": "To have at hand",
+  "calendar.event.open_site": "Open {site}",
   "calendar.event.came_from": "Where it came from",
   "calendar.event.change": "Change",
   "calendar.event.cancel": "Cancel it",

@@ -27,10 +27,37 @@ class When:
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     zone: str = "UTC"
+    last: date | None = None
+    """The last day of an all-day event over several days: a stay, a trip (EVT-013)."""
 
     @property
     def all_day(self) -> bool:
         return self.starts_at is None
+
+    @property
+    def last_day(self) -> date:
+        """The day it ends: its last day, or its only day."""
+        return self.last or self.day
+
+    @property
+    def days(self) -> int:
+        return (self.last_day - self.day).days + 1
+
+    def spans(self, day: date) -> bool:
+        return self.day <= day <= self.last_day
+
+
+@dataclass(frozen=True, slots=True)
+class AtHand:
+    """What to have at hand for an event (EVT-014): a note, values to copy and one link."""
+
+    note: str | None = None
+    copy: tuple[tuple[str, str], ...] = ()
+    link: str | None = None
+    link_label: str | None = None
+
+    def __bool__(self) -> bool:
+        return bool(self.note or self.copy or self.link)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +76,7 @@ class Event:
     call_id: str | None = None
     todo_id: int | None = None
     """The todo it links to, if any (EVT-001)."""
+    at_hand: AtHand = AtHand()
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,3 +88,4 @@ class EventValues:
     place: str | None
     state: EventState
     todo_id: int | None = None
+    at_hand: AtHand = AtHand()

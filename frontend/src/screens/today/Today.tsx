@@ -375,10 +375,10 @@ export function Today() {
             </Fold>
           ))}
         </section>
-        {!wide && <TodayEvents events={data.events} onChange={loaded.reload} />}
+        {!wide && <TodayEvents events={data.events} day={data.today} onChange={loaded.reload} />}
       </div>
       <div className={styles.side}>
-        {wide && <TodayEvents events={data.events} onChange={loaded.reload} />}
+        {wide && <TodayEvents events={data.events} day={data.today} onChange={loaded.reload} />}
         <section>
           <Label>{t("section.outlook")}</Label>
           <Outlook items={data.outlook} more={data.outlook_more} />

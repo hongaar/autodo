@@ -484,6 +484,32 @@
   min-width: 0;
 }
 
+/* A stay over several days: one bar across its days, the title once (EVT-013.e). */
+.allDay[data-span] {
+  position: relative;
+  white-space: nowrap;
+}
+
+.allDay[data-span] .eventTitle {
+  overflow: visible;
+}
+
+.allDay[data-span~="first"] {
+  z-index: 2;
+}
+
+.allDay[data-span]:not([data-span~="first"]) {
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.allDay[data-span]:not([data-span~="last"]) {
+  margin-right: -6px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .big {
   font-size: 15px;
   min-height: 40px;
@@ -841,4 +867,19 @@
   .knob {
     transition: none;
   }
+}
+
+/* What the mail gave to have at hand: values with Copy and one link (EVT-014), boxed like a todo's How. */
+.atHand {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+.atHand > [data-copy]:first-child {
+  padding-top: 0;
+  border-top: 0;
 }

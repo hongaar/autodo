@@ -47,6 +47,7 @@ function line(e: WorldEvent): EventLine {
     start: e.start,
     end: e.end,
     end_day: null,
+    last_day: e.last_day ?? null,
     place: e.place,
     state: e.state,
     area: areaId(e.area),
@@ -114,6 +115,11 @@ function dues(area: number | null | undefined): DueLine[] {
   return [...todos, ...rest.filter((d) => area === null || area === undefined || d.area === area)];
 }
 
+/** Whether an event is on a day: its first, or any day up to its last (EVT-013). */
+function spans(e: EventLine, day: string): boolean {
+  return e.day === day || (e.last_day !== null && e.day <= day && day <= e.last_day);
+}
+
 function order(a: EventLine, b: EventLine): number {
   return Number(b.all_day) - Number(a.all_day) || (a.start ?? "").localeCompare(b.start ?? "");
 }
@@ -134,7 +140,7 @@ function week(query: { area?: number | null; week?: string | null } | undefined)
     return {
       day,
       events: shown()
-        .filter((e) => e.day === day && (area === null || area === undefined || e.area === area))
+        .filter((e) => spans(e, day) && (area === null || area === undefined || e.area === area))
         .sort(order),
       due: all.filter((d) => d.day === day),
     };
@@ -183,6 +189,7 @@ export const mock: Mocks<Endpoints> = {
     const mail = source?.mail ? world.mail.find((m) => m.id === source.mail) : undefined;
     return {
       event,
+      at_hand: source?.at_hand ?? { note: null, copy_values: [], link: null, link_label: null },
       time_zone: "Europe/Amsterdam",
       sources: event.link ? [event.link] : [],
       mail: mail
@@ -212,6 +219,7 @@ export const mock: Mocks<Endpoints> = {
       start: body.start ?? null,
       end: body.end ?? null,
       end_day: null,
+      last_day: body.last_day ?? null,
       place: body.place ?? null,
       state: "planned",
       area: body.area ?? areaId("household"),
@@ -320,7 +328,7 @@ export function eventsOn(day: string, area: number | null | undefined): EventLin
   return shown()
     .filter(
       (e) =>
-        e.day === day && e.state !== "cancelled" && (area === null || area === undefined || e.area === area),
+        spans(e, day) && e.state !== "cancelled" && (area === null || area === undefined || e.area === area),
     )
     .sort(order);
 }

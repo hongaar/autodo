@@ -157,6 +157,8 @@ class EventLine(Model):
     end: str | None
     end_day: date | None
     """The day it ends, when that is a later day."""
+    last_day: date | None
+    """The last day of an all-day event over several days (EVT-013); it shows on each day."""
     place: str | None
     state: EventState
     area: int | None

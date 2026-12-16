@@ -12,6 +12,7 @@ import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Button, OpenLink } from "../Button";
+import { CopyRow, GoLink } from "../Copy";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
 import { Fold, type FoldState } from "../Fold";
@@ -408,6 +409,13 @@ function Pieces({ theme }: { theme: string }) {
       </Label>
       <CalendarPieces />
 
+      <Label>Values to copy and a way out of the app, as an opened event and a todo show them</Label>
+      <Section icon="ticket" label="To have at hand">
+        <CopyRow item={{ key: "Booking reference", value: "K7QX2M" }} />
+        <CopyRow item={{ key: "Seats", value: "14A to 14D" }} />
+        <GoLink href="https://airline.example.com/check-in">Check in</GoLink>
+      </Section>
+
       <Label>Find or ask</Label>
       <FindField place="mail" />
 
@@ -428,7 +436,23 @@ function Pieces({ theme }: { theme: string }) {
   );
 }
 
-/** A short week for the gallery: one Maybe, one event, something due and an all-day event. */
+/** A stay over three days, one bar across them (EVT-013). */
+const STAY = {
+  id: "g0",
+  title: "Hotel De Zwaan",
+  day: "2026-12-08",
+  all_day: true,
+  start: null,
+  end: null,
+  end_day: null,
+  last_day: "2026-12-10",
+  place: "Utrecht",
+  state: "planned" as const,
+  area: null,
+  link: null,
+};
+
+/** A short week for the gallery: a stay, one Maybe, one event, something due and an all-day event. */
 const WEEK: Week = {
   year: 2026,
   number: 50,
@@ -446,8 +470,9 @@ const WEEK: Week = {
     "2026-12-13",
   ].map((day) => ({
     day,
-    events:
-      day === "2026-12-09"
+    events: [
+      ...(day >= STAY.day && day <= STAY.last_day ? [STAY] : []),
+      ...(day === "2026-12-09"
         ? [
             {
               id: "g1",
@@ -457,6 +482,7 @@ const WEEK: Week = {
               start: "13:00",
               end: "17:00",
               end_day: null,
+              last_day: null,
               place: "Home",
               state: "proposed" as const,
               area: null,
@@ -470,6 +496,7 @@ const WEEK: Week = {
               start: "16:00",
               end: "16:30",
               end_day: null,
+              last_day: null,
               place: "De Regenboog, room 5",
               state: "planned" as const,
               area: null,
@@ -486,13 +513,15 @@ const WEEK: Week = {
                 start: null,
                 end: null,
                 end_day: null,
+                last_day: null,
                 place: null,
                 state: "planned" as const,
                 area: null,
                 link: null,
               },
             ]
-          : [],
+          : []),
+    ],
     due:
       day === "2026-12-11"
         ? [
