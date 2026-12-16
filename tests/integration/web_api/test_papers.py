@@ -361,6 +361,56 @@ def test_only_autodo_may_frame_a_paper(p: P) -> None:
     assert other.headers["x-frame-options"] == "DENY"
 
 
+@pytest.mark.spec("WEB-003.d")
+@pytest.mark.parametrize(
+    ("name", "mime"),
+    [
+        ("page.html", "text/html"),
+        ("drawing.svg", "image/svg+xml"),
+        ("helper.js", "text/javascript"),
+        ("notes.xml", "application/xml"),
+    ],
+)
+def test_a_paper_that_could_run_code_is_only_downloaded(p: P, name: str, mime: str) -> None:
+    instance = p.instance
+    p.i.fields[name] = {"type": "other", "title": "Synthetic page", "folder": "Mail"}
+    at = instance.attribution("alex")
+    with instance.store.session() as session:
+        mail = session.add_item(p.i.household, "mail", "Mail from a stranger", "imap", "alex", at)
+    data = b"<script>alert(1)</script>"
+    summary = {"from": "Someone", "subject": "Look", "date": "2026-12-08", "text": ""}
+    source = FileSource(mail, "attachment-1", name, mime, data, summary)
+    instance.archive.file("alex", p.i.household, source, "it came with the mail")
+    (doc,) = instance.archive.documents_from(mail)
+    answer = p.client.get(f"/api/papers/{doc.item_id}/file")
+    assert answer.status_code == 200
+    assert answer.content == data
+    assert answer.headers["content-type"] == "application/octet-stream"
+    assert answer.headers["content-disposition"].startswith("attachment")
+    csp = answer.headers["content-security-policy"]
+    assert "sandbox" in csp and "frame-ancestors 'none'" in csp
+    assert answer.headers["x-frame-options"] == "DENY"
+    assert p.get(f"/papers/{doc.item_id}")["kind"] == "other"
+
+
+@pytest.mark.spec("WEB-003.d")
+def test_a_photo_and_a_text_paper_are_still_shown(p: P) -> None:
+    instance = p.instance
+    at = instance.attribution("alex")
+    with instance.store.session() as session:
+        mail = session.add_item(p.i.household, "mail", "Mail with a note", "imap", "alex", at)
+    summary = {"from": "Someone", "subject": "Note", "date": "2026-12-08", "text": ""}
+    for key, name, mime in (("a", "note.txt", "text/plain"), ("b", "photo.png", "image/png")):
+        p.i.fields[name] = {"type": "other", "title": f"Synthetic {key}", "folder": "Mail"}
+        source = FileSource(mail, key, name, mime, b"synthetic", summary)
+        instance.archive.file("alex", p.i.household, source, "it came with the mail")
+    for doc in instance.archive.documents_from(mail):
+        answer = p.client.get(f"/api/papers/{doc.item_id}/file")
+        assert answer.headers["content-disposition"] == "inline"
+        assert answer.headers["content-type"].split(";")[0] in ("text/plain", "image/png")
+        assert "frame-ancestors 'self'" in answer.headers["content-security-policy"]
+
+
 # ── ARC-025 moving and removing a paper ──────────────────────────────────────────
 @pytest.mark.spec("ARC-025.a")
 def test_the_api_moves_a_paper_into_a_new_folder_and_back(p: P) -> None:

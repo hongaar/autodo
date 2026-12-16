@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
@@ -30,7 +31,7 @@ from autodo.adapters.web.api.contracts.papers import (
     Removed,
 )
 from autodo.adapters.web.api.today import todos_following
-from autodo.adapters.web.security import FRAMED_BY_SELF
+from autodo.adapters.web.security import DOWNLOAD_ONLY, FRAMED_BY_SELF
 from autodo.archive import ActionRefused
 from autodo.core.archive import papers as rules
 from autodo.inbox import MAX_SIZE, InboxRefused
@@ -41,6 +42,17 @@ from autodo.ports.archive import Document
 from autodo.ports.inbox import InboxFile, InboxState
 
 router = APIRouter()
+SHOWN_TYPES = frozenset(
+    {"application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain"}
+)
+"""The types the browser may show from the app's own address: none of them runs code (WEB-003.d).
+Any other file, such as a web page, a drawing or a script, is only downloaded."""
+
+
+def _base_type(mime: str) -> str:
+    return mime.split(";", 1)[0].strip().lower()
+
+
 Inst = Annotated[Instance, Depends(_deps.instance)]
 READ_ORDER = ("type", "who", "amount", "date", "end_date")
 LOOK_DAYS = timedelta(days=7)
@@ -198,11 +210,12 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
             value = _read(key, opened.fields.get(names[key]), language)
         if value:
             read.append({"key": key, "value": value})
+    shown = _base_type(doc.mime)
     kind = (
         "pdf"
-        if doc.mime == "application/pdf"
+        if shown == "application/pdf"
         else "image"
-        if doc.mime.startswith("image/")
+        if shown.startswith("image/") and shown in SHOWN_TYPES
         else "other"
     )
     warranty = papers.instance.warranties.of_thing(item_id)
@@ -261,11 +274,24 @@ def get(paper: str, _user: _deps.User, papers: Papers) -> PaperDetail:
 @router.get("/papers/{paper}/file")
 def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
     """The paper's own file, shown in the browser, never rendered by autodo (design D4); only
-    autodo itself may frame it (WEB-003.c)."""
+    autodo itself may frame it (WEB-003.c). A type that could run code on the app's own address,
+    such as a web page or a drawing, is only ever downloaded (WEB-003.d)."""
     doc, data = papers.instance.archive.content(_paper(papers, paper))
+    kind = _base_type(doc.mime)
+    if kind not in SHOWN_TYPES:
+        name = quote(doc.filename or "paper", safe="")
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f"attachment; filename*=UTF-8''{name}",
+                "Cache-Control": "private, no-store",
+                DOWNLOAD_ONLY: "1",
+            },
+        )
     return Response(
         data,
-        media_type=doc.mime,
+        media_type=kind,
         headers={
             "Content-Disposition": "inline",
             "Cache-Control": "private, no-store",

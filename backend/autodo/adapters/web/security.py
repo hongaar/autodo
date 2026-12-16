@@ -18,6 +18,10 @@ SAME_ORIGIN_FRAMES = POLICY.format(frames="'self'")
 """For a paper's own file only, which the opened paper shows in a frame (WEB-003.c)."""
 FRAMED_BY_SELF = "x-autodo-framed-by-self"
 """Set by an endpoint whose answer the app itself shows in a frame; never sent to the browser."""
+DOWNLOAD_ONLY = "x-autodo-download-only"
+"""Set by an endpoint whose answer is a file to save, never a page: it runs nothing and nobody may
+frame it (WEB-003.d); never sent to the browser."""
+DOWNLOAD_POLICY = "sandbox; default-src 'none'; frame-ancestors 'none'"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 CallNext = Callable[[Request], Awaitable[Response]]
@@ -37,7 +41,13 @@ def _secure_headers(request: Request, response: Response) -> Response:
     framed = FRAMED_BY_SELF in headers
     if framed:
         del headers[FRAMED_BY_SELF]
-    headers["Content-Security-Policy"] = SAME_ORIGIN_FRAMES if framed else CONTENT_SECURITY_POLICY
+    download = DOWNLOAD_ONLY in headers
+    if download:
+        del headers[DOWNLOAD_ONLY]
+        framed = False
+    headers["Content-Security-Policy"] = (
+        DOWNLOAD_POLICY if download else SAME_ORIGIN_FRAMES if framed else CONTENT_SECURITY_POLICY
+    )
     headers["X-Frame-Options"] = "SAMEORIGIN" if framed else "DENY"
     headers["Referrer-Policy"] = "same-origin"
     headers["X-Content-Type-Options"] = "nosniff"

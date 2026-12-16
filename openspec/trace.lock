@@ -9436,6 +9436,13 @@
       },
       "text": "e247372578c89f2f"
     },
+    "WEB-003.d": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_a_paper_that_could_run_code_is_only_downloaded": "ef1c40152f6f3bf6",
+        "tests/integration/web_api/test_papers.py::test_a_photo_and_a_text_paper_are_still_shown": "37cb8e7326fd7abe"
+      },
+      "text": "e20a43def0dfa099"
+    },
     "WEB-004.a": {
       "tests": {
         "tests/integration/web_api/test_access.py::test_cross_site_requests_are_refused": "3c7698789a4ed5f6"
