@@ -12,6 +12,10 @@ class Component extends DCLogic {
         steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: [],
         mail: { from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', attach: ['Renewal-2027.pdf, in Papers'], body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', [{ t: 'Sign in at ' }, { a: 'the parent portal', host: 'portal.dekleinebeer.example' }, { t: ' and go to Contracts.' }], { kv: ['From', '1 January 2027'] }, { kv: ['Days', 'Monday and Thursday'] }, 'Kind regards, Team De Kleine Beer'] }, copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
+      followup: { id: 'followup', area: 'Household', kind: 'task', due: 0, title: 'Follow up: Claim for the broken window', why: 'You asked Example Insurance on 10 Dec. No answer in 5 days.', detail: 'What you asked', sender: 'You',
+        steps: ['Read what you asked in your mail below.', 'Ask again: reply to it in your mail app, or call them.', "Your new mail starts a new wait. If they stay quiet, I'll remind you again."], go: '', sources: ['Your mail to Example Insurance, 10 Dec'],
+        mail: { from: 'You, to Example Insurance', date: '10 Dec', subject: 'Claim for the broken window', short: 'You asked whether they need a quote from the glazier before they pay the claim.', attach: ['Quote-glazier.pdf, in Papers'], body: ['Dear claims team,', 'Last week a storm broke our living room window. I attached the quote from the glazier. Do you need anything else before you can pay the claim?', { kv: ['Policy', 'HV-55120'] }, 'Kind regards, Alex'] }, copy: [],
+        meta: 'Mail you sent · Household', body: 'You asked them something and no answer came. When their answer arrives, I close this card myself.', facts: 'Sent     10 Dec\nTo       Example Insurance\nWaiting  5 days', done: "I've followed up", stamp: 'Done', said: 'Followed up on the window claim.' },
       werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
         areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
@@ -38,7 +42,7 @@ class Component extends DCLogic {
     };
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';

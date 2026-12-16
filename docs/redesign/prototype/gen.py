@@ -506,7 +506,8 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
 qwide=qwide.replace(card,strip)
 TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("Improve this", {"open": "daycare", "change": True}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
-         ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"})]
+         ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"}),
+         ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"})]
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
 board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
 
@@ -925,6 +926,8 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
+        ("Waiting", {"tab": "Waiting"}), ("A mail you sent, waiting", {"open": "gem", "tab": "Waiting"}),
+        ("A follow-up on mail you sent", {"open": "claim"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with a question", {"open": "fiets"}),
         ("Which area is this mail for", {"open": "werf"}),
