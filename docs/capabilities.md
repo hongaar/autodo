@@ -66,6 +66,8 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `finance/net-worth` | NW | living | 7 (change `net-worth`) |
 | `finance/fx-rates` | FX | living | 7 (change `fx-rates`) |
 | `finance/subscriptions` | SUB | living | #14 (change `subscriptions`) |
+| `finance/categorisation` | CAT | living | #22 (change `budgets-and-categories`) |
+| `finance/budgeting` | BUD | living | #22 (change `budgets-and-categories`) |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | living | 5b (ADR 0013) |
 | `site/website` | WWW | living | 5b (ADR 0013) |
@@ -86,8 +88,6 @@ that picks one up confirms its path and prefix here.
 | `sources/peaks` | SPK |
 | `sources/pensions` | SPE |
 | `sources/manual-assets` | SMA |
-| `finance/categorisation` | CAT |
-| `finance/budgeting` | BUD |
 | `documents/personal-records` | PRC |
 | `documents/letters` | LTR |
 | `accounting/documents` | DOC |

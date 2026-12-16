@@ -28,6 +28,8 @@ class PaymentsQuery(Model):
     area: int | None = None
     account: str | None = None
     """An account's ``id`` from the home answer: only its payments."""
+    category: int | None = None
+    """A category's ``id``: only its payments (LED-019.c)."""
     offset: int = 0
     """Where the page starts: ``next`` of the page before."""
 
@@ -95,6 +97,21 @@ class Choice(Model):
     same_amount: bool
 
 
+class CategoryRef(Model):
+    """A category (CAT-001). The screen says a ``fixed`` one in its own words, by ``key``."""
+
+    id: int
+    key: str
+    """``groceries`` and the like for the fixed list; ``my:<name>`` for one that was added."""
+    name: str
+    """As stored: the English name of a fixed one, else the name it was given."""
+    fixed: bool
+    new: bool
+    """Added this calendar month (CAT-001)."""
+    spending: bool
+    """``False`` for Income and Between your accounts."""
+
+
 class PaymentRow(Model):
     id: str
     account: str
@@ -110,6 +127,8 @@ class PaymentRow(Model):
     """The papers proposed for it; the row offers Confirm and Not this when there is one."""
     every: Every | None = None
     """How often it comes back, when it is a payment of a subscription (SUB-008)."""
+    category: CategoryRef | None = None
+    """``None``: not sorted yet (CAT-003)."""
 
 
 class Payments(Model):
@@ -143,7 +162,42 @@ class Plan(Model):
     """The end of its contract's fixed term, for the tag ``fixed_until`` (SUB-008)."""
 
 
+class Left(Model):
+    """A monthly limit and what is left of it this month (BUD-002)."""
+
+    limit: Money
+    left: Money
+    """Below zero: over by that much."""
+    area: int
+    """The area the limit is for."""
+
+
+class SpentLine(Model):
+    """A category's spending this month (BUD-001)."""
+
+    category: CategoryRef | None
+    """``None``: payments not sorted yet."""
+    amount: Money
+    usual: Money | None
+    """The mean of the months with spending in it among the three before."""
+    left: Left | None
+    areas: list[int]
+    """The areas it was spent in this month."""
+
+
+class Spent(Model):
+    """What went out this calendar month (BUD-001, BUD-003): the sentence and its rows."""
+
+    amount: Money
+    lines: list[SpentLine]
+    """Largest first."""
+    other: list[Money]
+    """Spending in other currencies, never added in."""
+
+
 class MoneyHome(Model):
+    spent: Spent | None = None
+    """``None`` before anything went out this month."""
     sentences: list[Sentence]
     """``owed`` and ``vat`` only while an area that files a VAT return is in view."""
     accounts: list[Account]
@@ -182,6 +236,10 @@ class PaymentDetail(Model):
     proposed paper comes in ``row.maybe`` instead."""
     choices: list[Choice]
     """What Link a paper offers, when it pays no paper yet (LED-026)."""
+    placed_by: Literal["own", "rule", "plan", "income", "model", "user"] | None = None
+    """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""
+    plan: str | None = None
+    """For ``plan``: the counterparty of the plan whose kind placed it."""
 
 
 class PlanPayment(Model):
@@ -253,6 +311,28 @@ class SetTerms(Model):
     device_paid_off: date | None = None
 
 
+class Categories(Model):
+    """Every category, in the order they were made (CAT-001)."""
+
+    categories: list[CategoryRef]
+
+
+class SetCategory(Model):
+    """Put a payment, and every payment to the same name, in a category (CAT-004)."""
+
+    category: int | None = None
+    new: str | None = Field(default=None, max_length=40)
+    """A new category's name, instead of ``category``."""
+
+
+class SetLimit(Model):
+    """A monthly limit for a category in an area; ``None`` removes it (BUD-002)."""
+
+    area: int
+    category: int
+    amount: Money | None
+
+
 class ChoicesQuery(Model):
     narrow: str = ""
     """A part of a paper's title."""
@@ -292,5 +372,10 @@ ENDPOINTS = [
     Endpoint("money.plan_stopped", "POST", "/money/plans/{plan}/stopped", Pressed),
     Endpoint("money.plan_dates", "POST", "/money/plans/{plan}/dates", Pressed, body=SetDates),
     Endpoint("money.plan_terms", "POST", "/money/plans/{plan}/terms", Pressed, body=SetTerms),
+    Endpoint("money.categories", "GET", "/money/categories", Categories),
+    Endpoint(
+        "money.category", "POST", "/money/payments/{payment}/category", Pressed, body=SetCategory
+    ),
+    Endpoint("money.limit", "POST", "/money/limits", Pressed, body=SetLimit),
     Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

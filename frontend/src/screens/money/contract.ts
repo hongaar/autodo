@@ -77,6 +77,25 @@ export interface Card {
   asks: Ask | null;
 }
 
+/** Every category, in the order they were made (CAT-001). */
+export interface Categories {
+  categories: CategoryRef[];
+}
+
+/** A category (CAT-001). The screen says a ``fixed`` one in its own words, by ``key``. */
+export interface CategoryRef {
+  id: number;
+  /** ``groceries`` and the like for the fixed list; ``my:<name>`` for one that was added. */
+  key: string;
+  /** As stored: the English name of a fixed one, else the name it was given. */
+  name: string;
+  fixed: boolean;
+  /** Added this calendar month (CAT-001). */
+  new: boolean;
+  /** ``False`` for Income and Between your accounts. */
+  spending: boolean;
+}
+
 /** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
 export interface Cause {
   kind: "mailbox" | "model" | "job" | "check" | "newest";
@@ -113,6 +132,15 @@ export interface GoesTo {
   id: string;
 }
 
+/** A monthly limit and what is left of it this month (BUD-002). */
+export interface Left {
+  limit: Money;
+  /** Below zero: over by that much. */
+  left: Money;
+  /** The area the limit is for. */
+  area: number;
+}
+
 /** A link to another thing in the app. */
 export interface Link {
   place: "mail" | "papers" | "money";
@@ -141,6 +169,8 @@ export interface Money {
 }
 
 export interface MoneyHome {
+  /** ``None`` before anything went out this month. */
+  spent: Spent | null;
   /** ``owed`` and ``vat`` only while an area that files a VAT return is in view. */
   sentences: Sentence[];
   accounts: Account[];
@@ -170,6 +200,10 @@ export interface PaymentDetail {
   asks: Card[];
   /** What Link a paper offers, when it pays no paper yet (LED-026). */
   choices: Choice[];
+  /** Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet. */
+  placed_by: "own" | "rule" | "plan" | "income" | "model" | "user" | null;
+  /** For ``plan``: the counterparty of the plan whose kind placed it. */
+  plan: string | null;
 }
 
 export interface PaymentRow {
@@ -187,6 +221,8 @@ export interface PaymentRow {
   maybe: Maybe[];
   /** How often it comes back, when it is a payment of a subscription (SUB-008). */
   every: "month" | "quarter" | "year" | null;
+  /** ``None``: not sorted yet (CAT-003). */
+  category: CategoryRef | null;
 }
 
 /** Newest first, 50 at a time (LED-019). */
@@ -202,6 +238,8 @@ export interface PaymentsQuery {
   area?: number | null;
   /** An account's ``id`` from the home answer: only its payments. */
   account?: string | null;
+  /** A category's ``id``: only its payments (LED-019.c). */
+  category?: number | null;
   /** Where the page starts: ``next`` of the page before. */
   offset?: number;
 }
@@ -304,9 +342,23 @@ export interface Sentence {
   behind: Behind[];
 }
 
+/** Put a payment, and every payment to the same name, in a category (CAT-004). */
+export interface SetCategory {
+  category?: number | null;
+  /** A new category's name, instead of ``category``. */
+  new?: string | null;
+}
+
 export interface SetDates {
   renews_on: string | null;
   cancel_by: string | null;
+}
+
+/** A monthly limit for a category in an area; ``None`` removes it (BUD-002). */
+export interface SetLimit {
+  area: number;
+  category: number;
+  amount: Money | null;
 }
 
 /** Change the contract (SUB-016): an empty value clears it. */
@@ -314,6 +366,27 @@ export interface SetTerms {
   fixed_until: string | null;
   notice?: string | null;
   device_paid_off?: string | null;
+}
+
+/** What went out this calendar month (BUD-001, BUD-003): the sentence and its rows. */
+export interface Spent {
+  amount: Money;
+  /** Largest first. */
+  lines: SpentLine[];
+  /** Spending in other currencies, never added in. */
+  other: Money[];
+}
+
+/** A category's spending this month (BUD-001). */
+export interface SpentLine {
+  /** ``None``: payments not sorted yet. */
+  category: CategoryRef | null;
+  amount: Money;
+  /** The mean of the months with spending in it among the three before. */
+  usual: Money | null;
+  left: Left | null;
+  /** The areas it was spent in this month. */
+  areas: number[];
 }
 
 export interface SubjectRef {
@@ -398,6 +471,24 @@ export interface Endpoints {
     body: SetTerms;
     answer: Pressed;
   };
+  "money.categories": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Categories;
+  };
+  "money.category": {
+    params: { payment: string | number };
+    query: undefined;
+    body: SetCategory;
+    answer: Pressed;
+  };
+  "money.limit": {
+    params: undefined;
+    query: undefined;
+    body: SetLimit;
+    answer: Pressed;
+  };
   "money.undo": {
     params: undefined;
     query: undefined;
@@ -419,5 +510,8 @@ export const endpoints = {
   "money.plan_stopped": { method: "POST", path: "/money/plans/{plan}/stopped" },
   "money.plan_dates": { method: "POST", path: "/money/plans/{plan}/dates" },
   "money.plan_terms": { method: "POST", path: "/money/plans/{plan}/terms" },
+  "money.categories": { method: "GET", path: "/money/categories" },
+  "money.category": { method: "POST", path: "/money/payments/{payment}/category" },
+  "money.limit": { method: "POST", path: "/money/limits" },
   "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

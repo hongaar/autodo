@@ -20,6 +20,7 @@ from autodo.adapters.sqlite import tables as t
 from autodo.core.memory.update import ADD_RULE
 from autodo.core.net_worth import ASSET, HOLDING_KIND
 from autodo.core.objects import ObjectStore
+from autodo.ports.categories import Limit
 from autodo.ports.inbox import InboxState
 from autodo.ports.llm import Attempt, ServiceFields
 from autodo.ports.mail import MailboxRecord
@@ -107,6 +108,10 @@ class _Seed:
         transaction = int(_first(s, t.bank_transaction.c.item_id))
         document = int(_first(s, t.document.c.item_id))
         s.add_dismissed(transaction, document, self.by)
+        groceries = s.category_by_key("groceries")
+        assert groceries is not None
+        s.put_category_rule("name:synthetic grocer", groceries.id, self.by)
+        s.put_limit(scope, groceries.id, Limit(scope, groceries.id, 50000, "EUR"), self.by)
 
     def mail(self, s: SqliteSession) -> None:
         connection = int(_first(s, t.mail_connection.c.id))
