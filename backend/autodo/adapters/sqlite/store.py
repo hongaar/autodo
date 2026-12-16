@@ -24,6 +24,7 @@ from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
 
 from autodo.adapters.sqlite import tables as t
 from autodo.adapters.sqlite.assistant_store import AssistantStoreMixin
+from autodo.adapters.sqlite.category_store import CategoryStoreMixin
 from autodo.adapters.sqlite.event_store import EventStoreMixin
 from autodo.adapters.sqlite.followup_store import FollowupStoreMixin
 from autodo.adapters.sqlite.fx_store import FxStoreMixin
@@ -206,6 +207,7 @@ class SqliteSession(
     SearchStoreMixin,
     TuningStoreMixin,
     SubscriptionStoreMixin,
+    CategoryStoreMixin,
 ):
     def __init__(self, connection: Connection) -> None:
         self.c = connection
