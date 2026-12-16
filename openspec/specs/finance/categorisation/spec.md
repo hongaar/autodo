@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finance/categorisation Specification
+
+## Purpose
+
+Every payment in one category: a fixed list to start with, which grows when a user or the AI model names a new one. Rules come first (between your own accounts, a remembered choice per counterparty, a plan's kind, money in); the rest goes to the chosen AI model in batches through the name finder (ADR 0020), or stays Not sorted yet without one. A user changes a payment's category, and with it every payment to that name, with Undo.
+
+## Requirements
 
 ### Requirement: CAT-001 Categories are data
 Categories SHALL be stored data, the same for every area. A new instance SHALL start with a fixed list of spending categories, and `Income` and `Between your accounts`, which do not count as spending. A user (`category.add`, logged, with Undo while empty) or the AI model (CAT-003) MAY add a spending category with a new name of at most 40 characters, ignoring case; it SHALL be marked new in the calendar month it was made.

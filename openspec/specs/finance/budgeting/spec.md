@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finance/budgeting Specification
+
+## Purpose
+
+Where the money went: what went out each calendar month per spending category in the areas in view, with what is usual, and a monthly limit per category and area that a user sets, changes or removes (logged and undoable, ACT-005). Going over a limit shows only on Money: no todo, no card on Today, no notice. Nothing reaches a bank (P3).
+
+## Requirements
 
 ### Requirement: BUD-001 Where the money went this month
 For the areas in view the Money API SHALL return what went out this calendar month per spending category (CAT-001), largest first, each with its usual amount: the mean of the months with spending in it among the three before, or none. Money in, `Income` and `Between your accounts` SHALL not count; `Not sorted yet` SHALL count apart. Figures SHALL be in the reporting currency (FX-008); other currencies SHALL be listed apart, never added.
