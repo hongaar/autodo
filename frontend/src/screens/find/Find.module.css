@@ -305,23 +305,21 @@
   display: block;
 }
 
-.foundIn {
+/* A match opened in place: its facts fill their box, and a long value wraps instead of running out of it. */
+.foundFacts {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
-.short {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* On a wide screen the side sheet is the sheet colour itself, so the facts' box is paper, as in Today's sheets. */
+[data-opened="side"] .foundBox {
+  background: var(--paper);
 }
 
-.shortText {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
-  font-weight: 500;
+.foundOpen {
+  margin: 0 0 20px;
+}
+
+.foundFacts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

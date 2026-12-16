@@ -23,6 +23,7 @@
   "papers.inbox.moved": "Moved {name} to {where}.",
   "papers.open_it": "Open it",
   "papers.folders": "Folders",
+  "papers.unsorted": "Unsorted",
   "papers.year": "Year",
   "papers.older": "Older",
   "papers.just_in": "Just in",

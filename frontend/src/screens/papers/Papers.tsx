@@ -28,6 +28,7 @@ import {
   type PaperRow,
 } from "./contract";
 import styles from "./Papers.module.css";
+import { named } from "./unsorted";
 
 const api = client<Endpoints>(endpoints);
 const POLL_MS = 1000;
@@ -75,6 +76,7 @@ function Years({
 }
 
 function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: boolean; year: string | null }) {
+  const t = useT();
   const suffix = `?year=${year ?? ALL}`;
   return (
     <ul className={styles.tiles}>
@@ -85,7 +87,7 @@ function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: bool
             className={`${styles.tile} ${outlined ? styles.outlined : ""} ${tile.count ? "" : styles.faded}`}
             data-folder={tile.id}
           >
-            <span className={styles.tileName}>{tile.name}</span>
+            <span className={styles.tileName}>{named(t, tile.name)}</span>
             <span className={styles.tileCount}>{tile.count}</span>
           </Link>
         </li>
@@ -114,6 +116,7 @@ function longDay(iso: string, language: string): string {
 }
 
 function Rows({ rows }: { rows: PaperRow[] }) {
+  const t = useT();
   const [search, setSearch] = useSearchParams();
   const shell = useShell();
   const language = useContext(LanguageContext);
@@ -139,7 +142,7 @@ function Rows({ rows }: { rows: PaperRow[] }) {
               </span>
               {row.fact && <span>{row.fact}</span>}
               <span className={styles.meta}>
-                {[row.folder, shell.several ? shell.areaById(row.area)?.name : undefined]
+                {[named(t, row.folder), shell.several ? shell.areaById(row.area)?.name : undefined]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -223,7 +226,7 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
         {state?.state === "filed" && (
           <>
             <Stamp word="filed" landing />
-            <span>{t("papers.filed_in", { where: state.folder ?? "" })}</span>
+            <span>{t("papers.filed_in", { where: named(t, state.folder ?? "") })}</span>
             {openIt}
           </>
         )}
@@ -285,7 +288,9 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
               ? t("papers.inbox.kept", { name: answered.file.name, area: areaName(answered.to) })
               : t("papers.inbox.moved", {
                   name: answered.file.name,
-                  where: [areaName(answered.to), said(answered.file.folder ?? "")].filter(Boolean).join(", "),
+                  where: [areaName(answered.to), said(t, answered.file.folder ?? "")]
+                    .filter(Boolean)
+                    .join(", "),
                 })
           }
           onUndo={() => void undo(answered)}
@@ -307,7 +312,7 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                     ? t(look.statement ? "papers.inbox.not_added.statement" : "papers.inbox.not_added")
                     : look.kind === "waiting"
                       ? t("papers.inbox.waiting")
-                      : t("papers.inbox.check", { area, folder: said(look.folder ?? "") })}
+                      : t("papers.inbox.check", { area, folder: said(t, look.folder ?? "") })}
                 </span>
                 {look.kind === "check" &&
                   (asking === look.id ? (
@@ -458,7 +463,7 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
       </Link>
       {view && (
         <>
-          <Title>{view.name}</Title>
+          <Title>{named(t, view.name)}</Title>
           <p className={styles.summary}>{t("papers.count", { count: total, when })}</p>
           {changes.note}
           {years.data && <Years years={years.data.years} year={year} onChange={setYear} />}
@@ -624,8 +629,8 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
 }
 
 /** A path as the page says it: ``Bills / Energy`` becomes ``Bills, Energy``. */
-function said(path: string): string {
-  return path.split(" / ").join(", ");
+function said(t: ReturnType<typeof useT>, path: string): string {
+  return named(t, path.split(" / ").join(", "));
 }
 
 /** Where a paper went, as the page says it: ``Business, Receipts, Costs`` (ARC-027). */
@@ -687,7 +692,7 @@ function MovePicker({
   const target = level ? (making ? (typed ? `${level.path} / ${typed}` : null) : (choice ?? null)) : null;
   const ready = level ? !!target && target !== here : other;
   const areaName = shell.areaById(area)?.name ?? "";
-  const where = (other ? [areaName] : []).concat(said(target ?? paper.row.folder)).join(", ");
+  const where = (other ? [areaName] : []).concat(said(t, target ?? paper.row.folder)).join(", ");
   const move = async () => {
     if (!ready) return;
     try {
@@ -867,7 +872,7 @@ function Paper({
     <Opened
       title={paper.row.title}
       meta={[
-        paper.row.folder,
+        named(t, paper.row.folder),
         shell.several ? shell.areaById(paper.row.area)?.name : undefined,
         longDay(paper.row.day, language),
       ]
@@ -909,13 +914,16 @@ function Paper({
       />
       <Section icon="folder-simple" label={t("side.where")} data-where>
         <p className={styles.whereLine}>
-          <strong>{paper.where.where}.</strong> {paper.where.why}
+          <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
         </p>
         {moved && (
           <DoneLine
             stamp="filed"
             text={t("papers.moved", {
-              where: [moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""), said(moved.to)]
+              where: [
+                moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""),
+                said(t, moved.to),
+              ]
                 .filter(Boolean)
                 .join(", "),
             })}

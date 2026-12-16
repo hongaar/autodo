@@ -32,7 +32,6 @@ IN_ONE_PLACE = 20
 RECENT_CHATS = 5
 TRIES = 3
 POOL = 50
-SHORT = 280
 
 Group = Literal["subjects", "mail", "papers", "money"]
 Place = Literal["mail", "papers", "money"]
@@ -294,8 +293,8 @@ class FindService:
                 mail = session.get_mail(item_id)
                 if mail is None:
                     raise Missing(item_id)
-                text, _ = self.instance.mail.searchable(mail)
-                short = " ".join(text.split())[:SHORT] or None
+                triage = session.triage(item_id)
+                short = triage.gist if triage is not None and triage.gist else None
                 facts = [("From", sender_name(mail.sender))]
                 sent = mail.sent_at or mail.internal_date or mail.imported_at
                 facts.append(("Date", sent.date().isoformat()))

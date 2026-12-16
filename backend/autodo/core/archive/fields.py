@@ -288,22 +288,23 @@ def interpret_terms(output: dict[str, Any], doc_type: str) -> dict[str, Any] | N
 
 
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
-    """An answer becomes fields, or ``other`` with ``needs review`` (ARC-003.b)."""
+    """An answer becomes fields, or ``other`` with ``needs review``, keeping its folder
+    (ARC-003.b, ARC-039)."""
     confidence = round(float(output.get("confidence", 0)) * 1000)
+    folder = str(output.get("folder") or "")[:400]
     if confidence < threshold_pm:
-        return Extracted(DocumentFields(), LOW_CONFIDENCE)
+        # The fields are dropped, the folder is kept: it is cheap to correct (ARC-039).
+        return Extracted(DocumentFields(), LOW_CONFIDENCE, folder)
     try:
         found = check_fields(output)
     except FieldRejected as exc:
-        return Extracted(DocumentFields(), str(exc))
+        return Extracted(DocumentFields(), str(exc), folder)
     raw = output.get("supersedes")
     supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
     vat = interpret_vat(output, found.currency) if found.doc_type in VATABLE else None
     item = interpret_item(output, found.doc_type)
     terms = interpret_terms(output, found.doc_type)
-    return Extracted(
-        found, None, str(output.get("folder") or "")[:400], supersedes, vat, item, terms
-    )
+    return Extracted(found, None, folder, supersedes, vat, item, terms)
 
 
 _SUMMARY = {
