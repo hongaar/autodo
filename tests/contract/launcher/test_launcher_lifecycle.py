@@ -579,3 +579,48 @@ def test_a_papers_folder_that_does_not_exist(installed: Host) -> None:
     assert result.returncode != 0
     assert "does not exist" in result.stderr
     assert host.calls() == []
+
+
+# ── LCH-023 LAN access after the install ────────────────────────────────────────
+@pytest.mark.spec("LCH-023.a")
+def test_turning_lan_access_on_and_off(installed: Host) -> None:
+    host = installed
+    before = host.state()["volumes"]
+    result = host.run("lan", "on")
+    assert result.returncode == 0, result.stderr
+    assert "Open on the home network" in result.stdout
+    (run,) = _runs(host)
+    assert run[-1] == ref("1.0.0")
+    assert "8443:8443" in run and "127.0.0.1:8443:8443" not in run
+    assert "autodo-state:/state" in run
+    assert host.settings()["lan"] == "1"
+    assert "lan      on" in host.run("status").stdout
+    host.forget_calls()
+    result = host.run("lan", "off")
+    assert result.returncode == 0, result.stderr
+    (run,) = _runs(host)
+    assert run[-1] == ref("1.0.0")
+    assert "127.0.0.1:8443:8443" in run
+    assert host.settings()["lan"] == "0"
+    assert "lan      off" in host.run("status").stdout
+    after = host.state()["volumes"]
+    assert {n: v["labels"] for n, v in after.items()} == {n: v["labels"] for n, v in before.items()}
+    assert not [c for c in host.calls() if c[0] == "volume" and c[1] in ("create", "rm")]
+
+
+@pytest.mark.spec("LCH-023.b")
+def test_lan_access_already_in_that_state(installed: Host) -> None:
+    result = installed.run("lan", "off")
+    assert result.returncode == 0, result.stderr
+    assert "already off" in result.stdout
+    assert not [c for c in installed.calls() if c[0] in ("rm", "run", "stop")]
+    assert installed.settings()["lan"] == "0"
+
+
+@pytest.mark.spec("LCH-023.c")
+@pytest.mark.parametrize("args", [(), ("maybe",), ("on", "off")])
+def test_lan_with_a_wrong_argument(installed: Host, args: tuple[str, ...]) -> None:
+    result = installed.run("lan", *args)
+    assert result.returncode != 0
+    assert "autodo lan on" in result.stderr and "autodo lan off" in result.stderr
+    assert installed.calls() == []

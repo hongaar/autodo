@@ -4143,6 +4143,8 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_back_to_the_previous_version": "fc7ae6afaeb84087",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_bad_instance_names": "e503a25ca79d04ab",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_failed_upgrade_rolls_back_on_its_own": "7a158dbb0afe2f35",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_lan_access_already_in_that_state": "693d53e04b194a06",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_lan_with_a_wrong_argument": "06609a5c106197e6",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_never_downgrade": "09c309ea66ee3b2b",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_new_launcher": "6d3ea789d3ecdd75",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_newer_version_available": "aff10ba6f17033de",
@@ -4167,6 +4169,7 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_papers_folder_is_the_only_host_path": "cab8f855468fe6b0",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_token_prints_the_newest_setup_token": "29e360cf8460d00c",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_token_without_a_setup_token_in_the_log": "e054e1fc1182617d",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_turning_lan_access_on_and_off": "9d69563e06968d47",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "540d2e6ebc89e0ed",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_up_to_date": "d35b07183af886d2",
         "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
@@ -4253,6 +4256,24 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_a_papers_folder_that_does_not_exist": "701abe462ddb42dc"
       },
       "text": "dde593d9e707ae31"
+    },
+    "LCH-023.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_turning_lan_access_on_and_off": "9d69563e06968d47"
+      },
+      "text": "ea40859639aa1eb5"
+    },
+    "LCH-023.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_lan_access_already_in_that_state": "693d53e04b194a06"
+      },
+      "text": "d48fd462fb12b457"
+    },
+    "LCH-023.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_lan_with_a_wrong_argument": "06609a5c106197e6"
+      },
+      "text": "f94d60e5e8d91ef2"
     },
     "LED-008.a": {
       "tests": {
@@ -4387,7 +4408,7 @@
     },
     "LED-019.c": {
       "tests": {
-        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "566f44f09657809f"
+        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "99e15f2038dbc500"
       },
       "text": "bb2801749f581084"
     },
