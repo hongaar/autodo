@@ -13,6 +13,10 @@ export const DOCS = {
   otherMail: "https://autodo.now/docs/mail#connect",
   /** Comparing and trusting a mail server's own certificate. */
   mailCertificate: "https://autodo.now/docs/mail#bridge-certificate",
+  /** The one-time Enable Banking setup before the first bank. */
+  bankSetup: "https://autodo.now/docs/banks#setup",
+  /** Making a read-only Revolut Business key. */
+  revolutKey: "https://autodo.now/docs/banks#revolut",
   /** Making a key at Anthropic or OpenAI. */
   aiKey: "https://autodo.now/docs/ai-models#key",
 } as const;

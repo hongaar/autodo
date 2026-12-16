@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError } from "../../app/api";
+import { DOCS, docsLink } from "../../app/docs";
 import { useT } from "../../app/i18n";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -335,6 +336,9 @@ function Setup({
           <TextButton onClick={download} disabled={!setup.data} data-bank-download>
             {t("bank.setup.download")}
           </TextButton>
+          <a className={styles.pageLink} href={DOCS.bankSetup} {...docsLink} data-docs>
+            {t("docs.how")}
+          </a>
         </div>
         <label>
           {t("bank.setup.app_id")}
@@ -623,6 +627,9 @@ function Key({ open, onClose }: { open: (sheet: BankSheet) => void; onClose: () 
         <p>{t("bank.key.two")}</p>
         <a className={styles.pageLink} href={REVOLUT} target="_blank" rel="noopener noreferrer">
           {t("bank.key.open")}
+        </a>
+        <a className={styles.pageLink} href={DOCS.revolutKey} {...docsLink} data-docs>
+          {t("docs.how")}
         </a>
         <label>
           {t("bank.key.field")}
