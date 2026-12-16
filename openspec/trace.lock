@@ -2196,6 +2196,12 @@
       },
       "text": "4e72d1d31f752ba9"
     },
+    "CFG-045.a": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a server error or no answer is not shown as a wrong login": "20bea0bbc0203c2f"
+      },
+      "text": "4bed58e54d7ffa36"
+    },
     "CHT-001.a": {
       "tests": {
         "tests/integration/assistant/test_chat.py::test_the_conversation_follows_the_scope": "f538743b880cdbd1"
