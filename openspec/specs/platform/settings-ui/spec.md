@@ -114,7 +114,7 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, cloud
 #### Scenario: CFG-011.g No bank yet
 - **GIVEN** no ledger account
 - **WHEN** a user opens Connections
-- **THEN** the Bank group SHALL say that a bank statement put in Papers is read, and that connecting a bank directly comes later
+- **THEN** the Bank group SHALL say there is no bank yet, offer `Connect a bank` (CON-025), and say that a bank statement put in Papers is read too
 
 #### Scenario: CFG-011.h A copy that failed
 - **GIVEN** cloud storage whose last sync failed

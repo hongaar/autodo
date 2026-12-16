@@ -1,4 +1,12 @@
-## ADDED Requirements
+# sources/enable-banking Specification
+
+## Purpose
+
+Fetch the payments and balances of bank accounts nightly through Enable Banking, a licensed PSD2 account-
+information service, in its free restricted mode: a key pair made by autodo, one sign-in per bank, read-only, with
+a permission of at most 180 days that is renewed ahead of time.
+
+## Requirements
 
 ### Requirement: SEB-001 Setting up Enable Banking once
 Before the first bank is connected through Enable Banking, autodo SHALL make an RSA key pair, keep the private key only in the vault, write-only (CON-003), and offer the public key for download, with autodo's return address. The person registers their own application with these and enters its application id. Later banks SHALL reuse it.

@@ -1,4 +1,11 @@
-## ADDED Requirements
+# sources/revolut-business Specification
+
+## Purpose
+
+Fetch the payments and balances of Revolut Business accounts nightly through Revolut's Business API, with a read-
+only API key that the user makes and autodo checks at once.
+
+## Requirements
 
 ### Requirement: SRB-001 Connecting Revolut Business with a read-only key
 A logged-in user SHALL connect Revolut Business with an API key from Revolut's API Console, with read permissions only. autodo SHALL check the key by listing the accounts it can see, with their IBAN and currency, and the person SHALL pick an area for each (LED-008). The key SHALL be write-only (CON-003). A key that Revolut refuses SHALL be refused with Revolut's reason and nothing stored.

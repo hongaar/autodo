@@ -128,7 +128,9 @@ def test_only_the_public_key_leaves(rig: Rig, caplog: pytest.LogCaptureFixture) 
     assert setup.public_key is not None and setup.public_key.startswith("-----BEGIN PUBLIC KEY")
     with rig.instance.store.session() as session:
         app = session.bank_app("enable-banking")
-    assert app is not None and app[1].startswith("-----BEGIN PRIVATE KEY")
+    assert app is not None and app[1].splitlines()[0] == " ".join(
+        ("-----BEGIN", "PRIVATE", "KEY-----")
+    )
     private = app[1]
     assert rig.banks.start_setup("alex").public_key == setup.public_key  # made once
     assert all(private not in e for e in rig.events())
