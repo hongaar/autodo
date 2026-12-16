@@ -18,6 +18,7 @@ import type {
   ServiceModels,
   Sharing,
   Subject,
+  Summary,
   Warranty,
 } from "./contract";
 
@@ -494,6 +495,22 @@ const rules: KnownItem[] = [
     },
   },
 ];
+/** An area's summary, used when everything I know doesn't fit (CFG-044). */
+const summaries: Summary[] = [
+  {
+    area: 1,
+    text: "A family of four. Energy comes from Eneco until the end of 2026 and is paid by direct debit. The parking permit is renewed every December, and a neighbour keeps a key.",
+    facts: 3,
+    rules: 1,
+    items: [
+      { kind: "fact", text: "The energy contract ends on 31 December 2026." },
+      { kind: "fact", text: "The parking permit has to be renewed every December." },
+      { kind: "fact", text: "The spare key is with the neighbours at number 12." },
+      { kind: "rule", text: "Mail from Eneco with a bill goes to Bills, Energy." },
+    ],
+  },
+];
+
 const facts: KnownItem[] = [
   {
     id: "k8",
@@ -718,6 +735,7 @@ export const mock: Mocks<Endpoints> = {
       subjects: subjects.filter((s) => query?.area == null || s.area === query.area),
       rules: rules.filter(keep),
       facts: [...remembered, ...facts].filter(keep),
+      summaries: summaries.filter((x) => query?.area == null || x.area === query.area),
     };
   },
   "office.change_known": ({ params, body }) => {

@@ -19,6 +19,7 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
+from autodo.core.memory import summary as ms
 from autodo.core.memory import update as mu
 from autodo.core.memory.items import (
     MemoryRejected,
@@ -31,6 +32,7 @@ from autodo.core.scopes.context import (
     EffectiveContext,
     Entry,
     ScopeSubject,
+    Standby,
     build,
     fit_scope_subjects,
     render_scope_subjects,
@@ -48,6 +50,7 @@ from autodo.ports.scopes import (
     Episode,
     Fact,
     Item,
+    MemorySummary,
     Outcome,
     Proposal,
     Rule,
@@ -69,6 +72,7 @@ UNKNOWN_SCOPE, LOW_CONFIDENCE = "unknown scope", "low confidence"
 WORKLOADS: tuple[Workload, ...] = (
     SCOPE_ASSIGN,
     mu.MEMORY_UPDATE,
+    ms.MEMORY_SUMMARISE,
     CHAT_RESPOND,
 )
 
@@ -333,13 +337,21 @@ class ScopeService:
         A rule for one workload is part of that workload's context only (MEM-002).
         """
         facts = session.facts(ids, include_sensitive=False, anchor_kind=SCOPE_ANCHOR)
-        rules = [r for r in session.rules(ids) if r.workload in (None, workload)]
+        every_rule = session.rules(ids)
+        rules = [r for r in every_rule if r.workload in (None, workload)]
         out: list[ContextScope] = []
         for scope_id in ids:
             found = session.get_scope(scope_id)
             if found is None:
                 continue
             versions = session.charters(scope_id)
+            summary = session.summary(scope_id)
+            known = _known(scope_id, facts, every_rule)
+            standby = (
+                Standby(summary.text, frozenset(summary.item_ids))
+                if summary is not None and ms.current(summary.item_ids, summary.made_at, known)
+                else None
+            )
             out.append(
                 ContextScope(
                     scope_id,
@@ -355,9 +367,23 @@ class ScopeService:
                         for f in facts
                         if f.scope_id == scope_id
                     ),
+                    standby=standby,
                 )
             )
         return out
+
+    def summary(self, scope_id: int) -> tuple[MemorySummary, list[ms.Known]] | None:
+        """An area's current summary and the items it was made from, or ``None`` (CFG-044)."""
+        with self._session() as session:
+            found = session.summary(scope_id)
+            if found is None:
+                return None
+            facts = session.facts([scope_id], include_sensitive=False, anchor_kind=SCOPE_ANCHOR)
+            known = _known(scope_id, facts, session.rules([scope_id]))
+        if not ms.current(found.item_ids, found.made_at, known):
+            return None
+        ids = set(found.item_ids)
+        return found, [k for k in known if k.item_id in ids]
 
     def context(
         self,
@@ -925,8 +951,18 @@ class ScopeService:
                 m, d = (int(x) for x in outcome_text.split("/"))
                 made += m
                 dropped += d
-        if not called:
+        summed, sum_waited, sum_failed = self._summarise_all(actor)
+        if not called and not summed and not sum_waited and not sum_failed:
             return "nothing to do: no scope has new episodes"
+        if sum_failed:
+            failures.extend(sum_failed)
+        if not called:
+            parts = [f"{summed} summar{'y' if summed == 1 else 'ies'} made"]
+            if sum_waited:
+                parts.append(f"{sum_waited} summary waiting, retried at the next run")
+            if sum_failed:
+                parts.append("failed: " + "; ".join(sum_failed))
+            return ", ".join(parts)
         if failures and not made and not waited:
             raise JobFailed("; ".join(failures))
         plural = "" if called == 1 else "s"
@@ -935,9 +971,69 @@ class ScopeService:
             parts.append(f"{dropped} invalid proposal{'s' if dropped != 1 else ''} dropped")
         if waited:
             parts.append(f"{waited} waiting, retried at the next run")
+        if summed:
+            parts.append(f"{summed} summar{'y' if summed == 1 else 'ies'} made")
+        if sum_waited:
+            parts.append(f"{sum_waited} summary waiting, retried at the next run")
         if failures:
             parts.append("failed: " + "; ".join(failures))
         return ", ".join(parts)
+
+    def _summarise_all(self, actor: str) -> tuple[int, int, list[str]]:
+        """Make or drop each area's summary (MEM-015): made, waiting, failures."""
+        made = waited = 0
+        failures: list[str] = []
+        for found in self.scopes():
+            outcome = self._summarise(found, actor)
+            if outcome == "made":
+                made += 1
+            elif outcome == "waiting":
+                waited += 1
+            elif outcome.startswith("!"):
+                failures.append(f"{found.name}: {outcome[1:]}")
+        return made, waited, failures
+
+    def _summarise(self, found: Scope, actor: str) -> str:
+        with self._session() as session:
+            facts = session.facts([found.id], include_sensitive=False, anchor_kind=SCOPE_ANCHOR)
+            known = _known(found.id, facts, session.rules([found.id]))
+            had = session.summary(found.id)
+            versions = session.charters(found.id)
+            if not ms.needed(known):
+                if had is not None:
+                    session.drop_summary(found.id)
+                return "none"
+        if (
+            had is not None
+            and ms.same_items(had.item_ids, known)
+            and ms.current(had.item_ids, had.made_at, known)
+        ):
+            return "kept"
+        data = {
+            "charter": versions[0].text if versions else "",
+            "facts": [k.text for k in known if not k.is_rule],
+            "rules": [k.text for k in known if k.is_rule],
+        }
+        try:
+            outcome = self.instance.llm.gateway.call(ms.MEMORY_SUMMARISE.name, data, actor)
+        except GatewayError as exc:
+            return f"!{exc}"
+        if not isinstance(outcome, Answered):
+            return "waiting"
+        text = ms.cut(str(outcome.output.get("summary", "")))
+        if not text:
+            return "!the summary was empty"
+        with self._session() as session:
+            session.set_summary(
+                MemorySummary(
+                    found.id,
+                    text,
+                    tuple(k.item_id for k in known),
+                    self.instance.clock(),
+                    outcome.call_id,
+                )
+            )
+        return "made"
 
     def _update_scope(self, found: Scope, new: list[Episode], actor: str) -> str | None:
         context = self.context(found.id, mu.MEMORY_UPDATE.context_tokens // 2)
@@ -1001,6 +1097,22 @@ class ScopeService:
                 else:
                     session.decide_proposal(pid, "rejected", self._at(ASSISTANT))
         return f"{len(proposals)}/{dropped}"
+
+
+def _known(scope_id: int, facts: list[Fact], rules: list[Rule]) -> list[ms.Known]:
+    """What a summary of ``scope_id`` is made from: its facts, and its rules for every workload."""
+    return [
+        *(
+            ms.Known(f.item_id, f.text, False, f.updated_at)
+            for f in facts
+            if f.scope_id == scope_id and not f.sensitive and f.anchor_kind == SCOPE_ANCHOR
+        ),
+        *(
+            ms.Known(r.item_id, r.text, True, r.updated_at)
+            for r in rules
+            if r.scope_id == scope_id and r.workload is None
+        ),
+    ]
 
 
 def along(session: SqliteSession, item_id: int) -> list[int]:

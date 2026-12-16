@@ -370,6 +370,8 @@ export interface Know {
   subjects: Subject[];
   rules: KnownItem[];
   facts: KnownItem[];
+  /** Only the areas with a current summary, used when everything doesn't fit (SCP-018). */
+  summaries: Summary[];
 }
 
 export interface KnowState {
@@ -794,6 +796,21 @@ export interface Subject {
 export interface SubjectRef {
   id: string;
   name: string;
+}
+
+/** An area's current summary of its facts and rules (MEM-015, CFG-044). */
+export interface Summary {
+  area: number | null;
+  text: string;
+  facts: number;
+  rules: number;
+  items: SummaryItem[];
+}
+
+/** A fact or rule a summary was made from (CFG-044). */
+export interface SummaryItem {
+  kind: "fact" | "rule";
+  text: string;
 }
 
 export interface Switch {

@@ -1,4 +1,4 @@
 ---
-type: better
+type: new
 ---
-Sorting incoming mail and papers into areas gives a small area only the room it needs, so a larger area keeps more of what autodo knows about it. The default area gets twice the room of the others when room runs short.
+When what autodo knows about an area grows too long to send to the AI whole, it writes a short summary each night and sends that instead, so nothing is quietly left out. What I know shows the summary on top of Facts, with what it's made from. Sorting incoming mail and papers into areas also shares its room by need, so a small area leaves more for a large one.

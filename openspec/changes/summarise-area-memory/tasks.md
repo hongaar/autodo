@@ -5,17 +5,17 @@
 
 ## 2. Summary
 
-- [ ] 2.1 Tests MEM-015.a, MEM-015.b, MEM-015.c
-- [ ] 2.2 `memory.summarise` workload, storage, the job step
+- [x] 2.1 Tests MEM-015.a, MEM-015.b, MEM-015.c
+- [x] 2.2 `memory.summarise` workload, storage, the job step
 
 ## 3. Context
 
-- [ ] 3.1 Tests SCP-018.a, SCP-018.b, SCP-018.c
-- [ ] 3.2 Use a current summary when the items don't fit
+- [x] 3.1 Tests SCP-018.a, SCP-018.b, SCP-018.c
+- [x] 3.2 Use a current summary when the items don't fit
 
 ## 4. What I know
 
-- [ ] 4.1 Tests CFG-044.a, CFG-044.b (UI)
+- [x] 4.1 Tests CFG-044.a, CFG-044.b (UI)
 - [ ] 4.2 API and the summary row, its sheet, the gallery page, the prototype and docs
 
 ## 5. Gate

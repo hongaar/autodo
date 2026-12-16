@@ -49,7 +49,7 @@ Option 2.
 ## Consequences
 - The ledger's old scope rules (transfers between your own accounts, DGA current account) become rules that the
   finance modules derive from charters and links, not from scope kinds.
-- Prompt size grows with memory. Workloads get a context budget, and memory needs summarisation over
-  time.
+- Prompt size grows with memory. Workloads get a context budget, and an area whose memory no longer fits
+  it is sent as a summary that `memory.summarise` keeps current (MEM-015, SCP-018).
 - SCO requirements are retired, and the new `assistant/scopes` [SCP] and `assistant/memory` [MEM] capabilities
   replace them.
