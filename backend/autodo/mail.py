@@ -1250,7 +1250,7 @@ class MailService:
         c = run.connection
         assert found.category is not None  # noqa: S101 - only categorised mail is tidied
         scope = self.instance.scopes.scope(scope_id)
-        why = f"triaged {found.category}: {found.reason or 'no reason given'}"
+        why = _why(found)
         calls = (found.call_id,) if found.call_id else ()
         for step in tr.plan(found.category, scope.name):
             inputs = step.inputs(item_id)
@@ -1781,7 +1781,7 @@ class MailService:
             "text": summary["text"][:1000],
         }
         document = found.category == tr.DOCUMENT
-        why = f"triaged {found.category}: {found.reason or 'no reason given'}"
+        why = _why(found)
         calls = (found.call_id,) if found.call_id else ()
         files: list[FileSource] = []
         pdfs = 0
@@ -2517,3 +2517,9 @@ class TodoSorter:
 
     def kept(self, output: Mapping[str, Any], options: Mapping[str, str]) -> list[str]:
         return [title for title, _ in todo_entries(output, options)]
+
+
+def _why(found: Triage) -> str:
+    """The reason shown on a mail's proposals and files: the model's own words, in the person's
+    language, without the internal category."""
+    return (found.reason or "").strip() or "no reason given"

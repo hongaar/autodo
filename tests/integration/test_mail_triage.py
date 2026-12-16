@@ -216,7 +216,7 @@ def test_noise_is_read_and_moved(t: Triaged) -> None:
     actions = t.actions("Sale")
     assert sorted(a.tool for a in actions) == [MARK_READ, MOVE]
     assert all(a.state is State.APPLIED for a in actions)
-    assert all("a shop newsletter" in a.reason and "noise" in a.reason for a in actions)
+    assert all(a.reason == "a shop newsletter" for a in actions)
 
 
 @pytest.mark.spec("MTR-006.b")
