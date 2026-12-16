@@ -49,7 +49,8 @@ device, install my certificate on it once. Open my address followed by `/tls`, f
 3. Follow the steps on that page for your system, then restart the browser.
 
 You trust it once per device. I renew my own certificate before it runs out, and devices that trust me accept
-the new one.
+the new one. My certificate only vouches for local names, like `laptop.local` or `192.168.1.20`, so even someone
+who copied its key from this computer could never use it to stand in for another website.
 
 ## Install me as an app {#app}
 
@@ -66,7 +67,8 @@ At first only this computer can open me. To open me from your phone or another c
 
 1. In the Back office, under **Settings**, turn on **Open on the home network**.
 2. Under **Names on the certificate**, add the names or addresses your other devices use for this computer, for
-   example `laptop.local` or `192.168.1.20`.
+   example `laptop.local` or `192.168.1.20`. Use local names: any other name, such as one ending in `.com`, makes
+   me a new certificate, which each device must trust again.
 3. Let me listen on the home network as well: run `autodo lan on`. `autodo lan off` makes me listen on this
    computer only again.
 4. [Trust my certificate](#certificate) on the other device, and open me at the name you added.

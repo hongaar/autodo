@@ -207,19 +207,38 @@ def test_restart_after_host_names_were_set(container: FakeContainer) -> None:
     first_cert = load_cert(container.state / "tls" / "server.pem")
     assert certificate_names(first_cert) == {"localhost", "127.0.0.1", "::1"}
     claimed = claim(container.state)
-    claimed.instance.set_web("alex", False, "autodo.example.com\n192.168.1.20")
+    claimed.instance.set_web("alex", False, "autodo.home.arpa\n192.168.1.20")
     claimed.instance.close()
     again = _start(container)
     try:
         assert (
-            "issued a new server certificate for: localhost, autodo.example.com, 192.168.1.20"
+            "issued a new server certificate for: localhost, autodo.home.arpa, 192.168.1.20"
             in again.output
         )
+        assert "new certificate authority" not in again.output
     finally:
         again.stop()
     cert = load_cert(container.state / "tls" / "server.pem")
-    assert certificate_names(cert) >= {"autodo.example.com", "192.168.1.20", "localhost"}
+    assert certificate_names(cert) >= {"autodo.home.arpa", "192.168.1.20", "localhost"}
     assert (container.state / "tls" / "ca.pem").read_bytes() == ca
+
+
+@pytest.mark.spec("CTR-010.b")
+def test_a_name_outside_the_ca_logs_a_new_ca(container: FakeContainer) -> None:
+    first = _start(container)
+    first.stop()
+    ca = (container.state / "tls" / "ca.pem").read_bytes()
+    claimed = claim(container.state)
+    claimed.instance.set_web("alex", False, "autodo.example.com")
+    claimed.instance.close()
+    again = _start(container)
+    try:
+        assert "trust the new one on your devices again" in again.output
+        new_ca = load_cert(container.state / "tls" / "ca.pem")
+        assert fingerprint(new_ca) in again.output
+    finally:
+        again.stop()
+    assert (container.state / "tls" / "ca.pem").read_bytes() != ca
 
 
 @pytest.mark.spec("CTR-008.e")
