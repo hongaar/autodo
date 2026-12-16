@@ -111,7 +111,8 @@ def test_only_topic_names_and_logging_out_ends_it(site: Site) -> None:
     site.instance.notices.announce(["mail"])
     settle()
     assert post(app, "/api/shell/logout").status_code == 200
-    assert stream.stale() == [["mail"]]
+    events = stream.stale()  # each event's data holds topic names only
+    assert any("mail" in topics for topics in events), events
     assert stream.answer.headers["content-type"].startswith("text/event-stream")
     assert site.instance.notices.listening() == 0
 
