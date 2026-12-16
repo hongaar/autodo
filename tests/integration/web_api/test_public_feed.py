@@ -2,13 +2,15 @@
 
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
-``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. EVT-014.c: no
+``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections. CAL-014.a/b/c:
+tailnet devices Tailscale forwards to the loopback stay out. EVT-014.c: no
 booking details in either feed. The listener runs for real on a free port; the internet is a
 ``client`` address. Synthetic only.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import socket
 import threading
@@ -22,6 +24,7 @@ import pytest
 from starlette.testclient import TestClient as FeedClient
 
 from autodo.adapters.net.tailscale import TailscalePublisher
+from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.public_feed import PublicFeedListener, feed_app
 from autodo.core.health import Status
 from autodo.health import HealthService
@@ -482,3 +485,77 @@ def test_details_never_in_the_feed(s: Site, app: Any) -> None:
         assert found.summary == "Flight EX 1693 to Lisbon"
         for secret in (b"K7QX2M", b"Lands at 09:20", b"airline.example.com"):
             assert secret not in feed
+
+
+def laptop(s: Site, built: Path, port: int = 50001) -> FeedClient:
+    """The app, asked from a loopback client address: what Tailscale's forwarding looks like."""
+    context = dataclasses.replace(s.context(), built=built)
+    return FeedClient(create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", port))
+
+
+def proxy_of(fake: FakeTailscale) -> tuple[str, int]:
+    (daemon,) = fake.calls("tailscaled")
+    host, port = daemon["env"]["HTTPS_PROXY"].removeprefix("http://").split(":")
+    return host, int(port)
+
+
+def ask_proxy(fake: FakeTailscale, name_as: str | None = None) -> bytes:
+    """A CONNECT through the feed's proxy, from a loopback port named as ``name_as`` if given."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        if name_as is not None:
+            fake.on_tailnet(f"127.0.0.1:{sock.getsockname()[1]}", name_as)
+        sock.settimeout(5)
+        sock.connect(proxy_of(fake))
+        try:
+            sock.sendall(b"CONNECT controlplane.tailscale.com:443 HTTP/1.1\r\n\r\n")
+            return sock.recv(100)
+        except OSError:
+            return b""
+
+
+@pytest.mark.spec("CAL-014.a")
+def test_a_tailnet_device_is_refused(
+    s: Site, app: Any, built: Path, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    go_public(app)
+    listener.wait()
+    fake.on_tailnet("127.0.0.1:50001", "laptop")
+    refused = laptop(s, built).get("/")
+    assert refused.status_code == 403
+    assert {
+        "path": "/localapi/v0/whois",
+        "addr": "127.0.0.1:50001",
+        "host": "local-tailscaled.sock",
+    } in fake.asked()
+    fake.whois_fails()
+    assert laptop(s, built, 50002).get("/").status_code == 403
+
+
+@pytest.mark.spec("CAL-014.b")
+def test_a_local_client_is_served(
+    s: Site, app: Any, built: Path, port: int, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    assert laptop(s, built).get("/").status_code != 403
+    assert fake.asked() == []
+    body = go_public(app)
+    listener.wait()
+    fake.on_tailnet("127.0.0.1:50009", "laptop")
+    assert app.get("/api/calendar/feed").status_code == 200
+    assert laptop(s, built).get("/").status_code != 403
+    assert any(a["addr"] == "127.0.0.1:50001" for a in fake.asked())
+    wait(port, True)
+    fetched = httpx.get(f"http://127.0.0.1:{port}/feed/{token_of(body['url'])}.ics")
+    assert fetched.status_code == 200 and "VCALENDAR" in fetched.text
+
+
+@pytest.mark.spec("CAL-014.c")
+def test_the_proxy_refuses_a_tailnet_device(
+    app: Any, fake: FakeTailscale, listener: PublicFeedListener
+) -> None:
+    go_public(app)
+    listener.wait()
+    assert ask_proxy(fake).startswith(b"HTTP/1.1 200")
+    assert ask_proxy(fake, name_as="laptop") == b""
+    fake.whois_fails()
+    assert ask_proxy(fake) == b""

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse, Response
 
+from autodo.adapters.net.tailnet import CALLERS
 from autodo.core.clients import client_allowed
 
 POLICY = (
@@ -64,6 +66,10 @@ def forbidden(request: Request) -> Response:
 async def security_middleware(request: Request, call_next: CallNext) -> Response:
     client = request.client.host if request.client else None
     if not client_allowed(client):
+        return forbidden(request)
+    # A tailnet device the feed's Tailscale forwarded to the loopback stays out (CAL-014).
+    port = request.client.port if request.client else None
+    if CALLERS.watching and await run_in_threadpool(CALLERS.forwarded, client, port):
         return forbidden(request)
     if request.method not in SAFE_METHODS and not _same_origin(request):
         return forbidden(request)
