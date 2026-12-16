@@ -20,17 +20,20 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   area?: number | null;
   /** The row is open in the side sheet: it gets an ink outline (UIX-028). */
   current?: boolean;
+  /** The edge's paper, given outright instead of looked up from `area`: the gallery shows it in any area. */
+  edge?: string;
   children: ReactNode;
 }
 
-/** A card or a row. In All areas it carries the coloured edge of its area, named for screen readers. */
-export function Card({ area, current, children, className, ...rest }: CardProps) {
+/** A card or a row. In All areas it carries the coloured edge of its area, named for screen readers. A row that is
+ * one link or button across the whole card shows a caret on its right (guidelines, Hover). */
+export function Card({ area, current, edge, children, className, ...rest }: CardProps) {
   const shell = useShell();
   const found = shell.several && shell.area === null ? shell.areaById(area) : undefined;
   return (
     <article
       className={`${styles.sheet} ${styles.card} ${current ? styles.current : ""} ${className ?? ""}`}
-      data-edge={found?.stock}
+      data-edge={edge ?? found?.stock}
       data-area={found?.name}
       {...rest}
     >

@@ -373,7 +373,7 @@ function Pieces({ theme }: { theme: string }) {
       <ul className={styles.rows}>
         {ROWS.map((r) => (
           <li key={r.id}>
-            <Card area={areaId(r.area)} current={row === r.id}>
+            <Card area={areaId(r.area)} edge={r.area === "Business" ? "sky" : "mint"} current={row === r.id}>
               <button
                 type="button"
                 className={styles.rowButton}
@@ -779,7 +779,7 @@ export function Gallery() {
                 <Label as="h3">{`${stock}, ${theme === "light" ? "light" : "night"}`}</Label>
                 <Prose>Ink on {stock} paper.</Prose>
                 <Sheet>
-                  <p className={styles.cardTitle}>A sheet on {stock}</p>
+                  <p className={styles.sheetTitle}>A sheet on {stock}</p>
                 </Sheet>
                 <div className={styles.line}>
                   <Button kind="act">Act</Button>
