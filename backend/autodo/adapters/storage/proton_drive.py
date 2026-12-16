@@ -10,16 +10,16 @@ It runs the official Proton Drive CLI, one call at a time:
   call names a refused host and never shows the CLI's stack trace (STO-013.e).
 - Files live flat in the vault folder, ``/my-files/autodo/<vault id>`` unless a user moved it
   (STO-023): an object name's ``/`` is stored as ``~``. The papers folder is at the path a user
-  chose from the top of the drive (STO-017, STO-022); both move with one ``move`` call.
+  chose from the top of the drive (STO-017, STO-022); both move with the CLI's ``move``, plus a
+  ``rename`` when the name changes: the pinned CLI's ``move`` keeps a node's name.
 - The file inbox (STO-016) is a real folder ``inbox`` next to them, created on connect. Users drop
   files there under any name and in subfolders; autodo lists, downloads and moves them (to
-  ``inbox/archive``, INB-007), and never uploads to or deletes from it. The ``move`` command and its
-  ``--name`` option are to be checked against the pinned CLI with a test account before this
-  driver is offered.
+  ``inbox/archive``, INB-007), and never uploads to or deletes from it.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -387,14 +387,56 @@ class ProtonDriveFolder:
         except StorageError:
             return False
 
+    def _present(self, path: str) -> bool:
+        """Whether a folder is at the absolute ``path``, walking down from the top of the drive.
+        Unlike :meth:`exists`, a failing call raises: a move must not take "can't tell" for
+        "nothing there" (STO-022, STO-023)."""
+        folder = ROOT
+        for part in path.removeprefix(f"{ROOT}/").split("/"):
+            if f"{part}/" not in self._children(folder):
+                return False
+            folder = f"{folder}/{part}"
+        return True
+
     def _move(self, source: str, target: str) -> None:
         """Move the folder at the absolute ``source`` to ``target``, a path from the top of the
-        drive, in one call; never onto an existing folder (STO-022, STO-023)."""
+        drive; never onto an existing folder (STO-022, STO-023)."""
         *parents, name = target.split("/")
-        if self.exists(f"{ROOT}/{target}"):
+        if self._present(f"{ROOT}/{target}"):
             raise FolderTaken(target)
         folder = self._make(parents)
-        self._run(["filesystem", "move", source, folder, "--name", name])
+        self._relocate(source, folder, name)
+
+    def _relocate(self, source: str, folder: str, name: str) -> None:
+        """Put the node at the absolute ``source`` into the absolute ``folder`` as ``name``.
+
+        The pinned CLI's ``move`` takes no new name, so a new name takes a ``rename`` too: in
+        place before the move when the name is free there, else in ``folder`` after it. When the
+        second call fails the first is undone, so the node is left where it was.
+        """
+        parent, _, old = source.rpartition("/")
+        if parent == folder:
+            if old != name:
+                self._run(["filesystem", "rename", source, name])
+            return
+        if old == name:
+            self._run(["filesystem", "move", source, folder])
+            return
+        there = self._children(parent)
+        if name not in there and f"{name}/" not in there:
+            self._run(["filesystem", "rename", source, name])
+            undo = ["filesystem", "rename", f"{parent}/{name}", old]
+            step = ["filesystem", "move", f"{parent}/{name}", folder]
+        else:
+            self._run(["filesystem", "move", source, folder])
+            undo = ["filesystem", "move", f"{folder}/{old}", parent]
+            step = ["filesystem", "rename", f"{folder}/{old}", name]
+        try:
+            self._run(step)
+        except StorageError:
+            with contextlib.suppress(StorageError):
+                self._run(undo)
+            raise
 
     # ── moving the folders (STO-022, STO-023) ───────────────────────────────
     def folder_path(self) -> str:
@@ -408,7 +450,7 @@ class ProtonDriveFolder:
 
     def papers_move(self, path: str) -> None:
         with self._lock:
-            if path == self.papers_path or not self.exists(self._papers):
+            if path == self.papers_path or not self._present(self._papers):
                 return
             self._move(self._papers, path)
 
@@ -516,7 +558,7 @@ class ProtonDriveFolder:
                 if f"{part}/" not in self._children(folder):
                     self._run(["filesystem", "create-folder", folder, part])
                 folder = f"{folder}/{part}"
-            self._run(["filesystem", "move", f"{self._inbox}/{source}", folder, "--name", name])
+            self._relocate(f"{self._inbox}/{source}", folder, name)
 
     # ── the readable copy of the papers (STO-017) ───────────────────────────
     @property

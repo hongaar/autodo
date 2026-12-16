@@ -4,16 +4,19 @@ mounted by the launcher from the folder a user named (ARC-014, LCH-022).
 Writes plain files under the root only, replacing them atomically, and lists and reads them back
 (ARC-033, STO-025), with the inode as each file's id.
 Its ``Inbox`` folder is the inbox folder while the papers are kept here (INB-003): files there are
-listed, read and moved within it, never deleted.
+listed, read and moved within it, never deleted. Symbolic links there are not followed, so a link
+cannot bring a file from elsewhere in the container in as a paper.
 """
 
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
+from stat import S_ISREG
 
 from autodo.ports.storage import (
     INBOX_FOLDER,
@@ -113,26 +116,47 @@ class PapersDir:
         return f"{self.papers_location().rstrip('/')}/{INBOX_FOLDER}"
 
     def inbox_list(self) -> list[InboxEntry]:
+        if self.inbox.is_symlink():
+            return []
         self.inbox.mkdir(exist_ok=True)
         found: list[InboxEntry] = []
-        for path in self.inbox.rglob("*"):
-            if not path.is_file() or path.name.startswith(".autodo-"):
-                continue
-            stat = path.stat()
-            modified = datetime.fromtimestamp(stat.st_mtime, UTC)
-            found.append(
-                InboxEntry(path.relative_to(self.inbox).as_posix(), stat.st_size, modified)
-            )
+        for folder, _, names in self.inbox.walk(follow_symlinks=False):
+            for name in names:
+                if name.startswith(".autodo-"):
+                    continue
+                stat = (folder / name).lstat()
+                if not S_ISREG(stat.st_mode):
+                    continue
+                modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+                path = (folder / name).relative_to(self.inbox).as_posix()
+                found.append(InboxEntry(path, stat.st_size, modified))
         return sorted(found, key=lambda e: e.path)
 
     def _inboxed(self, path: str) -> Path:
         return self.inbox.joinpath(*check_inbox_path(path).split("/"))
 
     def inbox_get(self, path: str) -> bytes:
+        target = self._inboxed(path)
+        folder = target.parent
+        while True:
+            if folder.is_symlink():
+                raise ObjectMissing(f"{INBOX_FOLDER}/{path}")
+            if folder == self.inbox:
+                break
+            folder = folder.parent
         try:
-            return self._inboxed(path).read_bytes()
-        except (FileNotFoundError, IsADirectoryError):
+            fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
             raise ObjectMissing(f"{INBOX_FOLDER}/{path}") from None
+        except OSError as error:
+            if error.errno == errno.ELOOP:
+                raise ObjectMissing(f"{INBOX_FOLDER}/{path}") from None
+            raise
+        if not S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            raise ObjectMissing(f"{INBOX_FOLDER}/{path}")
+        with os.fdopen(fd, "rb") as found:
+            return found.read()
 
     def inbox_move(self, source: str, target: str) -> None:
         old, new = self._inboxed(source), self._inboxed(target)
