@@ -1,4 +1,4 @@
-"""Mail (screens.md 4, MTR-020 to MTR-023, MTR-039): four folders, a mail opened, read and put away.
+"""Mail (screens.md 4, MTR-020 to MTR-023, MTR-039, MTR-042): four folders, a mail opened, put away.
 
 Nothing here writes to a mailbox: putting away is local to autodo (redesign-mail D3) and a reply
 starts in the person's own mail app.
@@ -22,11 +22,13 @@ from autodo.adapters.web.api.contracts.mail import (
     Folder,
     MadeTodo,
     MailDetail,
+    MailIds,
     MailKind,
     MailList,
     MailRow,
     MoveArea,
     MovedArea,
+    PutAway,
     Waits,
 )
 from autodo.adapters.web.api.today import cards, todos_following
@@ -141,6 +143,28 @@ def put_away(mail: str, user: _deps.User, instance: Inst) -> Done:
         instance.mail.put_away(user, found.mail.item_id)
     except ShelfRefused as exc:
         raise ApiError(409, exc.code) from None
+    return Done()
+
+
+def _ids(mails: list[str]) -> list[int]:
+    return [int(m) for m in mails if m.isdigit()]
+
+
+@router.post("/mail/put-away", response_model=PutAway)
+def put_all_away(body: MailIds, user: _deps.User, instance: Inst) -> PutAway:
+    """Put all away (MTR-042): the mails the list showed; one no longer for reading stays."""
+    done = instance.mail.put_all_away(user, _ids(body.mails))
+    return PutAway(put_away=[str(i) for i in done])
+
+
+@router.post("/mail/take-back", response_model=Done)
+def take_all_back(body: MailIds, user: _deps.User, instance: Inst) -> Done:
+    """Undo Put all away (MTR-042)."""
+    for item_id in _ids(body.mails):
+        try:
+            instance.mail.take_back(user, item_id)
+        except ActionRefused:
+            continue
     return Done()
 
 

@@ -6280,6 +6280,19 @@
       },
       "text": "337bd7a03c34b63b"
     },
+    "MTR-042.a": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_put_all_away_and_back": "7c4ad08a26576cc8"
+      },
+      "text": "2ca48df491000db2"
+    },
+    "MTR-042.b": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::putting all mail for reading away, and back with one Undo": "723a0c921198879f",
+        "tests/e2e/test_mail_app.py::test_putting_all_away": "672949fe66babe0c"
+      },
+      "text": "7ef518203d6ccb1b"
+    },
     "NW-001.a": {
       "tests": {
         "tests/integration/test_net_worth.py::test_a_holding_needs_a_name_a_kind_and_a_currency": "493e75161532d531",

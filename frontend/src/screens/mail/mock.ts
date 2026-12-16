@@ -167,4 +167,16 @@ export const mock: Mocks<Endpoints> = {
     away.delete(String(params.mail));
     return { ok: true };
   },
+  "mail.put_all_away": ({ body }) => {
+    const done = body.mails.filter((id) => {
+      const m = world.mail.find((w) => w.id === id);
+      return m !== undefined && folderOf(m) === "for_reading";
+    });
+    for (const id of done) away.add(id);
+    return { put_away: done };
+  },
+  "mail.take_all_back": ({ body }) => {
+    for (const id of body.mails) away.delete(id);
+    return { ok: true };
+  },
 };

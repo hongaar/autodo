@@ -1,7 +1,7 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
 MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
-MTR-033.a/b/c, BRF-019.a.
+MTR-033.a/b/c, MTR-042.a, BRF-019.a.
 Synthetic only: example.com senders.
 """
 
@@ -432,6 +432,37 @@ def test_a_mail_with_a_card_stays(m: Mail) -> None:
     assert refused.status_code == 409
     assert refused.json() == {"error": {"code": "has_card"}}
     assert m.subjects("needs_you") == [RENEWAL]
+
+
+# ── MTR-042 put all away ───────────────────────────────────────────────────
+@pytest.mark.spec("MTR-042.a")
+def test_put_all_away_and_back(m: Mail) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    parcel = "Your parcel is on its way"
+    for subject in (LETTER, parcel, RENEWAL):
+        t.deliver(subject)
+    t.sweep()
+    before = len(t.server.commands)
+    mails = [m.id(LETTER), m.id(parcel), m.id(RENEWAL)]
+    answer = m.client.post("/api/mail/put-away", json={"mails": mails}, headers={"Origin": ORIGIN})
+    assert answer.status_code == 200, answer.text
+    assert sorted(answer.json()["put_away"]) == sorted(mails[:2])
+    assert sorted(m.subjects("put_away")) == sorted([LETTER, parcel])
+    assert m.subjects("for_reading") == []
+    assert m.subjects("needs_you") == [RENEWAL]
+    assert len(t.server.commands) == before
+    back = m.client.post(
+        "/api/mail/take-back", json={"mails": mails[:2]}, headers={"Origin": ORIGIN}
+    )
+    assert back.json() == {"ok": True}
+    assert sorted(m.subjects("for_reading")) == sorted([LETTER, parcel])
+    with t.instance.store.session() as session:
+        kinds = [(e.subject, e.kind) for e in session.list_events(0, 500) if e.actor == "user:alex"]
+    for mail in mails[:2]:
+        assert (mail, "mail-put-away") in kinds
+        assert (mail, "mail-taken-back") in kinds
 
 
 # ── MIN-008 a mail's text ──────────────────────────────────────────────────

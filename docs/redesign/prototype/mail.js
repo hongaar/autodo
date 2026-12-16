@@ -78,13 +78,20 @@ class Component extends DCLogic {
     delete mailMoved[s.mailMovedNote.id];
     this.put({ mailMoved, mailMovedNote: null });
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, leavingAll: false, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, madeNote: null, td: null })); }
   putAway(m, said) {
     this.put({ open: null, closing: false, leaving: m.id, fresh: null });
     this.after(460, () => { const c = this.cur(); this.put({ leaving: null, away: { ...c.away, [m.id]: true }, notes: [{ id: m.id, text: said || m.from + ': ' + m.subject + '.' }, ...c.notes], fresh: m.id }); });
+  }
+  // Put all away (#445): every mail the For reading list shows, at once, with one Undo for all of them.
+  putAllAway(ms) {
+    const ids = ms.map((m) => m.id);
+    const key = 'all:' + ids.join(',');
+    this.put({ open: null, closing: false, leavingAll: true, fresh: null });
+    this.after(460, () => { const c = this.cur(); const away = { ...c.away }; ids.forEach((id) => { away[id] = true; }); this.put({ leavingAll: false, away, notes: [{ id: key, ids, text: ids.length + (ids.length === 1 ? ' mail for reading put away.' : ' mails for reading put away.') }, ...c.notes], fresh: key }); });
   }
   // A todo done on the mail itself; when the last one goes, so does the mail (#323).
   todoDone(m, i, stamp, said) {
@@ -113,7 +120,7 @@ class Component extends DCLogic {
       dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Dropped', 'Dropped. Mail like this gets no todo next time.'); back(); } }
     };
   }
-  undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
+  undo(id) { const c = this.cur(); const away = { ...c.away }; const note = c.notes.find((n) => n.id === id); ((note && note.ids) || [id]).forEach((x) => delete away[x]); this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
   withRows(m, webmail) {
     const row = (label, kind, where, out) => ({ label, where, paper: kind === 'paper', mail: kind === 'mail', reply: kind === 'reply', plain: false, out: !!out, inside: !out });
     const rows = m.attach.map((l) => row(l.replace(/, in Papers$/, ''), 'paper', 'Papers'));
@@ -168,7 +175,7 @@ class Component extends DCLogic {
     const carry = parts.length ? 'With it: ' + parts.join(' and ') + ', to the same folder. ' : '';
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
       strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.wait ? m.area + ' · ' + m.wait : m.area, hasCard: (!!m.card || !!m.review) && s.tab === 'Needs you',
-      cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
+      cls: s.leaving === m.id || (s.leavingAll && s.tab === 'For reading') ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
       open: () => this.put({ open: m.id, closing: false, fresh: null, mailMoving: false, mailMovedNote: null, madeNote: null, td: null, whole: false })
     }));
     const tab = (label, count) => ({ label, count, on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
@@ -179,6 +186,8 @@ class Component extends DCLogic {
       paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       summary, rows, isEmpty: rows.length === 0, emptyText: empty[s.tab], listCls: s.flip % 2 ? 'a-in' : 'a-in2',
       showNoise: s.tab === 'Put away',
+      canPutAll: s.tab === 'For reading' && rows.length > 0, putAllLabel: reading === 1 ? 'Put it away' : 'Put all ' + reading + ' away',
+      putAll: () => this.putAllAway(inArea.filter((m) => tabOf(m) === 'For reading')),
       tabs: [tab('Needs you', String(needs)), tab('For reading', String(reading)), tab('Waiting', String(waiting)), tab('Put away', '')],
       notes: s.notes.map((x) => ({ text: x.text, cls: s.fresh === x.id ? 'fold a-unfold' : 'fold', stampCls: s.fresh === x.id ? 'a-thump' : '', undo: () => this.undo(x.id) })),
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, fresh: null, flip: s.flip + 1 }) })),

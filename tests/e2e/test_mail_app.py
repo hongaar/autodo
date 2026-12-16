@@ -34,3 +34,20 @@ def test_reading_and_putting_away(app: App, browser: Browser, viewport: dict[str
     page.get_by_role("radio", name=re.compile("Put away")).click()
     expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
     context.close()
+
+
+@pytest.mark.spec("MTR-042.b")
+def test_putting_all_away(app: App, browser: Browser) -> None:  # noqa: F811
+    context = new_context(browser, viewport=WIDE)
+    page = log_in(context, app.url, "/mail")
+    page.get_by_role("radio", name=re.compile("For reading")).click()
+    state = page.locator("[data-mail-state]")
+    expect(state).to_have_text(re.compile(r"2 are for reading"))
+    page.get_by_role("button", name="Put all 2 away").click()
+    expect(page.get_by_role("status")).to_contain_text("2 mails for reading put away.")
+    expect(state).to_have_text(re.compile(r"Nothing is waiting to be read\."))
+    expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
+    page.get_by_role("button", name="Undo").click()
+    expect(state).to_have_text(re.compile(r"2 are for reading"))
+    expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
+    context.close()

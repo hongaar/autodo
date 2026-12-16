@@ -80,6 +80,13 @@
   border-color: transparent;
 }
 
+/* Put all away (MTR-042): one press for the whole For reading list. */
+.putAll {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 .notes {
   display: flex;
   flex-direction: column;

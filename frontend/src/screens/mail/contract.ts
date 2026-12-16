@@ -127,6 +127,11 @@ export interface MailDetail {
   waits: Waits | null;
 }
 
+/** The mails to put away or take back at once (MTR-042): the ones the list showed. */
+export interface MailIds {
+  mails: string[];
+}
+
 /** The answer to a mail's review question; it corrects the category (MTR-030.b, MTR-008). */
 export interface MailKind {
   kind: "action" | "fyi" | "noise";
@@ -175,6 +180,11 @@ export interface Proposal {
   facts: Record<string, string>;
 }
 
+export interface PutAway {
+  /** The mails that were put away; a mail that was not for reading is skipped. */
+  put_away: string[];
+}
+
 /** Words, or a link's own words with its address. */
 export interface Run {
   text: string;
@@ -208,6 +218,18 @@ export interface WhereAndWhy {
 }
 
 export interface Endpoints {
+  "mail.put_all_away": {
+    params: undefined;
+    query: undefined;
+    body: MailIds;
+    answer: PutAway;
+  };
+  "mail.take_all_back": {
+    params: undefined;
+    query: undefined;
+    body: MailIds;
+    answer: Done;
+  };
   "mail.list": {
     params: undefined;
     query: MailQuery;
@@ -271,6 +293,8 @@ export interface Endpoints {
 }
 
 export const endpoints = {
+  "mail.put_all_away": { method: "POST", path: "/mail/put-away" },
+  "mail.take_all_back": { method: "POST", path: "/mail/take-back" },
   "mail.list": { method: "GET", path: "/mail" },
   "mail.get": { method: "GET", path: "/mail/{mail}" },
   "mail.put_away": { method: "POST", path: "/mail/{mail}/put-away" },
