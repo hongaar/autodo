@@ -32,6 +32,8 @@
 
   "receipt.line.file_paper.one": "{title} opgeborgen.",
   "receipt.line.file_paper.other": "{count} papieren opgeborgen.",
+  "receipt.line.move_paper.one": "{title} verplaatst, zoals jij deed in je papierenmap.",
+  "receipt.line.move_paper.other": "{count} papieren verplaatst, zoals jij deed in je papierenmap.",
   "receipt.line.file_inbox.one": "{title} uit de inboxmap opgeborgen.",
   "receipt.line.file_inbox.other": "{count} bestanden uit de inboxmap opgeborgen.",
   "receipt.line.mail_move.one": "De mail {title} opgeborgen.",

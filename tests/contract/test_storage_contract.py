@@ -65,16 +65,37 @@ def test_drivers_with_the_papers_ability_pass(driver: str, tmp_path: Path) -> No
     if driver == "google_drive":
         google = FakeGoogle()
         backend = google_folder(google)
-        check_papers(backend, lambda: len(google.requests))
+        check_papers(backend, lambda: len(google.requests), google_move(google))
         return
     proton = FakeProton(tmp_path / "papers-proton")
-    check_papers(proton_folder(proton), lambda: len(proton.calls()))
+    (proton.state / "uids").touch()
+    root = proton.state / "drive" / "my-files" / "autodo papers"
+    check_papers(proton_folder(proton), lambda: len(proton.calls()), disk_move(root))
+
+
+def disk_move(root: Path) -> Callable[[str, str], None]:
+    def move(old: str, new: str) -> None:
+        (root / new).parent.mkdir(parents=True, exist_ok=True)
+        (root / old).rename(root / new)
+
+    return move
+
+
+def google_move(google: FakeGoogle) -> Callable[[str, str], None]:
+    """Rename a file, keeping its folder: autodo can't see folders a user made (STO-025)."""
+
+    def move(old: str, new: str) -> None:
+        name = old.rsplit("/", 1)[-1]
+        (found,) = [f for f in google.files.values() if f.name == name and f.content]
+        found.name = new.rsplit("/", 1)[-1]
+
+    return move
 
 
 def test_the_folder_on_this_computer_passes(tmp_path: Path) -> None:
     folder = PapersDir(tmp_path / "papers")
     (tmp_path / "papers").mkdir()
-    check_papers(folder, lambda: 0)
+    check_papers(folder, lambda: 0, disk_move(tmp_path / "papers"))
     assert list((tmp_path / "papers").iterdir()) == []
     assert not (tmp_path / "vault.json").exists()
 

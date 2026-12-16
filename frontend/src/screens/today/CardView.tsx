@@ -30,12 +30,18 @@ export function day(iso: string, language: string): string {
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
 /** A problem's own words for its job or check, else the words of its kind that name it (BRF-015). */
-function problemText(t: T, prefix: string, card: Card): string | undefined {
+function problemText(t: T, prefix: string, card: Card, language: string): string | undefined {
   if (!card.cause) return undefined;
-  const { kind, name } = card.cause;
+  const { kind, name, until } = card.cause;
   const own = `${prefix}.${kind}.${name}`;
   const found = t(own);
-  return found === own ? t(`${prefix}.${kind}`, { name }) : found;
+  const vars = { name, until: until ? day(until, language) : "" };
+  return found === own ? t(`${prefix}.${kind}`, vars) : found;
+}
+
+/** A change in the papers copy autodo could not follow: seen, nothing to fix (ARC-035, ARC-037). */
+function seenOnly(card: Card): boolean {
+  return card.cause?.kind === "kept" || card.cause?.kind === "folder";
 }
 
 /** A card's title; a problem's, a proposed action's or a question's about two things in the page's
@@ -44,7 +50,7 @@ export function useTitle(): (card: Card) => string {
   const t = useT();
   const language = useContext(LanguageContext);
   return (card) =>
-    problemText(t, "today.problem", card) ??
+    problemText(t, "today.problem", card, language) ??
     (card.proposal
       ? proposalText(t, (iso) => day(iso, language), card.proposal)
       : card.asks
@@ -61,7 +67,7 @@ export function useWhy(): (card: Card, today: string) => string {
     if (card.why) return card.why;
     if (card.since) {
       const time = clock(new Date(card.since), language);
-      const next = problemText(t, "today.problem.next", card);
+      const next = problemText(t, "today.problem.next", card, language);
       return next ? `${t("today.why.since", { time })} ${next}` : t("today.why.since", { time });
     }
     if (!card.due) return "";
@@ -112,6 +118,12 @@ export function CardView({
     });
   } else if (card.kind === "question") {
     step = <OpenLink to="/find">{t("today.ask")}</OpenLink>;
+  } else if (card.problem && seenOnly(card)) {
+    step = (
+      <Button kind="plain" busy={busy} onClick={() => presses.done(card)}>
+        {t("today.got_it")}
+      </Button>
+    );
   } else if (card.problem) {
     step = (
       <>

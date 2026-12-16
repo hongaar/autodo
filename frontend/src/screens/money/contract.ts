@@ -101,9 +101,11 @@ export interface CategoryRef {
 
 /** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
 export interface Cause {
-  kind: "mailbox" | "model" | "job" | "check" | "newest";
-  /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
+  kind: "mailbox" | "model" | "job" | "check" | "newest" | "kept" | "folder";
+  /** The job or check, the mailbox's address, the AI service's or the other computer's name; a paper's title (``kept``) or a folder of the papers copy (``folder``). */
   name: string;
+  /** For ``kept``: the business record's keep-until date (ARC-035.b). */
+  until: string | null;
 }
 
 /** A paper a payment may be linked to (LED-026). */

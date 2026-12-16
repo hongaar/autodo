@@ -9,8 +9,10 @@ keeps the name; ``rename <path> <name>`` renames in place.
 
 The drive lives in ``<state>/drive``; ``<state>/calls.jsonl`` records argv and environment;
 ``<state>/connect`` (optional) lists ``host`` lines to reach through ``HTTPS_PROXY``;
-``<state>/crash`` (optional) makes every call but ``auth login`` print its text to stderr and fail,
-as the real CLI does with a JavaScript stack trace.
+``<state>/uids`` (optional) makes ``filesystem list`` give each node a ``uid`` that stays across a
+move or rename, as the SDK's nodes have; ``<state>/crash`` (optional) makes every call but
+``auth login`` print its text to stderr and fail, as the real CLI does with a JavaScript
+stack trace.
 Run it as ``python fake_proton_cli.py --state <dir> <args>``, usually through
 :func:`install`, which writes an executable wrapper.
 """
@@ -120,6 +122,7 @@ def main() -> None:
                 "size": p.stat().st_size,
                 "modificationTime": int(p.stat().st_mtime),
             }
+            | ({"uid": f"node-{p.stat().st_ino}"} if (state / "uids").exists() else {})
             for p in sorted(folder.iterdir())
             if not p.name.startswith(".")
         ]

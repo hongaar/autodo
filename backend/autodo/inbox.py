@@ -111,6 +111,15 @@ def guess_type(name: str, given: str = "") -> str:
     return mimetypes.guess_type(name)[0] or "application/octet-stream"
 
 
+@dataclass(frozen=True, slots=True)
+class Filing:
+    """Where a file from the papers copy is filed, and as what (ARC-033, ARC-036)."""
+
+    place_in: str | None = None
+    name: str | None = None
+    replaces: int | None = None
+
+
 class InboxService:
     def __init__(self, instance: Instance) -> None:
         self.instance = instance
@@ -334,6 +343,37 @@ class InboxService:
         large = f"; too large to take (over 50 MB): {', '.join(too_large)}" if too_large else ""
         return f"{new} new file{_s(new)} taken from the inbox folder{again}{large}"
 
+    # ── files from the papers copy (ARC-033, ARC-036) ───────────────────────
+    def take_from_copy(
+        self,
+        path: str,
+        data: bytes,
+        scope_id: int,
+        *,
+        detect: bool,
+        place_in: str | None = None,
+        name: str | None = None,
+        replaces: int | None = None,
+    ) -> int | None:
+        """Take a file a user put in or changed in the papers copy, as from the inbox folder but
+        left where it is; filed in ``place_in`` (a folder's path, empty for the root) as ``name``
+        when given. ``None`` when it is too large."""
+        if len(data) > MAX_SIZE:
+            return None
+        shown = _name(path)
+        filing = Filing(place_in, name, replaces)
+        return self._take(
+            ACTOR,
+            CLOUD_FOLDER,
+            path,
+            shown,
+            guess_type(shown),
+            data,
+            scope_id,
+            detect=detect,
+            filing=filing,
+        )
+
     # ── the intake (INB-001, INB-004, INB-005) ──────────────────────────────
     def _take(
         self,
@@ -349,6 +389,7 @@ class InboxService:
         uploaded_by: str | None = None,
         modified: str | None = None,
         later: bool = False,
+        filing: Filing | None = None,
     ) -> int:
         sha = self._objects().put(data)
         at = self.instance.attribution(actor)
@@ -378,12 +419,14 @@ class InboxService:
         if row is None:
             raise InboxRefused(f"{name} could not be recorded")
         if original is None and not later:
-            self._process(row, data)
-        if origin == CLOUD_FOLDER and path is not None:
+            self._process(row, data, filing)
+        if origin == CLOUD_FOLDER and path is not None and filing is None:
             self._archive(item_id, path)
         return item_id
 
-    def _process(self, row: InboxFile, data: bytes | None = None) -> None:
+    def _process(
+        self, row: InboxFile, data: bytes | None = None, filing: Filing | None = None
+    ) -> None:
         """Place the file if it still needs a scope, then route it."""
         data = self._objects().get(row.sha256) if data is None else data
         user = row.origin == UPLOAD and row.uploaded_by is not None
@@ -409,7 +452,7 @@ class InboxService:
         if statement:
             self._import(row, actor, scope_id, data, why)
         else:
-            self._file(row, actor, calls_by, scope_id, data, text, scanned, why)
+            self._file(row, actor, calls_by, scope_id, data, text, scanned, why, filing)
 
     def _import(self, row: InboxFile, actor: str, scope_id: int, data: bytes, why: str) -> None:
         ledger = self.instance.ledger
@@ -441,6 +484,7 @@ class InboxService:
         text: str | None,
         scanned: bytes | None,
         why: str,
+        filing: Filing | None = None,
     ) -> None:
         from autodo.archive import Filed, FileSource
 
@@ -460,7 +504,17 @@ class InboxService:
             ocr_pdf=scanned,
         )
         try:
-            filed, action_id = self.instance.archive.file(calls_by, scope_id, source, why, by=actor)
+            filing = filing or Filing()
+            filed, action_id = self.instance.archive.file(
+                calls_by,
+                scope_id,
+                source,
+                why,
+                by=actor,
+                place_in=filing.place_in,
+                name=filing.name,
+                replaces=filing.replaces,
+            )
         except Exception as exc:  # a user's own filing raises what refused it
             with self._session() as session:
                 session.set_inbox_state(row.item_id, InboxState.FAILED, str(exc) or "refused")

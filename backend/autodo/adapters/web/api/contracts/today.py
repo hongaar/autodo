@@ -38,9 +38,12 @@ class Cause(Model):
     """What a problem card is about (BRF-015); the frontend writes the sentence and the next step
     in the page's language."""
 
-    kind: Literal["mailbox", "model", "job", "check", "newest"]
+    kind: Literal["mailbox", "model", "job", "check", "newest", "kept", "folder"]
     name: str
-    """The job or check, the mailbox's address, the AI service's or the other computer's name."""
+    """The job or check, the mailbox's address, the AI service's or the other computer's name; a
+    paper's title (``kept``) or a folder of the papers copy (``folder``)."""
+    until: date | None = None
+    """For ``kept``: the business record's keep-until date (ARC-035.b)."""
 
 
 class Proposal(Model):
