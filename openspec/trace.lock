@@ -1161,7 +1161,7 @@
     },
     "BRF-020.b": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_from_today_to_the_calendar": "eb8549bc7b34dff9"
+        "tests/e2e/whole/test_calendar.py::test_from_today_to_the_calendar": "5ad279a04c96332f"
       },
       "text": "a4092d126b8a6470"
     },
@@ -3089,7 +3089,7 @@
     },
     "EVT-007.b": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "e985658fc06614f7"
+        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "8b322880230c7aeb"
       },
       "text": "8685ae7bec7b3d75"
     },
@@ -3152,6 +3152,56 @@
         "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f"
       },
       "text": "27bd83d30b655091"
+    },
+    "EVT-013.a": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_a_stay_over_several_days": "00a6621f2dd1a3e1"
+      },
+      "text": "fb9b4c456cb3ed28"
+    },
+    "EVT-013.b": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_wrong_last_days_are_refused": "a916b46fba1cae1e"
+      },
+      "text": "d7992a4d290e0fe4"
+    },
+    "EVT-013.c": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_one_event_in_the_feed": "5d5e1d24422b3c7a"
+      },
+      "text": "67b7e2f15ddf9c8a"
+    },
+    "EVT-013.d": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_stay_on_today": "921465731b6cb408",
+        "tests/integration/web_api/test_calendar_api.py::test_a_stay_on_today": "cbb528d7d1a8c0f5"
+      },
+      "text": "41f9b0edefa60816"
+    },
+    "EVT-013.e": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_stay_is_one_bar": "e19f5c90b537d722"
+      },
+      "text": "7c0d1a27873a9d67"
+    },
+    "EVT-014.a": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_what_to_have_at_hand": "1305074670ed386e",
+        "tests/integration/web_api/test_calendar_api.py::test_details_kept_and_shown_in_the_api": "55ac240e7bd4c5eb"
+      },
+      "text": "ec7409fa52ab4cbc"
+    },
+    "EVT-014.b": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_a_link_that_is_not_a_web_address_is_refused": "94f30c1da9f866b1"
+      },
+      "text": "549d698ae087f093"
+    },
+    "EVT-014.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_details_never_in_the_feed": "db190f418537ca58"
+      },
+      "text": "0711630cd903a1c5"
     },
     "FX-001.a": {
       "tests": {
@@ -4387,7 +4437,7 @@
     },
     "LED-019.c": {
       "tests": {
-        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "566f44f09657809f"
+        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "99e15f2038dbc500"
       },
       "text": "bb2801749f581084"
     },
@@ -5883,6 +5933,42 @@
         "tests/integration/web_api/test_mail_area_question.py::test_kept_dropped_and_shown_on_the_mail": "d383904b0565fa74"
       },
       "text": "55e01f0479b66967"
+    },
+    "MTR-036.a": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_a_stay_from_a_booking_mail": "32ae605f97a69bfb"
+      },
+      "text": "e0fbf930d1ab533b"
+    },
+    "MTR-036.b": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_a_bad_detail_is_left_out": "4f9ef51d44f6aeeb"
+      },
+      "text": "fb801cb1ed7347b3"
+    },
+    "MTR-036.c": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_the_eval_set_covers_bookings": "de539b5c4c09f22b"
+      },
+      "text": "764f3578b0dcdd6b"
+    },
+    "MTR-037.a": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_an_order_confirmation_in_the_text": "dfe5429df7695a03"
+      },
+      "text": "cbd8b1a7d329b8fb"
+    },
+    "MTR-037.b": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_an_attachment_goes_first": "94fe1661d084572f"
+      },
+      "text": "60d51c4372ff9c9d"
+    },
+    "MTR-037.c": {
+      "tests": {
+        "tests/integration/test_mail_cards.py::test_not_a_record": "dea4171b2dce3a49"
+      },
+      "text": "d79fbb1e57880a21"
     },
     "NW-001.a": {
       "tests": {
