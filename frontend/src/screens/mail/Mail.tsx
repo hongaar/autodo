@@ -14,7 +14,6 @@ import { useAnswer } from "../../app/useAnswer";
 import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
-import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
@@ -535,8 +534,7 @@ export function Mail() {
       )}
       {data && folder === "for_reading" && data.rows.length > 0 && (
         <div className={styles.putAll}>
-          <Button kind="act" busy={putting} onClick={() => void putAllAway(data.rows)} data-put-all>
-            <Icon name="check-circle" size={17} />
+          <Button kind="plain" busy={putting} onClick={() => void putAllAway(data.rows)} data-put-all>
             {t("mail.put_all", { count: data.rows.length })}
           </Button>
         </div>

@@ -683,8 +683,8 @@ def maillist(px, receipt):
     return f"""<div style="display: flex; flex-direction: column">
       {notes()}
       <sc-if value="{{{{canPutAll}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div data-put-all style="display: flex; justify-content: flex-end; padding: 0 0 10px">
-          <button onClick="{{{{putAll}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{ico(I_CHECK, 17)}{{{{putAllLabel}}}}</button>
+        <div data-put-all style="display: flex; justify-content: flex-end; padding: 0 0 8px">
+          <button onClick="{{{{putAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">{{{{putAllLabel}}}}</button>
         </div>
       </sc-if>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">

@@ -118,7 +118,7 @@ Replaces the Mail page and the mail parts of each area.
   long words wrap, so nothing scrolls sideways.
 - "Read it, put it away" is the one solid ink action on an opened mail for reading. A mail with a card cannot be
   put away from Mail; that happens on the card.
-- For reading has "Put all 5 away" above its list, solid ink at the right: it puts away every mail the list
+- For reading has "Put all 5 away" above its list, an underlined text button at the right: it puts away every mail the list
   shows (in the area picked) and leaves one "Put away" line, "5 mails for reading put away.", whose Undo brings
   them all back.
 - Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
