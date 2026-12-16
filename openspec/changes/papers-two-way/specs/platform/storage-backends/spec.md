@@ -44,4 +44,3 @@ A driver with the `papers` ability SHALL list every file under its papers folder
 - **GIVEN** papers kept in a fake Google Drive, and a file in the papers folder that another app made
 - **WHEN** the `paper-copy` job runs
 - **THEN** that file SHALL not be listed or taken in
-
