@@ -7,7 +7,7 @@ only as the ``PRAGMA key`` statement; SQLAlchemy never logs statements here.
 from __future__ import annotations
 
 import json
-from collections.abc import Generator
+from collections.abc import Collection, Generator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -308,9 +308,20 @@ class SqliteSession(
             )
         )
 
-    def list_events(self, offset: int, limit: int, kind: str | None = None) -> list[AuditEvent]:
+    def list_events(
+        self,
+        offset: int,
+        limit: int,
+        kind: str | None = None,
+        subject: str | None = None,
+        codes: Collection[str] | None = None,
+    ) -> list[AuditEvent]:
         e, i = t.audit_event, t.instance
         where = [] if kind is None else [e.c.kind == kind]
+        if subject is not None:
+            where.append(e.c.subject == subject)
+        if codes is not None:
+            where.append(e.c.code.in_(sorted(codes)))
         rows = self.c.execute(
             select(e, i.c.name.label("instance_name"))
             .select_from(e.outerjoin(i, e.c.instance_id == i.c.id))
