@@ -21,6 +21,9 @@ export function askKind(id: string): void {
   asking.add(id);
 }
 
+/** Mail always put away as noise in this session (MTR-044): in no folder, only counted. */
+const noise = new Set<string>();
+
 /** Sent mail whose wait ended in this session (MTR-039). */
 const ended = new Set<string>();
 
@@ -32,6 +35,7 @@ export function resetMailMock(): void {
   asking.clear();
   made.clear();
   ended.clear();
+  noise.clear();
   for (const id of Object.keys(kinds)) delete kinds[id];
   for (const id of Object.keys(areas)) delete areas[id];
 }
@@ -40,7 +44,8 @@ function areaOf(m: WorldMail): number | null {
   return areas[m.id] ?? areaId(m.area);
 }
 
-function folderOf(m: WorldMail): WorldMail["folder"] {
+function folderOf(m: WorldMail): WorldMail["folder"] | null {
+  if (noise.has(m.id)) return null;
   if (made.has(m.id)) return "needs_you";
   if (m.folder === "waiting" && ended.has(m.id)) return "put_away";
   return m.folder === "for_reading" && away.has(m.id) ? "put_away" : m.folder;
@@ -109,7 +114,7 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.get": ({ params }) => {
     const m = find(params.mail);
-    const folder = folderOf(m);
+    const folder = folderOf(m) ?? "put_away";
     return {
       row: row(m),
       folder,
@@ -163,6 +168,14 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.wait_undo": ({ params }) => {
     ended.delete(String(params.mail));
+    return { ok: true };
+  },
+  "mail.always_away": ({ params }) => {
+    noise.add(String(params.mail));
+    return { was: "fyi", before: [], had_example: false };
+  },
+  "mail.always_away_undo": ({ params }) => {
+    noise.delete(String(params.mail));
     return { ok: true };
   },
   "mail.undo": ({ params }) => {

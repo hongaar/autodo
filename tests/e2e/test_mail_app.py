@@ -26,7 +26,7 @@ def test_reading_and_putting_away(app: App, browser: Browser, viewport: dict[str
     expect(opened.get_by_role("link", name="Answer in your mail app")).to_have_attribute(
         "href", re.compile(r"^mailto:.*subject=Re%3A%20Weekly")
     )
-    opened.get_by_role("button", name="Read it, put it away").click()
+    opened.get_by_role("button", name="Put it away").click()
     expect(page.get_by_role("status")).to_contain_text("De Regenboog: Weekly letter, group 5.")
     expect(page.get_by_role("button", name="Undo")).to_be_visible()
     expect(state).to_have_text(re.compile(r"1 is for reading"))
@@ -60,7 +60,7 @@ def test_what_happened_on_a_mail(app: App, browser: Browser) -> None:  # noqa: F
     page.get_by_role("radio", name=re.compile("For reading")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     opened = page.get_by_role("region", name="Weekly letter, group 5")
-    opened.get_by_role("button", name="Read it, put it away").click()
+    opened.get_by_role("button", name="Put it away").click()
     page.get_by_role("radio", name=re.compile("Put away")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     story = opened.get_by_role("region", name="What happened")

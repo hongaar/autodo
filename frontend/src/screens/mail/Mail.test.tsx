@@ -25,7 +25,7 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
     "href",
     expect.stringMatching(/^mailto:.*\?subject=Re%3A%20Weekly%20letter/),
   );
-  await user.click(within(opened).getByRole("button", { name: "Read it, put it away" }));
+  await user.click(within(opened).getByRole("button", { name: "Put it away" }));
   const line = await screen.findByRole("status");
   expect(line).toHaveTextContent("De Regenboog: Weekly letter, group 5.");
   await waitFor(() => expect(state()).toHaveTextContent("1 is for reading"));
@@ -40,7 +40,7 @@ test("undo brings the mail back to For reading", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail/regenboog?folder=for_reading" />);
   const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
-  await user.click(within(opened).getByRole("button", { name: "Read it, put it away" }));
+  await user.click(within(opened).getByRole("button", { name: "Put it away" }));
   await user.click(await screen.findByRole("button", { name: "Undo" }));
   await waitFor(() => expect(state()).toHaveTextContent("2 are for reading"));
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
@@ -68,7 +68,7 @@ spec(
     const user = userEvent.setup();
     render(<TestApp at="/mail/beer" />);
     const opened = await screen.findByRole("region", { name: "Renewal 2027" });
-    expect(within(opened).queryByRole("button", { name: "Read it, put it away" })).not.toBeInTheDocument();
+    expect(within(opened).queryByRole("button", { name: "Put it away" })).not.toBeInTheDocument();
     expect(within(opened).getByText("I put it away when its todos are done.")).toBeInTheDocument();
     expect(within(opened).queryByRole("link", { name: /Go to todo/ })).not.toBeInTheDocument();
     expect(within(opened).getByRole("link", { name: /Renewal-2027\.pdf/ })).toHaveAttribute(
@@ -152,4 +152,23 @@ spec(["MTR-039.c"], "a mail you sent waits for an answer, and They answered ends
   await waitFor(() => expect(state()).toHaveTextContent("1 mail you sent waits for an answer."));
   await user.click(within(line).getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(state()).toHaveTextContent("2 mails you sent wait for an answer."));
+});
+
+spec(["MTR-044.b"], "always putting mail like this away, and Undo", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/regenboog?folder=for_reading" />);
+  const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
+  const row = opened.querySelector("[data-mail-away]");
+  expect(row).not.toBeNull();
+  expect(within(row as HTMLElement).getByRole("button", { name: "Put it away" })).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Always put mail like this away" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Put away. I'll put mail like it away too.");
+  await waitFor(() => expect(state()).toHaveTextContent("1 is for reading"));
+  await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
+  await user.click(screen.getByRole("radio", { name: /Put away/ }));
+  await screen.findByText("the receipt");
+  expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await user.click(screen.getByRole("radio", { name: /For reading/ }));
+  expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
 });

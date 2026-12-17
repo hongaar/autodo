@@ -57,7 +57,7 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     ).to_have_attribute(
         "href", re.compile(r"^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027")
     )
-    expect(opened.get_by_role("button", name="Read it, put it away")).to_have_count(0)
+    expect(opened.get_by_role("button", name="Put it away")).to_have_count(0)
     expect(opened).to_contain_text("I put it away when its todos are done.")
     paper.click()
     expect(page.get_by_role("region", name="De Kleine Beer, renewal 2027")).to_be_visible()
@@ -85,11 +85,28 @@ def test_put_away_and_back(world: World) -> None:
     page = world.open("/mail")
     page.get_by_role("radio", name=re.compile("^For reading")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
-    page.get_by_role("button", name="Read it, put it away").click()
+    page.get_by_role("button", name="Put it away").click()
     line = page.get_by_role("status").filter(has_text="Weekly letter, group 5")
     expect(line).to_be_visible()
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     line.get_by_role("button", name="Undo").click()
+    expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
+
+
+@pytest.mark.spec("MTR-044.b")
+def test_always_put_mail_like_this_away(world: World) -> None:
+    page = world.open("/mail")
+    page.get_by_role("radio", name=re.compile("^For reading")).click()
+    page.get_by_text(re.compile("The museum trip is on 17 December")).click()
+    page.get_by_role("button", name="Always put mail like this away").click()
+    line = page.get_by_role("status").filter(has_text="Put away. I'll put mail like it away too.")
+    expect(line).to_be_visible()
+    expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
+    page.get_by_role("radio", name=re.compile("^Put away")).click()
+    expect(page.get_by_text("the receipt")).to_be_visible()
+    expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
+    line.get_by_role("button", name="Undo").click()
+    page.get_by_role("radio", name=re.compile("^For reading")).click()
     expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
 
 

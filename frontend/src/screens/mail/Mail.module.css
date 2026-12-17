@@ -246,3 +246,35 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* Put it away and Always put mail like this away (MTR-044): one row, also on a phone. The solid button keeps
+   its words on one line; the quiet one wraps in its own place when the row is narrow. */
+.away {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.away > :first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.always {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

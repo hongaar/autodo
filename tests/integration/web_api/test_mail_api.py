@@ -440,6 +440,30 @@ def test_put_away_and_back(m: Mail) -> None:
     assert ("user:alex", "mail-taken-back") in kinds
 
 
+@pytest.mark.spec("MTR-044.a")
+def test_always_put_away_and_back(m: Mail) -> None:
+    t = m.t
+    t.deliver(LETTER)
+    t.sweep()
+    mail = m.id(LETTER)
+    undo = m.post(f"/api/mail/{mail}/always-away")
+    assert undo.status_code == 200, undo.text
+    assert undo.json()["was"] == "fyi" and undo.json()["had_example"] is False
+    assert m.subjects("for_reading") == [] and m.subjects("put_away") == []
+    [example] = t.instance.tuning.examples(t.household, "mail.triage")
+    assert example.value == "noise"
+    back = m.client.post(
+        f"/api/mail/{mail}/always-away/undo", json=undo.json(), headers={"Origin": ORIGIN}
+    )
+    assert back.json() == {"ok": True}
+    assert m.subjects("for_reading") == [LETTER]
+    assert t.instance.tuning.examples(t.household, "mail.triage") == []
+    m.post(f"/api/mail/{mail}/put-away")
+    refused = m.post(f"/api/mail/{mail}/always-away")
+    assert refused.status_code == 409
+    assert refused.json() == {"error": {"code": "not_for_reading"}}
+
+
 @pytest.mark.spec("MTR-023.b")
 def test_a_mail_with_a_card_stays(m: Mail) -> None:
     t = m.t

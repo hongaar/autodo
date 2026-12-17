@@ -116,8 +116,13 @@ It is a child of Today, not a place.
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
   from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
   long words wrap, so nothing scrolls sideways.
-- "Read it, put it away" is the one solid ink action on an opened mail for reading. A mail with a card cannot be
-  put away from Mail; that happens on the card.
+- "Put it away" is the one solid ink action on an opened mail for reading. Beside it, on the same row, sits the
+  underlined "Always put mail like this away": the mail becomes noise, autodo keeps it as an example, and one
+  "Put away. I'll put mail like it away too." line has Undo. On a phone the two still share one row; the
+  underlined one wraps in its own place when the row is narrow. A mail with a card cannot be put away from Mail;
+  that happens on the card.
+- On the phone's ink action bar a solid button is the opposite surface: light, with the bar's colour for its
+  words and the page's icon look (a line in the words' colour over the highlighter fill by day).
 - For reading has "Put all 5 away" above its list at the right, drawn like a todo card's done (a check and bold words, no edge): it puts away every mail the list
   shows (in the area picked) and leaves one "Put away" line, "5 mails for reading put away.", whose Undo brings
   them all back.
