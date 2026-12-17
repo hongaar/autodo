@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobSkipped
 from autodo.core.ledger.entries import LedgerRejected
@@ -448,7 +449,7 @@ class InboxService:
             with self._session() as session:
                 session.set_inbox_detected(row.item_id)
         scope_id = self.instance.scopes.item(row.item_id).scope_id
-        why = f"{row.name} came in through the file inbox"
+        why = rs.reason("inbox.new", self.instance.language(), name=row.name)
         if statement:
             self._import(row, actor, scope_id, data, why)
         else:
@@ -532,7 +533,7 @@ class InboxService:
             ARCHIVE_TOOL,
             scope_id,
             {"item_id": item_id, "path": path},
-            f"{_name(path)} was picked up from the inbox folder and is kept in autodo",
+            rs.reason("inbox.kept", self.instance.language(), name=_name(path)),
             context_items=(item_id,),
         )
 

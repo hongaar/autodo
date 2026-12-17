@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from autodo.adapters.sqlite.store import SqliteSession
+from autodo.core import reasons as rs
 from autodo.core.assistant.chat import CHAT_RESPOND
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.jobs import JobFailed
@@ -736,7 +737,7 @@ class ScopeService:
             MEMORY_CHANGE,
             p.scope_id,
             {"proposal_id": p.id},
-            p.reason or "memory.update proposed it",
+            p.reason or rs.reason("memory.noticed", self.instance.language()),
             call_ids=(p.call_id,),
         )
         if done.action_id is None:
@@ -1088,7 +1089,7 @@ class ScopeService:
                 MEMORY_CHANGE,
                 found.id,
                 {"proposal_id": pid},
-                reason or "memory.update proposed it",
+                reason or rs.reason("memory.noticed", self.instance.language()),
                 call_ids=(outcome.call_id,),
             )
             with self._session() as session:

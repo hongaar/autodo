@@ -178,7 +178,7 @@ def test_a_scan_of_a_new_holder(rig: Rig, model: Extract) -> None:
     assert about(rig, doc) == [noor]
     with rig.instance.store.session() as session:
         (stored,) = session.actions(tool="id_paper.store")
-    assert "machine-readable lines" in stored.reason
+    assert "names its holder" in stored.reason
     assert held not in json.dumps(rig.instance.assistant.describe(stored))
 
 

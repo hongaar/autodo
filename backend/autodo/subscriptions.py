@@ -14,6 +14,7 @@ from dataclasses import asdict
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.archive.fields import CONTRACT_KINDS as KINDS
 from autodo.core.archive.fields import CONTRACT_TYPES, contract_kind
 from autodo.core.assistant.links import ABOUT, CONFIRMED, SUBJECT_KIND, LinkType
@@ -247,14 +248,14 @@ class SubscriptionService:
             accounts = sorted(
                 {found[0].account_id for i in added if (found := session.bank_transaction(i))}
             )
-        self._find(accounts, "an imported statement has payments that come back")
+        self._find(accounts, rs.reason("subs.statement", self.instance.language()))
         self._follow_up()
 
     def check(self) -> str:
         """The daily look over every account, then the follow-ups (SUB-002, SUB-005, SUB-006)."""
         with self._session() as session:
             accounts = [a.id for a in session.bank_accounts()]
-        found = self._find(accounts, "payments that come back, in the daily look")
+        found = self._find(accounts, rs.reason("subs.daily", self.instance.language()))
         asked = self._follow_up()
         rolled = self._roll()
         return f"{found} subscription finds, {asked} follow-ups, {rolled} contract dates"
@@ -270,7 +271,7 @@ class SubscriptionService:
                 TERMS,
                 sub.scope_id,
                 {"subscription_id": sub.item_id},
-                f"the contract dates of {sub.name} moved on with the calendar",
+                rs.reason("subs.rolled", self.instance.language(), name=sub.name),
             )
             rolled += done.error is None
         return rolled
@@ -377,7 +378,7 @@ class SubscriptionService:
                         "follows_up": [sub.item_id],
                         "source": SOURCE,
                     },
-                    f"{sub.name} was found among payments that come back",
+                    rs.reason("subs.found", self.instance.language(), name=sub.name),
                     context_items=(sub.item_id,),
                 )
                 self._mark(sub.changed(todo_asked=True))
@@ -434,7 +435,7 @@ class SubscriptionService:
         ):
             if terms.get(given):
                 inputs[field] = terms[given]
-        reason = f"the filed {doc.doc_type} {doc.title} sets the terms"
+        reason = rs.reason("subs.terms", self.instance.language(), title=doc.title)
         if matches:
             for sub in matches:
                 self.instance.assistant.request(
@@ -455,7 +456,7 @@ class SubscriptionService:
                 TERMS,
                 doc.scope_id,
                 inputs,
-                f"the filed {doc.doc_type} {doc.title} is paid every month",
+                rs.reason("subs.monthly", self.instance.language(), title=doc.title),
                 context_items=(document_id,),
             )
 

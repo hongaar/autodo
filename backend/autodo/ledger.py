@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
@@ -168,7 +169,7 @@ class LedgerService:
             IMPORT,
             scope_id,
             {"object_sha": sha, "filename": _name(filename), "source_item": mail_item},
-            f"{why}; the attachment {_name(filename)} is a bank statement",
+            rs.then(why, "ledger.attachment", self.instance.language(), name=_name(filename)),
             call_ids=call_ids,
             context_items=(mail_item,),
         )

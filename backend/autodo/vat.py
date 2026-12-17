@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.vat import (
@@ -286,7 +287,7 @@ class VatService:
                 "direction": extracted["direction"],
                 "lines": extracted["lines"],
             },
-            "the VAT lines were read from the filed document",
+            rs.reason("vat.read", self.instance.language()),
             context_items=(document_id,),
         )
 

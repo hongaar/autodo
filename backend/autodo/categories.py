@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.categories import (
     BATCH,
@@ -241,7 +242,7 @@ class CategoryService:
     # ── placing after an import (CAT-002, CAT-003) ─────────────────────────
     def after_import(self, _added: list[int]) -> None:
         """Every payment without a category gets one: rules first, then the model."""
-        self.place_all("a bank statement was imported")
+        self.place_all(rs.reason("money.statement", self.instance.language()))
 
     def place_all(self, reason: str) -> int:
         with self._session() as session:
