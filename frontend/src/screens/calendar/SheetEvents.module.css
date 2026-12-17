@@ -29,8 +29,16 @@
   border-left-style: dashed;
 }
 
+/* Dimmed, yet the words keep 4.5:1 on every stock and at night (UIX-024). */
 .event[data-past] {
-  opacity: 0.6;
+  opacity: 0.8;
+}
+
+/* A link fades a little on hover; a past row is faded already, and more would lose the contrast. */
+@media (hover: hover) {
+  .event[data-past] .row:hover {
+    opacity: 1;
+  }
 }
 
 .row {

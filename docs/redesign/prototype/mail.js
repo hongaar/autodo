@@ -88,7 +88,7 @@ class Component extends DCLogic {
       openEvents: list.map((e) => {
         const kept = ev[e.id] === 'kept', gone = ev[e.id] === 'gone';
         const maybe = !!e.maybe && !kept;
-        return { day: e.day, time: e.time, title: e.title, where: e.where, maybe, live: !gone, gone, edge: maybe ? 'dashed' : 'solid', op: e.past ? 0.55 : 1, deco: e.cancelled ? 'line-through' : 'none',
+        return { day: e.day, time: e.time, title: e.title, where: e.where, maybe, live: !gone, gone, edge: maybe ? 'dashed' : 'solid', op: e.past ? 0.8 : 1, deco: e.cancelled ? 'line-through' : 'none',
           said: 'Not right. ' + e.title + ' is out of your calendar.',
           keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }),
           undo: () => { const next = { ...ev }; delete next[e.id]; this.put({ ev: next }); } };
