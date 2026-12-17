@@ -415,9 +415,11 @@ class FindService:
         """A conversation asked from Find, one turn per question (CHT-019, CHT-025)."""
         self._mine(user, conversation_id)
         chat = self.instance.chat
-        found = chat.conversation(conversation_id)
         with self._session() as session:
             messages = session.messages(conversation_id)
+        # Read after the messages: a reply and what it knew are stored together, so every reply
+        # read above has its sources and known here (CHT-018).
+        found = chat.conversation(conversation_id)
         if any(m.role == USER and m.state == PENDING for m in messages):
             # A question left unanswered (the app restarted mid-answer) is answered again.
             chat.runner.run(user, conversation_id)
