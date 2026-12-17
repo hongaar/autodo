@@ -1,13 +1,13 @@
-# autodo redesign: brand and UX guidelines
+# autodo design: brand and UX guidelines
 
 Approved by the owner. The living specs say what the app does; this file and [`docs/ui.md`](../ui.md) say how
-it looks, sounds and moves. The prototype is the private Claude canvas "autodo redesign", generated from
+it looks, sounds and moves. The prototype is the private Claude canvas "autodo design", generated from
 [`prototype/`](prototype/); [screens.md](screens.md) describes it screen by screen.
 
-## 1. Why
-- The app looks formal and reads like a control panel. It should be recognisable at a glance and a bit odd.
-- Daily use is overwhelming: Home stacks up to eight sections and the main interaction is approving proposals.
-- Settings are complete but hard to read.
+## 1. Aims
+- autodo is recognisable at a glance and a bit odd. It never reads like a control panel.
+- Daily use is light: a short report, and the one or two things it asks of you.
+- Settings read as sentences.
 
 The app is powerful. People should feel the result, not operate the machine.
 
@@ -17,13 +17,13 @@ asks, and leave.
 
 There are five places. Nothing else is in the main navigation.
 
-| Place | What it is | Replaces today |
-|---|---|---|
-| **Today** | The report: how things stand, what needs you, the outlook, what was put away | Home, Waiting for you, Deadlines, Todos list, Needs attention |
-| **Mail** | Everything that came in by mail, already sorted. For looking things up | Mail, mail item |
-| **Papers** | Every document, filed. For looking things up | Documents, archive |
-| **Money** | Where your money stands, in sentences first, then the transactions | Ledger, reconcile, VAT, net worth |
-| **Find or ask** | One field: type a word to find, or a question to ask | Search, quick jump, chat panel, Conversations, Assistant page |
+| Place | What it is |
+|---|---|
+| **Today** | The report: how things stand, what needs you, the outlook, what was put away |
+| **Mail** | Everything that came in by mail, already sorted. For looking things up |
+| **Papers** | Every document, filed. For looking things up |
+| **Money** | Where your money stands, in sentences first, then the transactions |
+| **Find or ask** | One field: type a word to find, or a question to ask |
 
 Everything mechanical lives in the **Back office** (section 6), opened from your menu. It is never linked
 from Today unless something there is broken.
@@ -398,5 +398,5 @@ under Connections and You.
 - No mascot, no character art, no weather pictures.
 - No dashboard of widgets and no customisable Today.
 - No second accent colour for decoration. Colour comes from the paper stocks.
-- No feature that sends, pays or deletes on its own. The redesign changes how autodo talks about its work,
+- No feature that sends, pays or deletes on its own. The design shapes how autodo talks about its work,
   not what it is allowed to do.

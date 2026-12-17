@@ -27,7 +27,7 @@ always ask for more.
   2. Ask the owner the open questions.
   3. When the plan is clear, update the app prototype design in a temporary fork of it.
   4. The owner approves the prototype and the plan.
-  5. Update the main app prototype (`docs/redesign/prototype/`), mindful of conflicts with other open work.
+  5. Update the main app prototype (`docs/design/prototype/`), mindful of conflicts with other open work.
   6. Update the app code, with its tests and the gallery page where the change needs them.
   7. Open the PR. Once the tests pass and there are no conflicts, merge it yourself, with its
      change archived as `/spec` says. Then close the issue, delete the temporary prototype fork and delete the
@@ -52,8 +52,8 @@ always ask for more.
   throwaway screenshot tests.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
 - **UI work keeps four copies in sync** (see "Four copies of one design" in `docs/ui.md`): the code, the
-  component page at `/gallery`, the guidelines in `docs/redesign/` and `docs/ui.md`, and the prototype canvas
-  "autodo redesign" (generated from `docs/redesign/prototype/`). Change them together, where feasible in the same
+  component page at `/gallery`, the guidelines in `docs/design/` and `docs/ui.md`, and the prototype canvas
+  "autodo design" (generated from `docs/design/prototype/`). Change them together, where feasible in the same
   PR; say in the PR which copy could not follow and why.
 
 ## Work items live in GitHub issues
