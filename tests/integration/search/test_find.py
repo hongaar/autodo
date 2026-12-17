@@ -289,6 +289,34 @@ def test_an_answer_that_names_nothing_shows_nothing(s: Searching) -> None:
     assert (turn["sources"], turn["known"]) == ([], False)
 
 
+def test_an_answer_that_lands_while_it_is_read_keeps_what_it_knew(
+    s: Searching, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    eneco(s)
+    gate = threading.Event()
+    s.rig.model(
+        "local-a", gated(answer("I can't answer that from what I have.", known=False), gate)
+    )
+    s.rig.add("local-a", "local")
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What is the water company called?"})
+    conversation_id = int(asked.json()["id"])
+    reads = count()
+    read = ChatService.conversation
+
+    def reply_lands_during_the_second_read(self: ChatService, item_id: int) -> Any:
+        found = read(self, item_id)
+        if next(reads) == 1:
+            gate.set()
+            until(lambda: not self.runner.running(conversation_id))
+        return found
+
+    monkeypatch.setattr(ChatService, "conversation", reply_lands_during_the_second_read)
+    got = client.get(f"/api/find/answers/{conversation_id}").json()
+    [turn] = done(client, got)["turns"]
+    assert (turn["state"], turn["known"]) == ("answered", False)
+
+
 # ── CHT-019 ────────────────────────────────────────────────────────────────
 @pytest.mark.spec("CHT-019.a")
 def test_only_my_own(s: Searching) -> None:
