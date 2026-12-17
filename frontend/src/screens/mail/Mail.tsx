@@ -23,6 +23,7 @@ import { Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { BusyMark, Waiting } from "../../ui/Waiting";
 import { SheetEvents } from "../calendar/SheetEvents";
+import { WhatHappened } from "../history/History";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
 import styles from "./Mail.module.css";
@@ -459,6 +460,7 @@ function OpenedMail({
           onMoved={changed}
         />
       </Section>
+      <WhatHappened item={id} seen={data} onChange={reload} />
     </Opened>
   );
 }
