@@ -1448,8 +1448,10 @@ def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
     mine = pending is not None and pending.by == user
     prompt = pending.sign_in.prompt if mine and pending is not None else None
     found = cloud.settings()
+    # Connected only once the connect has finished: the GET that sees it finish starts the first
+    # copy, so the app keeps asking until then (STO-020).
     return CloudSignIn(
-        connected=cloud.connected(),
+        connected=cloud.connected() and not cloud.connecting(),
         drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
         services=cloud_services(instance),
         backup=found.driver if found is not None and cloud.connected() else None,
