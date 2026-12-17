@@ -185,3 +185,29 @@ While the feed's Tailscale runs, autodo SHALL check every client that connects f
 - **GIVEN** `alex`'s public feed is on and Funnel is up
 - **WHEN** a loopback client of the app's own sends 30 requests at once
 - **THEN** every answer SHALL be as without Tailscale, and Tailscale SHALL be asked about none of them
+
+### Requirement: CAL-015 The feed-only listener stays narrow
+The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Links in the public feed SHALL lead to the device's `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
+
+#### Scenario: CAL-015.a Made-up links leave nothing behind
+- **GIVEN** `alex`'s public feed is on
+- **WHEN** a client asks for 1,000 made-up feed links, and then 61 times for `alex`'s
+- **THEN** each made-up link SHALL get `404` and the listener SHALL keep nothing for it, and `alex`'s SHALL be served 60 times and then get `429`
+
+#### Scenario: CAL-015.b No redirect and no name from the client
+- **GIVEN** `alex`'s public feed is on and Funnel is up as `autodo.example-tailnet.ts.net`, with a todo due in it
+- **WHEN** a client asks for `alex`'s public URL with a trailing `/`, and for the URL itself with the `Host` `evil.example`
+- **THEN** the first SHALL get `404` with no `Location`, the second's links SHALL lead to `https://autodo.example-tailnet.ts.net` and never name `evil.example`, and both SHALL carry `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'`
+
+#### Scenario: CAL-015.c Slow and many clients
+- **GIVEN** a public feed is on
+- **WHEN** a client sends half a request and waits, and other clients open 16 connections at once and one more asks
+- **THEN** the half request's connection SHALL be closed after 10 seconds, and the one more SHALL get `503`
+
+### Requirement: CAL-016 Funnel forwards to the listener only
+Tailscale SHALL serve nothing but Funnel on 443 to the feed-only listener: other serve settings kept in its state SHALL be cleared first, and Funnel SHALL be turned on only once the listener listens.
+
+#### Scenario: CAL-016.a Only the listener, once it listens
+- **GIVEN** a stored key and a fake Tailscale that records its commands
+- **WHEN** `alex` turns on the public feed while another program holds the listener's port, and then that program lets go of it
+- **THEN** Funnel SHALL not be turned on while the port is held, and once the listener has the port Tailscale's serve settings SHALL be reset before Funnel is turned on for 443 to it
