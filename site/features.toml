@@ -35,23 +35,44 @@ since = "1.0.0-rc.7"
 [[feature]]
 title = "Areas"
 text = "Household, business, a club: describe each in your own words and I keep their context and rules apart."
-since = "planned"
+since = "1.0.0"
 
 [[feature]]
-title = "Deadlines and a calendar feed"
-text = "Tax dates, renewals and payment terms in one list, in the calendar you already use."
-since = "planned"
+title = "A calendar"
+text = "Appointments, bookings and what is due, a week at a time, and in the calendar app you already use."
+since = "1.0.0"
 
 [[feature]]
-title = "The books"
-text = "The ledger and the Dutch VAT return, ready for your accountant."
+title = "Your bank, connected"
+text = "Payments fetched every night from most banks in Europe, sorted into categories with monthly limits. I can still only look."
+since = "1.1.0"
+
+[[feature]]
+title = "The VAT return"
+text = "The Dutch VAT return of a business area, every box explained, ready for your accountant."
 since = "planned"
 
 [[feature]]
 title = "Two computers"
 text = "Run me on two computers over one encrypted folder, one writing at a time."
-since = "planned"
+since = "1.0.0"
 
 # The one changelog line the install chapter picks for a release. Without one, it takes the first "New" line.
+[[feature]]
+title = "A server at home"
+text = "Run me on a NAS that's always on, and reach me from your laptop and phone, wherever you are."
+since = "planned"
+
+[[feature]]
+title = "On your phone"
+text = "An Android app that pairs with me at home: unlock with your fingerprint, and scan a letter with the camera."
+since = "planned"
+
+[[feature]]
+title = "On a Mac"
+text = "The same one-command install on macOS as on Linux and Windows."
+since = "planned"
+
 [highlights]
 "1.0.0-rc.8" = "Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type."
+"1.1.0" = "Connect your bank, and I fetch your payments every night: most banks in Europe through one sign-in, and Revolut Business with a read-only key. I can only look."

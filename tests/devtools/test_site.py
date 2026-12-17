@@ -139,7 +139,7 @@ def _planned(home: str) -> list[str]:
 def test_chapters_with_screens(tmp_path: Path) -> None:
     home = _page(render(_standard(tmp_path)), "index.html")
     contents = {attr(a, "href") for a in select(one(home, "[data-contents]"), "a")}
-    for chapter in ("today", "mail", "papers", "money", "ask", "connectors", "install"):
+    for chapter in ("today", "mail", "papers", "calendar", "money", "ask", "connectors", "install"):
         section = one(home, f"[data-chapter={chapter}]")
         heading = one(section, "h2")
         assert text(heading) and f"#{attr(heading, 'id')}" in contents, chapter
@@ -166,8 +166,12 @@ def test_the_connectors_built_today(tmp_path: Path) -> None:
         "OpenAI",
         "Google Drive",
         "Proton Drive",
+        "Enable Banking",
+        "Revolut Business",
         "CAMT.053",
         "MT940",
+        "Proton Calendar",
+        "Google Calendar",
     ):
         assert name in words, name
 
