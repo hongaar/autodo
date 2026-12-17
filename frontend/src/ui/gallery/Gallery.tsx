@@ -8,6 +8,8 @@ import { Switch } from "../../screens/calendar/FeedSheet";
 import { SheetEvents } from "../../screens/calendar/SheetEvents";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
+import type { Step } from "../../screens/history/contract";
+import { Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
@@ -211,6 +213,7 @@ function Pieces({ theme }: { theme: string }) {
       <div className={styles.side}>
         <InShort>De Kleine Beer renews for 2027. Two days a week, same hours.</InShort>
         <SheetEvents events={SHEET_EVENTS} onChange={() => {}} />
+        <GalleryStory />
         <Section icon="envelope-simple" label={t("side.mail_from")}>
           <MailText
             fold
@@ -578,6 +581,51 @@ const SHEET_EVENTS: EventLine[] = [
   },
   { ...sheetEvent("museum", "Museum trip, group 5", "2099-12-18", "Rijksmuseum"), state: "cancelled" },
 ];
+
+const step = (id: string, at: string, who: string, code: string, facts: Record<string, string>): Step => ({
+  id,
+  at,
+  who,
+  code,
+  facts,
+  reason: "",
+  learned: 0,
+  how: null,
+  undo: "never",
+  action: null,
+});
+const STORY: Step[] = [
+  step("e1", "2026-12-09T10:02:00Z", "alex", "mail.put_away", {}),
+  {
+    ...step("a2", "2026-12-09T08:16:00Z", "autodo", "action", { name: "mail_mark_read" }),
+    how: "own",
+    undo: "done",
+    action: 2,
+  },
+  {
+    ...step("a1", "2026-12-09T08:15:00Z", "autodo", "action", { name: "mail_label" }),
+    reason: "Newsletters from Gemeente get the label Household.",
+    how: "own",
+    undo: "can",
+    action: 1,
+  },
+  {
+    ...step("t1", "2026-12-09T08:15:00Z", "autodo", "triaged", { category: "fyi" }),
+    reason: "A newsletter from the municipality.",
+    learned: 3,
+  },
+  step("i1", "2026-12-09T08:14:00Z", "autodo", "came", { kind: "mail", area: "Household" }),
+];
+
+/** What happened, shown open with every kind of mark: a learned step, Put it back, and one put back. */
+function GalleryStory() {
+  const [steps, setSteps] = useState(STORY);
+  const press = (pressed: Step, how: "put_back" | "undo") =>
+    setSteps((now) =>
+      now.map((s) => (s.id === pressed.id ? { ...s, undo: how === "put_back" ? "done" : "can" } : s)),
+    );
+  return <Story steps={steps} onPress={press} />;
+}
 
 function CalendarPieces() {
   const presses = { event: () => {}, due: () => {}, keep: () => {}, notRight: () => {} };

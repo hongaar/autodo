@@ -240,6 +240,12 @@ class CalendarService:
             session.add_event(at, "calendar", code, {"name": user, "client": client}, user)
         return self.render(ids, base, plain=public and bool(m["plain_titles"]))
 
+    def is_public(self, token: str) -> bool:
+        """Whether a token is a public feed's, before the listener counts or audits it (CAL-015)."""
+        with self._session() as session:
+            row = session.calendar_feed_by_hash(token_hash(token))
+        return row is not None and bool(row._mapping["public"])  # pyright: ignore[reportPrivateUsage]
+
     def entries(self, chosen: list[int] | None, base: str) -> list[CalendarEntry]:
         ids = set(chosen) if chosen else None
         names = {s.id: s.name for s in self.instance.scopes.scopes()}

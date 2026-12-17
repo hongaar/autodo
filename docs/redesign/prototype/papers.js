@@ -70,6 +70,25 @@ class Component extends DCLogic {
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
   // The events that follow it up (#440): as Calendar shows them; today is Wednesday 9 December 2026.
+  // What happened to a paper (#450): how it came in, what autodo read and where it filed it and why, what you
+  // did since. A step autodo learned from you says so; one it can undo has Put it back.
+  history(p, s) {
+    const at = (t) => p.date + ', ' + t;
+    const viaMail = (p.links || []).find((l) => l.startsWith('Mail from'));
+    const paid = (p.links || []).find((l) => l.includes('in Money'));
+    const learn = { eneco: 'You moved the last Eneco bill here from Unsorted.', ns: 'You moved 2 NS summaries from Bills to Receipts.' };
+    const lines = [viaMail ? { when: at('08:14'), who: 'autodo', what: 'took it from the ' + viaMail.replace(/^Mail from (.*), (.*)$/, "mail of $2 from $1") + '.' } : { when: at('10:02'), who: 'You', what: 'added it.' }];
+    lines.push({ when: at('08:16'), who: 'autodo', what: 'read it: ' + p.fact + '.' });
+    const place = [p.area, p.folder, p.sub].filter(Boolean).join(', ');
+    lines.push({ when: at('08:16'), who: 'autodo', what: 'filed it in ' + place + '.', why: learn[p.id] || (p.filed || '').replace(/^[^.]*\.\s*/, ''), learned: !!learn[p.id], back: true });
+    if (paid) lines.push({ when: at('08:17'), who: 'autodo', what: 'matched it to the ' + paid.replace(/, in Money$/, '').replace(/^./, (c) => c.toLowerCase()) + '.', back: true });
+    (p.todos || []).forEach((td) => lines.push({ when: at('08:17'), who: 'autodo', what: 'made the todo "' + td.title + '".', why: td.why }));
+    (p.events || []).forEach((e) => lines.push({ when: at('08:17'), who: 'autodo', what: 'put "' + e.title + '" in your calendar.' }));
+    (p.todos || []).forEach((td, i) => { const d = s.tdone[p.id + ':' + i]; if (d) lines.push({ when: 'Just now', who: 'You', what: 'marked "' + td.title + '" done.' }); });
+    const mv = (s.moved || {})[p.id];
+    if (mv) lines.push({ when: 'Just now', who: 'You', what: 'moved it to ' + [mv.area, mv.folder, mv.sub].filter(Boolean).join(', ') + '.' });
+    return lines;
+  }
   eventVals(open, s) {
     const ev = s.ev || {};
     const list = open && open.events ? open.events : [];
@@ -195,6 +214,7 @@ class Component extends DCLogic {
     const doneIt = (i, stamp, said) => this.put({ tdone: { ...s.tdone, [open.id + ':' + i]: { stamp, said } }, td: null });
     return {
       ...this.eventVals(open, s),
+      ...this.histVals(open ? 'paper:' + open.id : 'none', open ? this.history(open, s) : []),
       openHasTodos: todos.length > 0, todoHead: 'To do', paperView: !td, todoView: !!td,
       openTodos: todos.map((t, i) => { const d = (s.tdone || {})[open.id + ':' + i]; return { title: t.title, why: t.why, done: t.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', open: () => this.put({ td: i }), finish: () => doneIt(i, t.stamp, t.said), later: () => doneIt(i, 'Later', 'Back tomorrow: ' + lower(t.title) + '.'), threeDays: () => doneIt(i, 'Later', 'Back in three days: ' + lower(t.title) + '.'), nextWeek: () => doneIt(i, 'Later', 'Back next week: ' + lower(t.title) + '.'), undo: () => { const tdone = { ...s.tdone }; delete tdone[open.id + ':' + i]; this.put({ tdone }); } }; }),
       line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',

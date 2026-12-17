@@ -2,60 +2,16 @@
 
 English uses ``December 8, 2026`` and ``€-1,234.56``; Dutch uses ``8 december 2026`` and
 ``€ -1.234,56``.
-Amounts are integer minor units in and text out; no floats (P10).
+Amounts are integer minor units in and text out; no floats (P10). ``day`` lives with the
+reasons autodo writes, which use it too.
 """
 
 from __future__ import annotations
 
-from datetime import date, datetime
-
 from autodo.core.ledger.money import to_text
+from autodo.core.reasons import day as day
 
-MONTHS_EN = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-)
-MONTHS_NL = (
-    "januari",
-    "februari",
-    "maart",
-    "april",
-    "mei",
-    "juni",
-    "juli",
-    "augustus",
-    "september",
-    "oktober",
-    "november",
-    "december",
-)
 SYMBOLS = {"EUR": "€"}
-
-
-def day(on: date | datetime | str | None, language: str) -> str:
-    """``December 8, 2026`` in English, ``8 december 2026`` in Dutch; empty for ``None``."""
-    if on is None or on == "":
-        return ""
-    if isinstance(on, str):
-        try:
-            on = date.fromisoformat(on[:10])
-        except ValueError:
-            return on
-    if isinstance(on, datetime):
-        on = on.date()
-    if language == "nl":
-        return f"{on.day} {MONTHS_NL[on.month - 1]} {on.year}"
-    return f"{MONTHS_EN[on.month - 1]} {on.day}, {on.year}"
 
 
 def _grouped(digits: str, thousands: str = ".", decimal: str = ",") -> str:

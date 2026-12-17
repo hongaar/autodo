@@ -150,7 +150,7 @@ def test_a_dishwasher(rig: Rig, model: Extract) -> None:
     assert about(rig, doc) == [thing]
     assert facts(rig, thing) == {BOUGHT_ON: "2026-11-02", UNTIL: "2028-11-02"}
     (action,) = track_actions(rig)
-    assert "proof of purchase" in (action.reason or "")
+    assert "shows you bought" in (action.reason or "")
 
 
 @pytest.mark.spec("ARC-032.a")

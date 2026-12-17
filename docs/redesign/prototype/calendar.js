@@ -56,6 +56,15 @@ class Component extends DCLogic {
   weekNo(d) { const t = this.plus(d, 3 - ((d.getUTCDay() + 6) % 7)); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - y) / 86400000 - 3 + ((y.getUTCDay() + 6) % 7)) / 7); }
   mins(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
   say(id, text, word) { const s = this.cur(); this.put({ said: { ...s.said, [id]: word }, notes: [{ id, word, text }, ...s.notes.filter((n) => n.id !== id)] }); }
+  // What happened to an event (#450): where autodo found it and why, what you did since.
+  history(e, s) {
+    const from = e.src === 'paper' ? 'the paper ' : 'the mail ';
+    const lines = [{ when: e.srcDate + ', 08:15', who: 'autodo', what: (e.maybe ? 'put it in your calendar as a Maybe, from ' : 'put it in your calendar, from ') + from + '"' + e.srcLabel + '".', why: e.maybe ? e.why : '', back: true }];
+    if (e.id === 'evening') lines.push({ when: e.srcDate + ', 08:15', who: 'autodo', what: 'put it in Household.', why: "You moved the last 2 school events from Business to Household.", learned: true });
+    const st = s.said[e.id];
+    if (st) lines.push({ when: 'Just now', who: 'You', what: ({ Kept: 'kept it.', 'Not right': 'said it is not right.', Removed: 'removed it.', Cancelled: 'cancelled it.' })[st] || st.toLowerCase() + '.' });
+    return lines;
+  }
   undo(id) { const s = this.cur(); const said = { ...s.said }; delete said[id]; this.put({ said, notes: s.notes.filter((n) => n.id !== id) }); }
   renderVals() {
     const night = this.props.nightShift ?? false;
@@ -162,6 +171,7 @@ class Component extends DCLogic {
       weekEmpty: !weekHasAny, weekCls: s.week % 2 ? 'a-in' : 'a-in2',
       notes: s.notes.map((n) => ({ ...n, undo: () => this.undo(n.id) })), hasNotes: s.notes.length > 0,
       // The opened event, in the side sheet (#323).
+      ...this.histVals(open ? 'event:' + open.id : 'none', open ? this.history(open, s) : []),
       isOpen: !!open || !!due || s.feed, isEvent: !!open, isDue: !!due, isFeed: s.feed && !open && !due, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeEvent: () => { if (s.feed) { this.put({ closing: true }); this.after(240, () => this.put({ feed: false, closing: false })); } else this.close(); },
       openTitle: open ? open.title : due ? due.title : s.feed ? 'In your own calendar app' : '', openWhy: open ? open.why : due ? due.why : '',
       openMeta: due ? due.kind + ' · due ' + wd[(dd.getUTCDay() + 6) % 7] + ' ' + dd.getUTCDate() + ' ' + months[dd.getUTCMonth()].slice(0, 3) + ' · ' + due.area : s.feed && !open ? 'Calendar' : open && ol ? stay(false) + ' · ' + open.area : open ? wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()].slice(0, 3) + ' · ' + (open.allDay ? 'All day' : open.start + '–' + open.end) + ' · ' + open.area : '',

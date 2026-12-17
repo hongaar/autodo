@@ -164,6 +164,8 @@ class TailscalePublisher:
             key_file.unlink(missing_ok=True)
 
     def _funnel(self, port: int) -> None:
+        # Nothing but 443 to the listener: drop whatever serve settings its state kept (CAL-016).
+        self._cli("serve", "reset", fail="offline")
         self._cli(
             "funnel", "--bg", f"--https={FUNNEL_PORT}", f"http://127.0.0.1:{port}", fail="offline"
         )

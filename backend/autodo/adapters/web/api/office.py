@@ -157,6 +157,7 @@ from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.banks import REVOLUT, links_by_account
 from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
@@ -383,7 +384,7 @@ def undo_put_back(line: str, user: _deps.User, instance: Inst) -> Done:
             action.tool,
             action.scope_id,
             action.inputs,
-            f"undid putting back action {action.id}",
+            rs.reason("undo.put_back", instance.language()),
             actor=f"user:{user}",
         )
     except ActionRefused:
@@ -1448,8 +1449,10 @@ def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
     mine = pending is not None and pending.by == user
     prompt = pending.sign_in.prompt if mine and pending is not None else None
     found = cloud.settings()
+    # Connected only once the connect has finished: the GET that sees it finish starts the first
+    # copy, so the app keeps asking until then (STO-020).
     return CloudSignIn(
-        connected=cloud.connected(),
+        connected=cloud.connected() and not cloud.connecting(),
         drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
         services=cloud_services(instance),
         backup=found.driver if found is not None and cloud.connected() else None,

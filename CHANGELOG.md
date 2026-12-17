@@ -2,6 +2,29 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.1.0 (2026-12-17)
+
+### New
+- Connect your bank, and autodo fetches your payments every night: most banks in Europe through one sign-in, and Revolut Business with a read-only key. autodo can only look, checks each fetch against your bank's balance, and reminds you two weeks before the bank's 180-day permission ends.
+- Every opened mail, paper, todo, calendar event and payment now ends with "What happened": its story, newest first. You see who did what and why, which steps I learned from your corrections, and you can put one of my steps back right there.
+- Changes you make in your papers folder in Proton Drive, Google Drive or on your computer now come back into Papers: moves, renames, edits, removals and new files, each with Put it back in What I did. Business records that must still be kept are put back. On Google Drive, files you add yourself can't be seen.
+- In Mail, For reading has a button that puts away every mail in the list at once. One Undo brings them all back.
+- An opened mail or paper now shows the calendar events autodo made from it, under "In Calendar". You can keep or drop a Maybe right there, and press an event to see it in its week.
+
+### Better
+- Putting a mail away now asks once on Today, instead of a separate card for labelling it, marking it read and moving it. The reasons on these cards are plain words in your language.
+- The reasons on Today's cards for money, papers, deadlines, warranties and subscriptions are now plain words in your own language, like the ones on mail cards.
+- A question on Today about a mail now has a link to that mail, so you can read it before you answer.
+
+### Fixed
+- A mail opened from Find now looks like every other side sheet: its one-line summary in In short instead of the start of the mail itself, its facts in a box, and Open in Mail with room around it. Long text no longer runs out of the sheet.
+- Setting up a new computer is smoother: the screen turns Dutch as soon as you pick Nederlands, the language is asked only once, the recovery key copies as one line, Proton Mail Bridge connects once you trust its own certificate, the AI question picks a cheap model as a good start, the papers folder command brings you back after the restart, and you can open Today without a mailbox.
+- A paper the AI read unsurely now still goes to the folder it picked, instead of Unsorted. Long folder names no longer run out of their tile, and Unsorted is shown in Dutch as Ongesorteerd.
+- When tidying your mailbox fails, the mail check now says what the mail server answered, not only how many actions failed.
+- This installation now says when a job that went wrong last ran and what went wrong, instead of pointing to a list that didn't have it. The receipt no longer calls a backup made during the day "the nightly backup".
+- A mail with logos in its text no longer becomes several papers: only its text, or its real attachments, are filed.
+- While your calendar feed is public, autodo no longer slows down every page, and Proton Drive no longer fails for a moment when a busy page loads.
+
 ## 1.0.0 (2026-12-16)
 
 ### New

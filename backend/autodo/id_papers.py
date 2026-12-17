@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.links import ABOUT, CONFIRMED
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.identity import (
@@ -42,7 +43,6 @@ DESCRIPTION = "ID papers: when a passport, ID card or driving licence runs out, 
 HOLDER_KIND = "person"
 """The kind a scan's new holder gets: data, like every kind (SBJ-001)."""
 NO_SUCH_PAPER = "there is no such ID paper"
-WORDS = {"passport": "passport", "id_card": "ID card", "driving_licence": "driving licence"}
 NAMES = {"passport": "Passport", "id_card": "ID card", "driving_licence": "Driving licence"}
 NO_NUMBER_FROM_CHAT = "a number is only typed in What I know or read from a scan"
 
@@ -156,7 +156,8 @@ class IdPaperService:
         if keys.get(expiry_key(reading.paper)) is None:
             return None
         number = {"key": number_key(reading.paper), "value": reading.number}
-        reason = f"the machine-readable lines of a scanned {WORDS[reading.paper]} name its holder"
+        language = self.instance.language()
+        reason = rs.reason("id.holder", language, paper=rs.reason(f"id.{reading.paper}", language))
         with self._session() as session:
             holder = self.instance.subjects.resolve(session, [number])
             if holder is None:

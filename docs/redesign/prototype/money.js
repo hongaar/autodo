@@ -240,6 +240,23 @@ class Component extends DCLogic {
   }
   close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, catPicking: false, closing: false })); }
   /** The opened payment's matches: Could it be? with Confirm and Not this, and Link a paper with its picker (#246). */
+  // What happened to a payment (#450): how it came in, where autodo put it and why, what it matched, what you
+  // did since. A step autodo learned from you says so; one it can undo has Put it back.
+  history(m, s) {
+    const at = (t) => m.date + ', ' + t;
+    const acc = this.accounts().find((a) => a.id === m.acc);
+    const lines = [{ when: at('03:10'), who: 'autodo', what: 'fetched it from ' + (acc ? 'your ' + acc.name.toLowerCase() : 'your bank') + '.' }];
+    const cat = this.catName(m.cat, s).toLowerCase();
+    if (m.catFrom === 'rule') lines.push({ when: at('03:11'), who: 'autodo', what: 'put it under ' + cat + '.', why: 'You put ' + m.who + ' under ' + cat + ' twice, so I do that every time now.', learned: true, back: true });
+    else if (m.catFrom === 'ai' || m.catFrom === 'plan') lines.push({ when: at('03:11'), who: 'autodo', what: 'put it under ' + cat + '.', back: true });
+    if (m.state === 'needs') lines.push({ when: at('03:11'), who: 'autodo', what: 'asked you whether it is home or business.', why: m.why });
+    if (m.state === 'maybe') lines.push({ when: at('03:12'), who: 'autodo', what: 'found ' + (m.maybe.length === 1 ? 'a paper' : m.maybe.length + ' papers') + ' it could go with, and asked you.', why: m.why });
+    if (m.state === 'matched' && m.paper) lines.push({ when: at('03:12'), who: 'autodo', what: 'matched it to ' + m.paper.replace(/, in Papers$/, '') + '.', why: m.why, back: true });
+    const d = s.decided[m.id];
+    if (d) lines.push({ when: 'Just now', who: 'You', what: d.said.replace(/^Matched with /, 'matched it with ').replace(/^Linked to /, 'linked it to ').replace(/^Not /, 'said it is not ') });
+    if ((s.recat || {})[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'put it under ' + this.catName(s.recat[m.id], s).toLowerCase() + '.' });
+    return lines;
+  }
   sheetVals(open, s, eur) {
     if (!open) return { openWhy: '', hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
     const f = this.fate(open, s);
@@ -316,6 +333,7 @@ class Component extends DCLogic {
       reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
       undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
       ...this.sheetVals(open, s, eur),
+      ...this.histVals(open ? 'move:' + open.id : 'none', open ? this.history(open, s) : []),
       ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',

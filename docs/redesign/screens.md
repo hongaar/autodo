@@ -22,6 +22,11 @@ These came out of the owner's feedback and apply everywhere.
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
+- **What happened.** Every opened mail, paper, todo, calendar event and payment ends with "What happened":
+  its story, newest first, folded to the newest step with "Show all N steps". Each step has its day and time,
+  who did it in bold (autodo, or You) and what, autodo's reason under it, "Learned from you" when your earlier
+  corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a stamp and
+  an Undo.
 - **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
   and the find field under it. On a wide screen: the blue rail on the left, with the Calendar right below
   Today, the find field on top of the page.

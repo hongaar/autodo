@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
+from autodo.core import reasons as rs
 from autodo.core import redaction as secrets
 from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected
@@ -495,7 +496,7 @@ class BankService:
                 IMPORT,
                 scope_id,
                 {"object_sha": sha, "filename": label, "connection_id": connection.id},
-                f"the nightly fetch of {connection.bank}",
+                rs.reason("bank.fetched", self.instance.language(), bank=connection.bank),
                 actor=f"user:{by}" if by else "assistant",
             )
             if done.error is not None:
@@ -527,7 +528,9 @@ class BankService:
                     "due": until.date().isoformat(),
                     "source": RENEW_SOURCE,
                 },
-                f"the permission to read {connection.bank} ends on {until.date().isoformat()}",
+                rs.reason(
+                    "bank.ends", self.instance.language(), bank=connection.bank, date=until.date()
+                ),
             )
             todo = done.result.get("todo_id") if done.result else None
             if isinstance(todo, int):
@@ -554,7 +557,7 @@ class BankService:
                 DONE,
                 todo.scope_id,
                 {"todo_id": todo_id},
-                f"the bank connection {connection.bank} was renewed",
+                rs.reason("bank.renewed", self.instance.language(), bank=connection.bank),
             )
 
     # ── removing (SEB-006) ──────────────────────────────────────────────────

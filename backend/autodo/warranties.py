@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.links import ABOUT, CONFIRMED, SUBJECT_KIND
 from autodo.core.assistant.subjects import SubjectRejected, check_kind, check_name
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
@@ -177,9 +178,9 @@ class WarrantyService:
                 inputs["until"] = stated
             elif paper.date is not None:
                 inputs["until"] = by_law(paper.date).isoformat()
-            reason = f"the paper is the proof of purchase of {inputs['name']}, a thing that lasts"
+            reason = rs.reason("warranty.bought", self.instance.language(), name=inputs["name"])
         elif paper.doc_type == MANUAL:
-            reason = f"the paper is the manual of {inputs['name']}"
+            reason = rs.reason("warranty.manual", self.instance.language(), name=inputs["name"])
         else:
             return None
         done = self.instance.assistant.request(TRACK, scope_id, inputs, reason)
