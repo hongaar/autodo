@@ -16,6 +16,7 @@ import { Stamp } from "../../ui/Stamp";
 import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
+import { SheetEvents } from "../calendar/SheetEvents";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
@@ -889,6 +890,7 @@ function Paper({
         label={paper.todos.length > 1 ? t("side.todos", { count: paper.todos.length }) : t("side.todo")}
         data-paper-todos
       />
+      <SheetEvents events={paper.events} onChange={() => found.reload()} />
       <Related
         items={[
           ...paper.linked.map((link) => ({

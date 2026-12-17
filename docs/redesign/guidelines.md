@@ -106,8 +106,8 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, a payment) is built from the same parts, in the same order where
-they apply: In short, the todos or the question, how to do it, the thing itself (the mail's text, the paper),
-Related, Where I put it, and "Improve this".
+they apply: In short, the todos or the question, In Calendar (the events it made), how to do it, the thing
+itself (the mail's text, the paper), Related, Where I put it, and "Improve this".
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight. Its line always
@@ -115,7 +115,7 @@ Related, Where I put it, and "Improve this".
   highlighter-yellow layer; on a dark surface (a solid ink button by day, the page at night) the line turns
   bright highlighter yellow and the layer is left out: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
-  ticked circle, Tomorrow alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
+  ticked circle, In Calendar blank calendar, Tomorrow alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
   arrows use the regular weight.
 - Boxes per kind: In short on soft yellow; How to do it in a 2px ink outline; the mail's own text in a thin
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its

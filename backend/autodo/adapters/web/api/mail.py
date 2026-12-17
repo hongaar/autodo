@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Query
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._events import events_following
 from autodo.adapters.web.api._mailtext import blocks, sender, webmail
 from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts._common import WhereAndWhy
@@ -111,6 +112,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
         todos=todos_following(instance, found.mail.item_id),
+        events=events_following(instance, found.mail.item_id),
         questions=cards(instance, [f"mailarea:{found.mail.item_id}"]),
         asks_kind=found.card is not None and found.card_id is None,
         body=blocks(view),

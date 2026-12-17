@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._events import events_following
 from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts.papers import (
     FOLDER_MAX,
@@ -235,6 +236,7 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
                 {"place": x.place, "id": str(x.item_id), "title": x.title} for x in opened.linked
             ],
             "todos": todos_following(papers.instance, item_id),
+            "events": events_following(papers.instance, item_id),
             "where": {
                 "where": where(opened),
                 "why": opened.why,

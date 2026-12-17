@@ -3,8 +3,9 @@ import { useNavigate, useParams } from "react-router";
 import { useT } from "../../app/i18n";
 import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
-import type { Week } from "../../screens/calendar/contract";
+import type { EventLine, Week } from "../../screens/calendar/contract";
 import { Switch } from "../../screens/calendar/FeedSheet";
+import { SheetEvents } from "../../screens/calendar/SheetEvents";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
@@ -209,6 +210,7 @@ function Pieces({ theme }: { theme: string }) {
       <Label>Side sheet parts</Label>
       <div className={styles.side}>
         <InShort>De Kleine Beer renews for 2027. Two days a week, same hours.</InShort>
+        <SheetEvents events={SHEET_EVENTS} onChange={() => {}} />
         <Section icon="envelope-simple" label={t("side.mail_from")}>
           <MailText
             fold
@@ -544,6 +546,38 @@ const WEEK: Week = {
         : [],
   })),
 };
+
+/** The events of an opened mail (MTR-043.a): a past one dimmed, a Maybe, a cancelled one struck through. */
+const sheetEvent = (id: string, title: string, day: string, place: string): EventLine => ({
+  id,
+  title,
+  day,
+  all_day: true,
+  start: null,
+  end: null,
+  end_day: null,
+  last_day: null,
+  place,
+  state: "planned",
+  area: null,
+  link: null,
+});
+const SHEET_EVENTS: EventLine[] = [
+  {
+    ...sheetEvent("tree", "Decorating the tree", "2026-12-08", "De Regenboog"),
+    all_day: false,
+    start: "08:30",
+    end: "09:00",
+  },
+  {
+    ...sheetEvent("dinner", "Christmas dinner at school", "2099-12-17", "De Regenboog"),
+    all_day: false,
+    start: "17:30",
+    end: "19:00",
+    state: "proposed",
+  },
+  { ...sheetEvent("museum", "Museum trip, group 5", "2099-12-18", "Rijksmuseum"), state: "cancelled" },
+];
 
 function CalendarPieces() {
   const presses = { event: () => {}, due: () => {}, keep: () => {}, notRight: () => {} };

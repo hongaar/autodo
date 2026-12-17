@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import invoice_pdf
+from tests.fixtures.sheet_events import follow_up
 from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.triage import Triaged, triaged
 from tests.integration.web_api.conftest import app_client, fake_build, log_in
@@ -210,6 +211,24 @@ def test_a_mails_todos_done_on_the_mail(m: Mail) -> None:
     todos = t.instance.todos.following(t.mail(subject).item_id)
     assert {x.state for x in todos} == {TodoState.DONE}
     assert m.client.get(f"/api/mail/{m.id(subject)}").json()["todos"] == []
+
+
+@pytest.mark.spec("MTR-043.a")
+def test_a_mails_events_on_the_mail(m: Mail) -> None:
+    t = m.t
+    subject = "December news"
+    t.decisions[subject] = ("fyi", 0.9, "school news")
+    t.deliver(subject, sender="De Regenboog <info@example.com>")
+    t.sweep()
+    mail = t.instance.mail.shelved(int(m.id(subject))).mail
+    made = follow_up(t.instance, mail.item_id, mail.scope_id)
+    found = m.client.get(f"/api/mail/{mail.item_id}").json()
+    assert [(e["id"], e["title"], e["state"]) for e in found["events"]] == [
+        (str(made["museum"]), "Museum trip", "planned"),
+        (str(made["dinner"]), "Christmas dinner at school", "proposed"),
+    ]
+    assert (found["events"][0]["all_day"], found["events"][0]["place"]) == (True, "Rijksmuseum")
+    assert (found["events"][1]["start"], found["events"][1]["end"]) == ("17:30", "19:00")
 
 
 @pytest.mark.spec("MTR-030.b")

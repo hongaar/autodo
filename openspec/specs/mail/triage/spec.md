@@ -587,3 +587,11 @@ A user SHALL be able to put away a list of mails at once, as with `Read it, put 
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Mail, picks `For reading` and presses `Put all 2 away`
 - **THEN** the list SHALL be empty, one stamped line SHALL say `2 mails for reading put away.` with one Undo, and pressing Undo SHALL list both mails under `For reading` again
+
+### Requirement: MTR-043 A mail's events, on the mail
+Below its todos and its question, an opened mail SHALL show `In Calendar`: the events that follow it up and are planned, proposed or cancelled, all day first and then by start, each with its day, time and place. A proposed event SHALL be a Maybe with Keep and Not right (EVT-004), a past one dimmed and a cancelled one struck through. Pressing an event SHALL open it in Calendar, in its week.
+
+#### Scenario: MTR-043.a A mail's events, a Maybe kept on the mail
+- **GIVEN** a mail followed up by the planned all-day event `Museum trip` on `2026-12-17`, the proposed event `Christmas dinner at school` on `2026-12-17` from `17:30` to `19:00`, and a dismissed event
+- **WHEN** a user opens the mail and presses Keep on `Christmas dinner at school`
+- **THEN** the mail SHALL have shown `Museum trip` and then `Christmas dinner at school` as a Maybe, and not the dismissed event, the Maybe SHALL be `planned`, and each event SHALL link to Calendar in its week

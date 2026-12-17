@@ -93,6 +93,26 @@ export interface Done {
   ok: true;
 }
 
+/** One event on the Calendar or on Today (EVT-006, BRF-020). */
+export interface EventLine {
+  id: string;
+  title: string;
+  day: string;
+  all_day: boolean;
+  /** The local start, ``16:00``, in the event's own time zone; ``None`` all day. */
+  start: string | null;
+  end: string | null;
+  /** The day it ends, when that is a later day. */
+  end_day: string | null;
+  /** The last day of an all-day event over several days (EVT-013); it shows on each day. */
+  last_day: string | null;
+  place: string | null;
+  state: "planned" | "proposed" | "cancelled";
+  area: number | null;
+  /** The mail or paper it came from. */
+  link: Link | null;
+}
+
 /** One line of a small table: what autodo read or knows. */
 export interface Fact {
   /** The key as autodo wrote it; ``word`` names it in the page's language when it is fixed. */
@@ -198,6 +218,8 @@ export interface PaperDetail {
   linked: Link[];
   /** The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a). */
   todos: Card[];
+  /** The events that follow it up: planned, Maybe or cancelled, by date (ARC-040.a). */
+  events: EventLine[];
   where: WhereAndWhy;
   /** For a business record still kept, until when: it can't be removed before (ARC-012). */
   keep_until: string | null;

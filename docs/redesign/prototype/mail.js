@@ -11,7 +11,8 @@ class Component extends DCLogic {
       { id: 'gem', tab: 'Waiting', area: 'Household', sent: true, wait: 'Waiting 3 days', by: '18 Dec', from: 'You, to Gemeente', date: '13 Dec', subject: 'Parking permit for the new car', short: 'You asked whether the permit can move to the new number plate.', attach: [], filed: 'Household, Car. You sent it, and it asks for an answer.', body: ['Dear sir or madam,', 'We replaced our car. Can the parking permit move to the new number plate, XX-123-Y? Or do I need to apply again?', 'Kind regards, Alex'] },
       { id: 'sanne', tab: 'Waiting', area: 'Business', sent: true, wait: 'Waiting 1 day', by: '20 Dec', from: 'You, to Studio Vos', date: '15 Dec', subject: 'Quote for the spring campaign', short: 'You sent the quote and asked them to sign it, or say what to change.', attach: ['Quote-2027-004.pdf, in Papers'], filed: 'Business, Clients, Studio Vos. You sent it, and it asks for an answer.', body: ['Hi Sanne,', 'Here is the quote for the spring campaign. Could you sign it, or tell me what to change?', 'Thanks, Alex'] },
       { id: 'parcel', tab: 'For reading', area: 'Household', from: 'Webshop Noord', date: '9 Dec', subject: 'Your parcel is on its way', short: '', attach: [], filed: 'Household, Shopping. A shipping notice, nothing to do.', body: [{ h: 'Your parcel was dispatched' }, 'Hi Alex, your order left our warehouse today.', { kv: ['Arriving', 'Tuesday 15 December'] }, { kv: ['Order', '4031-7720'] }, { kv: ['Deliver to', 'Alex, Utrecht'] }, { li: 'Desk lamp, black' }, { li: 'Cable clips, 10 pieces' }, [{ t: 'You can ' }, { a: 'track your parcel', host: 'webshop-noord.example' }, { t: ' at any time.' }], [{ a: 'Your orders', host: 'webshop-noord.example' }, { t: ' · ' }, { a: 'Your account', host: 'webshop-noord.example' }]] },
-      { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', make: { title: 'Pick up early on Friday', why: 'Group 5 is free from 12:00 on Friday.', facts: 'When   Friday, 12:00\nWho    group 5', steps: ['Arrange who picks up at 12:00 on Friday.'], go: '', done: 'Arranged', stamp: 'Done', said: 'Friday pick-up arranged.' }, body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
+      { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', events: [{ id: 'museum', day: 'Thu 17 Dec', time: 'All day', title: 'Museum trip, group 5', where: 'Rijksmuseum' }], make: { title: 'Pick up early on Friday', why: 'Group 5 is free from 12:00 on Friday.', facts: 'When   Friday, 12:00\nWho    group 5', steps: ['Arrange who picks up at 12:00 on Friday.'], go: '', done: 'Arranged', stamp: 'Done', said: 'Friday pick-up arranged.' }, body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
+      { id: 'news', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '7 Dec', subject: 'December news', short: 'The December news: the tree goes up on Tuesday morning, and the Christmas dinner is probably on 17 December.', attach: [], filed: 'Household, School. School news goes to For reading.', events: [{ id: 'tree', day: 'Tue 8 Dec', time: '08:30–09:00', title: 'Decorating the tree', where: 'De Regenboog', past: true }, { id: 'dinner', day: 'Thu 17 Dec', time: '17:30–19:00', title: 'Christmas dinner at school', where: 'De Regenboog', maybe: true }], body: ['Dear parents,', 'On Tuesday 8 December we decorate the tree from 08:30. You are welcome to help.', 'We plan the Christmas dinner on Thursday 17 December, from 17:30 to 19:00. We will confirm the date next week.', 'Team De Regenboog'] },
       { id: 'ns', tab: 'For reading', area: 'Household', from: 'NS', date: '8 Dec', subject: 'Your travel summary for November', short: 'You travelled 6 times in November, € 84,20 in total.', attach: ['Travel-summary-2026-11.pdf, in Papers'], filed: 'Household, Travel. A monthly summary, nothing to do.', body: ['Your travel summary for November is ready. You made 6 journeys for € 84,20 in total. The summary is attached.'] },
       { id: 'gemeente', tab: 'For reading', area: 'Household', from: 'Gemeente', date: '5 Dec', subject: 'Newsletter December', short: 'Paper is collected a day later around the holidays. The rest is local news.', attach: [], filed: 'Household. A newsletter, nothing to do.', body: ['In this newsletter: changed collection days around the holidays, the new cycle path along the canal, and the winter market.'] },
       { id: 'plein', tab: 'For reading', area: 'Business', from: 'Ondernemersdesk', date: '4 Dec', subject: 'News for the self-employed', short: 'A reminder that the VAT return for the fourth quarter is due on 31 January.', attach: [], filed: 'Business. A newsletter, nothing to do.', body: ['The fourth quarter ends soon. File your VAT return before 31 January. Also in this edition: what changes for the self-employed in 2027.'] },
@@ -78,7 +79,23 @@ class Component extends DCLogic {
     delete mailMoved[s.mailMovedNote.id];
     this.put({ mailMoved, mailMovedNote: null });
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, leavingAll: false, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  // The events that follow it up (#440): as Calendar shows them; today is Wednesday 9 December 2026.
+  eventVals(open, s) {
+    const ev = s.ev || {};
+    const list = open && open.events ? open.events : [];
+    return {
+      openHasEvents: list.length > 0,
+      openEvents: list.map((e) => {
+        const kept = ev[e.id] === 'kept', gone = ev[e.id] === 'gone';
+        const maybe = !!e.maybe && !kept;
+        return { day: e.day, time: e.time, title: e.title, where: e.where, maybe, live: !gone, gone, edge: maybe ? 'dashed' : 'solid', op: e.past ? 0.8 : 1, deco: e.cancelled ? 'line-through' : 'none',
+          said: 'Not right. ' + e.title + ' is out of your calendar.',
+          keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }),
+          undo: () => { const next = { ...ev }; delete next[e.id]; this.put({ ev: next }); } };
+      })
+    };
+  }
+  cur() { return { area: 'Everything', ev: {}, tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, leavingAll: false, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, madeNote: null, td: null })); }
@@ -209,6 +226,7 @@ class Component extends DCLogic {
       line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
       withRows: open ? this.withRows(open, webmail) : [], hasWith: !!open,
       ...this.todoVals(open, s),
+      ...this.eventVals(open, s),
       openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
       openPutAway: () => open && this.putAway(open),

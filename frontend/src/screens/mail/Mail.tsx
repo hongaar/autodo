@@ -22,6 +22,7 @@ import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/
 import { Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { BusyMark, Waiting } from "../../ui/Waiting";
+import { SheetEvents } from "../calendar/SheetEvents";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
 import styles from "./Mail.module.css";
@@ -429,6 +430,7 @@ function OpenedMail({
           )}
         </Section>
       )}
+      <SheetEvents events={data.events} onChange={reload} />
       {data.body.length > 0 && (
         <Section icon="article" label={t("side.the_mail")}>
           <MailText blocks={data.body} />

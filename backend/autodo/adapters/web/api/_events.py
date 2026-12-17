@@ -1,15 +1,15 @@
-"""Events as the Calendar and Today show them (EVT-006, BRF-020)."""
+"""Events as the Calendar, Today and an opened mail or paper show them (EVT-006, MTR-030)."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from autodo.adapters.web.api._deps import Areas
 from autodo.adapters.web.api.contracts._common import EventLine, Link
 from autodo.today import PLACES
 
 if TYPE_CHECKING:
-    from autodo.adapters.web.api._deps import Areas
     from autodo.instance import Instance
     from autodo.ports.events import Event
 
@@ -50,3 +50,9 @@ def event_line(instance: Instance, e: Event, areas: Areas) -> EventLine:
             "link": links[0] if links else None,
         }
     )
+
+
+def events_following(instance: Instance, item_id: int) -> list[EventLine]:
+    """The events that follow up a mail or paper, as the Calendar shows them (MTR-043.a)."""
+    every = Areas(frozenset(s.id for s in instance.scopes.scopes()), None)
+    return [event_line(instance, e, every) for e in instance.events.following(item_id)]

@@ -1,6 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
+import { eventsFollowing } from "../calendar/mock";
 import { worldCard } from "../today/mock";
 import type {
   Added,
@@ -99,6 +100,7 @@ function detail(p: Paper): PaperDetail {
     corrected: [],
     linked: p.links,
     todos: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
+    events: eventsFollowing("papers", p.id),
     where: { where: p.where, why: p.why, labels: [], moved_to: null },
     keep_until: KEPT.has(p.folder) ? "2033-12-31" : null,
     warranty: null,

@@ -84,10 +84,37 @@ export interface EndWait {
   ended: "answered" | "not_needed";
 }
 
+/** One event on the Calendar or on Today (EVT-006, BRF-020). */
+export interface EventLine {
+  id: string;
+  title: string;
+  day: string;
+  all_day: boolean;
+  /** The local start, ``16:00``, in the event's own time zone; ``None`` all day. */
+  start: string | null;
+  end: string | null;
+  /** The day it ends, when that is a later day. */
+  end_day: string | null;
+  /** The last day of an all-day event over several days (EVT-013); it shows on each day. */
+  last_day: string | null;
+  place: string | null;
+  state: "planned" | "proposed" | "cancelled";
+  area: number | null;
+  /** The mail or paper it came from. */
+  link: Link | null;
+}
+
 /** A card that opens another place instead of its own sheet (a mail to look at). */
 export interface GoesTo {
   place: "mail" | "papers" | "money";
   id: string;
+}
+
+/** A link to another thing in the app. */
+export interface Link {
+  place: "mail" | "papers" | "money";
+  id: string;
+  title: string;
 }
 
 /** A todo made from a mail on request (MTR-033); sent back as is to undo it. */
@@ -109,6 +136,8 @@ export interface MailDetail {
   in_short: string | null;
   /** The cards of the open todos that follow it up, shown on the mail (MTR-030.a). */
   todos: Card[];
+  /** The events that follow it up: planned, Maybe or cancelled, by date (MTR-043.a). */
+  events: EventLine[];
   /** Its question card on Today, answered on the mail: which area it is for (MTR-035). */
   questions: Card[];
   /** Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b). */

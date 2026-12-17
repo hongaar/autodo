@@ -753,6 +753,37 @@ def todopart(panel):
           </div>
         </sc-for>
       </div>"""
+def eventpart(panel, cal):
+    """The events that follow a mail or paper up, as Calendar shows them (#440): when, title, place; a Maybe with
+    Keep and Not right; a past one dimmed, a cancelled one struck through. Pressing one opens it in Calendar."""
+    return f"""<sc-if value="{{{{openHasEvents}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div data-sheet-events style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_CAL, "In Calendar")}
+        <div style="background: {panel}; border-radius: 18px; padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+        <sc-for list="{{{{openEvents}}}}" as="oe" hint-placeholder-count="2">
+          <sc-if value="{{{{oe.live}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div class="a-in" style="display: flex; flex-direction: column; gap: 6px; border-left: 4px {{{{oe.edge}}}} {{{{ink}}}}; padding: 2px 0 2px 10px; opacity: {{{{oe.op}}}}">
+            <a href="{cal}" style="display: flex; gap: 12px; align-items: baseline; text-decoration: none; font-size: 16px; line-height: 1.35">
+              <span style="flex: 0 0 92px; display: flex; flex-direction: column; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.4"><span>{{{{oe.day}}}}</span><span>{{{{oe.time}}}}</span></span>
+              <span style="flex-grow: 1; min-width: 0; text-decoration: {{{{oe.deco}}}}"><b style="font-weight: 600">{{{{oe.title}}}}</b><span style="opacity: .8">, {{{{oe.where}}}}</span></span>
+              <span style="flex: none; align-self: center">{ico(I_NEXT, 18)}</span>
+            </a>
+            <sc-if value="{{{{oe.maybe}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="{M}; font-size: 10px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 1px 5px; border-radius: 4px">Maybe</span>{btn("hl","oe.keep","Keep","padding: 6px 14px; min-height: 38px")}{btn("line","oe.wrong","Not right","padding: 4px 12px; min-height: 38px")}</div>
+            </sc-if>
+          </div>
+          </sc-if>
+          <sc-if value="{{{{oe.gone}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; align-items: center; gap: 10px">
+              <span class="a-thump" style="flex: none; {STAMP}">Noted</span>
+              <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{oe.said}}}}</span>
+              <button onClick="{{{{oe.undo}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
+            </div>
+          </sc-if>
+        </sc-for>
+        </div>
+      </div>
+      </sc-if>"""
 def makepart(panel):
     """A mail without a todo: one quiet line to make one from it, so autodo learns mail like it gets one (#376)."""
     return f"""<div data-make-todo style="display: flex; flex-direction: column; gap: 4px">
@@ -806,6 +837,7 @@ def mailbody(panel, today, head=True):
       <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
       {reviewpart(panel)}
       </sc-if>
+      {eventpart(panel, today.replace("Today", "Calendar"))}
       <div style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_TEXT, "The mail")}
         {mailtext("openBody")}
@@ -934,10 +966,11 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </sc-if>
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
-MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For reading, all put away", {"tab": "For reading", "away": {"parcel": True, "regenboog": True, "ns": True, "gemeente": True, "plein": True}, "notes": [{"id": "all:parcel,regenboog,ns,gemeente,plein", "ids": ["parcel", "regenboog", "ns", "gemeente", "plein"], "text": "5 mails for reading put away."}], "fresh": "all:parcel,regenboog,ns,gemeente,plein"}), ("Put away", {"tab": "Put away"}),
+MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For reading, all put away", {"tab": "For reading", "away": {"parcel": True, "regenboog": True, "news": True, "ns": True, "gemeente": True, "plein": True}, "notes": [{"id": "all:parcel,regenboog,news,ns,gemeente,plein", "ids": ["parcel", "regenboog", "news", "ns", "gemeente", "plein"], "text": "6 mails for reading put away."}], "fresh": "all:parcel,regenboog,news,ns,gemeente,plein"}), ("Put away", {"tab": "Put away"}),
         ("Waiting", {"tab": "Waiting"}), ("A mail you sent, waiting", {"open": "gem", "tab": "Waiting"}),
         ("A follow-up on mail you sent", {"open": "claim"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
+        ("A mail with its events", {"open": "news", "tab": "For reading"}),
         ("A mail with a question", {"open": "fiets"}),
         ("Which area is this mail for", {"open": "werf"}),
         ("Make a todo from a mail", {"open": "smit", "tab": "Put away"}),
@@ -1121,6 +1154,7 @@ def paperbody(panel, today, head=True):
       <sc-if value="{{{{openHasTodos}}}}" hint-placeholder-val="{{{{false}}}}">
       {todopart(panel)}
       </sc-if>
+      {eventpart(panel, today.replace("Today", "Calendar"))}
 
       <div style="display: flex; flex-direction: column; gap: 4px">
         {sec(I_WITH, "Related")}
@@ -1257,7 +1291,7 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
           ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
-          ("A paper you can remove", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
+          ("A paper you can remove, with its event", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
           ("Inbox folder files that need a look", {"problems": True}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
