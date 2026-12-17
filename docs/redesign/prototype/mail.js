@@ -95,7 +95,7 @@ class Component extends DCLogic {
       })
     };
   }
-  cur() { return { area: 'Everything', ev: {}, tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, leavingAll: false, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', ev: {}, tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, leavingAll: false, notes: [], fresh: null, flip: 0, mailMoving: false, mailMoved: {}, mailMovedNote: null, tdone: {}, reviewed: {}, td: null, whole: false, made: {}, madeNote: null, areaAsked: {}, making: null, dropped: {}, taught: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null, madeNote: null, td: null })); }
@@ -137,7 +137,7 @@ class Component extends DCLogic {
       dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Dropped', 'Dropped. Mail like this gets no todo next time.'); back(); } }
     };
   }
-  undo(id) { const c = this.cur(); const away = { ...c.away }; const note = c.notes.find((n) => n.id === id); ((note && note.ids) || [id]).forEach((x) => delete away[x]); this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
+  undo(id) { const c = this.cur(); const away = { ...c.away }; const taught = { ...c.taught }; const note = c.notes.find((n) => n.id === id); ((note && note.ids) || [id]).forEach((x) => { delete away[x]; delete taught[x]; }); this.put({ away, taught, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
   withRows(m, webmail) {
     const row = (label, kind, where, out) => ({ label, where, paper: kind === 'paper', mail: kind === 'mail', reply: kind === 'reply', plain: false, out: !!out, inside: !out });
     const rows = m.attach.map((l) => row(l.replace(/, in Papers$/, ''), 'paper', 'Papers'));
@@ -183,7 +183,7 @@ class Component extends DCLogic {
     const sheet = night ? '#1C2370' : sheets[s.area];
     const ink = night ? '#FFDDE4' : '#1F2DBA';
     const stamp = night ? '#FF9A90' : '#C2271D';
-    const tabOf = (m) => (s.made[m.id] && !s.away[m.id] ? 'Needs you' : s.away[m.id] ? 'Put away' : (m.review || m.wait) && s.reviewed[m.id] ? s.reviewed[m.id].tab : m.tab);
+    const tabOf = (m) => (s.taught[m.id] ? 'Noise' : s.made[m.id] && !s.away[m.id] ? 'Needs you' : s.away[m.id] ? 'Put away' : (m.review || m.wait) && s.reviewed[m.id] ? s.reviewed[m.id].tab : m.tab);
     const inArea = this.mails().map((m) => this.moved(m)).filter((m) => s.area === 'Everything' || m.area === s.area);
     const n = (t) => inArea.filter((m) => tabOf(m) === t).length;
     const needs = n('Needs you'), reading = n('For reading'), waiting = n('Waiting');
@@ -230,6 +230,8 @@ class Component extends DCLogic {
       openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
       openPutAway: () => open && this.putAway(open),
+      // Always put mail like this away (#444): the mail becomes noise, its example is kept, Undo takes both back.
+      openAlwaysAway: () => { if (!open) return; this.put({ taught: { ...s.taught, [open.id]: true } }); this.putAway(open, "Put away. I'll put mail like it away too."); },
       mailNotMoving: !!open && !s.mailMoving, mailMoving: !!open && !!s.mailMoving,
       startMailMove: () => this.put({ mailMoving: true, mailMovedNote: null }),
       cancelMailMove: () => this.put({ mailMoving: false }),

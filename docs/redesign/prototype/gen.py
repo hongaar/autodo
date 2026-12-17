@@ -887,6 +887,7 @@ def mailbar():
       <sc-if value="{{{{mailView}}}}" hint-placeholder-val="{{{{true}}}}">
       <sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
         <button onClick="{{{{openPutAway}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">Read it, put it away</button>
+        <button onClick="{{{{openAlwaysAway}}}}" style="background: transparent; color: inherit; border: 0; padding: 8px 4px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Always put mail like this away</button>
       </sc-if>
       <sc-if value="{{{{openIsAway}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">Put away. Nothing to do.</span>
@@ -969,7 +970,7 @@ MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","Non
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For reading, all put away", {"tab": "For reading", "away": {"parcel": True, "regenboog": True, "news": True, "ns": True, "gemeente": True, "plein": True}, "notes": [{"id": "all:parcel,regenboog,news,ns,gemeente,plein", "ids": ["parcel", "regenboog", "news", "ns", "gemeente", "plein"], "text": "6 mails for reading put away."}], "fresh": "all:parcel,regenboog,news,ns,gemeente,plein"}), ("Put away", {"tab": "Put away"}),
         ("Waiting", {"tab": "Waiting"}), ("A mail you sent, waiting", {"open": "gem", "tab": "Waiting"}),
         ("A follow-up on mail you sent", {"open": "claim"}),
-        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
+        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("Always put mail like this away, with Undo", {"tab": "For reading", "away": {"regenboog": True}, "taught": {"regenboog": True}, "notes": [{"id": "regenboog", "text": "Put away. I'll put mail like it away too."}], "fresh": "regenboog"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with its events", {"open": "news", "tab": "For reading"}),
         ("A mail with a question", {"open": "fiets"}),
         ("Which area is this mail for", {"open": "werf"}),
