@@ -157,6 +157,7 @@ from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.banks import REVOLUT, links_by_account
 from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
+from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
@@ -383,7 +384,7 @@ def undo_put_back(line: str, user: _deps.User, instance: Inst) -> Done:
             action.tool,
             action.scope_id,
             action.inputs,
-            f"undid putting back action {action.id}",
+            rs.reason("undo.put_back", instance.language()),
             actor=f"user:{user}",
         )
     except ActionRefused:

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
+from autodo.core import reasons as rs
 from autodo.core.todos.deadlines import Deadline, KeyedValue, derive
 from autodo.core.todos.rules import CREATE, DONE, FOLLOWS_UP
 from autodo.ports.scopes import SUBJECT_ANCHOR, Fact
@@ -146,7 +147,7 @@ class DeadlineService:
                     "follows_up": follows,
                     "source": SOURCE,
                 },
-                f"{d.key} is due {d.due.isoformat()}",
+                rs.reason("deadline.due", self.instance.language(), date=d.due, title=d.title),
                 context_items=(d.fact_id,),
             )
             if done.state not in REQUESTED:
@@ -181,12 +182,21 @@ class DeadlineService:
         for new_id, fact, todo in work:
             with self._session() as session:
                 new = session.get_fact(new_id)
-            shown = new.value if new is not None and not new.sensitive else "a new value"
+            language = self.instance.language()
+            if new is None or new.sensitive:
+                why = rs.reason("deadline.secret", language, title=todo.title)
+            else:
+                why = rs.reason(
+                    "deadline.changed",
+                    language,
+                    title=todo.title,
+                    value=rs.day(new.value, language),
+                )
             done = self.instance.assistant.request(
                 DONE,
                 todo.scope_id,
                 {"todo_id": todo.item_id},
-                f"{fact.fact_key} was replaced by {shown}",
+                why,
                 context_items=(fact.item_id, new_id),
             )
             if done.state in REQUESTED and done.action_id is not None:

@@ -22,6 +22,7 @@ from datetime import date
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, cast
 
+from autodo.core import reasons as rs
 from autodo.core.archive import fields as af
 from autodo.core.archive.fields import (
     ARCHIVE_TAXONOMY,
@@ -239,7 +240,7 @@ class ArchiveService:
             FOLDERS,
             scope_id,
             {"names": names},
-            "the archive of this area has no folders yet",
+            rs.reason("area.folders", self.instance.language()),
             call_ids=(outcome.call_id,),
         )
 

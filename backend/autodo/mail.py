@@ -1634,7 +1634,7 @@ class MailService:
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
         unsure = confidence < gateway.threshold_pm()
         given = str(outcome.output.get("reason", "")).strip()
-        why = given or f"the mail {mail.subject} needs it"
+        why = given or tr.reason("needs", self.instance.language(), subject=mail.subject)
         kept = todo_entries(outcome.output, options)
         action = self._category(mail.item_id) == tr.ACTION
         if not kept and action:
@@ -1712,7 +1712,7 @@ class MailService:
                 "follows_up": item_id,
                 "source": tr.MAIL_EXTRACT_ACTIONS.name,
             },
-            f"{by} asked for a todo from the mail {mail.subject}",
+            tr.reason("asked", self.instance.language(), subject=mail.subject),
             actor=f"user:{by}",
             context_items=(item_id,),
         )

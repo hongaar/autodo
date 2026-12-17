@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from autodo.adapters.storage.papers_dir import PapersDir
 from autodo.archive import MOVE, REMOVE, ActionRefused
+from autodo.core import reasons as rs
 from autodo.core.archive import copy
 from autodo.core.archive.retention import kept
 from autodo.core.jobs import JobFailed
@@ -350,7 +351,7 @@ class _Reading:
     @property
     def where(self) -> str:
         if self.place == THIS_COMPUTER:
-            return "the papers folder on this computer"
+            return rs.reason("copy.this_computer", self.instance.language())
         return self.service.where(self.place)
 
     def apply(self) -> str:
@@ -416,7 +417,11 @@ class _Reading:
         if copy.stem(new) != copy.stem(old):
             inputs["title"] = copy.stem(new)
         self.instance.assistant.request(
-            MOVE, doc.scope_id, inputs, f"Moved in {self.where}", actor=ACTOR
+            MOVE,
+            doc.scope_id,
+            inputs,
+            rs.reason("copy.moved", self.instance.language(), where=self.where),
+            actor=ACTOR,
         )
         listed = self.listing[new]
         written[new] = copy.Written(
@@ -439,7 +444,7 @@ class _Reading:
                 REMOVE,
                 doc.scope_id,
                 {"document_id": doc.item_id},
-                f"Removed from {self.where}",
+                rs.reason("copy.removed", self.instance.language(), where=self.where),
                 actor=ACTOR,
             )
         except ActionRefused:

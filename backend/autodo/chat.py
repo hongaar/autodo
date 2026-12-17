@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
 
 from autodo.adapters.sqlite.store import SqliteSession
+from autodo.core import reasons as rs
 from autodo.core.assistant.chat import (
     CHAT_RESPOND,
     MAX_MESSAGE,
@@ -421,7 +422,11 @@ class ChatService:
                 event["summary"] = summarize(result)
             else:
                 done = assistant.request(
-                    name, scope_id, inputs, reply or "Asked for in chat.", call_ids=(call_id,)
+                    name,
+                    scope_id,
+                    inputs,
+                    reply or rs.reason("chat.asked", self.instance.language()),
+                    call_ids=(call_id,),
                 )
                 event["state"] = done.state
                 event["action_id"] = done.action_id

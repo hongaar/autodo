@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from autodo.core import reasons as rs
 from autodo.core.assistant.links import CONFIRMED, PROPOSED, LinkType, Matcher
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.reconciliation import (
@@ -343,7 +344,7 @@ class ReconciliationService:
                 MATCH,
                 scope_id,
                 {"transactions": ids},
-                "the imported transactions have the amounts of open invoices or receipts",
+                rs.reason("match.payments", self.instance.language()),
                 context_items=tuple(ids[:20]),
             )
 
@@ -359,7 +360,7 @@ class ReconciliationService:
             MATCH,
             item.scope_id,
             {"documents": [document_id]},
-            "a bank transaction has the amount of the filed document",
+            rs.reason("match.paper", self.instance.language()),
             context_items=(document_id,),
         )
 

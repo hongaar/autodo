@@ -131,7 +131,7 @@ def test_the_todo_is_created_once(w: World) -> None:
     (todo,) = w.following(fact)
     assert (todo.due, todo.lead_days, todo.state) == (date(2027, 3, 1), 30, TodoState.OPEN)
     (action,) = actions(w, "todo.create")
-    assert "example.expiry" in action.reason and "2027-03-01" in action.reason
+    assert action.reason == "“Example expires: Family car” falls on March 1, 2027."
 
 
 @pytest.mark.spec("TSK-003.b")
@@ -177,7 +177,9 @@ def test_renewing_settles_the_todo(w: World) -> None:
     w.instance.subjects.add_fact("alex", car, "", "example.expiry", "2029-03-01")
     assert w.instance.todos.todo(todo.item_id).state is TodoState.DONE
     (done,) = actions(w, "todo.done")
-    assert "replaced" in done.reason and done.inputs == {"todo_id": todo.item_id}
+    assert done.reason.endswith("It is now March 1, 2029.") and done.inputs == {
+        "todo_id": todo.item_id
+    }
     assert [t for t in w.following(w.fact_of(car)) if t.state is TodoState.OPEN] == []
 
 
