@@ -26,6 +26,37 @@ def sec(icon, text):
     """A section's label: always above its box, an icon and the words, the same everywhere (#323)."""
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
 INSHORT_BG = "#FFF7B0"
+STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
+HISTJS = open("history.js").read()
+I_HIST = 'clock-counter-clockwise'
+def histrow(var):
+    """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
+    return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 16px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
+          <span style="flex: 0 0 96px; display: flex; flex-direction: column; white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
+          <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="text-decoration: {{{{{var}.deco}}}}"><b style="font-weight: 600">{{{{{var}.who}}}}</b> {{{{{var}.what}}}}</span>
+            <sc-if value="{{{{{var}.hasWhy}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: 15px; opacity: .8">{{{{{var}.why}}}}</span></sc-if>
+            <span style="display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap">
+              <sc-if value="{{{{{var}.learned}}}}" hint-placeholder-val="{{{{false}}}}"><span style="display: inline-flex; align-items: center; gap: 4px; {M}; font-size: 10px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{ico(I_LEARN, 12)}Learned from you</span></sc-if>
+              <sc-if value="{{{{{var}.canBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{{var}.putBack}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 15px; text-decoration: underline">Put it back</button></sc-if>
+              <sc-if value="{{{{{var}.isBack}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{STAMP}">Put back</span><button onClick="{{{{{var}.undoBack}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button></sc-if>
+            </span>
+          </span>
+        </div>"""
+def historypart(panel):
+    """What happened to this item, newest first (#450). Folded to its latest step; Show all opens the rest."""
+    return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
+      <div data-history style="display: flex; flex-direction: column; gap: 8px">
+        {sec(I_HIST, "What happened")}
+        <div style="background: {panel}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+          <sc-if value="{{{{histShut}}}}" hint-placeholder-val="{{{{true}}}}">
+          <sc-for list="{{{{histLast}}}}" as="hl1" hint-placeholder-count="1">{histrow("hl1")}</sc-for>
+          </sc-if>
+          <sc-for list="{{{{histRows}}}}" as="hr" hint-placeholder-count="0">{histrow("hr")}</sc-for>
+          <button aria-expanded="{{{{histOpen}}}}" onClick="{{{{toggleHist}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">{{{{histToggle}}}}</button>
+        </div>
+      </div>
+      </sc-if>"""
 HEAD='''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,1&family=DM+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
@@ -289,7 +320,8 @@ def detail(panel_bg, drop=True, head=True):
           {withrows()}
         </div>
         </sc-if>
-        {tail}'''
+        {tail}
+      {historypart(panel_bg)}'''
 def donebar(text_on):
     return f'''<button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -302,6 +334,8 @@ def page(title, body, w, h, js=None, props=None, views=None):
     views = views or []
     start = "{}" if not views else f"({json.dumps(dict(views), ensure_ascii=False)}[this.props.view ?? {json.dumps(views[0][0])}] || {{}})"
     js = (js or logic).replace("__STATE__", start)
+    if "histVals" in js:
+        js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
@@ -508,7 +542,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("Improve this", {"open": "daycare", "change": True}),
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
          ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"}),
          ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"})]
@@ -715,7 +749,6 @@ def maillist(px, receipt):
         </sc-if>
       </div>
     </div>"""
-STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
 def areaswitch(lst, label):
     """The areas as radio chips: where a paper or a mail goes (#322)."""
     return f"""<div role="radiogroup" aria-label="{label}" style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -869,7 +902,8 @@ def mailbody(panel, today, head=True):
             </div>
           </div></div>
         </sc-if>
-      </div>"""
+      </div>
+      {historypart(panel)}"""
 def todosheet(panel, back_icon=I_MAIL, buttons=False, head=True):
     """A todo opened from where it came from: the same as on Today, with a way back (#323)."""
     bar = f"""<div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px">
@@ -971,6 +1005,7 @@ MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For readin
         ("A follow-up on mail you sent", {"open": "claim"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with its events", {"open": "news", "tab": "For reading"}),
+        ("What happened to a mail", {"open": "gemeente", "tab": "For reading", "histOpen": {"mail:gemeente": True}}),
         ("A mail with a question", {"open": "fiets"}),
         ("Which area is this mail for", {"open": "werf"}),
         ("Make a todo from a mail", {"open": "smit", "tab": "Put away"}),
@@ -1229,7 +1264,8 @@ def paperbody(panel, today, head=True):
             </div>
           </div></div>
         </sc-if>
-      </div>"""
+      </div>
+      {historypart(panel)}"""
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
@@ -1288,8 +1324,9 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
       </div>
     </aside>
   </sc-if>
-</div>"""
-PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
+</div>
+"""
+PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("What happened to a paper", {"open": "eneco", "folder": "Bills", "histOpen": {"paper:eneco": True}}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
           ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
           ("A paper you can remove, with its event", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
           ("Inbox folder files that need a look", {"problems": True}),
@@ -1552,7 +1589,8 @@ def movebody(panel, today, head=True):
         {sec(I_FOLDER, "Where I put it")}
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
         <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
-      </div>"""
+      </div>
+      {historypart(panel)}"""
 def subslist(px, fold=False):
     """What comes back (#14): one row per subscription, with how often, the next date and one tag. On a phone
     (``fold``) the rows stay folded behind one button, so the page stays short."""
@@ -1788,7 +1826,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
@@ -2025,6 +2063,7 @@ def eventbody(head=True):
       <sc-if value="{{{{openCancelled}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" style="display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="rotate: -5deg; {M}; font-size: 11px; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px">Cancelled</span><span style="flex-grow: 1">It stays in the calendar, struck through.</span>{quiet("undoOpen","Undo")}</div>
       </sc-if>
+      {historypart("{{paper}}")}
       <div style="display: flex; gap: 6px 18px; flex-wrap: wrap; border-top: 1px solid {{{{line}}}}; padding-top: 6px">
         {quiet("closeEvent","Change")}{quiet("cancelOpen","Cancel it")}{quiet("removeOpen","Remove")}
       </div>"""
@@ -2101,8 +2140,9 @@ cwide=f"""<div style="height: 100vh; min-height: 640px; overflow: hidden; box-si
       </div>
     </aside>
   </sc-if>
-</div>"""
-CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "evening"}),
+</div>
+"""
+CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "evening"}), ("What happened to an event", {"open": "evening", "histOpen": {"event:evening": True}}),
        ("A stay opened", {"open": "fair"}), ("A flight opened", {"week": 1, "open": "flight"}), ("A Maybe opened", {"open": "delivery"}), ("A todo opened", {"open": "due:daycare"}), ("Calendar app link", {"feed": True}), ("Asks for the Tailscale key", {"feed": True, "askKey": True}), ("In Proton or Google Calendar", {"feed": True, "feedOn": True, "hasKey": True})]
 board("Calendar", "Calendar", "Calendar", cphone, 390, 844, caljs, RPROPS, CAL)
 board("CalendarWide", "Calendar, wide", "Calendar", cwide, 1280, 860, caljs, RPROPS, CAL)

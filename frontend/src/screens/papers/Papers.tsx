@@ -17,6 +17,7 @@ import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { SheetEvents } from "../calendar/SheetEvents";
+import { WhatHappened } from "../history/History";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
@@ -976,6 +977,14 @@ function Paper({
           </p>
         )}
       </Section>
+      <WhatHappened
+        item={paper.row.id}
+        seen={paper}
+        onChange={() => {
+          found.reload();
+          onChanged();
+        }}
+      />
     </Opened>
   );
 }

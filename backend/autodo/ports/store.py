@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -261,7 +261,14 @@ class Session(JobSession, Protocol):
         facts: Facts | None = None,
         subject: str | None = None,
     ) -> None: ...
-    def list_events(self, offset: int, limit: int, kind: str | None = None) -> list[AuditEvent]: ...
+    def list_events(
+        self,
+        offset: int,
+        limit: int,
+        kind: str | None = None,
+        subject: str | None = None,
+        codes: Collection[str] | None = None,
+    ) -> list[AuditEvent]: ...
     def count_events(self) -> int: ...
 
     # shared settings

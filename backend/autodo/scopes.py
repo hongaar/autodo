@@ -482,7 +482,7 @@ class ScopeService:
             "item",
             "item.moved",
             {"title": found.title, "kind": found.kind, "old": old, "area": target},
-            target,
+            str(found.id),
         )
         if corrected:
             session.add_episode(
