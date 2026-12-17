@@ -260,6 +260,18 @@ class MadeTodo:
     """The mail's category before."""
 
 
+@dataclass(frozen=True, slots=True)
+class AlwaysAway:
+    """A mail for reading put away for good as noise, and what undoes it (MTR-044)."""
+
+    was: str
+    """The mail's category before."""
+    before: tuple[int, ...]
+    """The mail's actions before the press: the ones after it are the press's own."""
+    had_example: bool
+    """Whether the mail was an example of ``mail.triage`` before."""
+
+
 class MailService:
     def __init__(self, instance: Instance, source: MailSource) -> None:
         self.instance = instance
@@ -1985,6 +1997,40 @@ class MailService:
             category,
         )
         self._propose_again(by, item_id, action_ids, found, c, "the category was corrected")
+
+    # ── always put mail like this away (MTR-044) ────────────────────────────
+    def always_away(self, by: str, item_id: int) -> AlwaysAway:
+        """Put a mail for reading away for good: it becomes noise, which autodo learns (MTR-044)."""
+        found = self.shelved(item_id)
+        if found.folder == sh.NEEDS_YOU:
+            raise ShelfRefused("has_card")
+        with self._session() as session:
+            triage = session.triage(item_id)
+            before = tuple(session.mail_action_ids(item_id))
+        if found.folder != sh.FOR_READING or triage is None:
+            raise ShelfRefused("not_for_reading")
+        had = self.instance.tuning.example_of(tr.MAIL_TRIAGE.name, item_id) is not None
+        was = triage.category or tr.FYI
+        self.set_category(by, item_id, tr.NOISE)
+        return AlwaysAway(was, before, had)
+
+    def always_away_undo(self, by: str, item_id: int, undo: AlwaysAway) -> None:
+        """Undo ``always_away``: the press's applied mailbox actions are undone, newest first, the
+        category comes back, and the example it stored is forgotten (MTR-044)."""
+        assistant = self.instance.assistant
+        with self._session() as session:
+            found = session.triage(item_id)
+            ids = [i for i in session.mail_action_ids(item_id) if i not in undo.before]
+        if found is None or found.category != tr.NOISE:
+            raise ActionRefused("this mail is not put away for good")
+        for action_id in sorted(ids, reverse=True):
+            if assistant.action(action_id).state is State.APPLIED:
+                assistant.undo(by, action_id)
+        self.set_category(by, item_id, undo.was)
+        if not undo.had_example:
+            example = self.instance.tuning.example_of(tr.MAIL_TRIAGE.name, item_id)
+            if example is not None:
+                self.instance.tuning.forget(by, example.id)
 
     def _propose_again(
         self,
