@@ -3,7 +3,8 @@
 CAL-005.a/b/c, CAL-006.a/b, CAL-007.a, WEB-002.c: the feed-only listener and its switches.
 CAL-009.a/b/c, CAL-010.a/b, CAL-011.a: Tailscale inside the container publishes it, here a fake
 ``tailscale`` that records what it is asked. CAL-013.a/b/c: paused from Connections.
-CAL-014.a/b/c/d: tailnet devices Tailscale forwards to the loopback stay out. EVT-014.c: no
+CAL-014.a/b/c/d: tailnet devices Tailscale forwards to the loopback stay out. CAL-015.a/b/c,
+CAL-016.a: the internet's door stays narrow. EVT-014.c: no
 booking details in either feed. The listener runs for real on a free port; the internet is a
 ``client`` address. Synthetic only.
 """
@@ -26,6 +27,7 @@ import uvicorn
 from starlette.testclient import TestClient as FeedClient
 
 from autodo.adapters.net.tailscale import TailscalePublisher
+from autodo.adapters.web import public_feed
 from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.public_feed import PublicFeedListener, feed_app
 from autodo.core.health import Status
@@ -602,3 +604,105 @@ def test_a_burst_of_local_requests_is_served(
         answers = list(pool.map(lambda _: status(locally(served, get())), range(30)))
     assert all(found not in (0, 403) for found in answers), answers
     assert fake.asked() == []
+
+
+# ── the internet's door stays narrow (CAL-015, CAL-016) ─────────────────────
+def ask(port: int, request: bytes, wait_for: float = 2.0) -> bytes:
+    """Send raw bytes to the listener and read until it closes or ``wait_for`` passes."""
+    with socket.create_connection(("127.0.0.1", port)) as sock:
+        sock.settimeout(wait_for)
+        sock.sendall(request)
+        reply = b""
+        try:
+            while chunk := sock.recv(65536):
+                reply += chunk
+        except TimeoutError:
+            pass
+        return reply
+
+
+SAFE = {
+    "x-content-type-options": "nosniff",
+    "cache-control": "no-store",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": "default-src 'none'",
+}
+
+
+@pytest.mark.spec("CAL-015.a")
+def test_made_up_links_leave_nothing_behind(s: Site, app: Any) -> None:
+    token = token_of(go_public(app)["url"])
+    door = feed_app(s.instance)
+    feed = FeedClient(door, client=(INTERNET, 50000))
+    for n in range(1000):
+        assert feed.get(f"/feed/made-up-{n}.ics").status_code == 404
+    limit = door.state.limit
+    assert len(limit) == 0
+    for _ in range(60):
+        assert feed.get(f"/feed/{token}.ics").status_code == 200
+    assert feed.get(f"/feed/{token}.ics").status_code == 429
+    assert len(limit) == 1
+
+
+@pytest.mark.spec("CAL-015.b")
+def test_no_redirect_and_no_name_from_the_client(
+    s: Site, app: Any, listener: PublicFeedListener
+) -> None:
+    s.instance.todos.add("alex", home(s), "Sign the daycare renewal", "2026-12-11")
+    token = token_of(go_public(app)["url"])
+    listener.wait()
+    feed = internet(s)
+    slash = feed.get(f"/feed/{token}.ics/", follow_redirects=False)
+    assert slash.status_code == 404 and "location" not in slash.headers
+    served = feed.get(f"/feed/{token}.ics", headers={"Host": "evil.example"})
+    assert served.status_code == 200
+    assert f"https://{HOST}/card/todo:" in served.text and "evil.example" not in served.text
+    for answer in (slash, served):
+        assert {k: answer.headers.get(k) for k in SAFE} == SAFE
+
+
+@pytest.mark.spec("CAL-015.c")
+def test_slow_and_many_clients(
+    app: Any, port: int, listener: PublicFeedListener, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert (public_feed.REQUEST_SECONDS, public_feed.CONNECTIONS) == (10.0, 16)
+    token = token_of(go_public(app)["url"])
+    wait(port, True)
+    whole = f"GET /feed/{token}.ics HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n".encode()
+    until(lambda: listener.connections == 0, "the probes stayed open")
+    idle = [socket.create_connection(("127.0.0.1", port)) for _ in range(15)]
+    try:
+        until(lambda: listener.connections == 15, "the idle connections never arrived")
+        assert ask(port, whole).startswith(b"HTTP/1.1 200")
+        idle.append(socket.create_connection(("127.0.0.1", port)))
+        until(lambda: listener.connections == 16, "the last idle connection never arrived")
+        assert ask(port, whole).startswith(b"HTTP/1.1 503")
+    finally:
+        for sock in idle:
+            sock.close()
+    monkeypatch.setattr(public_feed, "REQUEST_SECONDS", 0.5)
+    started = time.monotonic()
+    assert ask(port, b"GET /feed/", wait_for=5) == b""
+    assert time.monotonic() - started < 3
+
+
+@pytest.mark.spec("CAL-016.a")
+def test_funnel_only_to_the_listener_once_it_listens(
+    port: int,
+    app: Any,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(public_feed, "RETRY_SECONDS", 0.2)
+    with socket.create_server(("127.0.0.1", port)):
+        go_public(app)
+        listener.wait()
+        assert not listener.running and not listener.publisher.running
+        assert not [c for c in fake.commands() if c[0] in ("funnel", "serve")]
+    until(lambda: listener.publisher.running, "Tailscale never came up once the port was free")
+    listener.wait()
+    commands = fake.commands()
+    reset = commands.index(["serve", "reset"])
+    assert commands.index(["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]) > reset
+    assert listener.running

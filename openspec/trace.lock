@@ -688,7 +688,7 @@
     "ARC-032.a": {
       "tests": {
         "tests/integration/test_warranties.py::test_a_date_that_does_not_parse_is_left_out": "5706ec755f3dc282",
-        "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
+        "tests/integration/test_warranties.py::test_a_dishwasher": "d2407255b250f85d"
       },
       "text": "8bde28927e60496d"
     },
@@ -1534,6 +1534,30 @@
         "tests/integration/web_api/test_public_feed.py::test_a_burst_of_local_requests_is_served": "c093c6cacc17d326"
       },
       "text": "4b9bc1d8caa50808"
+    },
+    "CAL-015.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_made_up_links_leave_nothing_behind": "ea84fab939bf602d"
+      },
+      "text": "d0099267d62b15a3"
+    },
+    "CAL-015.b": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_no_redirect_and_no_name_from_the_client": "b122852501768f15"
+      },
+      "text": "b31a5b1ffe73013c"
+    },
+    "CAL-015.c": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_slow_and_many_clients": "c2fab239b7c3b351"
+      },
+      "text": "927f404ec7d5d4df"
+    },
+    "CAL-016.a": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_funnel_only_to_the_listener_once_it_listens": "3ea5ad8d839e4bf3"
+      },
+      "text": "8e892629f1daf2f2"
     },
     "CAT-001.a": {
       "tests": {
@@ -3864,7 +3888,7 @@
     },
     "IDD-002.a": {
       "tests": {
-        "tests/integration/test_id_papers.py::test_a_scan_of_a_new_holder": "ce8fe34d65873c88",
+        "tests/integration/test_id_papers.py::test_a_scan_of_a_new_holder": "76e959fd1cb48358",
         "tests/unit/test_identity.py::test_passport_zone": "9182754109aba9c2"
       },
       "text": "c7122fcee15e092a"
@@ -9127,7 +9151,7 @@
     },
     "TSK-003.a": {
       "tests": {
-        "tests/integration/test_deadlines_calendar.py::test_the_todo_is_created_once": "e8346d3a9b907c69"
+        "tests/integration/test_deadlines_calendar.py::test_the_todo_is_created_once": "472030feb4545956"
       },
       "text": "a345fe845d7a7bfa"
     },
@@ -9145,7 +9169,7 @@
     },
     "TSK-005.a": {
       "tests": {
-        "tests/integration/test_deadlines_calendar.py::test_renewing_settles_the_todo": "5c237a255d12ba11"
+        "tests/integration/test_deadlines_calendar.py::test_renewing_settles_the_todo": "14aba917d27b33b7"
       },
       "text": "29b86d92dd101b53"
     },
@@ -10017,7 +10041,7 @@
     },
     "WRT-002.a": {
       "tests": {
-        "tests/integration/test_warranties.py::test_a_dishwasher": "8e0ab8e4db0a9b60"
+        "tests/integration/test_warranties.py::test_a_dishwasher": "d2407255b250f85d"
       },
       "text": "e57dd4e2f1742062"
     },
