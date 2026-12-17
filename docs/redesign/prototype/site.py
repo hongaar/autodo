@@ -164,7 +164,7 @@ def home(wide):
         <div style="{M}; font-size: 10px; display: flex; flex-direction: column; gap: 3px"><span>✓ Hid names before asking your AI</span><span>✓ Searched papers: 11 bills found</span><span>✓ Added up the 11 bills</span></div>
         <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px"><b style="display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">€ 1.612,40</b>so far in 2026, over 11 Eneco bills. About € 9 a month more than last year.</div>
         <div style="display: flex; flex-wrap: wrap; gap: 6px">{pill("Papers · Eneco, November")}{pill("Money · Eneco, − € 142,10")}</div>''', "Find or ask")
-    groups = [("Mail", ["Proton Bridge", "Gmail", "Any IMAP server"]), ("AI model", ["Ollama", "LM Studio", "OpenRouter", "Anthropic", "OpenAI"]), ("Cloud storage", ["Google Drive", "Proton Drive"]), ("Bank", ["Enable Banking", "Revolut Business", "CAMT.053 files", "MT940 files"]), ("Calendar", ["Proton Calendar", "Google Calendar"]), ("This computer", ["Inbox folder", "Papers folder"])]
+    groups = [("Mail", ["Proton Bridge", "Gmail", "Any IMAP server"]), ("AI model", ["Ollama", "LM Studio", "OpenRouter", "Anthropic", "OpenAI"]), ("Cloud storage", ["Google Drive", "Proton Drive"]), ("Bank", ["Many banks, connected", "CAMT.053 files", "MT940 files"]), ("Calendar", ["Proton Calendar", "Google Calendar"]), ("This computer", ["Inbox folder", "Papers folder"])]
     conns = screen(wide, False, "".join(
         f'<div style="display: flex; flex-direction: column; gap: 6px; {"border-top: 2px solid {{ink}}; padding-top: 6px" if i else ""}"><span style="{M}; font-size: 11px">{g}</span><div style="display: flex; flex-wrap: wrap; gap: 6px">{"".join(chip(c) for c in cs)}</div></div>'
         for i, (g, cs) in enumerate(groups)
@@ -181,7 +181,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
         {installbox(wide)}
         <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 8px">
           <span style="font-size: 19px; line-height: 1.5">The newest me is <b>{{{{version}}}}</b>, from 2026-12-17<sc-if value="{{{{preview}}}}"> <span style="{stampspan()}">Preview</span></sc-if>. My favourite bit:</span>
-          <span style="border-left: 6px solid {{{{hl}}}}; padding: 4px 0 4px 16px; font-size: 19px; font-style: italic">Connect your bank, and I fetch your payments every night: most banks in Europe through one sign-in, and Revolut Business with a read-only key. I can only look.</span>
+          <span style="border-left: 6px solid {{{{hl}}}}; padding: 4px 0 4px 16px; font-size: 19px; font-style: italic">Connect your bank, and I fetch your payments every night. Many banks work already, and I can only look.</span>
           <a href="SiteChangelog.dc.html" style="font-size: 17px">Everything else that changed, in the changelog&nbsp;→</a>
         </div>'''
     install_ch = chapter(wide, True, "Chapter eight", "Moving in.", [
@@ -243,7 +243,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
   </div>
 
   <div style="max-width: 1152px; margin: 0 auto; padding: {sec}px {pad}px {40 if wide else 28}px; display: flex; flex-direction: column; gap: {sec}px">
-    {chapter(wide, False, "Chapter seven", "Who I talk to.", ["I'm not much of a talker, but I do know a few people. You introduce us once, in the browser, and I take it from there.", f"Your {S('mailbox')}: Proton Mail through Proton Bridge, Gmail, or any other IMAP server.", f"An {S('AI model')} of your choice: Ollama or LM Studio on your own computer, or OpenRouter, Anthropic or OpenAI online. One model does all my thinking.", f"{S('Cloud storage')} for an encrypted copy of everything, every fifteen minutes: Google Drive or Proton Drive. Plus a printed recovery sheet, for the day a laptop falls in the bath.", f"Your {S('bank')}, only ever to look: most banks in Europe through one sign-in with Enable Banking, Revolut Business with a read-only key, or the statement files (CAMT.053 or MT940) you download yourself. And a {S('folder')} on your computer for papers that don't come by mail.", f"Your {S('calendar app')}: Proton Calendar or Google Calendar, which reach my calendar through Tailscale, and only that."], conns)}
+    {chapter(wide, False, "Chapter seven", "Who I talk to.", ["I'm not much of a talker, but I do know a few people. You introduce us once, in the browser, and I take it from there.", f"Your {S('mailbox')}: Proton Mail through Proton Bridge, Gmail, or any other IMAP server.", f"An {S('AI model')} of your choice: Ollama or LM Studio on your own computer, or OpenRouter, Anthropic or OpenAI online. One model does all my thinking.", f"{S('Cloud storage')} for an encrypted copy of everything, every fifteen minutes: Google Drive or Proton Drive. Plus a printed recovery sheet, for the day a laptop falls in the bath.", f"Your {S('bank')}, only ever to look: many banks connect directly, and for any other bank there are the statement files (CAMT.053 or MT940) you download yourself. And a {S('folder')} on your computer for papers that don't come by mail.", f"Your {S('calendar app')}: Proton Calendar or Google Calendar, which reach my calendar through Tailscale, and only that."], conns)}
     {install_ch}
     <div style="display: flex; flex-direction: column; gap: 24px">
       <span style="{M}">To be continued</span>

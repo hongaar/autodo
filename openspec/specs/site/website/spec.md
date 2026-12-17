@@ -101,12 +101,11 @@ The home page SHALL tell autodo as a short story in chapters, each with a mockup
 
 #### Scenario: WWW-010.a Chapters with screens
 - **WHEN** the site is built
-- **THEN** the home page SHALL have chapters marked `today`, `mail`, `papers`, `money`, `ask`, `connectors` and `install`, each with a heading and a `figure` that shows its screen, the four "Never" lines, a contents list with a link to each chapter's heading, and links to the repository and its `CONTRIBUTING.md`
+- **THEN** the home page SHALL have chapters marked `today`, `mail`, `papers`, `calendar`, `money`, `ask`, `connectors` and `install`, each with a heading and a `figure` that shows its screen, the four "Never" lines, a contents list with a link to each chapter's heading, and links to the repository and its `CONTRIBUTING.md`
 
 #### Scenario: WWW-010.b The connectors built today
 - **WHEN** the site is built
-- **THEN** the connectors chapter SHALL name Proton Bridge, Gmail, IMAP, Ollama, LM Studio, OpenRouter, Anthropic, OpenAI, Google Drive, Proton Drive, CAMT.053 and MT940
-
+- **THEN** the connectors chapter SHALL name Proton Bridge, Gmail, IMAP, Ollama, LM Studio, OpenRouter, Anthropic, OpenAI, Google Drive, Proton Drive, CAMT.053, MT940, Proton Calendar and Google Calendar
 #### Scenario: WWW-010.c Planned features follow the releases
 - **GIVEN** features with `since` `1.0.0`, `1.0.0-rc.2`, `1.1.0` and `planned`, newest stable version `1.0.0` and newest next version `1.0.0`
 - **WHEN** the site is built

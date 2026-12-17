@@ -166,8 +166,6 @@ def test_the_connectors_built_today(tmp_path: Path) -> None:
         "OpenAI",
         "Google Drive",
         "Proton Drive",
-        "Enable Banking",
-        "Revolut Business",
         "CAMT.053",
         "MT940",
         "Proton Calendar",

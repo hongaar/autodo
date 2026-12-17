@@ -44,7 +44,7 @@ since = "1.0.0"
 
 [[feature]]
 title = "Your bank, connected"
-text = "Payments fetched every night from most banks in Europe, sorted into categories with monthly limits. I can still only look."
+text = "Payments fetched every night from many banks, sorted into categories with monthly limits. I can still only look."
 since = "1.1.0"
 
 [[feature]]
@@ -75,4 +75,4 @@ since = "planned"
 
 [highlights]
 "1.0.0-rc.8" = "Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type."
-"1.1.0" = "Connect your bank, and I fetch your payments every night: most banks in Europe through one sign-in, and Revolut Business with a read-only key. I can only look."
+"1.1.0" = "Connect your bank, and I fetch your payments every night. Many banks work already, and I can only look."
