@@ -17,6 +17,7 @@ def message(
     text: str | None = "Hello Alex,\n\nThis is a synthetic message.\n",
     html: str | None = None,
     attachments: tuple[tuple[str, str, bytes], ...] = (),
+    inline: tuple[tuple[str, str, bytes], ...] = (),
     headers: dict[str, str] | None = None,
 ) -> bytes:
     """A raw RFC 5322 message with CRLF line ends, as a server would return it."""
@@ -38,6 +39,16 @@ def message(
     for filename, mime, content in attachments:
         maintype, subtype = mime.split("/", 1)
         msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
+    for number, (filename, mime, content) in enumerate(inline):
+        maintype, subtype = mime.split("/", 1)
+        msg.add_attachment(
+            content,
+            maintype=maintype,
+            subtype=subtype,
+            filename=filename,
+            disposition="inline",
+            cid=f"<image{number}@example.com>",
+        )
     return msg.as_bytes(policy=msg.policy.clone(linesep="\r\n"))
 
 

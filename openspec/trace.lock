@@ -1273,7 +1273,7 @@
     },
     "BRF-023.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "31b139b5b405ddd6",
+        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "52b4b4c78c2aff3a",
         "tests/integration/test_mail_step_cards.py::test_a_proposal_links_to_its_mail": "494c9ffcc10bb0d3"
       },
       "text": "d69450fbea7d1391"
@@ -5902,6 +5902,12 @@
         "tests/integration/test_archive_folders.py::test_an_image_attachment_is_filed_with_its_ocr_text": "06841539cf0f8d82"
       },
       "text": "6ac8eb3462f7946f"
+    },
+    "MTR-011.d": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_logos_in_the_body_are_not_papers": "9eff99a3d4dabd31"
+      },
+      "text": "9565a2aab79dd225"
     },
     "MTR-012.a": {
       "tests": {

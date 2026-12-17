@@ -139,7 +139,8 @@ After a mail is categorised `action`, `mail-sweep` SHALL call `mail.extract_acti
 - **THEN** no `todo.create` SHALL be requested, and the mail SHALL keep `the payment is collected automatically` as the reason it has no todo
 
 ### Requirement: MTR-011 Filing mail
-After a mail is categorised `fyi`, `action` or `document`, each PDF, JPEG or PNG attachment of it SHALL be requested as `archive.file` (ARC-002), read by OCR when it has no text (ARC-010), and a `document` mail without one SHALL have its text filed instead. Other attachments of a `document` mail SHALL be filed without text. `noise` mail and mail only placed (MTR-005) SHALL not be filed. A waiting extraction SHALL be tried again on a later run.
+
+After a mail is categorised `fyi`, `action` or `document`, each PDF, JPEG or PNG attachment of it SHALL be requested as `archive.file` (ARC-002), read by OCR when it has no text (ARC-010), and a `document` mail without one SHALL have its text filed instead. Other attachments of a `document` mail SHALL be filed without text, but images shown in its body never. `noise` mail and mail only placed (MTR-005) SHALL not be filed. A waiting extraction SHALL be tried again on a later run.
 
 #### Scenario: MTR-011.a A document mail with an invoice
 - **GIVEN** a mail `Your invoice` with a PDF attachment, triaged `document`, and `archive.file` at `act_with_undo`
@@ -155,6 +156,11 @@ After a mail is categorised `fyi`, `action` or `document`, each PDF, JPEG or PNG
 - **GIVEN** a mail triaged `fyi` with a PNG of a synthetic receipt
 - **WHEN** `mail-sweep` runs
 - **THEN** one document SHALL be filed from the PNG, and the model's input SHALL hold the receipt's text
+
+#### Scenario: MTR-011.d Logos in the body are not papers
+- **GIVEN** a mail `Your receipt` with no attachment but two PNG logos shown in its body, triaged `document`
+- **WHEN** `mail-sweep` runs
+- **THEN** one document SHALL be filed, from the mail's text, and none from the logos
 
 ### Requirement: MTR-012 Followed-up action mail is completed
 When tidying is on (CON-012) and every todo that follows up an `action` mail is done or dismissed, the assistant SHALL request `mail.mark_read` and `mail.move` to the completed folder for it, under its scope's autonomy. Reopening a todo SHALL not move the mail back.

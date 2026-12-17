@@ -1811,6 +1811,8 @@ class MailService:
             kind = ocr_type(a.mime, a.filename)
             keep = kind == PDF or (kind is not None and not a.inline)
             pdfs += keep
+            if kind is not None and not keep:
+                continue  # an image shown in the body, like a logo, in any mail (MTR-011.d)
             if not (keep or document):
                 continue
             got = parse.attachment(raw, a.index)

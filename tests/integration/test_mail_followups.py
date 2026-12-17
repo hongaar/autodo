@@ -1,6 +1,6 @@
 """After triage: todos from action mail, filing, completing and corrections (mail/triage).
 
-MTR-008.a (episode), MTR-010.a/b/c, MTR-011.a/b, MTR-012.a, MTR-013.a.
+MTR-008.a (episode), MTR-010.a/b/c, MTR-011.a/b/d, MTR-012.a, MTR-013.a.
 """
 
 from __future__ import annotations
@@ -128,6 +128,22 @@ def test_a_document_mail_with_an_invoice(t: Triaged) -> None:
     assert len(t.instance.archive.documents_from(mail_id)) == 2
     page = t.instance.mail.view(mail_id)
     assert sorted(d.filename for d in page.documents) == ["invoice.pdf", "terms.txt"]
+
+
+@pytest.mark.spec("MTR-011.d")
+def test_logos_in_the_body_are_not_papers(t: Triaged) -> None:
+    t.add(tidy=False)
+    t.level(FILE, "act_with_undo")
+    t.decisions["Your receipt"] = ("document", 0.9, "a receipt")
+    logo = b"\x89PNG\r\n\x1a\nsynthetic logo"
+    t.deliver(
+        "Your receipt",
+        text="Thank you for your order at Example Shop.\nTotal: EUR 4.99\n",
+        inline=(("logo.png", "image/png", logo), ("badge.png", "image/png", logo + b"2")),
+    )
+    t.sweep()
+    found = t.instance.archive.documents_from(t.mail("Your receipt").item_id)
+    assert [d.filename for d in found] == ["Your receipt.txt"]
 
 
 @pytest.mark.spec("MTR-011.b")
