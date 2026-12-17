@@ -17,7 +17,7 @@
   "history.thing.todo": "the todo",
   "history.thing.event": "the event",
   "history.thing.transaction": "the payment",
-  "history.thing.other": "",
+  "history.thing.other": "something",
   "history.came.mail": "took it in from your mailbox, in {area}.",
   "history.came.document": "added it to your papers, in {area}.",
   "history.came.todo": "made it, in {area}.",

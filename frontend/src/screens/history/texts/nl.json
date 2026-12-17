@@ -17,7 +17,7 @@
   "history.thing.todo": "de todo",
   "history.thing.event": "de afspraak",
   "history.thing.transaction": "de betaling",
-  "history.thing.other": "",
+  "history.thing.other": "iets",
   "history.came.mail": "haalde hem op uit je mailbox, in {area}.",
   "history.came.document": "zette hem bij je papieren, in {area}.",
   "history.came.todo": "maakte hem, in {area}.",

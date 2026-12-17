@@ -3209,4 +3209,3 @@ for n, g in enumerate(groups):
         x += b["w"] + GAP
     y += max(b["h"] for b in row) + ROW
 json.dump({"boards": layout, "notes": notes, "order": [b["file"] for b in BOARDS]}, open(out + "/proto-layout.json", "w"), indent=1)
-

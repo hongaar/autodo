@@ -156,6 +156,31 @@
       },
       "text": "67a853c2432ffb8c"
     },
+    "ACT-015.a": {
+      "tests": {
+        "tests/integration/web_api/test_history.py::test_a_mails_story": "8e5633ac9bd3131a"
+      },
+      "text": "a5a9765776b10dac"
+    },
+    "ACT-016.a": {
+      "tests": {
+        "tests/integration/web_api/test_history.py::test_learned_from_your_corrections": "645fe42ddf514c4f"
+      },
+      "text": "b74e60551ace9881"
+    },
+    "ACT-017.a": {
+      "tests": {
+        "tests/integration/web_api/test_history.py::test_put_back_and_back_again": "43bc97a86277a8b4"
+      },
+      "text": "0f4e25ed29cd4d24"
+    },
+    "ACT-018.a": {
+      "tests": {
+        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "9fe9666562e4365a",
+        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "dfb62e6a8054f31c"
+      },
+      "text": "c1403a425a3f1120"
+    },
     "API-002.a": {
       "tests": {
         "tests/integration/web_api/test_web_api.py::test_no_session": "fca3c8bfc748c2f8"

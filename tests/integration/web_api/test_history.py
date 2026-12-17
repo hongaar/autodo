@@ -32,7 +32,7 @@ def mail(tmp_path: Path) -> Iterator[tuple[Triaged, TestClient]]:
 
 
 def steps(client: TestClient, item: int) -> list[dict[str, Any]]:
-    answer = client.get(f"/api/items/{item}/history")
+    answer = client.get(f"/api/history/{item}")
     assert answer.status_code == 200, answer.text
     return answer.json()["steps"]
 
@@ -59,7 +59,7 @@ def test_a_mails_story(mail: tuple[Triaged, TestClient]) -> None:
     came = next(s for s in story if s["code"] == "came")
     assert came["facts"] == {"kind": "mail", "area": "Household"}
     assert [s["at"] for s in story] == sorted((s["at"] for s in story), reverse=True)
-    assert client.get("/api/items/999999/history").status_code == 404
+    assert client.get("/api/history/999999").status_code == 404
 
 
 @pytest.mark.spec("ACT-016.a")
@@ -104,7 +104,7 @@ def test_put_back_and_back_again(tmp_path: Path) -> None:
         step = moved()
         assert (step["who"], step["how"], step["undo"]) == ("autodo", "own", "can")
         assert where() == ["Noise"]
-        put = f"/api/items/{item}/history/{step['action']}"
+        put = f"/api/history/{item}/{step['action']}"
         assert client.post(f"{put}/put-back", headers=H).status_code == 200
         assert moved()["undo"] == "done"
         assert where() == ["INBOX"]

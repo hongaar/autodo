@@ -19,7 +19,7 @@ router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
 
 
-@router.get("/items/{item}/history", response_model=History)
+@router.get("/history/{item}", response_model=History)
 def history(item: int, _user: _deps.User, instance: Inst) -> History:
     try:
         steps = Steps(instance).steps(item)
@@ -28,7 +28,7 @@ def history(item: int, _user: _deps.User, instance: Inst) -> History:
     return History.model_validate({"steps": [dataclasses.asdict(s) for s in steps]})
 
 
-@router.post("/items/{item}/history/{action}/put-back", response_model=Done)
+@router.post("/history/{item}/{action}/put-back", response_model=Done)
 def put_back(item: int, action: int, user: _deps.User, instance: Inst) -> Done:
     try:
         Steps(instance).put_back(user, item, action)
@@ -37,7 +37,7 @@ def put_back(item: int, action: int, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
-@router.post("/items/{item}/history/{action}/undo", response_model=Done)
+@router.post("/history/{item}/{action}/undo", response_model=Done)
 def undo(item: int, action: int, user: _deps.User, instance: Inst) -> Done:
     try:
         Steps(instance).undo(user, item, action)

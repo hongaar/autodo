@@ -35,7 +35,7 @@ class History(Model):
 
 
 ENDPOINTS = [
-    Endpoint("history.get", "GET", "/items/{item}/history", History),
-    Endpoint("history.put_back", "POST", "/items/{item}/history/{action}/put-back", Done),
-    Endpoint("history.undo", "POST", "/items/{item}/history/{action}/undo", Done),
+    Endpoint("history.get", "GET", "/history/{item}", History),
+    Endpoint("history.put_back", "POST", "/history/{item}/{action}/put-back", Done),
+    Endpoint("history.undo", "POST", "/history/{item}/{action}/undo", Done),
 ]

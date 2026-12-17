@@ -52,7 +52,7 @@ export interface Endpoints {
 }
 
 export const endpoints = {
-  "history.get": { method: "GET", path: "/items/{item}/history" },
-  "history.put_back": { method: "POST", path: "/items/{item}/history/{action}/put-back" },
-  "history.undo": { method: "POST", path: "/items/{item}/history/{action}/undo" },
+  "history.get": { method: "GET", path: "/history/{item}" },
+  "history.put_back": { method: "POST", path: "/history/{item}/{action}/put-back" },
+  "history.undo": { method: "POST", path: "/history/{item}/{action}/undo" },
 } as const;
