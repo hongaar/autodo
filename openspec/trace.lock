@@ -177,7 +177,7 @@
     "ACT-018.a": {
       "tests": {
         "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "9fe9666562e4365a",
-        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "dfb62e6a8054f31c"
+        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "756b4255349b7a9c"
       },
       "text": "c1403a425a3f1120"
     },
@@ -6066,7 +6066,7 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "79793f29b08df30e",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
         "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "22e0d317cbbc20f2"
       },
       "text": "52d2892571e8ea38"
@@ -6079,29 +6079,29 @@
     },
     "MTR-023.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_put_away_and_back": "082da6b8b16bc64d",
+        "tests/e2e/whole/test_daily.py::test_put_away_and_back": "d51602b030225566",
         "tests/integration/web_api/test_mail_api.py::test_put_away_and_back": "8080669231d13c58"
       },
       "text": "2b0905e75039f453"
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "79793f29b08df30e",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
     },
     "MTR-024.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "31b7edcb419ef5e7",
-        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634",
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "10142f8c9b0892ab",
+        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "a8b8ac053b27c01e",
         "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
       },
-      "text": "fced201ed831a3bc"
+      "text": "a53817885ff721d1"
     },
     "MTR-024.b": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "9c4211480526d324",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
         "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa"
       },
       "text": "0893fd7375ff76c5"
@@ -6156,7 +6156,7 @@
     },
     "MTR-030.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "9c4211480526d324",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
         "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_todos_done_on_the_mail": "f0655201ecf8cc1e"
       },
@@ -6381,10 +6381,24 @@
     },
     "MTR-043.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "42c607626fd10481",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "618b6e87073ec13e",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_events_on_the_mail": "373dfaa042dc190e"
       },
       "text": "50e16daa53f048c5"
+    },
+    "MTR-044.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_always_put_mail_like_this_away_and_undo": "f878561fc6a852e7",
+        "tests/integration/web_api/test_mail_api.py::test_always_put_away_and_back": "e9aece8ba87d2edb"
+      },
+      "text": "4c90d53b86dfcc04"
+    },
+    "MTR-044.b": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::always putting mail like this away, and Undo": "a03850d99400300d",
+        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "f963db8070651314"
+      },
+      "text": "e0efcc6556ffd5c5"
     },
     "NW-001.a": {
       "tests": {

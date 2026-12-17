@@ -506,11 +506,10 @@ export function Mail() {
   const pick = (next: Folder) => navigate(`/mail${next === "needs_you" ? "" : `?folder=${next}`}`);
   const close = useCallback(() => navigate(here), [navigate, here]);
   const putAway = (row: MailRow, subject: string, always?: AlwaysAway) => {
-    const text = always ? t("mail.always_away.line") : t("mail.put_away.line", { sender: row.sender, subject });
-    setNotes((found) => [
-      { id: row.id, text, always },
-      ...found.filter((n) => n.id !== row.id),
-    ]);
+    const text = always
+      ? t("mail.always_away.line")
+      : t("mail.put_away.line", { sender: row.sender, subject });
+    setNotes((found) => [{ id: row.id, text, always }, ...found.filter((n) => n.id !== row.id)]);
     navigate(here);
     list.reload();
   };
