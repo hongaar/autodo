@@ -2,6 +2,14 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.2.0 (2026-12-17)
+
+### New
+- An opened mail for reading now has "Always put mail like this away". autodo puts it away and does the same with mail like it from then on. Undo takes it all back.
+
+### Better
+- The public calendar feed for Proton or Google Calendar is harder to misuse from the internet: made-up links cost it nothing, slow or crowding visitors are cut off, and Tailscale publishes nothing but the feed.
+
 ## 1.1.0 (2026-12-17)
 
 ### New
