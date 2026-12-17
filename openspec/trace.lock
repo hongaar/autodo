@@ -10196,15 +10196,15 @@
     },
     "WWW-010.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_chapters_with_screens": "ec0368e177b869df"
+        "tests/devtools/test_site.py::test_chapters_with_screens": "73663cdbe7698f6b"
       },
-      "text": "e2ea010cb629078d"
+      "text": "f9b9f6dbc841682e"
     },
     "WWW-010.b": {
       "tests": {
-        "tests/devtools/test_site.py::test_the_connectors_built_today": "9f009d4ef8bd4966"
+        "tests/devtools/test_site.py::test_the_connectors_built_today": "5541ae6269c2cda4"
       },
-      "text": "e653c799d99ffe69"
+      "text": "ddd9de5522279dde"
     },
     "WWW-010.c": {
       "tests": {

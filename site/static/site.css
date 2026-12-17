@@ -321,6 +321,12 @@ mark, .tale em {
 .rows .mono { font-size: 10px; opacity: 0.75; }
 .rows .stamp { font-size: 10px; padding: 1px 6px; }
 .rows .amount { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.week li { justify-content: flex-start; }
+.week li > .mono { flex: 0 0 48px; }
+.week li > span:nth-child(2) { flex: 1; }
+.stay { background: color-mix(in srgb, var(--edge-sky) 28%, var(--sheet)); color: var(--ink); border-left: 6px solid var(--edge-sky); border-radius: 12px; padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 15px; }
+.stay .mono { font-size: 10px; flex-basis: 100%; }
+.stay strong { font-weight: 600; }
 .howto { padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
 .paper { background: var(--sheet); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .paper .mono { font-size: 11px; }
