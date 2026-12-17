@@ -1,0 +1,4 @@
+- [x] Spec delta MTR-044, MTR-024, MTR-042
+- [x] Backend: always put away (noise) and its undo, API endpoints, contract
+- [x] App: one row of actions, texts en/nl, unit tests, e2e
+- [x] Prototype (main) and gallery where needed

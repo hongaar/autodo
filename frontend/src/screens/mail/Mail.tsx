@@ -1,7 +1,7 @@
 /**
  * Mail (screens.md 4, MTR-024): everything that came in by mail, already sorted, for looking things up.
  * One sentence with the counts, four folders (a mail you sent that waits for an answer in Waiting, MTR-039), rows with autodo's line, and an opened mail with
- * "Read it, put it away" for reading mail, and "Put all away" for the whole For reading list (MTR-042). Nothing here sends: a reply starts in the person's own mail app.
+ * "Put it away" and "Always put mail like this away" (MTR-044) for reading mail, and "Put all away" for the whole For reading list (MTR-042). Nothing here sends: a reply starts in the person's own mail app.
  */
 
 import { useCallback, useContext, useState } from "react";
@@ -25,7 +25,15 @@ import { BusyMark, Waiting } from "../../ui/Waiting";
 import { SheetEvents } from "../calendar/SheetEvents";
 import { WhatHappened } from "../history/History";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
-import { type Endpoints, type EndWait, endpoints, type MadeTodo, type MailRow, type Waits } from "./contract";
+import {
+  type AlwaysAway,
+  type Endpoints,
+  type EndWait,
+  endpoints,
+  type MadeTodo,
+  type MailRow,
+  type Waits,
+} from "./contract";
 import styles from "./Mail.module.css";
 
 const api = client<Endpoints>(endpoints);
@@ -38,6 +46,8 @@ interface Note {
   text: string;
   /** Put all away (MTR-042): the mails one Undo brings back. */
   mails?: string[];
+  /** Always put mail like this away (MTR-044): what its Undo sends back. */
+  always?: AlwaysAway;
 }
 
 function isFolder(value: string | null): value is Folder {
@@ -210,7 +220,7 @@ function OpenedMail({
 }: {
   id: string;
   onClose: () => void;
-  onPutAway: (row: MailRow, subject: string) => void;
+  onPutAway: (row: MailRow, subject: string, always?: AlwaysAway) => void;
   onMoved: () => void;
 }) {
   const t = useT();
@@ -252,6 +262,15 @@ function OpenedMail({
     try {
       await api.call("mail.put_away", { params: { mail: id } });
       onPutAway(data.row, subject);
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  /** Always put mail like this away (MTR-044): it becomes noise, and autodo learns it. */
+  const alwaysAway = async () => {
+    try {
+      const always = await api.call("mail.always_away", { params: { mail: id } });
+      onPutAway(data.row, subject, always);
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
@@ -338,9 +357,14 @@ function OpenedMail({
       reading
       actions={
         data.can_put_away ? (
-          <Button kind="act" onClick={putAway}>
-            {t("mail.put_away")}
-          </Button>
+          <div className={styles.away} data-mail-away>
+            <Button kind="act" onClick={putAway}>
+              {t("mail.put_away")}
+            </Button>
+            <button type="button" className={styles.always} onClick={() => void alwaysAway()}>
+              {t("mail.always_away")}
+            </button>
+          </div>
         ) : data.todos.length > 0 ? (
           <span className={styles.stays}>{t("mail.stays")}</span>
         ) : data.asks_kind ? (
@@ -481,9 +505,10 @@ export function Mail() {
   const here = `/mail${folder === "needs_you" ? "" : `?folder=${folder}`}`;
   const pick = (next: Folder) => navigate(`/mail${next === "needs_you" ? "" : `?folder=${next}`}`);
   const close = useCallback(() => navigate(here), [navigate, here]);
-  const putAway = (row: MailRow, subject: string) => {
+  const putAway = (row: MailRow, subject: string, always?: AlwaysAway) => {
+    const text = always ? t("mail.always_away.line") : t("mail.put_away.line", { sender: row.sender, subject });
     setNotes((found) => [
-      { id: row.id, text: t("mail.put_away.line", { sender: row.sender, subject }) },
+      { id: row.id, text, always },
       ...found.filter((n) => n.id !== row.id),
     ]);
     navigate(here);
@@ -491,6 +516,8 @@ export function Mail() {
   };
   const undo = async (note: Note) => {
     if (note.mails) await api.call("mail.take_all_back", { body: { mails: note.mails } });
+    else if (note.always)
+      await api.call("mail.always_away_undo", { params: { mail: note.id }, body: note.always });
     else await api.call("mail.undo", { params: { mail: note.id } });
     setNotes((found) => found.filter((n) => n.id !== note.id));
     list.reload();

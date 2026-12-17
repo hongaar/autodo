@@ -10,6 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
+from autodo import mail as mail_service
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api._events import events_following
@@ -17,6 +18,7 @@ from autodo.adapters.web.api._mailtext import blocks, sender, webmail
 from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts._common import WhereAndWhy
 from autodo.adapters.web.api.contracts.mail import (
+    AlwaysAway,
     Attachment,
     Counts,
     EndWait,
@@ -207,6 +209,30 @@ def unmake_todo(mail: str, body: MadeTodo, user: _deps.User, instance: Inst) -> 
     found = _shelved(instance, mail)
     try:
         instance.mail.unmake_todo(user, found.mail.item_id, body.action, body.was)
+    except ActionRefused:
+        raise ApiError(409, "refused") from None
+    return Done()
+
+
+@router.post("/mail/{mail}/always-away", response_model=AlwaysAway)
+def always_away(mail: str, user: _deps.User, instance: Inst) -> AlwaysAway:
+    """Always put mail like this away (MTR-044): the mail becomes noise, and autodo learns it."""
+    found = _shelved(instance, mail)
+    try:
+        done = instance.mail.always_away(user, found.mail.item_id)
+    except ShelfRefused as exc:
+        raise ApiError(409, exc.code) from None
+    return AlwaysAway(was=done.was, before=list(done.before), had_example=done.had_example)
+
+
+@router.post("/mail/{mail}/always-away/undo", response_model=Done)
+def always_away_undo(mail: str, body: AlwaysAway, user: _deps.User, instance: Inst) -> Done:
+    """Undo Always put mail like this away (MTR-044): the mail is noise now, in no folder."""
+    if not mail.isdigit():
+        raise ApiError(404, "not_found")
+    undo = mail_service.AlwaysAway(body.was, tuple(body.before), body.had_example)
+    try:
+        instance.mail.always_away_undo(user, int(mail), undo)
     except ActionRefused:
         raise ApiError(409, "refused") from None
     return Done()

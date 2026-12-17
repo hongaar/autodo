@@ -334,3 +334,37 @@ def test_counts_in_the_run_message(t: Triaged) -> None:
         JobStatus.SUCCEEDED,
         "imap-test: 2 new, 2 triaged, 2 actions applied, 2 proposed",
     )
+
+
+# ── always put mail like this away (MTR-044) ───────────────────────────────
+@pytest.mark.spec("MTR-044.a")
+def test_always_put_mail_like_this_away_and_undo(t: Triaged) -> None:
+    t.add()
+    t.decisions["Weekly letter, group 5"] = ("fyi", 0.9, "a school letter")
+    t.deliver("Weekly letter, group 5")
+    t.sweep()
+    t.level(MOVE, "act_with_undo")
+    item_id = t.mail("Weekly letter, group 5").item_id
+    mail = t.instance.mail
+    assert mail.shelved(item_id).folder == "for_reading"
+    assert t.instance.tuning.examples(t.household, "mail.triage") == []
+    assert t.server.message("INBOX", "Weekly letter, group 5") is not None
+
+    undo = mail.always_away("alex", item_id)
+    assert _triage(t, "Weekly letter, group 5").category == "noise"
+    assert mail.shelved(item_id).folder is None
+    with t.instance.store.session() as session:
+        episodes = session.episodes([t.household], 0, 50)
+    assert any(e.item_id == item_id and e.outcome.value == "corrected" for e in episodes)
+    [example] = t.instance.tuning.examples(t.household, "mail.triage")
+    assert (example.item_id, example.value) == (item_id, "noise")
+    assert t.server.message("INBOX", "Weekly letter, group 5") is None
+    assert t.server.message("Noise", "Weekly letter, group 5") is not None
+
+    mail.always_away_undo("alex", item_id, undo)
+    assert _triage(t, "Weekly letter, group 5").category == "fyi"
+    assert mail.shelved(item_id).folder == "for_reading"
+    assert t.instance.tuning.examples(t.household, "mail.triage") == []
+    assert t.server.message("Noise", "Weekly letter, group 5") is None
+    undone = [a for a in t.actions("Weekly letter, group 5") if a.id not in undo.before]
+    assert [a.state for a in undone if a.inputs.get("to") == "noise"] == [State.UNDONE]

@@ -117,6 +117,17 @@ class MadeTodo(Model):
     """The mail's category before."""
 
 
+class AlwaysAway(Model):
+    """A mail for reading put away for good as noise (MTR-044); sent back as is to undo it."""
+
+    was: str
+    """The mail's category before."""
+    before: list[int]
+    """The mail's actions before the press; the newer ones are the press's own."""
+    had_example: bool
+    """Whether the mail was an example before; if not, Undo forgets the one the press stored."""
+
+
 class MoveArea(Model):
     """Move a mail to another area, with its open todos and papers (MTR-028, SCP-016)."""
 
@@ -152,6 +163,10 @@ ENDPOINTS = [
     Endpoint("mail.kind", "PUT", "/mail/{mail}/kind", Done, body=MailKind),
     Endpoint("mail.make_todo", "POST", "/mail/{mail}/todo", MadeTodo),
     Endpoint("mail.unmake_todo", "POST", "/mail/{mail}/todo/undo", Done, body=MadeTodo),
+    Endpoint("mail.always_away", "POST", "/mail/{mail}/always-away", AlwaysAway),
+    Endpoint(
+        "mail.always_away_undo", "POST", "/mail/{mail}/always-away/undo", Done, body=AlwaysAway
+    ),
     Endpoint("mail.end_wait", "PUT", "/mail/{mail}/wait", Done, body=EndWait),
     Endpoint("mail.wait_undo", "POST", "/mail/{mail}/wait/undo", Done),
 ]
