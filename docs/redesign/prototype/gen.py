@@ -879,15 +879,18 @@ def todosheet(panel, back_icon=I_MAIL, buttons=False, head=True):
     return f"""<button onClick="{{{{backToMail}}}}" style="align-self: flex-start; display: flex; align-items: center; gap: 7px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 40px; font-family: inherit; font-size: 15px">{BACK}{ico(back_icon, 16)}<span style="text-decoration: underline">{{{{backLabel}}}}</span></button>
         {detail(panel, False, head)}
         {bar}"""
-def mailbar():
+def mailbar(phone=False):
+    solid, solidText = ('{{barText}}', '{{bar}}') if phone else ('{{act}}', '{{actText}}')
     return f"""<sc-if value="{{{{todoView}}}}" hint-placeholder-val="{{{{false}}}}">
         <button onClick="{{{{finishOpen}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
         <span class="later" style="position: relative; display: flex"><button onClick="{{{{laterOpenTodo}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span>
       </sc-if>
       <sc-if value="{{{{mailView}}}}" hint-placeholder-val="{{{{true}}}}">
       <sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
-        <button onClick="{{{{openPutAway}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">Read it, put it away</button>
-        <button onClick="{{{{openAlwaysAway}}}}" style="background: transparent; color: inherit; border: 0; padding: 8px 4px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Always put mail like this away</button>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; width: 100%">
+        <button onClick="{{{{openPutAway}}}}" style="background: {solid}; color: {solidText}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px; white-space: nowrap">Put it away</button>
+        <button onClick="{{{{openAlwaysAway}}}}" style="background: transparent; color: inherit; border: 0; padding: 8px 4px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; white-space: nowrap">Always put mail like this away</button>
+        </div>
       </sc-if>
       <sc-if value="{{{{openIsAway}}}}" hint-placeholder-val="{{{{false}}}}">
         <span style="font-size: 15px; padding: 10px 6px">Put away. Nothing to do.</span>
@@ -927,7 +930,7 @@ mphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
         </sc-if>
       </div>
       <div style="padding: 14px 20px 24px; background: {{{{bar}}}}; color: {{{{barText}}}}; border-radius: 26px 26px 0 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
-        {mailbar()}
+        {mailbar(True)}
       </div>
     </div>
   </sc-if>
