@@ -32,7 +32,7 @@ I_HIST = 'clock-counter-clockwise'
 def histrow(var):
     """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
     return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 16px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
-          <span style="flex: 0 0 72px; display: flex; flex-direction: column; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
+          <span style="flex: 0 0 96px; display: flex; flex-direction: column; white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
           <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
             <span style="text-decoration: {{{{{var}.deco}}}}"><b style="font-weight: 600">{{{{{var}.who}}}}</b> {{{{{var}.what}}}}</span>
             <sc-if value="{{{{{var}.hasWhy}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: 15px; opacity: .8">{{{{{var}.why}}}}</span></sc-if>

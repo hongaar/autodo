@@ -94,14 +94,17 @@ class History:
             actions = self._actions(session, item_id, item.kind)
             again = {a.restores: a for a in actions if a.restores is not None}
             steps = [*self._links(session, item_id), *self._triage(session, item_id, item.scope_id)]
-            steps += [s for a in actions if (s := self._action(a, again)) is not None]
+            shown = {a.id: s for a in actions if (s := self._action(a, again)) is not None}
+            steps += shown.values()
             steps += [
                 Step(
                     f"e{e.id}", e.at, who(e.actor), e.code, {k: str(v) for k, v in e.facts.items()}
                 )
                 for e in session.list_events(0, EVENTS, subject=str(item_id), codes=ITEM_CODES)
             ]
-        made = any(a.item_id == item_id and a.tool.endswith(".create") for a in actions)
+        made = any(
+            a.id in shown and a.item_id == item_id and a.tool.endswith(".create") for a in actions
+        )
         if not made:
             facts = {"kind": item.kind, "area": scope.name if scope else ""}
             steps.append(Step(f"i{item_id}", item.created_at, who(item.created_by), "came", facts))

@@ -29,6 +29,7 @@ import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
+import { WhatHappened } from "../history/History";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Account,
@@ -1483,6 +1484,7 @@ function Payment({
       <Section icon="folder-simple" label={t("money.where")} data-payment-where>
         <Prose>{where}</Prose>
       </Section>
+      <WhatHappened item={row.id} seen={p} onChange={found.reload} />
     </Opened>
   );
 }

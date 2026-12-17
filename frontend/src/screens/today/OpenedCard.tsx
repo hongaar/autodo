@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { InShort, MailText, PLACE_ICON, Related, type RelatedItem, Section } from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
+import { WhatHappened } from "../history/History";
 import { api } from "./api";
 import { type Presses, useTitle } from "./CardView";
 import { ChangeHow } from "./ChangeHow";
@@ -224,6 +225,7 @@ export function OpenedCard({
           </div>
         )}
         {changing && detail.choices && <ChangeHow card={card.id} area={area} start={detail.choices} />}
+        {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}
       </div>
     </Opened>
   );

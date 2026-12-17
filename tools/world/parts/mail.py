@@ -8,6 +8,7 @@ so this instance never connects to it. Synthetic only (constitution P2): ``.exam
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +16,7 @@ from autodo.core.mail import triage as tr
 from autodo.core.mail import waiting as wt
 from autodo.core.mail.rules import ConnectionFields
 from autodo.core.objects import ObjectStore
+from autodo.mail import ACTOR
 from autodo.ports.mail import NewMail, Security, Triage, Wait
 from tests.fixtures.synthetic.mail import message
 from tests.fixtures.synthetic.pdf import pdf
@@ -86,7 +88,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
                 ),
                 mail["subject"],
                 f"mail:{connection}",
-                at,
+                replace(instance.attribution(ACTOR), at=when),
             )
             session.add_triage(
                 Triage(item, connection, "pending", False, not sent, False, True), when
