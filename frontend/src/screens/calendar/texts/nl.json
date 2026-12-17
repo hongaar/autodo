@@ -2,6 +2,7 @@
   "calendar.today": "vandaag",
   "calendar.all_day": "Hele dag",
   "calendar.span": "{from} t/m {until}",
+  "calendar.sheet.until": "t/m {day}",
   "calendar.span_days": "{span}, {n} dagen",
   "calendar.day_of": "Dag {n} van {of}",
   "calendar.band": "Moet af · hele dag",

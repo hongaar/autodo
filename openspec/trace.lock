@@ -740,6 +740,12 @@
       },
       "text": "6c76bc247e3885e0"
     },
+    "ARC-040.a": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_a_papers_events_come_with_it": "84ec0a78ff89fe75"
+      },
+      "text": "7c7197a6946dd12e"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/assistant/test_declarations.py::test_registered_tools_are_listed": "3fb0080adb9ddc40"
@@ -6323,6 +6329,13 @@
         "tests/e2e/test_mail_app.py::test_putting_all_away": "672949fe66babe0c"
       },
       "text": "7ef518203d6ccb1b"
+    },
+    "MTR-043.a": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "42c607626fd10481",
+        "tests/integration/web_api/test_mail_api.py::test_a_mails_events_on_the_mail": "373dfaa042dc190e"
+      },
+      "text": "50e16daa53f048c5"
     },
     "NW-001.a": {
       "tests": {

@@ -1,7 +1,7 @@
 class Component extends DCLogic {
   papers() {
     return [
-      { id: 'trip', short: 'A permission form for the museum trip of group 5 on 17 December. It needs your signature by 12 December.', sub: 'De Regenboog', folder: 'School', area: 'Household', year: '2026', fresh: true, title: 'De Regenboog, trip form', fact: 'Return it by 12 Dec', date: '9 Dec', from: 'De Regenboog', head: 'Permission form museum trip', big: '17 December', facts: [['Who', 'De Regenboog, group 5'], ['Trip', '17 Dec 2026'], ['Return by', '12 Dec 2026'], ['Cost', 'None']], links: ['Mail from De Regenboog, 9 Dec'], card: 'Return the trip form', todos: [{ title: 'Return the trip form', why: 'By 12 December. Sign it and hand it in at school.', steps: ['Print this form, or use the paper one from Noor\'s bag.', 'Sign it and add an emergency number.', 'Hand it in at school before 12 December.'], go: 'Open the original', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' }], filed: 'Household, School. It came with the mail about the museum trip.' },
+      { id: 'trip', short: 'A permission form for the museum trip of group 5 on 17 December. It needs your signature by 12 December.', sub: 'De Regenboog', folder: 'School', area: 'Household', year: '2026', fresh: true, title: 'De Regenboog, trip form', fact: 'Return it by 12 Dec', date: '9 Dec', from: 'De Regenboog', head: 'Permission form museum trip', big: '17 December', facts: [['Who', 'De Regenboog, group 5'], ['Trip', '17 Dec 2026'], ['Return by', '12 Dec 2026'], ['Cost', 'None']], links: ['Mail from De Regenboog, 9 Dec'], events: [{ id: 'museum', day: 'Thu 17 Dec', time: 'All day', title: 'Museum trip, group 5', where: 'Rijksmuseum' }], card: 'Return the trip form', todos: [{ title: 'Return the trip form', why: 'By 12 December. Sign it and hand it in at school.', steps: ['Print this form, or use the paper one from Noor\'s bag.', 'Sign it and add an emergency number.', 'Hand it in at school before 12 December.'], go: 'Open the original', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' }], filed: 'Household, School. It came with the mail about the museum trip.' },
       { id: 'eneco', short: "Eneco's bill for November, € 142,10. It was paid by direct debit on 8 December, so there is nothing to do.", sub: 'Energy', folder: 'Bills', area: 'Household', year: '2026', fresh: true, title: 'Eneco, bill for November', fact: '€ 142,10 · paid 8 Dec', date: '8 Dec', from: 'Eneco', head: 'Bill November 2026', big: '€ 142,10', facts: [['Who', 'Eneco'], ['Amount', '€ 142,10'], ['Dated', '1 Dec 2026'], ['Paid', '8 Dec, direct debit']], links: ['Mail from Eneco, 8 Dec', 'Direct debit of € 142,10 on 8 Dec, in Money'], filed: 'Household, Bills, Energy. It is matched to the direct debit, so there is nothing to do.' },
       { id: 'kantoor', short: 'A receipt for office supplies, € 64,90 with € 11,26 VAT. It is matched to the card payment of 8 December.', sub: 'Costs', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Kantoorhal, receipt 48213', fact: '€ 64,90 · VAT € 11,26', date: '8 Dec', from: 'Kantoorhal', head: 'Receipt 48213', big: '€ 64,90', facts: [['Who', 'Kantoorhal'], ['Amount', '€ 64,90'], ['Of which VAT', '€ 11,26'], ['Dated', '8 Dec 2026']], links: ['Mail from Kantoorhal, 8 Dec', 'Card payment of € 64,90 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
       { id: 'druk', short: 'A receipt for printed flyers, € 121,00 with € 21,00 VAT. It is matched to the card payment of 8 December.', sub: 'Costs', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Drukwerkdeal, receipt DD-7731', fact: '€ 121,00 · VAT € 21,00', date: '8 Dec', from: 'Drukwerkdeal', head: 'Receipt DD-7731', big: '€ 121,00', facts: [['Who', 'Drukwerkdeal'], ['Amount', '€ 121,00'], ['Of which VAT', '€ 21,00'], ['Dated', '8 Dec 2026']], links: ['Mail from Drukwerkdeal, 8 Dec', 'Card payment of € 121,00 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
@@ -69,7 +69,23 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, td: null, tdone: {}, answered: {}, asking: null, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  // The events that follow it up (#440): as Calendar shows them; today is Wednesday 9 December 2026.
+  eventVals(open, s) {
+    const ev = s.ev || {};
+    const list = open && open.events ? open.events : [];
+    return {
+      openHasEvents: list.length > 0,
+      openEvents: list.map((e) => {
+        const kept = ev[e.id] === 'kept', gone = ev[e.id] === 'gone';
+        const maybe = !!e.maybe && !kept;
+        return { day: e.day, time: e.time, title: e.title, where: e.where, maybe, live: !gone, gone, edge: maybe ? 'dashed' : 'solid', op: e.past ? 0.55 : 1, deco: e.cancelled ? 'line-through' : 'none',
+          said: 'Not right. ' + e.title + ' is out of your calendar.',
+          keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }),
+          undo: () => { const next = { ...ev }; delete next[e.id]; this.put({ ev: next }); } };
+      })
+    };
+  }
+  cur() { return { area: 'Everything', ev: {}, year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, td: null, tdone: {}, answered: {}, asking: null, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, td: null })); }
@@ -178,6 +194,7 @@ class Component extends DCLogic {
     const td = s.td !== null && s.td !== undefined ? todos[s.td] : null;
     const doneIt = (i, stamp, said) => this.put({ tdone: { ...s.tdone, [open.id + ':' + i]: { stamp, said } }, td: null });
     return {
+      ...this.eventVals(open, s),
       openHasTodos: todos.length > 0, todoHead: 'To do', paperView: !td, todoView: !!td,
       openTodos: todos.map((t, i) => { const d = (s.tdone || {})[open.id + ':' + i]; return { title: t.title, why: t.why, done: t.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', open: () => this.put({ td: i }), finish: () => doneIt(i, t.stamp, t.said), later: () => doneIt(i, 'Later', 'Back tomorrow: ' + lower(t.title) + '.'), threeDays: () => doneIt(i, 'Later', 'Back in three days: ' + lower(t.title) + '.'), nextWeek: () => doneIt(i, 'Later', 'Back next week: ' + lower(t.title) + '.'), undo: () => { const tdone = { ...s.tdone }; delete tdone[open.id + ':' + i]; this.put({ tdone }); } }; }),
       line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',

@@ -1,6 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
+import { eventsFollowing } from "../calendar/mock";
 import type { Card } from "../today/contract";
 import { worldCard } from "../today/mock";
 import type { Endpoints, MailRow } from "./contract";
@@ -120,6 +121,7 @@ export const mock: Mocks<Endpoints> = {
         : m.card === null
           ? []
           : [worldCard(m.card)].filter((c) => c !== null),
+      events: eventsFollowing("mail", m.id),
       questions: [],
       asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),

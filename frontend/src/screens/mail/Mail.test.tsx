@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
+import { resetCalendarMock } from "../calendar/mock";
 import { askKind, kinds, resetMailMock } from "./mock";
 
 beforeEach(() => resetMailMock());
@@ -85,6 +86,22 @@ spec(
     expect(await within(back).findByRole("status")).toHaveTextContent("Sign the daycare renewal");
   },
 );
+
+spec(["MTR-043.a"], "a mail's events on the mail, a Maybe kept right there", async () => {
+  resetCalendarMock();
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/regenboog?folder=for_reading" />);
+  const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
+  const events = within(opened).getByRole("region", { name: "In Calendar" });
+  expect(within(events).getByRole("link", { name: /Parents' evening/ })).toHaveAttribute(
+    "href",
+    "/calendar?week=2026-W50&event=evening",
+  );
+  expect(within(events).getByText("Maybe")).toBeInTheDocument();
+  await user.click(within(events).getByRole("button", { name: "Keep" }));
+  await waitFor(() => expect(within(events).queryByText("Maybe")).not.toBeInTheDocument());
+  expect(within(events).getByRole("link", { name: /Christmas dinner at school/ })).toBeInTheDocument();
+});
 
 spec(["MTR-030.b"], "which kind of mail is this, answered on the mail", async () => {
   askKind("smit");

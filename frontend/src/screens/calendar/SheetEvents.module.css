@@ -1,0 +1,116 @@
+/* The events of an opened mail or paper (MTR-043.a, ARC-040.a), in a box like its todos. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+}
+
+/* A phone shows the opened thing on the paper, a wide screen in a sheet: the box is the other one. */
+@media (min-width: 900px) {
+  .box {
+    background: var(--paper);
+  }
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 2px 10px;
+  border-left: 4px solid var(--ink);
+}
+
+.event[data-state="proposed"] {
+  border-left-style: dashed;
+}
+
+.event[data-past] {
+  opacity: 0.6;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: var(--control);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row > :last-child {
+  flex: none;
+  align-self: center;
+}
+
+.when {
+  display: flex;
+  flex: 0 0 96px;
+  flex-direction: column;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.text {
+  flex-grow: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+[data-state="cancelled"] .text {
+  text-decoration: line-through;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.place::before {
+  content: ", ";
+}
+
+.keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.maybe {
+  padding: 1px 5px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.keepButton,
+.wrongButton {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.keepButton {
+  background: var(--ink);
+  color: var(--sheet);
+  border: 0;
+}
+
+.wrongButton {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}

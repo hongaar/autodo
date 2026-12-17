@@ -168,6 +168,18 @@ class EventService:
                 if link.type == FOLLOWS_UP and link.from_item == item_id
             ]
 
+    def following(self, item_id: int) -> list[Event]:
+        """The shown events that follow up the mail or paper ``item_id``, by date (MTR-043.a)."""
+        with self._session() as session:
+            ids = {
+                link.from_item
+                for link in session.links_of(item_id)
+                if link.type == FOLLOWS_UP and link.to_item == item_id
+            }
+            found = [session.get_calendar_event(i) for i in ids]
+        shown = [e for e in found if e is not None and e.state in SHOWN]
+        return sorted(shown, key=_in_order)
+
     def week(self, view: View, monday: date) -> list[WeekDay]:
         """One ISO week of the area in view: the shown events and what is due (EVT-006)."""
         sunday = monday + timedelta(days=6)
@@ -576,6 +588,12 @@ class EventService:
             inverse=self._unremove,
             describe=self._describe,
         )
+
+
+def _in_order(e: Event) -> tuple[date, bool, str, int]:
+    """All-day first, then by start, as the Calendar lists a day (EVT-006)."""
+    start = e.when.starts_at
+    return (e.when.day, start is not None, start.isoformat() if start else "", e.item_id)
 
 
 @dataclass(frozen=True, slots=True)

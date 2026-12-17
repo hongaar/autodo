@@ -7,7 +7,7 @@ from datetime import date
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
-from autodo.adapters.web.api.contracts._common import Fact, Link, WhereAndWhy
+from autodo.adapters.web.api.contracts._common import EventLine, Fact, Link, WhereAndWhy
 from autodo.adapters.web.api.contracts.today import Card
 
 
@@ -116,6 +116,8 @@ class PaperDetail(Model):
     linked: list[Link]
     todos: list[Card]
     """The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a)."""
+    events: list[EventLine]
+    """The events that follow it up: planned, Maybe or cancelled, by date (ARC-040.a)."""
     where: WhereAndWhy
     keep_until: date | None
     """For a business record still kept, until when: it can't be removed before (ARC-012)."""

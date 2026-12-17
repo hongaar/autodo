@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
-from autodo.adapters.web.api.contracts._common import Block, Webmail, WhereAndWhy
+from autodo.adapters.web.api.contracts._common import Block, EventLine, Webmail, WhereAndWhy
 from autodo.adapters.web.api.contracts.today import Card
 
 Folder = Literal["needs_you", "for_reading", "waiting", "put_away"]
@@ -78,6 +78,8 @@ class MailDetail(Model):
     """The gist; ``None`` when triage gave none (MTR-022.b)."""
     todos: list[Card]
     """The cards of the open todos that follow it up, shown on the mail (MTR-030.a)."""
+    events: list[EventLine]
+    """The events that follow it up: planned, Maybe or cancelled, by date (MTR-043.a)."""
     questions: list[Card]
     """Its question card on Today, answered on the mail: which area it is for (MTR-035)."""
     asks_kind: bool

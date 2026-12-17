@@ -2,6 +2,7 @@
   "calendar.today": "today",
   "calendar.all_day": "All day",
   "calendar.span": "{from} to {until}",
+  "calendar.sheet.until": "until {day}",
   "calendar.span_days": "{span}, {n} days",
   "calendar.day_of": "Day {n} of {of}",
   "calendar.band": "Due · all day",

@@ -105,7 +105,9 @@ Replaces the Mail page and the mail parts of each area.
   mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as
   answers, its own last (another area moves it with its paper and todos, with Undo); or,
   for a mail without an open todo, under To do one line on why it has none with "Make a todo from this" as an
-  underlined link (autodo writes the todo, moves the mail to Needs you and learns, with Undo); "The
+  underlined link (autodo writes the todo, moves the mail to Needs you and learns, with Undo); "In Calendar",
+  the events it made, each with its day, time and place, a Maybe with Keep and Not right, a past one dimmed, a
+  cancelled one struck through, each opening in Calendar in its week; "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
   web mail, and "Answer in your mail app"); and "Where I put it, and why". Its bar says "I put it away when its
   todos are done." while it has todos.
@@ -148,7 +150,7 @@ Replaces Documents and the archive browser.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
   "Open the original" under it shows the file in the sheet. Then its todos, each a todo card done right there,
-  Related (the mail, the payments) and "Where I put it, and why".
+  its events under "In Calendar" as on a mail, Related (the mail, the payments) and "Where I put it, and why".
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.

@@ -484,3 +484,11 @@ When the answer of `document.extract_fields` is unsure or has a refused field, s
 - **GIVEN** `Household` with the folder `Receipts`, and fake models that answer folder `Receipts` with confidence `0.3`, or with an amount `12,3.4`
 - **WHEN** a PDF is filed for each
 - **THEN** both SHALL sit in `Receipts`, with type `other`, no extracted fields, and marked `needs review`
+
+### Requirement: ARC-040 A paper's events, on the paper
+The Papers API SHALL return with an opened paper the events that follow it up, and the opened paper SHALL show them after its todos as an opened mail does (MTR-043).
+
+#### Scenario: ARC-040.a A paper's events come with it
+- **GIVEN** the paper `De Regenboog, trip form` followed up by the planned event `Museum trip`, the proposed event `Christmas dinner at school` and a dismissed event
+- **WHEN** a user opens it through the API
+- **THEN** the answer SHALL hold `Museum trip` and then `Christmas dinner at school`, and SHALL NOT hold the dismissed event

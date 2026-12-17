@@ -70,6 +70,13 @@ function shown(): EventLine[] {
   return [...state.events.values()].filter((e) => !gone.has(e.id));
 }
 
+/** The events that follow up a mail or paper of the world, as an opened mail or paper shows them (MTR-043.a). */
+export function eventsFollowing(place: "mail" | "papers", id: string): EventLine[] {
+  return shown()
+    .filter((e) => e.link?.place === place && e.link.id === id)
+    .sort(order);
+}
+
 /** What is due from the world: its todos with a due date, a deadline and the end of a VAT period. */
 function dues(area: number | null | undefined): DueLine[] {
   const todos: DueLine[] = world.cards

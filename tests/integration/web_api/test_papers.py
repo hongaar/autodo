@@ -26,6 +26,7 @@ from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
 from tests.fixtures.folders import folder_id
 from tests.fixtures.inbox import Inboxed, inboxed
+from tests.fixtures.sheet_events import follow_up
 from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.synthetic.pdf import pdf
@@ -341,6 +342,20 @@ def test_a_papers_todos_come_with_it(p: P) -> None:
 
     assert [(c["id"], c["title"]) for c in opened["todos"]] == [
         (f"todo:{open_one}", "Pay the dentist")
+    ]
+
+
+@pytest.mark.spec("ARC-040.a")
+def test_a_papers_events_come_with_it(p: P) -> None:
+    p.folder(p.i.household, "School")
+    paper = p.paper(p.i.household, "De Regenboog, trip form", "School", "2026-12-09")
+    made = follow_up(p.instance, paper, p.i.household)
+
+    opened = p.get(f"/papers/{paper}")
+
+    assert [(e["id"], e["title"]) for e in opened["events"]] == [
+        (str(made["museum"]), "Museum trip"),
+        (str(made["dinner"]), "Christmas dinner at school"),
     ]
 
 
