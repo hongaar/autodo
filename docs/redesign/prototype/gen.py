@@ -44,7 +44,7 @@ def histrow(var):
           </span>
         </div>"""
 def historypart(panel):
-    """What happened to this item, oldest first (#450). Folded to its latest step; Show all opens the rest."""
+    """What happened to this item, newest first (#450). Folded to its latest step; Show all opens the rest."""
     return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
       <div data-history style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_HIST, "What happened")}
@@ -333,7 +333,9 @@ def page(title, body, w, h, js=None, props=None, views=None):
     """`views`: the board's states, (label, start state) pairs, picked with its "view" switch; the first is the default."""
     views = views or []
     start = "{}" if not views else f"({json.dumps(dict(views), ensure_ascii=False)}[this.props.view ?? {json.dumps(views[0][0])}] || {{}})"
-    js = (js or logic).replace("__STATE__", start).replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
+    js = (js or logic).replace("__STATE__", start)
+    if "histVals" in js:
+        js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
