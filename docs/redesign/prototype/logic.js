@@ -44,6 +44,19 @@ class Component extends DCLogic {
         meta: 'Car · Household', body: 'Last year you went to Garage Smit. They have slots in the last week of January.', facts: 'Expires  14 Feb 2027\nLast     Garage Smit, € 59', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }
     };
   }
+  // What happened to a todo (#450): what autodo made it from and why, and what you did since.
+  history(t, s) {
+    const src = t.mail ? 'the mail "' + t.mail.subject + '" from ' + t.mail.from : t.sources && t.sources[0] ? t.sources[0].replace(/, in (Papers|Money)$/, '') : '';
+    const when = t.mail ? t.mail.date : '9 Dec';
+    if (t.kind === 'question') return [{ when: when + ', 08:15', who: 'autodo', what: 'asked you this.', why: t.why }];
+    const lines = [{ when: when + ', 08:15', who: 'autodo', what: 'made this todo' + (src ? ' from ' + src : '') + '.', why: t.why }];
+    const learn = { eneco: 'Last year you compared offers 7 weeks before the end, so I put it here that early.', car: 'You put this off twice last year, so I start it a month ahead now.' };
+    if (learn[t.id]) lines.push({ when: when + ', 08:15', who: 'autodo', what: 'put it on Today ' + t.due + ' days ahead.', why: learn[t.id], learned: true });
+    if (t.id === 'daycare') lines.push({ when: '5 Dec, 19:40', who: 'You', what: 'put it off until Wednesday.' }, { when: '9 Dec, 07:00', who: 'autodo', what: 'put it back on Today: it is due Friday.' });
+    const d = (s.done || {})[t.id];
+    if (d) lines.push({ when: 'Just now', who: 'You', what: 'marked it done.' });
+    return lines;
+  }
   initial(sit) {
     return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'bank', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
@@ -175,6 +188,7 @@ class Component extends DCLogic {
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null, amenu: false }) })),
       areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
+      ...this.histVals(open ? 'todo:' + open.id : 'none', open ? this.history(open, s) : []),
       sheetOpen: !!open, sideOpen: !!open,
       fullCls: inOut('a-slidein', 'a-slideout'),
       openTitle: open ? open.title : '', openMeta: open ? open.meta : '', openWhy: open ? open.body : '', openFacts: open ? open.facts : '', openDone: open ? open.done : '',
