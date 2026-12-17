@@ -103,7 +103,7 @@ def test_always_put_mail_like_this_away(world: World) -> None:
     expect(line).to_be_visible()
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     page.get_by_role("radio", name=re.compile("^Put away")).click()
-    expect(page.get_by_text("the receipt")).to_be_visible()
+    expect(page.get_by_role("link", name="the receipt", exact=True)).to_be_visible()
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     line.get_by_role("button", name="Undo").click()
     page.get_by_role("radio", name=re.compile("^For reading")).click()

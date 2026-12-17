@@ -1,4 +1,4 @@
-"""One synthetic world for the redesign (DEV-006, design D5).
+"""One synthetic world (DEV-006).
 
 The world is written in ``frontend/src/world/`` and exported to
 ``tests/fixtures/synthetic/world.json`` by ``npm run world:export``. This tool puts it into a

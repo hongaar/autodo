@@ -1,4 +1,4 @@
-# autodo redesign: the screens
+# autodo design: the screens
 
 What the approved prototype shows, screen by screen, for whoever writes the specs and builds the screens. The
 concept, voice and look are in [guidelines.md](guidelines.md). The
@@ -42,9 +42,6 @@ These came out of the owner's feedback and apply everywhere.
 ## 1. Today
 ![Today on a phone](screens/today-phone.png) ![Today on a wide screen](screens/today-wide.png)
 
-Replaces Home, Waiting for you, Getting started, the System status button and the deadlines and activity
-blocks.
-
 - The headline is one of five weather words, worked out from what needs the person: All clear, Mostly clear,
   Clouding over, Rain today, Foggy (autodo cannot see something, for example a mailbox that needs a new
   sign-in). One sentence under it says how much there is.
@@ -65,8 +62,6 @@ blocks.
 ## 2. A card, opened
 ![A card opened on a phone](screens/card-opened-phone.png) ![A card opened on a wide screen](screens/card-opened-wide.png)
 
-Replaces the proposal detail, the todo detail and the mail-to-todo views.
-
 - Top to bottom: what kind of thing it is and its area and the title (beside the close button on a wide
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them), "The mail it came from" (sender, date, subject and the start of its text, with
@@ -82,7 +77,7 @@ Replaces the proposal detail, the todo detail and the mail-to-todo views.
 ## 3. The receipt
 ![The receipt on a phone](screens/receipt-phone.png) ![The receipt on a wide screen](screens/receipt-wide.png)
 
-Replaces Activity and "What the assistant did" as the daily view. It is a child of Today, not a place.
+It is a child of Today, not a place.
 
 - Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
   card.
@@ -93,8 +88,6 @@ Replaces Activity and "What the assistant did" as the daily view. It is a child 
 
 ## 4. Mail
 ![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)
-
-Replaces the Mail page and the mail parts of each area.
 
 - One sentence on top says the state. Four folders: Needs you, For reading, Waiting, Put away.
 - A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
@@ -139,8 +132,6 @@ Replaces the Mail page and the mail parts of each area.
 ## 5. Papers
 ![Papers on a phone](screens/papers-phone.png) ![Papers on a wide screen](screens/papers-wide.png)
 
-Replaces Documents and the archive browser.
-
 - "Add a paper" on top; the result ("Reading it…", then a "Filed" stamp and where it went) shows right under
   the button.
 - Under it, only when something needs a look: "From your Inbox folder", the files dropped in the Inbox folder in
@@ -175,8 +166,6 @@ Replaces Documents and the archive browser.
 
 ## 6. Money
 ![Money on a phone](screens/money-phone.png) ![Money on a wide screen](screens/money-wide.png)
-
-Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
 - Up to six sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside, what
   went out this month, what goes out every month on things that come back, what you have all together. The
@@ -226,8 +215,6 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 ## 7. Find or ask
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)
 
-Replaces Search, quick jump, the chat panel, Conversations and the Assistant page's chat.
-
 - One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. The
   field stays where it is, under the bar on a phone and on top of the page on a wide screen. A word
   finds; two or more words also offer "Ask me this as a question" with a solid ink Ask.
@@ -250,7 +237,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 ## 8. Back office
 ![Back office on a phone](screens/backoffice-phone.png)
 
-Replaces the Assistant page and its sub-pages, Settings home, and System status. Plain off-white, thin ink
+Plain off-white, thin ink
 rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
 
 On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
@@ -401,7 +388,7 @@ Settings lists them all the same. One store, two views of it; a change in one sh
 ## 10. First run
 ![First run, hello](screens/firstrun-hello-phone.png) ![First run, the backup question](screens/firstrun-backup-wide.png) ![First run, the first report](screens/firstrun-report-wide.png)
 
-Replaces Getting started and the setup pages. The look at full strength: pink paper, large headlines, one
+The look at full strength: pink paper, large headlines, one
 question per screen. Progress is five dashes on the phone and a list of steps in the blue panel on a wide
 screen.
 

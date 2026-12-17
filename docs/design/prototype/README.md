@@ -1,6 +1,6 @@
 # Prototype source
 
-The clickable prototype lives on the Claude canvas "autodo redesign", page Prototype. These files generate
+The clickable prototype lives on the Claude canvas "autodo design", page Prototype. These files generate
 its boards, so the phone and wide versions of a screen share one logic class and one set of markup pieces.
 
 One board per screen. Its states (an opened card, an empty screen, a sheet) share that board: each board has a

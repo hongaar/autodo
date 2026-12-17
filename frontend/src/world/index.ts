@@ -6,7 +6,7 @@ import type { World } from "./types";
 export type * from "./types";
 
 /**
- * The one synthetic world of the redesign (DEV-006), ported from docs/redesign/prototype. Today is
+ * The one synthetic world (DEV-006), ported from docs/design/prototype. Today is
  * Wednesday 9 December 2026. Amounts are in cents. Screens add what they need here, in their own file
  * when it grows, and every screen shows the same Alex.
  */

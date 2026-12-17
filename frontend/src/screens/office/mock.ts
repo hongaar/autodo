@@ -24,7 +24,7 @@ import type {
 } from "./contract";
 
 /**
- * The Back office's mock answers, ported from docs/redesign/prototype/office.js. Alex's world as on every
+ * The Back office's mock answers, ported from docs/design/prototype/office.js. Alex's world as on every
  * other screen: Household and Business, alex@example.com, studio@example.com and home@example.com behind Proton
  * Bridge, Eneco, Studio Vos.
  */
