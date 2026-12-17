@@ -2,7 +2,7 @@
 
 ``contracts/<name>.py`` holds pydantic models and ``ENDPOINTS``. The backend answers with these
 models; ``python -m tools.contract`` generates the frontend's types from them into the screen's
-folder. Write a contract from docs/redesign/screens.md before either side is built.
+folder. Write a contract from docs/design/screens.md before either side is built.
 """
 
 from __future__ import annotations

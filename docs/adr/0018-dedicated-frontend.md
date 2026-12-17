@@ -7,7 +7,7 @@
 
 ## Context
 autodo's screens are interactive: cards that open in place, stamps with Undo, sheets that slide, a text editor
-for settings ([docs/redesign/](../redesign/guidelines.md)). Server-rendered pages with forms would need
+for settings ([docs/design/](../design/guidelines.md)). Server-rendered pages with forms would need
 hand-written JavaScript per page for that. The owner wants the UI to have its own codebase.
 
 ## Options
@@ -20,7 +20,7 @@ hand-written JavaScript per page for that. The owner wants the UI to have its ow
 ## Decision
 Option 2.
 - **Where:** `frontend/` at the top of the repository: React, TypeScript and Vite, checked with Biome. Styling
-  is plain CSS with the tokens of `docs/redesign/guidelines.md`.
+  is plain CSS with the tokens of `docs/design/guidelines.md`.
 - **How it is served:** `vite build` writes static files that the Python web adapter serves at the root, from
   the same origin as the API (API-007). There is no Node in the runtime image and no second process. The content
   security policy is `'self'` only: no inline scripts or styles, no CDN, fonts bundled (UIX-022, P1, P14).

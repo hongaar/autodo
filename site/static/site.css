@@ -1,4 +1,4 @@
-/* autodo.now: one stylesheet, the app's look (docs/redesign/guidelines.md §4): ink on pink paper, Fraunces and
+/* autodo.now: one stylesheet, the app's look (docs/design/guidelines.md §4): ink on pink paper, Fraunces and
    DM Mono bundled under /fonts/, night following the visitor's system. Nothing loads from elsewhere (WWW-007). */
 @font-face {
   font-family: "Fraunces";

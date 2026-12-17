@@ -83,7 +83,7 @@ def changed_python_files(root: Path, against: str = "main") -> list[str]:
     return [n for n in changed_files(root, against) if n.endswith(".py")]
 
 
-# Explicit paths skip ruff's own excludes unless forced (docs/redesign/prototype is excluded).
+# Explicit paths skip ruff's own excludes unless forced (docs/design/prototype is excluded).
 RUFF_CHECK = ("ruff", "check", "--force-exclude")
 RUFF_FORMAT = ("ruff", "format", "--check", "--force-exclude")
 
