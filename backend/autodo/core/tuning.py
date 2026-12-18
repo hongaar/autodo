@@ -55,7 +55,13 @@ class Bar:
     value: str
     stop: Stop
     fallback: str
+    doubt: tuple[str, str] | None = None
+    """The reason an item gets when this bar replaced its answer, in English and Dutch; without
+    one, :data:`NOT_SURE`."""
 
+
+NOT_SURE = ("Not sure enough for {value}", "Niet zeker genoeg voor {value}")
+"""The reason of a bar that declares none (TUN-003)."""
 
 SORT, EXTRACTION = "sort", "extraction"
 NONE = "None"
@@ -153,23 +159,27 @@ def joined(entries: Sequence[str]) -> str:
 class Settled:
     value: str
     reason: str | None = None
-    """``Not sure enough for <value>`` when the fallback replaced the answer."""
+    """Why the fallback replaced the answer, in the instance language."""
     replaced: str | None = None
     """The answer the fallback replaced."""
 
 
-def not_sure(value: str) -> str:
-    return f"Not sure enough for {value}"
+def not_sure(bar: Bar, language: str) -> str:
+    """The reason of an item whose answer ``bar`` replaced, in ``language`` (TUN-003)."""
+    index = 1 if language == "nl" else 0
+    return (bar.doubt or NOT_SURE)[index].format(value=bar.value)
 
 
-def settle(tunable: Tunable, value: str, confidence_pm: int, threshold_pm: int) -> Settled:
+def settle(
+    tunable: Tunable, value: str, confidence_pm: int, threshold_pm: int, language: str = "en"
+) -> Settled:
     """An answer at or above the workload's threshold, checked against its value's bar."""
     bar = tunable.bar(value)
     if bar is None:
         return Settled(value)
     if confidence_pm >= bar_pm(bar.stop, threshold_pm):
         return Settled(value)
-    return Settled(bar.fallback, not_sure(value), value)
+    return Settled(bar.fallback, not_sure(bar, language), value)
 
 
 # ── examples (TUN-004, TUN-005) ──────────────────────────────────────────────

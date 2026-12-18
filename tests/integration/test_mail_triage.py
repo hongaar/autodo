@@ -1,7 +1,7 @@
 """Placing and triaging new mail, and the end state of each category (mail/triage).
 
 MTR-001.a/b, MTR-002.a, MTR-003.b, MTR-004.a/b, MTR-005.a/b/c, MTR-006.a/b/c/d, MTR-008.a,
-MTR-009.a, MTR-015.b.
+MTR-009.a, MTR-015.b/c.
 """
 
 from __future__ import annotations
@@ -305,7 +305,7 @@ def test_a_strict_noise_bar(t: Triaged) -> None:
     found = _triage(t, "Weekly deals")
     assert (found.category, found.reason, found.answered) == (
         "fyi",
-        "Not sure enough for noise",
+        "I'm not sure this mail can go unread.",
         "noise",
     )
     labels = sorted(
@@ -319,6 +319,21 @@ def test_a_strict_noise_bar(t: Triaged) -> None:
     ]
     request = t.triage_requests[-1]
     assert "Answer noise only when you are sure; otherwise answer fyi." in request["guidance"]
+
+
+@pytest.mark.spec("MTR-015.c")
+def test_a_balanced_action_bar_in_dutch(t: Triaged) -> None:
+    t.add()
+    t.instance.set_language("alex", "nl")
+    t.decisions["Container stopped"] = ("action", 0.75, "a notice")
+    t.deliver("Container stopped", sender="nas@home.example")
+    t.sweep()
+    found = _triage(t, "Container stopped")
+    assert (found.category, found.reason, found.answered) == (
+        "fyi",
+        "Ik weet niet zeker of deze mail iets van je vraagt.",
+        "action",
+    )
 
 
 # ── the run message (MTR-009) ───────────────────────────────────────────────

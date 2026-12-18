@@ -24,11 +24,11 @@ Only these workloads SHALL be tunable or carry examples.
 - **THEN** it SHALL hold `example.sort`, with `urgent` and `junk` at their declared stops, and SHALL NOT hold `scope.assign`
 
 ### Requirement: TUN-003 Strictness stops and bars
-A tunable value SHALL have three stops, each setting a bar on the answer's confidence for that value: `Eager`
-uses the workload's threshold, `Balanced` 0.8 and `Strict` 0.9, and a bar SHALL never be lower than the
-threshold. An answer below the threshold SHALL be handled as before (MTR-004). An answer at or above the
-threshold but below its value's bar SHALL get the value's fallback, with the reason `Not sure enough for
-<value>`, and the item SHALL keep the answer it replaced.
+A tunable value SHALL have three stops, each setting a bar on the answer's confidence: `Eager` uses the
+workload's threshold, `Balanced` 0.8 and `Strict` 0.9, never lower than the threshold. An answer below the
+threshold SHALL be handled as before (MTR-004). An answer below its value's bar SHALL get the value's
+fallback and keep the answer it replaced, with a reason in the instance language: the bar's own sentence, or
+else `Not sure enough for <value>`.
 
 #### Scenario: TUN-003.a Below the bar, the fallback
 - **GIVEN** `example.sort` with threshold `0.7`, `urgent` at `Strict` with fallback `normal`, and a fake model that answers `urgent` with confidence `0.85`
@@ -39,6 +39,11 @@ threshold but below its value's bar SHALL get the value's fallback, with the rea
 - **GIVEN** the same setting and a fake model that answers `urgent` with confidence `0.6`
 - **WHEN** an item is sorted
 - **THEN** the item SHALL have no value and be marked `needs review` with `low confidence`, as without tuning
+
+#### Scenario: TUN-003.c The reason in the instance language
+- **GIVEN** the setting of TUN-003.a on an instance whose language is Dutch
+- **WHEN** an item is sorted
+- **THEN** the item SHALL be `normal` with the reason `Niet zeker genoeg voor urgent`
 
 ### Requirement: TUN-004 Examples from corrections
 When a user corrects an item's tunable output through the workload's own way of correcting it, an example SHALL be stored in the item's area: the declared input fields, the

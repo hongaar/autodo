@@ -198,8 +198,8 @@ When a mail is filed (MTR-011), each attachment that a statement source reads as
 
 ### Requirement: MTR-015 Mail triage is tunable
 `mail.triage` SHALL declare tuning (TUN-001) of its category: a bar on `action` at `Balanced` and on `noise`
-at `Strict`, both falling back to `fyi`. An example SHALL carry the sender, the subject and the category, and
-the sender is the `from` address. A mail that got its fallback SHALL get the mailbox actions of `fyi` (MTR-006).
+at `Strict`, both falling back to `fyi`, each with a reason sentence (TUN-003) that names no category. An example SHALL carry the sender, the subject and the category, and the sender is the
+`from` address. A mail that got its fallback SHALL get the mailbox actions of `fyi` (MTR-006).
 
 #### Scenario: MTR-015.a Mail triage is tunable
 - **GIVEN** the scope `Household` with the mail module
@@ -209,7 +209,12 @@ the sender is the `from` address. A mail that got its fallback SHALL get the mai
 #### Scenario: MTR-015.b A strict noise bar
 - **GIVEN** a fake model that triages a mail from `news@shop.example` `noise` with confidence `0.85`
 - **WHEN** `mail-sweep` imports the mail
-- **THEN** the mail SHALL be `fyi` with the reason `Not sure enough for noise`, it SHALL keep that the model answered `noise`, and its proposals SHALL be those of `fyi`
+- **THEN** the mail SHALL be `fyi` with the reason `I'm not sure this mail can go unread.`, it SHALL keep that the model answered `noise`, and its proposals SHALL be those of `fyi`
+
+#### Scenario: MTR-015.c A balanced action bar, in Dutch
+- **GIVEN** an instance whose language is Dutch, and a fake model that triages a mail `action` with confidence `0.75`
+- **WHEN** `mail-sweep` imports the mail
+- **THEN** the mail SHALL be `fyi` with the reason `Ik weet niet zeker of deze mail iets van je vraagt.`, and it SHALL keep that the model answered `action`
 
 ### Requirement: MTR-016 Todos from mail are tunable
 `mail.extract_actions` SHALL declare tuning (TUN-001) of `todos` as an extraction, named `How todos

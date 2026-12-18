@@ -6045,9 +6045,15 @@
     },
     "MTR-015.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "41c1c4c6abc1bff8"
+        "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "9703230d4e40ca06"
       },
-      "text": "f2a95ad9713cf147"
+      "text": "02316d242e75e5e4"
+    },
+    "MTR-015.c": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_a_balanced_action_bar_in_dutch": "4a560a17d2c105b9"
+      },
+      "text": "f2192414d43ed7ce"
     },
     "MTR-016.a": {
       "tests": {
@@ -9253,6 +9259,12 @@
         "tests/integration/test_tuning.py::test_below_the_threshold_needs_review_as_before": "35c90385f34a304b"
       },
       "text": "b20c3f3ede957e87"
+    },
+    "TUN-003.c": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_the_reason_in_the_instance_language": "854cbda9b6f5dd7e"
+      },
+      "text": "ffa80b4f6fccc6eb"
     },
     "TUN-004.a": {
       "tests": {
