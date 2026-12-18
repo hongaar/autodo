@@ -250,7 +250,7 @@ class Component extends DCLogic {
       withRows: open ? this.withRows(open, webmail) : [], hasWith: !!open,
       ...this.todoVals(open, s),
       ...this.eventVals(open, s),
-      ...this.histVals(open ? 'mail:' + open.id : 'none', open ? this.history(open, s, tabOf) : []),
+      ...this.histVals(open ? 'mail:' + open.id : 'none', open ? this.history(open, s, tabOf) : [], open ? open.filed : ''),
       openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
       openPutAway: () => open && this.putAway(open),

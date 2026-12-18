@@ -176,10 +176,16 @@
     },
     "ACT-018.a": {
       "tests": {
-        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "9fe9666562e4365a",
+        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "6ac73c3961e13573",
         "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "756b4255349b7a9c"
       },
-      "text": "c1403a425a3f1120"
+      "text": "f91c9df6f8660bdf"
+    },
+    "ACT-019.a": {
+      "tests": {
+        "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "106de1a405021e6a"
+      },
+      "text": "b3cb1cfd3868bfad"
     },
     "API-002.a": {
       "tests": {
@@ -4712,7 +4718,7 @@
     },
     "LED-022.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "c95806bbd1b182e5",
+        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "6518a5cf492fd06c",
         "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "82a855b6947fa88c"
       },
       "text": "83e46f1bfa6dfb5e"

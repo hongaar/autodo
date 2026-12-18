@@ -17,7 +17,7 @@ import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { SheetEvents } from "../calendar/SheetEvents";
-import { WhatHappened } from "../history/History";
+import { fineLink, WhatHappened } from "../history/History";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
@@ -915,75 +915,79 @@ function Paper({
             : []),
         ]}
       />
-      <Section icon="folder-simple" label={t("side.where")} data-where>
-        <p className={styles.whereLine}>
-          <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
-        </p>
-        {moved && (
-          <DoneLine
-            stamp="filed"
-            text={t("papers.moved", {
-              where: [
-                moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""),
-                said(t, moved.to),
-              ]
-                .filter(Boolean)
-                .join(", "),
-            })}
-            onUndo={async () => {
-              const back = await api.call("papers.move", {
-                params: { paper: paper.row.id },
-                body: { folder: moved.from, area: moved.fromArea, back: true },
-              });
-              setPaper(back.paper);
-              setMoved(undefined);
-              onChanged();
-            }}
-          />
-        )}
-        {moving ? (
-          <MovePicker
-            paper={paper}
-            onCancel={() => setMoving(false)}
-            onMoved={(done, after) => {
-              setPaper(after);
-              setMoving(false);
-              setMoved(done);
-              onChanged();
-            }}
-          />
-        ) : (
-          <div className={styles.paperActions}>
-            <Button kind="plain" className={styles.outline} onClick={() => setMoving(true)} data-move-start>
-              {t("papers.move")}
-            </Button>
-            {paper.keep_until === null && (
-              <Button
-                kind="plain"
-                onClick={async () => {
-                  const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
-                  onRemoved(removed.action, paper.row.title);
-                  close();
-                }}
-              >
-                {t("papers.remove")}
-              </Button>
-            )}
-          </div>
-        )}
-        {!moving && paper.keep_until !== null && (
-          <p className={styles.kept} data-kept>
-            {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
-          </p>
-        )}
-      </Section>
       <WhatHappened
         item={paper.row.id}
         seen={paper}
+        shown={paper.where.why}
         onChange={() => {
           found.reload();
           onChanged();
         }}
+        where={
+          <>
+            <p data-where>
+              <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
+            </p>
+            {moved && (
+              <DoneLine
+                stamp="filed"
+                text={t("papers.moved", {
+                  where: [
+                    moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""),
+                    said(t, moved.to),
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                })}
+                onUndo={async () => {
+                  const back = await api.call("papers.move", {
+                    params: { paper: paper.row.id },
+                    body: { folder: moved.from, area: moved.fromArea, back: true },
+                  });
+                  setPaper(back.paper);
+                  setMoved(undefined);
+                  onChanged();
+                }}
+              />
+            )}
+            {moving ? (
+              <MovePicker
+                paper={paper}
+                onCancel={() => setMoving(false)}
+                onMoved={(done, after) => {
+                  setPaper(after);
+                  setMoving(false);
+                  setMoved(done);
+                  onChanged();
+                }}
+              />
+            ) : (
+              <div className={styles.paperActions}>
+                <button type="button" className={fineLink} onClick={() => setMoving(true)} data-move-start>
+                  {t("papers.move")}
+                </button>
+                {paper.keep_until === null && (
+                  <button
+                    type="button"
+                    className={fineLink}
+                    onClick={async () => {
+                      const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
+                      onRemoved(removed.action, paper.row.title);
+                      close();
+                    }}
+                  >
+                    {t("papers.remove")}
+                  </button>
+                )}
+              </div>
+            )}
+            {!moving && paper.keep_until !== null && (
+              <p className={styles.kept} data-kept>
+                {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
+              </p>
+            )}
+          </>
+        }
       />
     </Opened>
   );

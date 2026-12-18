@@ -22,11 +22,14 @@ These came out of the owner's feedback and apply everywhere.
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
-- **What happened.** Every opened mail, paper, todo, calendar event and payment ends with "What happened":
-  its story, newest first, folded to the newest step with "Show all N steps". Each step has its day and time,
-  who did it in bold (autodo, or You) and what, autodo's reason under it, "Learned from you" when your earlier
-  corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a stamp and
-  an Undo.
+- **What happened.** Every opened mail, paper, todo, calendar event, payment and subscription ends with "What
+  happened", set as fine print: a hairline under its label (as under Related), then smaller words in the ink at 80%, no box. It
+  starts with where the item is and why, and its ways to move it as quiet links (Move to another area on a mail;
+  Move and Remove on a paper, with how long it is kept). Below a fainter rule comes its story, newest first,
+  folded to the newest step with "Show all N steps". Each step has its day and time, who did it in bold (autodo,
+  or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
+  earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
+  stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
 - **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
   and the find field under it. On a wide screen: the blue rail on the left, with the Calendar right below
   Today, the find field on top of the page.
@@ -110,7 +113,7 @@ It is a child of Today, not a place.
   the events it made, each with its day, time and place, a Maybe with Keep and Not right, a past one dimmed, a
   cancelled one struck through, each opening in Calendar in its week; "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
-  web mail, and "Answer in your mail app"); and "Where I put it, and why". Its bar says "I put it away when its
+  web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
   todos are done." while it has todos.
 - With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
   papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
@@ -154,11 +157,11 @@ It is a child of Today, not a place.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
   "Open the original" under it shows the file in the sheet. Then its todos, each a todo card done right there,
-  its events under "In Calendar" as on a mail, Related (the mail, the payments) and "Where I put it, and why".
+  its events under "In Calendar" as on a mail, Related (the mail, the payments) and What happened.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.
-- Under "Where I put it, and why": "Move" and "Remove". With more than one area, "Move" starts with the areas
+- What happened starts with where the paper is and why, then "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
@@ -189,7 +192,7 @@ It is a child of Today, not a place.
   Notice, After that, Phone paid off, where they came from, which todos come, "Change the contract"), else
   Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
   the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
-  subscription" with "I can't cancel anything for you", and Where I put it. Each answer leaves a line with Undo.
+  subscription" with "I can't cancel anything for you", and What happened (its area, when it was found). Each answer leaves a line with Undo.
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
 - Beside "In and out" a round filter button (funnel icon) lists "Every category" and this month's categories
   with their amounts. A chosen category shows as a highlighted chip with × under the heading, with what went out
@@ -203,7 +206,7 @@ It is a child of Today, not a place.
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
   "What the bank says", Related (the papers it pays), "Link a paper" while it pays none, Category (its
   category, why it is there, and "Change": a list of every category and "Or a new category"; a pick moves every
-  payment to that name, with Undo), and "Where I put it".
+  payment to that name, with Undo), and What happened (its area and folder first).
 - "Link a paper" lists open bills and receipts in the payment's currency from every area, the same amount
   first (marked "Same amount") and then the closest date, with "Narrow by name". One press links it, with Undo.
   Not this means the paper is never suggested for that payment again.

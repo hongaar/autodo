@@ -1379,9 +1379,12 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
         </div>
       )}
       {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
-      <Section icon="folder-simple" label={t("money.where")} data-plan-where>
-        <Prose>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</Prose>
-      </Section>
+      <WhatHappened
+        item={id}
+        seen={p}
+        onChange={() => setRound((n) => n + 1)}
+        where={<p data-plan-where>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</p>}
+      />
     </Opened>
   );
 }
@@ -1481,10 +1484,12 @@ function Payment({
           onChanged();
         }}
       />
-      <Section icon="folder-simple" label={t("money.where")} data-payment-where>
-        <Prose>{where}</Prose>
-      </Section>
-      <WhatHappened item={row.id} seen={p} onChange={found.reload} />
+      <WhatHappened
+        item={row.id}
+        seen={p}
+        onChange={found.reload}
+        where={<p data-payment-where>{where}</p>}
+      />
     </Opened>
   );
 }
