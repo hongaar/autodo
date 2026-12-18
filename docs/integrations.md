@@ -74,6 +74,9 @@ Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main 
     2026-12-07). The Bridge preset finds it from the user's own requests (CON-013).
   - Docker Engine or Podman inside WSL2 in NAT mode: Windows' loopback can't be reached; a relay is still open
     in #42.
+  - Bridge in its own container next to autodo (a NAS, Compose): the mailbox is the Bridge service's name and
+    the port its image forwards to `127.0.0.1:1143` (`bridge`, `143` with `excavador/proton-bridge`), checked on a
+    Synology DS224+ (#265). `info` inside that container still shows `127.0.0.1:1143`.
 - **Certificate:** self-signed, valid 20 years, issued for `127.0.0.1` only. Pin its fingerprint rather than
   checking the host name. `cert export` in `--cli` exports it. LOGIN is not refused before STARTTLS, so the
   client must insist on TLS itself.
