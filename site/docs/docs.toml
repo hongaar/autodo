@@ -1,6 +1,7 @@
 # The articles on autodo.now/docs, in the order they are listed. One file each: <name>.md (WWW-012).
 articles = [
   "getting-started",
+  "nas",
   "mail",
   "ai-models",
   "cloud-storage",
