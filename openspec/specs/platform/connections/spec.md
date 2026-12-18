@@ -141,7 +141,7 @@ A mail connection SHALL log in only over TLS. A certificate that does not valida
 - **THEN** the check SHALL log in without asking to trust a fingerprint
 
 ### Requirement: CON-010 Testing a mail connection
-Checking a mail connection SHALL connect, check the certificate (CON-009), log in, list the mailboxes and report: `reachable` with the time taken, the number of messages in `INBOX`, the sent mailbox it found and whether the server offers `MOVE`; or `not reachable`, `login failed` or `certificate changed` with the reason. The last result SHALL be kept, and Connections SHALL say `Fine` or `Needs you` from it. A check SHALL change nothing on the server (MIN-001).
+Checking a mail connection SHALL connect, check the certificate (CON-009), log in, list the mailboxes and report: `reachable` with the time taken, the number of messages in `INBOX`, the sent mailbox it found and whether the server offers `MOVE`; or `not reachable`, `login failed` or `certificate changed` with a reason that names the cause. The last result SHALL be kept, and Connections SHALL say `Fine` or `Needs you` from it. A check SHALL change nothing on the server (MIN-001).
 
 #### Scenario: CON-010.a A working connection
 - **GIVEN** a test IMAP server with 4 messages in `INBOX`, a mailbox `Sent` with the attribute `\Sent`, and `MOVE` among its capabilities
@@ -155,6 +155,10 @@ Checking a mail connection SHALL connect, check the certificate (CON-009), log i
 #### Scenario: CON-010.c A wrong password
 - **WHEN** a user checks a connection whose server refuses the login
 - **THEN** the result SHALL be `login failed`, and Connections SHALL offer `Sign in again`
+
+#### Scenario: CON-010.d A host name that is not found
+- **WHEN** a user checks a connection to `bridge.invalid`, a name that does not resolve
+- **THEN** the result SHALL be `not reachable` with a reason that names `bridge.invalid` and says it was not found
 
 ### Requirement: CON-011 Mail connection presets
 Adding a mailbox SHALL offer the presets `Proton Bridge`, `Gmail` and `Other IMAP server`. A preset SHALL only fill in fields of the general form, including the mailbox action settings (CON-012). The `Proton Bridge` preset SHALL find its host as described in CON-013. Every field SHALL stay editable, and a connection SHALL behave the same with or without a preset.
@@ -201,7 +205,7 @@ A mail connection SHALL hold: `Tidy this mailbox` (off by default), the label mo
 - **THEN** the result SHALL say `moves supported`, `completed folder: Archive`, and that this server can't keep labels as keywords
 
 ### Requirement: CON-013 Finding this computer from the container
-For a service on the computer that runs the container (a local mail bridge, Ollama, LM Studio), a preset SHALL fill in the first of these candidate hosts that answers on the service's port within three seconds overall: `host.docker.internal`, `host.containers.internal`, the address requests to the app arrive from (when it is not the container's own), and `127.0.0.1`. A mail bridge answers with an IMAP greeting, a model runtime with any HTTP response.
+For a service on the computer running the container (a mail bridge, Ollama, LM Studio), a preset SHALL fill in the first candidate that answers within three seconds overall: `host.docker.internal`, `host.containers.internal`, the address requests to the app arrive from (unless the container's own) and `127.0.0.1` on the service's port, then for a bridge the containers `bridge`, `proton-bridge` and `protonmail-bridge` on port 143. A bridge answers with an IMAP greeting, a runtime with HTTP.
 
 #### Scenario: CON-013.a The address the UI is reached from
 - **GIVEN** requests to the app that arrive from `169.254.73.254`, and a bridge-like test IMAP server that answers only at that address
@@ -212,6 +216,11 @@ For a service on the computer that runs the container (a local mail bridge, Olla
 - **GIVEN** a fake model runtime that answers HTTP on port `11434` only as `host.docker.internal`
 - **WHEN** a user chooses the `Ollama on this computer` preset
 - **THEN** the base URL SHALL be `http://host.docker.internal:11434/v1`
+
+#### Scenario: CON-013.c A Bridge container next to autodo
+- **GIVEN** a bridge-like test IMAP server that answers only as `bridge` on port `143`, which resolves to `172.19.0.2`
+- **WHEN** a user chooses the `Proton Bridge` preset
+- **THEN** the form SHALL hold host `bridge` and port `143`
 
 ### Requirement: CON-014 Finding a host service stays local
 The checks of CON-013 SHALL skip a candidate whose name resolves outside the WEB-002 ranges (loopback, private, link-local), and SHALL send no login and no credential.

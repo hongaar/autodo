@@ -29,10 +29,11 @@ stages and the owner's decisions. The owner approved it on 2026-12-13.
   no new work.
 
 ## Decided
-- **The NAS is a DS224+** (owner, 2026-12-11): Intel Celeron J4125, four cores, x86_64, 2 GB of memory that
-  takes one more module up to 6 GB. It runs today's `linux/amd64` image and Proton's own x86_64 Bridge build, so
+- **The NAS is a DS224+** (owner, 2026-12-11): Intel Celeron J4125, four cores, x86_64, with 10 GB of memory
+  (owner, 2026-12-18). It runs today's `linux/amd64` image and Proton's own x86_64 Bridge build, so
   no arm64 image is needed.
-- **Remote access is Tailscale**, with `tailscale serve` on the NAS (owner, 2026-12-11).
+- **Remote access is Tailscale** (owner, 2026-12-11), through autodo's own built-in Tailscale, turned on in
+  Connections, not Tailscale's DSM package (owner, 2026-12-18).
 - **P1 may change** from "LAN" to "LAN or a private network the household controls"; the public internet stays
   excluded (owner, 2026-12-11).
 - On 2026-12-13 the owner took the recommendations for the rest:
@@ -62,12 +63,14 @@ stages and the owner's decisions. The owner approved it on 2026-12-13.
   publishes `linux-arm64` builds (0.9.0). The release pipeline would build both platforms and sign one
   multi-arch index. Proton Bridge is the catch (section 3): it has no official ARM Linux build.
 - **Resources.** Bridge alone may use up to 2 GB of RAM (Proton's own guidance), the name finder about 600 MB
-  (ADR 0020), and local OCR is CPU-heavy. A NAS with 2 GB is too small: the DS224+ needs its extra 4 GB module
-  (6 GB in all) for autodo, Bridge, the name finder, an embedding model and OCR side by side. A language model on a
+  (ADR 0020), and local OCR is CPU-heavy. A NAS with 2 GB is too small for autodo, Bridge, the name finder, an embedding model and OCR side
+  by side; the DS224+ has 10 GB. A language model on a
   NAS without a GPU is not realistic: the one chosen model (ADR 0020) is an online service, or a local runtime on
   another machine on the LAN.
-- **What needs checking** on a real DSM: the `/state` named volume keeps the image's owner (uid 10001) and mode
-  `0700`; the `HEALTHCHECK` shows in Container Manager; the setup token is readable in the container log view.
+- **Checked on a DS224+** (DSM 7, Container Manager, image 1.2.0, 2026-12-18): the image pulls and starts from a
+  Compose project, reports healthy, prints the setup token and the instance CA fingerprint in the container log
+  view, and setup and LAN access work from a laptop. autodo uses about 200 MiB when idle. The first setup is slow
+  on the J4125: its last step (`setup/confirm`) takes about 40 s, and the first `GET /api/shell` about 4 s.
 
 ### 2. Reaching it from anywhere
 autodo's own rule is that the UI is never exposed to the internet (P1), and today the server refuses any client
@@ -75,27 +78,26 @@ outside loopback, RFC 1918, IPv6 unique-local and link-local addresses (WEB-002)
 
 | Option | How | Fits P1? | Verdict |
 |---|---|---|---|
-| **Tailscale on the NAS and the phone** | Tailscale's DSM package (from Package Center, or from `pkgs.tailscale.com`, whose builds are newer). `tailscale serve --bg https+insecure://127.0.0.1:8443` on the NAS puts autodo at `https://<nas>.<tailnet>.ts.net` with a publicly trusted certificate. `https+insecure` is needed because the instance's own certificate is not publicly trusted; that hop stays on the NAS's loopback | Yes: only devices in the household's tailnet can connect. Tailscale's coordination server sees device names, not traffic. Headscale is the self-hosted alternative | **Recommended** |
+| **autodo's own Tailscale** | The Tailscale program already in the image (it publishes the calendar feed, CAL-010) joins the household's tailnet as its own machine and serves the app there with `tailscale serve`, at `https://<name>.<tailnet>.ts.net` with a publicly trusted certificate. Turned on in Connections, on any install | Yes: only devices in the household's tailnet can connect. Tailscale's coordination server sees device names, not traffic. Headscale is the self-hosted alternative | **Chosen** (owner, 2026-12-18): set up in the UI (P14), the same on a laptop and a NAS |
+| Tailscale's DSM package | `tailscale serve --bg https+insecure://127.0.0.1:8443` on the NAS, over SSH | Yes | Works for a NAS only, and is set up outside autodo's UI |
 | The household's own WireGuard or OpenVPN (router, or Synology VPN Server) | Phone joins the home network by VPN, then uses the LAN address | Yes | Works with no change once LAN access works; the own-CA certificate has to be trusted on each device |
 | DSM reverse proxy, QuickConnect, a port forward, or a Cloudflare tunnel | autodo on a public name | No: reachable from the internet, or a third party terminates TLS | Rejected |
 
 What the recommended option changes in autodo:
-- **Private networks** become a named opt-in next to LAN access: the owner adds the overlay's range (Tailscale
-  uses `100.64.0.0/10`, which WEB-002 refuses today) or allows the local reverse proxy as the only client. The
-  constitution's P1 says "LAN" today, so this is a `constitution:` change.
+- **Private networks** become a named opt-in next to LAN access. In userspace networking `tailscaled` hands a
+  tailnet connection to the app from `127.0.0.1`; autodo already tells those clients apart by the socket's owning
+  process (CAL-014) and refuses them on the app today. The opt-in lets them in instead, and the audit log names
+  them as tailnet clients. The constitution's P1 says "LAN" today, so this is a `constitution:` change.
 - **Certificates:** with `tailscale serve`, clients see a real certificate, so nobody installs the instance CA,
   and the browser treats the page as a secure context (needed for installing it as an app, a service worker and
   Web Push). Without it, each device trusts the instance CA as today.
-- **Host names:** the instance's certificate host names and the allowed `Origin` values (WEB-004) include the
-  tailnet name.
+- **Host names:** the `ts.net` name gets Tailscale's certificate, never the instance CA's, which signs local
+  names only. The allowed `Origin` values (WEB-004) include the tailnet name.
 - **Public names.** A `ts.net` certificate is issued by Let's Encrypt, so the NAS's machine name and the tailnet
   name appear in the public Certificate Transparency logs. The runbook gives the NAS a neutral machine name and
   uses Tailscale's generated tailnet name, so no household name ends up there (P2).
-- **Client address.** Behind `tailscale serve`, autodo probably sees the Docker bridge gateway (a private
-  address), not the phone's tailnet address, so WEB-002 already lets it in and every tailnet device looks like a
-  LAN client. The opt-in and the audit log then cannot tell tailnet from LAN; S3 checks this.
-- To verify on DSM: inbound `tailscale serve` works under DSM 7's restricted package mode; which client address
-  autodo then sees.
+- **One Tailscale, two jobs.** The calendar feed's Funnel and the tailnet-only app share one `tailscaled` and
+  one machine. Funnel publishes only the feed listener's port; the app's port is served to the tailnet only.
 
 ### 3. Proton Bridge on DSM
 **Short answer: yes, in a container, on an x86_64 NAS, unsupported by Proton but widely done.**
@@ -130,7 +132,18 @@ image's Containerfile and names the exact Proton tag it was built from. Shipping
 ("a single container image") and P14 ("everything autodo runs lives in its container image"; mail bridges are
 host services), so one `constitution:` change covers both that and the private networks of stage 2, before
 stage 1 ships the image.
-Stage 0 tests with a community image.
+
+**Checked on a DS224+** (2026-12-18, community image `excavador/proton-bridge:3.27.0` next to autodo 1.2.0 in one
+Compose project):
+- The login runs once in `docker run -it … init` over SSH. Proton may ask for a CAPTCHA first; Bridge prints a
+  `verify.proton.me` link, which works from any browser. 2FA follows.
+- Bridge warns that it has no D-Bus keychain and generates a vault key; it keeps that key in `pass`, and the
+  account survives stopping and starting the container and the whole project.
+- Bridge must run as the project's second service: started only by `init`, the name `bridge` doesn't resolve and
+  the mailbox fails with `gaierror`. From autodo the mailbox is host `bridge`, port `143`, STARTTLS (the image's
+  `socat` forwards 143 to Bridge's `127.0.0.1:1143`); `info` still prints `127.0.0.1` and `1143`, which are only
+  right inside Bridge's container. The Bridge preset finds it there (CON-013).
+- Mail arrives on the 15-minute sweep. Bridge uses 20 to 45 MiB once synced (a small mailbox).
 
 ### 4. Desktop clients
 "Load the website on the NAS" works as soon as remote access works: the desktop browser opens the NAS's address
@@ -240,9 +253,9 @@ documentation, not a live check.
 
 | Stage | What | Lane | Delivers |
 |---|---|---|---|
-| **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
+| **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S4 Android WebView with a `ts.net` certificate and with the instance CA (moved to stage 5) | spikes | Findings in this file and `docs/integrations.md` |
 | **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
-| **2. From anywhere** | private networks under the `constitution:` change of P1; private networks as an opt-in next to LAN (WEB-002); certificate host names and `Origin` for the tailnet name; the `tailscale serve` recipe in the runbook | full spec | The phone's browser and any desktop browser use autodo from anywhere |
+| **2. From anywhere** | private networks under the `constitution:` change of P1; private networks as an opt-in next to LAN (WEB-002); autodo's own Tailscale serves the app to the tailnet, turned on in Connections; `Origin` for the tailnet name | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
 | **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing (organisation account), internal test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |

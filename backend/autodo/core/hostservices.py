@@ -3,9 +3,10 @@
 A local mail bridge, Ollama or LM Studio listens on the computer that runs the container. Each
 runtime reaches that computer under another name: Docker Desktop as ``host.docker.internal``,
 Podman as ``host.containers.internal``, ``wslc`` at the address the host's published connections
-arrive from (design D2 of ``launcher-windows-wslc``). A preset tries them in order and fills in
-the first that answers. Checks stay on this computer and the LAN (WEB-002 ranges) and send no
-login.
+arrive from (design D2 of ``launcher-windows-wslc``). A mail bridge may also run in its own
+container next to autodo, as on a NAS, where its service name is the host and the port is the one
+its image forwards. A preset tries them in order and fills in the first that answers. Checks stay
+on this computer and the LAN (WEB-002 ranges) and send no login.
 """
 
 from __future__ import annotations
@@ -24,15 +25,32 @@ OVERALL_SECONDS = 3.0
 
 
 @dataclass(frozen=True, slots=True)
+class Endpoint:
+    """Where a service answered: a host and its port."""
+
+    host: str
+    port: int
+
+
+@dataclass(frozen=True, slots=True)
 class HostService:
     """A service on this computer: what a preset looks for."""
 
     name: str
     port: int
     protocol: ServiceProtocol
+    neighbours: tuple[Endpoint, ...] = ()
+    """The service in its own container next to autodo, tried after this computer (CON-013)."""
 
 
-BRIDGE = HostService("Proton Bridge", 1143, "imap")
+BRIDGE = HostService(
+    "Proton Bridge",
+    1143,
+    "imap",
+    neighbours=tuple(
+        Endpoint(name, 143) for name in ("bridge", "proton-bridge", "protonmail-bridge")
+    ),
+)
 OLLAMA = HostService("Ollama", 11434, "http")
 LM_STUDIO = HostService("LM Studio", 1234, "http")
 
@@ -66,8 +84,15 @@ def candidates(ui_source: str | None) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _check(probe: HostProbe, host: str, service: HostService, deadline: float) -> bool:
-    addresses = probe.resolve(host)
+def endpoints(service: HostService, ui_source: str | None) -> list[Endpoint]:
+    """Every place to try, in order: this computer's names on the service's port, then the
+    service's own containers next to autodo (CON-013)."""
+    here = [Endpoint(host, service.port) for host in candidates(ui_source)]
+    return [*here, *service.neighbours]
+
+
+def _check(probe: HostProbe, at: Endpoint, service: HostService, deadline: float) -> bool:
+    addresses = probe.resolve(at.host)
     # CON-014: a name that points beyond this computer and the LAN is skipped, unopened.
     if not addresses or not all(local(a) for a in addresses):
         return False
@@ -75,7 +100,7 @@ def _check(probe: HostProbe, host: str, service: HostService, deadline: float) -
         left = deadline - time.monotonic()
         if left <= 0:
             return False
-        if probe.answers(address, service.port, service.protocol, left):
+        if probe.answers(address, at.port, service.protocol, left):
             return True
     return False
 
@@ -93,21 +118,21 @@ def find_host(
     ui_source: str | None,
     probe: HostProbe,
     seconds: float = OVERALL_SECONDS,
-) -> str | None:
-    """The first candidate host where ``service`` answers, within ``seconds`` overall, or None."""
-    hosts = candidates(ui_source)
+) -> Endpoint | None:
+    """The first place where ``service`` answers, within ``seconds`` overall, or None."""
+    places = endpoints(service, ui_source)
     deadline = time.monotonic() + seconds
-    pool = ThreadPoolExecutor(max_workers=len(hosts), thread_name_prefix="autodo-find-host")
+    pool = ThreadPoolExecutor(max_workers=len(places), thread_name_prefix="autodo-find-host")
     try:
-        checks: list[tuple[str, Future[bool]]] = [
-            (h, pool.submit(_check, probe, h, service, deadline)) for h in hosts
+        checks: list[tuple[Endpoint, Future[bool]]] = [
+            (at, pool.submit(_check, probe, at, service, deadline)) for at in places
         ]
-        for host, check in checks:
+        for at, check in checks:
             left = deadline - time.monotonic()
             if left <= 0:
                 return None
             if _answered(check, left):
-                return host
+                return at
         return None
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
