@@ -45,10 +45,10 @@ def histrow(var):
         </div>"""
 def historypart(panel, where=""):
     """Where it is and what happened to it, newest first (#450, #461): the fine print at the end of a sheet, so
-    it sits on the sheet itself, smaller and quieter than the boxes above. ``where`` is the place line and the
+    it sits in a light gray box, smaller and quieter than the boxes above. ``where`` is the place line and the
     ways to move it; a step's reason that the place line already gives is left out. Folded to its latest step."""
     return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
-      <div data-history style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.42">
+      <div data-history style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.42; margin-top: 12px; background: {{{{fine}}}}; border-radius: 18px; padding: 14px 16px 10px">
         {sec(I_HIST, "What happened")}
         {where}
         <div style="display: flex; flex-direction: column; gap: 8px; opacity: .85; {'border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 10px; margin-top: 4px' if where else ''}">
@@ -1738,10 +1738,7 @@ def subbody(panel, head=True):
       <sc-if value="{{{{subDone}}}}" hint-placeholder-val="{{{{false}}}}">
         {doneline("{{subWord}}", "subSaid", "undoSub")}
       </sc-if>
-      <div style="display: flex; flex-direction: column; gap: 4px">
-        {sec(I_FOLDER, "Where I put it")}
-        <div style="font-size: 16px; line-height: 1.42">{{{{subFiled}}}}</div>
-      </div>"""
+      {historypart(panel, '<div data-where style="font-size: 15px; line-height: 1.42">{{subFiled}}</div>')}"""
 def nostatement(px):
     """Money before any bank statement: one sentence and the way to give me one."""
     return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">

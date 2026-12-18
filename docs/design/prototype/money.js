@@ -257,6 +257,17 @@ class Component extends DCLogic {
     if ((s.recat || {})[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'put it under ' + this.catName(s.recat[m.id], s).toLowerCase() + '.' });
     return lines;
   }
+  // What happened to a subscription (#461): when autodo saw it come back, and what you said or set since.
+  subHistory(o, s) {
+    const per = { month: 'every month', quarter: 'every quarter', year: 'every year' }[o.per];
+    const lines = [{ when: (o.paper ? '2 Mar' : o.pays[o.pays.length - 1][0]) + ', 03:12', who: 'autodo', what: 'added it to Comes back, in ' + o.area + '.', why: o.paper ? 'From ' + o.paper + '.' : o.who + ' took money ' + per + ', ' + o.times + ' times since ' + o.since + '.' }];
+    if (o.was) lines.push({ when: '18 Dec, 03:12', who: 'autodo', what: 'saw it go up from € ' + o.was.toFixed(2).replace('.', ',') + '.' });
+    if (s.answeredSub[o.id]) lines.push({ when: 'Just now', who: 'You', what: s.answeredSub[o.id].startsWith('Kept') ? 'kept it.' : 'said you will cancel it.' });
+    if (s.dates[o.id]) lines.push({ when: 'Just now', who: 'You', what: 'set its dates.' });
+    const said = s.said[o.id];
+    if (said) lines.push({ when: 'Just now', who: 'You', what: said.kind === 'not' ? 'said it is not a subscription.' : 'said it has stopped.' });
+    return lines;
+  }
   sheetVals(open, s, eur) {
     if (!open) return { openWhy: '', hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
     const f = this.fate(open, s);
@@ -305,6 +316,7 @@ class Component extends DCLogic {
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
     const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || this.catOf(m, s) === s.cat));
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
+    const sub = s.sub ? this.subs().find((x) => x.id === s.sub) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
       paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', catFilterBg: s.cat ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', catFilterInk: s.cat ? (night ? '#FFF04D' : '#1F2DBA') : ink, act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
@@ -333,7 +345,7 @@ class Component extends DCLogic {
       reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
       undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
       ...this.sheetVals(open, s, eur),
-      ...this.histVals(open ? 'move:' + open.id : 'none', open ? this.history(open, s) : [], open ? open.filed : ''),
+      ...(sub ? this.histVals('sub:' + sub.id, this.subHistory(sub, s), sub.area + '.') : this.histVals(open ? 'move:' + open.id : 'none', open ? this.history(open, s) : [], open ? open.filed : '')),
       ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',

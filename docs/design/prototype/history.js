@@ -20,7 +20,7 @@
     rows.reverse();
     const last = rows[0];
     return {
-      hasHistory: rows.length > 0, histMore: rows.length > 1, histOpen: open, histShut: !open,
+      hasHistory: rows.length > 0, fine: (this.props.nightShift ?? false) ? '#272e72' : '#ececef', histMore: rows.length > 1, histOpen: open, histShut: !open,
       histRows: open ? rows : [], histLast: last ? [last] : [],
       histToggle: open ? 'Show less' : 'Show all ' + rows.length + ' steps',
       toggleHist: () => this.put({ histOpen: { ...(s.histOpen || {}), [key]: !open } })
