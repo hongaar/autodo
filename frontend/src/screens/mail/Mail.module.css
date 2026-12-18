@@ -141,31 +141,19 @@
   }
 }
 
-.where {
-  margin: 0 0 12px;
-  line-height: 1.42;
-}
-
 .stays {
   font-size: 15px;
   padding: 10px 6px;
 }
 
 /* Move to another area (MTR-029), drawn as the paper's Move (ARC-025). */
-.outline {
-  align-self: flex-start;
-  min-height: 44px;
-  margin-top: 6px;
-  padding: 8px 16px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-control);
-  font-weight: 600;
-}
 
 .move {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  color: var(--ink);
+  font-size: 15px;
   margin-top: 6px;
   padding: 14px 14px 12px;
   border: 2px solid var(--ink);

@@ -214,7 +214,7 @@ class Component extends DCLogic {
     const doneIt = (i, stamp, said) => this.put({ tdone: { ...s.tdone, [open.id + ':' + i]: { stamp, said } }, td: null });
     return {
       ...this.eventVals(open, s),
-      ...this.histVals(open ? 'paper:' + open.id : 'none', open ? this.history(open, s) : []),
+      ...this.histVals(open ? 'paper:' + open.id : 'none', open ? this.history(open, s) : [], open ? open.filed : ''),
       openHasTodos: todos.length > 0, todoHead: 'To do', paperView: !td, todoView: !!td,
       openTodos: todos.map((t, i) => { const d = (s.tdone || {})[open.id + ':' + i]; return { title: t.title, why: t.why, done: t.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', open: () => this.put({ td: i }), finish: () => doneIt(i, t.stamp, t.said), later: () => doneIt(i, 'Later', 'Back tomorrow: ' + lower(t.title) + '.'), threeDays: () => doneIt(i, 'Later', 'Back in three days: ' + lower(t.title) + '.'), nextWeek: () => doneIt(i, 'Later', 'Back next week: ' + lower(t.title) + '.'), undo: () => { const tdone = { ...s.tdone }; delete tdone[open.id + ':' + i]; this.put({ tdone }); } }; }),
       line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',

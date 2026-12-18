@@ -9,7 +9,7 @@ import { SheetEvents } from "../../screens/calendar/SheetEvents";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
-import { Story } from "../../screens/history/History";
+import { fineLink, Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
@@ -617,14 +617,31 @@ const STORY: Step[] = [
   step("i1", "2026-12-09T08:14:00Z", "autodo", "came", { kind: "mail", area: "Household" }),
 ];
 
-/** What happened, shown open with every kind of mark: a learned step, Put it back, and one put back. */
+/**
+ * What happened, the fine print at a sheet's end (#461): where it is and Move, then the steps with every kind of
+ * mark: a learned step, Put it back, and one put back.
+ */
 function GalleryStory() {
   const [steps, setSteps] = useState(STORY);
   const press = (pressed: Step, how: "put_back" | "undo") =>
     setSteps((now) =>
       now.map((s) => (s.id === pressed.id ? { ...s, undo: how === "put_back" ? "done" : "can" } : s)),
     );
-  return <Story steps={steps} onPress={press} />;
+  return (
+    <Story
+      steps={steps}
+      shown="A newsletter from the municipality."
+      where={
+        <>
+          <p>Household, For reading. A newsletter from the municipality.</p>
+          <button type="button" className={fineLink}>
+            Move to another area
+          </button>
+        </>
+      }
+      onPress={press}
+    />
+  );
 }
 
 function CalendarPieces() {

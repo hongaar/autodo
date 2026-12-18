@@ -1,19 +1,42 @@
-/* What happened to an item (ACT-018.a), at the end of every side sheet, in a box like its todos. */
-.box {
+/*
+ * Where an item is and what happened to it (ACT-018.a, #461): the fine print at the end of every side sheet. No box:
+ * a hairline under its label, as under Related, then smaller words in the stock's own ink at 80%, which keeps
+ * 4.5:1 on every stock and at night (UIX-024). A picker it opens (Move) keeps full ink, since it acts.
+ */
+.fine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 14px;
+  line-height: 1.42;
+}
+
+.where {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.where p {
+  margin: 0;
+}
+
+/* The steps under the place line, below a fainter rule. */
+.story {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sheet);
-  background: var(--sheet);
 }
 
-/* A phone shows the opened thing on the paper, a wide screen in a sheet: the box is the other one. */
-@media (min-width: 900px) {
-  .box {
-    background: var(--paper);
-  }
+.where + .story {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  align-self: stretch;
 }
 
 .steps {
@@ -30,26 +53,20 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 16px;
-  line-height: 1.38;
 }
 
-/* Put back: struck through, yet the words keep 4.5:1 on every stock and at night (UIX-024). */
+/* Put back: struck through, in the same ink, so the words keep their contrast. */
 .step[data-put-back] .what {
   text-decoration: line-through;
 }
 
-.step[data-put-back] {
-  opacity: 0.8;
-}
-
 .when {
   display: flex;
-  flex: 0 0 96px;
+  flex: 0 0 88px;
   flex-direction: column;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -66,8 +83,7 @@
 }
 
 .why {
-  font-size: 15px;
-  opacity: 0.8;
+  font-size: 13px;
 }
 
 .marks {
@@ -90,14 +106,17 @@
   text-transform: uppercase;
 }
 
-.link {
+/* A quiet link in the fine print, the place's own Move and Remove too: the section's ink, underlined. */
+.fine .link {
+  align-self: flex-start;
   min-height: 40px;
   padding: 4px 0;
   background: none;
   border: none;
-  color: var(--ink);
+  color: inherit;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -106,12 +125,13 @@
     transform var(--press) var(--ease);
 }
 
+/* On hover a quiet link comes up to full ink: fading it further would lose its contrast. */
 @media (hover: hover) {
-  .link:hover {
-    opacity: 0.8;
+  .fine .link:hover {
+    color: var(--ink);
   }
 }
 
-.link:active {
+.fine .link:active {
   transform: scale(0.96);
 }

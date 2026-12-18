@@ -51,7 +51,7 @@ spec(
     expect(within(opened).getByText("Matched")).toBeInTheDocument();
     expect(within(opened).getByText("What the bank says")).toBeInTheDocument();
     expect(within(opened).getByText("Card payment, order 48213")).toBeInTheDocument();
-    expect(within(opened).getByText("Where I put it")).toBeInTheDocument();
+    expect(within(opened).getByRole("region", { name: "What happened" })).toBeInTheDocument();
     expect(document.querySelector("canvas, svg[role='img']")).toBeNull();
   },
 );
