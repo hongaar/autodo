@@ -277,3 +277,37 @@ def same_happening(events: Iterable[Event], title: str, day: date) -> Event | No
         and abs((e.when.day - day).days) <= MATCH_DAYS
     ]
     return min(close, key=lambda e: abs((e.when.day - day).days), default=None)
+
+
+WORD_MIN = 5
+"""A word this long, found in the other title or place, ties two events together (EVT-015)."""
+
+
+def _words(text: str | None) -> set[str]:
+    return {w for w in normalise(text or "").split() if len(w) >= WORD_MIN}
+
+
+def _related(one: str | None, other: str | None) -> bool:
+    """A long word of one inside the other, either way: ``Afspraak tandartspraktijk`` and
+    ``Tandartsafspraak Zeist`` share ``afspraak``, compounds included (EVT-015)."""
+    a, b = normalise(one or ""), normalise(other or "")
+    return any(w in b for w in _words(a)) or any(w in a for w in _words(b))
+
+
+def already_there(
+    events: Iterable[Event], title: str, place: str | None, when: When
+) -> Event | None:
+    """The event a source names again, a reminder or a second confirmation: a planned, Maybe or
+    dismissed event at the same start (an all-day one: the same day) whose title is related, or,
+    when timed, whose place is (EVT-015)."""
+    for e in events:
+        if e.state is EventState.CANCELLED or e.when.all_day != when.all_day:
+            continue
+        if when.all_day:
+            if e.when.day == when.day and _related(e.title, title):
+                return e
+        elif e.when.starts_at == when.starts_at and (
+            _related(e.title, title) or (place and e.place and _related(e.place, place))
+        ):
+            return e
+    return None

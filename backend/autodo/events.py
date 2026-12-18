@@ -264,7 +264,7 @@ class EventService:
         found = self.event(item_id)
         return self._as_user(by, REMOVE, found.scope_id, {"event_id": item_id}).action_id
 
-    # ── events from mail and papers (MTR-031, ARC-031, EVT-003, EVT-005) ────
+    # ── events from mail and papers (MTR-031, ARC-031, EVT-003, EVT-005, EVT-015)
     def from_source(self, source: Source, found: list[Found]) -> list[int]:
         """Request each event of an answer; the ids of the actions, for Put away."""
         actions: list[int] = []
@@ -313,6 +313,11 @@ class EventService:
                 return None
         if self._seen(rules.fingerprint(source.item_id, entry.title, when)):
             return None
+        with self._session() as session:
+            near = session.calendar_events(when.day, when.day, scope_ids=[source.scope_id])
+        known = rules.already_there(near, entry.title, entry.place, when)
+        if known is not None:
+            return self._again(source, known)
         inputs = {
             "title": entry.title,
             "day": entry.day,
@@ -339,6 +344,20 @@ class EventService:
             source.reason,
             call_ids=call_ids,
             context_items=context_items,
+        )
+
+    def _again(self, source: Source, known: Event) -> Requested | None:
+        """A source that names an event already on the Calendar, a reminder or a second
+        confirmation: link it to that event as one more source, never a second event (EVT-015)."""
+        if known.state is EventState.DISMISSED or source.item_id in self.sources(known.item_id):
+            return None
+        return self.instance.assistant.request(
+            CHANGE,
+            source.scope_id,
+            {"event_id": known.item_id, "follows_up": source.item_id},
+            source.reason,
+            call_ids=source.call_ids,
+            context_items=(source.item_id,),
         )
 
     def _seen(self, print_: str) -> bool:

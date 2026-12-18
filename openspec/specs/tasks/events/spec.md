@@ -205,3 +205,21 @@ An event SHALL be able to carry a note of at most 160 characters, up to 5 values
 - **GIVEN** that flight, planned, and `alex`'s home and public feeds on
 - **WHEN** both feeds are fetched
 - **THEN** each SHALL hold the flight's title, times and place, and neither SHALL contain `K7QX2M`, `Lands at 09:20` or `airline.example.com`
+
+### Requirement: EVT-015 A source that names an event again
+When a source names an event that its area already holds as planned, Maybe or dismissed, at the same start (an all-day event: the same day) and with a related title or, when timed, a related place, autodo SHALL NOT make a second event. It SHALL request `event.change` linking the source to that event as one more source, unless the event was dismissed. Related means a word of at least 5 letters of one is found inside the other. A cancelled event SHALL NOT count.
+
+#### Scenario: EVT-015.a A reminder makes no second event
+- **GIVEN** the planned event `Dentist appointment Example Dental` on `2026-12-18` from `14:05` to `15:05`, made from the mail `Booked`
+- **WHEN** the mail `Reminder`, which the fake model reads as `Appointment at the dental practice` on `2026-12-18` from `14:05` to `15:05`, is swept
+- **THEN** there SHALL be one event, still titled `Dentist appointment Example Dental`, following up both mails
+
+#### Scenario: EVT-015.b Another thing at the same time
+- **GIVEN** that event
+- **WHEN** a mail that the fake model reads as `Football training` on `2026-12-18` at `14:05` at `Sports park` is swept
+- **THEN** there SHALL be two events
+
+#### Scenario: EVT-015.c A reminder of a dismissed event
+- **GIVEN** that event, dismissed with Not right
+- **WHEN** the mail `Reminder` is swept
+- **THEN** there SHALL be no new event, and the dismissed event SHALL follow up only `Booked`
