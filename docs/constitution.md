@@ -1,18 +1,20 @@
 # autodo constitution
 
-**Version 1.14 (2026-12-15, change `funnel-certificate`).** These principles override any spec, design, task
+**Version 1.15 (2026-12-18, change `tailnet-access`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
 ## P1 Local runtime, never exposed
 autodo runs only on the users' own machines, as a single container image on a local container runtime
-(ADR 0005). Each user may run their own instance. The UI listens on localhost by default. LAN access is an
-opt-in setting per instance, over HTTPS with a per-user login. The UI is never exposed to the internet. The one
+(ADR 0005). Each user may run their own instance. The UI listens on localhost by default. LAN access, and access
+from the household's own tailnet (a private network the household controls), are opt-in settings per instance,
+over HTTPS with a per-user login. The UI is never exposed to the internet. The one
 exception is a user's own calendar feed: a user may turn on a separate listener that answers nothing but a
 read-only `GET` of that user's feed at an unguessable URL, so that a calendar service can fetch it. It is off by
 default, serves no page, API or file of the app, and the user is told before turning it on which data the
-calendar service will hold. To publish it, autodo may run Tailscale's own program while a public feed is on.
-That program reaches Tailscale's coordination server and relays, and Let's Encrypt for the feed's certificate,
+calendar service will hold. To publish it, and to serve the UI to the household's tailnet only, autodo may run
+Tailscale's own program while a public feed or tailnet access is on. That program reaches Tailscale's
+coordination server and relays, and Let's Encrypt for its certificate,
 through autodo's host-checking proxy, and may also send UDP to those relays, which that proxy can't check. There is no hosted autodo backend. Outbound traffic goes only to the hosts that the configured connections
 declare: LLM providers, cloud storage, mail and API sources. Each adapter declares its hosts, and its HTTP
 client refuses every other host, also for a helper program it runs. Anything autodo stores outside the

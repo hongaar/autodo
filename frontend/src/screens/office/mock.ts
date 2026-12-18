@@ -3,7 +3,7 @@ import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } f
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import { pauseMock, tailscaleMock } from "../calendar/mock";
+import { pauseMock, TAILNET, tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
@@ -422,6 +422,7 @@ export function bankFetchOff(): void {
 }
 
 export function resetOfficeMock(): void {
+  tailnetOn = false;
   bank.ready = true;
   bank.connections = bankStart();
   bank.next = 3;
@@ -795,10 +796,23 @@ function mockLimit() {
   return limit === null || limit === undefined || limit === "" ? null : eur(Math.round(Number(limit) * 100));
 }
 
-/** The Tailscale row on Connections, once a key is kept (CAL-010). */
+/** "Open on your tailnet" (WEB-006): off until a user turns it on with a key kept. */
+let tailnetOn = false;
+
+/** The Tailscale group on Connections: open from anywhere, the calendar feed and the key. */
 function tailscaleRow() {
-  const { set, host, paused } = tailscaleMock();
-  return set ? { set_at: at("2026-12-14", "20:15"), host, state: "fine" as const, paused } : null;
+  const { set, host, paused, feed } = tailscaleMock();
+  if (!set) tailnetOn = false;
+  return {
+    set_at: set ? at("2026-12-14", "20:15") : null,
+    host,
+    state: "fine" as const,
+    paused,
+    feed,
+    tailnet: tailnetOn,
+    tailnet_url: tailnetOn ? TAILNET : null,
+    tailnet_state: "fine" as const,
+  };
 }
 
 export const mock: Mocks<Endpoints> = {
@@ -1258,6 +1272,11 @@ export const mock: Mocks<Endpoints> = {
     tailscaleMock(body.key);
     return ok;
   },
+  "office.tailscale_tailnet": ({ body }) => {
+    if (body.on && !tailscaleMock().set) throw new ApiError(422, "no_tailscale_key");
+    tailnetOn = body.on;
+    return ok;
+  },
   "office.tailscale_paused": ({ body }) => {
     pauseMock(body.paused);
     return ok;
@@ -1289,6 +1308,7 @@ export const mock: Mocks<Endpoints> = {
     address: "https://autodo-home.local",
     lan: true,
     hostnames: ["autodo-home.local"],
+    tailnet: tailnetOn ? TAILNET : null,
     certificate: { until: "2027-03-14T00:00:00Z", fingerprint: "AB:CD" },
     version: {
       running: "0.9.2",

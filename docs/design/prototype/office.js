@@ -454,6 +454,12 @@ class Component extends DCLogic {
             ...(v === 'lms' ? { foot: 'Want another model? Download it in LM Studio, and it shows up here.' } : {}),
             buttons: [...(SV[v].how === 'key' ? [{ label: 'Change the key', go: open('key:' + v) }] : []), { label: 'Remove ' + SV[v].name, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['x:' + v]: true } }) }] };
         }
+        if (k === 'tskey') {
+          const then = F('ts:want') ? { 'ts:net': true, 'ts:want': false } : {};
+          return { title: 'Tailscale key', lines: ['Tailscale puts me on your own private network, your tailnet, so your phone reaches me from anywhere, and your public calendar feed on the internet. Paste a Tailscale auth key once: make a reusable key with the tag tag:autodo in the Tailscale admin console. I keep it locked and never show it.'],
+            links: [{ label: 'How to make the key', href: 'https://autodo.now/docs/nas#tailnet' }],
+            fields: [field('tskey', 'Tailscale auth key', '', 'It starts with tskey-auth-')], buttons: [{ label: 'Use this key', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, 'ts:key': true, 'saved:ts-key': true, ...then } }) }, { label: 'Cancel', go: shut }] };
+        }
         if (k.startsWith('key:')) {
           const v = k.slice(4);
           return { title: 'Change the key for ' + SV[v].name, lines: ['Make a new key on ' + SV[v].pageName + ' and paste it here. The old key keeps working until the new one checks out.'],
@@ -606,6 +612,19 @@ class Component extends DCLogic {
             ...Object.keys(SV).filter((v) => F('x:' + v)).map((v) => R({ id: 'r-' + v, title: svcName(v), strike: 'line-through', op: 0.6, stampText: 'Removed', links: [B('Undo', () => setF('x:' + v, false))] })),
             R({ id: 'cadd', line: svcs.length ? 'Connect another one, online or on this computer.' : 'No AI service yet.', actLabel: 'Add an AI service', act: open('add') })
           ] },
+          { name: 'Tailscale', rows: (() => {
+            const key = F('ts:key') ?? true, net = !!F('ts:net'), feedPaused = !!F('ts:feedPaused');
+            const on = () => (key ? setF('ts:net', true) : this.put({ sheet: 'tskey', f: { ...this.cur().f, 'ts:want': true } }));
+            return [
+              R({ id: 'ts-net', title: 'Open from anywhere', ...saved('ts-net'),
+                ...(net ? { line: 'Your devices on your tailnet open me at https://autodo.example-tailnet.ts.net, from anywhere, with your login. Nobody else can.', status: 'On', links: [B('Turn off', () => setF('ts:net', false))] }
+                  : { line: 'Off. Only devices on your home network open me. Turn it on to open me from your phone, wherever you are, over your own tailnet.', status: 'Off', actLabel: 'Turn on', act: on }) }),
+              R({ id: 'ts-feed', title: 'Calendar feed', ...saved('ts-feed'),
+                line: feedPaused ? 'Paused: your public calendar feed is off the internet. Everyone\'s links stay the same.' : 'Your public calendar feed is at autodo.example-tailnet.ts.net:8443, for Proton or Google Calendar.',
+                status: feedPaused ? 'Paused' : 'Fine', links: [B(feedPaused ? 'Turn on again' : 'Pause', () => setF('ts:feedPaused', !feedPaused))] }),
+              R({ id: 'ts-key', title: 'Tailscale key', ...saved('ts-key'), line: key ? (F('ts:key') === true ? 'Key added just now. I never show it.' : 'Key added 12 December. I never show it.') : 'No key yet.', links: [B(key ? 'Change the key' : 'Add a key', open('tskey'))] })
+            ];
+          })() },
           { name: 'Cloud storage', rows: [
             ...drives.map((d) => R({ id: 'd-' + d, title: DV[d].name, line: 'Signed in as ' + DV[d].acct + '.' + (papers === d ? ' Your papers are kept in “' + rootOf(d) + '”.' : '') + (bk === d ? ' The backup is in “' + backOf(d) + '”.' : ''),
               meta: F('new:' + d) ? 'Connected just now' : 'Checked today at 08:00', ...saved('d-' + d), ...(F('new:' + d) && !F('saved:d-' + d) ? { stampText: 'Connected' } : { status: 'Fine' }), links: [B('Change', open('drive:' + d))] })),

@@ -41,6 +41,7 @@
   "today.problem.check.disk-space": "Deze computer heeft bijna geen ruimte meer.",
   "today.problem.check.mail": "Ik kan een van je mailboxen niet bereiken.",
   "today.problem.check.calendar-feed": "De agendafeed voor Proton of Google Agenda staat niet op internet.",
+  "today.problem.check.tailnet": "Je apparaten kunnen mij nu niet openen op je tailnet.",
   "today.problem.next.mailbox": "Kijk bij Verbindingen of het wachtwoord nog klopt.",
   "today.problem.next.model": "Kijk bij Verbindingen of de sleutel nog klopt.",
   "today.problem.next.newest": "Zorg dat {name} aanstaat en internet heeft.",

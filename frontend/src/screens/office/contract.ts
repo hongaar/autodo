@@ -282,7 +282,7 @@ export interface Connections {
   services: AiService[];
   storage: Storage;
   /** The calendar feed's Tailscale key; ``None`` until someone pastes one (CAL-010). */
-  tailscale: Tailscale | null;
+  tailscale: Tailscale;
 }
 
 export interface ConnectionsState {
@@ -406,6 +406,8 @@ export interface Installation {
   address: string;
   lan: boolean;
   hostnames: string[];
+  /** The address on the household's tailnet while autodo is open there (WEB-006). */
+  tailnet: string | null;
   certificate: Certificate;
   version: Version;
   logins: Login[];
@@ -900,14 +902,28 @@ export interface Switch {
   on: boolean;
 }
 
-/** The Tailscale key that publishes the public calendar feed (CAL-010), when one is stored. */
+/** Open on the household's tailnet, or not (WEB-006). */
+export interface TailnetSwitch {
+  on: boolean;
+}
+
+/** The Tailscale group in Connections: open from anywhere (WEB-006), the public calendar feed (CAL-013) and the key (CAL-010), which is never shown. */
 export interface Tailscale {
-  set_at: string;
-  /** The ``ts.net`` name while the public feed is on the internet (CAL-009). */
+  /** When the key was stored; none without a key. */
+  set_at: string | null;
+  /** Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009). */
   host: string | null;
+  /** The public feed's state. */
   state: "fine" | "needs_you";
   /** Off the internet for everyone from Connections, links and key kept (CAL-013). */
   paused: boolean;
+  /** Some user's public feed is on, so its row shows. */
+  feed: boolean;
+  /** "Open on your tailnet" is on (WEB-006). */
+  tailnet: boolean;
+  /** The app's address on the tailnet while it is served there. */
+  tailnet_url: string | null;
+  tailnet_state: "fine" | "needs_you";
 }
 
 /** A new Tailscale key for the public calendar feed (CAL-010), or ``None`` to remove it. */
@@ -1449,6 +1465,12 @@ export interface Endpoints {
     body: FeedPause;
     answer: Done;
   };
+  "office.tailscale_tailnet": {
+    params: undefined;
+    query: undefined;
+    body: TailnetSwitch;
+    answer: Done;
+  };
   "office.privacy": {
     params: undefined;
     query: undefined;
@@ -1685,6 +1707,7 @@ export const endpoints = {
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.tailscale_key": { method: "PUT", path: "/office/connections/tailscale" },
   "office.tailscale_paused": { method: "PUT", path: "/office/connections/tailscale/paused" },
+  "office.tailscale_tailnet": { method: "PUT", path: "/office/connections/tailscale/tailnet" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
   "office.installation": { method: "GET", path: "/office/installation" },
   "office.health": { method: "GET", path: "/office/installation/health" },

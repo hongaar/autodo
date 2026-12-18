@@ -73,7 +73,8 @@ At first only this computer can open me. To open me from your phone or another c
    computer only again.
 4. [Trust my certificate](#certificate) on the other device, and open me at the name you added.
 
-I only ever answer devices on your own network.
+I only ever answer devices on your own network. To open me away from home too, put me on your own tailnet:
+see [Open me from anywhere](/docs/nas/#tailnet), which works the same on this computer.
 
 ## Without the autodo command {#by-hand}
 

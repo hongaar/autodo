@@ -297,6 +297,10 @@ sections are a plain menu on the left.
   the folder on your computer while none is there shows the launcher command `autodo papers ~/autodo-papers`, and
   stopping asks whether to leave the files. The Inbox folder is mentioned only where it exists: in the papers
   folder on Proton Drive, or in the folder on your computer.
+- A "Tailscale" group, always there: "Open from anywhere" (Off with "Turn on", which asks for the Tailscale key
+  first when none is kept; On with the `ts.net` address your devices open on your tailnet, and "Turn off"), the
+  "Calendar feed" row while a public feed is on (its address on port 8443, with Pause), and "Tailscale key"
+  ("Add a key" or "Change the key"; the key is never shown).
 - Once another computer uses the same data, a row below the backup says who makes the changes, with one action:
   "Changes are made here" (or "Hand over" when someone asks), "Read-only here" with "Ask to take over" and then
   "Withdraw", "Take over" for a computer not seen for a while (asking first), or "Two versions of your data" with
@@ -360,8 +364,8 @@ sections are a plain menu on the left.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 
 **This installation** ![](screens/backoffice-computer-wide.png)
-- Name, address, certificate, version with "Check now", four health lines, "Restart autodo" (asks first), and
-  a report for whoever helps.
+- Name, address (and, while autodo is open on the tailnet, its `ts.net` address), certificate, version with
+  "Check now", four health lines, "Restart autodo" (asks first), and a report for whoever helps.
 
 **Settings** is the last section; see the next screen.
 
@@ -459,7 +463,7 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   (autodo.now/docs/calendar-feed). On, it says it is starting until Tailscale is up, then shows the public link
   with Copy, where to paste it, and a second switch "Show only "autodo" as the title". A problem (the key was
   refused, Funnel isn't allowed) shows in words with the same article. The kept key can be changed or removed
-  on Connections, under "Calendar feed", where Pause takes the public feed off the internet for everyone and
+  on Connections, in the "Tailscale" group, whose "Calendar feed" row has Pause, which takes the public feed off the internet for everyone and
   Turn on again puts it back with the same links. While paused, the sheet says so instead of the public link.
 
 ## What the prototype does not decide

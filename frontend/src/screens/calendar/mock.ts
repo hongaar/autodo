@@ -21,7 +21,9 @@ const FEED: Feed = {
 };
 
 /** The made-up name Tailscale gives autodo once the public feed is up (CAL-009). */
-const HOST = "autodo.example-tailnet.ts.net";
+const HOST = "autodo.example-tailnet.ts.net:8443";
+/** The app on the tailnet, while "Open on your tailnet" is on (WEB-006). */
+export const TAILNET = "https://autodo.example-tailnet.ts.net";
 
 /** What was pressed in the mock: events changed, added or taken out, and actions to undo. */
 const state = {
@@ -301,13 +303,23 @@ export const mock: Mocks<Endpoints> = {
 let feedPaused = false;
 
 /** The Tailscale key on Connections (CAL-010): kept with the feed, so both screens agree. */
-export function tailscaleMock(key?: string | null): { set: boolean; host: string | null; paused: boolean } {
+export function tailscaleMock(key?: string | null): {
+  set: boolean;
+  host: string | null;
+  paused: boolean;
+  feed: boolean;
+} {
   if (key !== undefined) {
     const has = !!key?.trim();
     const live = has && state.feed.public && !feedPaused;
     state.feed = { ...state.feed, has_key: has, public_host: live ? HOST : null };
   }
-  return { set: state.feed.has_key, host: state.feed.public_host, paused: feedPaused };
+  return {
+    set: state.feed.has_key,
+    host: state.feed.public_host,
+    paused: feedPaused,
+    feed: state.feed.public,
+  };
 }
 
 /** Pause the public feed for everyone from Connections, or turn it on again (CAL-013). */

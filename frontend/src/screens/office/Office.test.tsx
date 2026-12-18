@@ -6,6 +6,7 @@ import { type Endpoints as ShellEndpoints, endpoints as shellEndpoints } from ".
 import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
+import { resetCalendarMock } from "../calendar/mock";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { resetSettingsMock } from "../settings/mock";
 import { type Endpoints, endpoints } from "./contract";
@@ -17,6 +18,7 @@ const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
 afterEach(() => {
   resetOfficeMock();
+  resetCalendarMock();
   resetSettingsMock();
 });
 
@@ -1046,4 +1048,22 @@ spec(["LNG-012.a", "LNG-012.b"], "times follow the instance's time format", asyn
   await settingsApi.call("settings.set", { params: { key: "region.time_format" }, body: { value: "12h" } });
   render(<TestApp at="/office" />);
   expect(await screen.findByText(/backup made at 3:00\s?am/i)).toBeInTheDocument();
+});
+
+spec(["WEB-006.a", "WEB-006.b"], "open from anywhere asks for the Tailscale key first", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const tailnet = await findRow("tailnet");
+  expect(within(tailnet).getByText("Off")).toBeInTheDocument();
+  expect(within(row("tailscale-key")).getByText("No key yet.")).toBeInTheDocument();
+  await user.click(within(tailnet).getByRole("button", { name: "Turn on" }));
+  const sheet = await screen.findByRole("region", { name: "Tailscale key" });
+  await user.type(within(sheet).getByLabelText("New Tailscale auth key"), `tskey-${"auth"}-example`);
+  await user.click(within(sheet).getByRole("button", { name: "Use this key" }));
+  await waitFor(() =>
+    expect(row("tailnet")).toHaveTextContent("open me at https://autodo.example-tailnet.ts.net"),
+  );
+  expect(row("tailscale-key")).toHaveTextContent("Key added");
+  await user.click(within(row("tailnet")).getByRole("button", { name: "Turn off" }));
+  await waitFor(() => expect(row("tailnet")).toHaveTextContent("Off."));
 });

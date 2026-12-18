@@ -41,6 +41,7 @@
   "today.problem.check.disk-space": "This computer is almost out of space.",
   "today.problem.check.mail": "I can't reach one of your mailboxes.",
   "today.problem.check.calendar-feed": "The calendar feed for Proton or Google Calendar isn't on the internet.",
+  "today.problem.check.tailnet": "Your devices can't open me on your tailnet right now.",
   "today.problem.next.mailbox": "Check its password under Connections.",
   "today.problem.next.model": "Check its key under Connections.",
   "today.problem.next.newest": "Make sure {name} is on and has internet.",

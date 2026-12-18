@@ -153,6 +153,19 @@ def registered() -> tuple[Entry, ...]:
     return tuple(sorted(found, key=lambda e: order.get(e.definition.group, len(GROUPS))))
 
 
+def _refused_line(text: str, refused: Refused) -> settings_text.Problem:
+    """The line of a change that a backing refused (WEB-006.b), as a wrong line of the text."""
+    number = next(
+        (
+            n
+            for n, line in enumerate(text.splitlines(), 1)
+            if refused.key and line.strip().startswith(refused.key)
+        ),
+        1,
+    )
+    return settings_text.Problem(number, refused.code.value, refused.key)
+
+
 def _shown(definition: Definition, value: Value) -> str:
     return show(definition, value) or "none"
 
@@ -216,7 +229,11 @@ class SettingStore:
             if value == current.value:
                 continue
             stored = None if value == current.default else value
-            current.backing.write(current.definition, ctx, stored)
+            try:
+                current.backing.write(current.definition, ctx, stored)
+            except Refused as refused:
+                refused.key = key
+                raise
             old, new = _shown(current.definition, current.value), _shown(current.definition, value)
             ctx.session.add_event(
                 ctx.at, "setting", "setting.changed", {"key": key, "old": old, "new": new}, key
@@ -237,9 +254,10 @@ class SettingStore:
                 raise UnknownKey(key)
             try:
                 new = accept(current.definition, value, current.options)
+                # A backing may refuse what it can't do now (WEB-006.b); nothing is written then.
+                self._apply(ctx, {key: new}, found)
             except Refused as refused:
                 raise Kept(refused, current.value) from None
-            self._apply(ctx, {key: new}, found)
         return replace(current, value=new)
 
     def reset(self, by: str, key: str) -> Current:
@@ -277,5 +295,8 @@ class SettingStore:
             checked = settings_text.check(text, self._entries(found))
             if checked.problems:
                 raise WrongLines(checked.problems)
-            done = self._apply(ctx, checked.changes, found)
+            try:
+                done = self._apply(ctx, checked.changes, found)
+            except Refused as refused:
+                raise WrongLines([_refused_line(text, refused)]) from None
         return done, now + 1 if done else now

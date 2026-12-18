@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from autodo.adapters.web.app import COOKIE, create_web_app
+from autodo.calendar_feed import Published
 from autodo.core.objects import PREFIX
 from autodo.core.vault import Header
 from tests.fixtures.instance import PASSWORD
@@ -230,6 +231,22 @@ def test_a_passkey_for_an_address_no_longer_used(named: Site) -> None:
     assert client.delete(f"/api/office/profile/passkeys/{listed['id']}").status_code == 200
     restart(named)
     assert password_login(client_at(named)) == 200
+
+
+@pytest.mark.spec("USR-010.h")
+def test_a_passkey_on_the_tailnet_name(site: Site) -> None:
+    tailnet = "autodo.example-tailnet.ts.net"
+    logged_in(site, address="https://localhost").close()
+    site.instance.calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
+    site.instance.calendar.published = lambda: Published(host=tailnet, tailnet=True)
+    site.instance.setting_store.set("alex", "computer.tailnet", True)
+    client = logged_in(site, address=f"https://{tailnet}")
+    answer = add_passkey(client, Authenticator(), "Phone", origin=f"https://{tailnet}")
+    assert answer.status_code == 200, answer.text
+    assert [s.host for s in header(site).passkeys_of("alex")] == [tailnet]
+    site.instance.setting_store.set("alex", "computer.tailnet", False)
+    refused = client.post("/api/office/profile/passkeys/options")
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "no_host_name"
 
 
 # ── logging in (USR-004.d, USR-004.e, VLT-002.d) ─────────────────────────────

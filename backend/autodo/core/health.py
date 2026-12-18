@@ -59,6 +59,12 @@ ENGLISH = {
     "feed.key_refused": "Tailscale refused the key of the calendar feed",
     "feed.funnel_not_allowed": "Tailscale doesn't allow Funnel for the calendar feed's device",
     "feed.offline": "the calendar feed for Proton or Google Calendar can't reach Tailscale",
+    "tailnet.off": "autodo is not open on your tailnet",
+    "tailnet.up": "your devices on your tailnet open autodo at {url}",
+    "tailnet.starting": "autodo is being opened on your tailnet",
+    "tailnet.no_key": "autodo should be open on your tailnet, but there's no Tailscale key",
+    "tailnet.key_refused": "Tailscale refused the key, so autodo isn't open on your tailnet",
+    "tailnet.offline": "autodo can't reach Tailscale, so it isn't open on your tailnet",
     "crashed": "the check itself failed: {error}",
 }
 """What each finding says, in English for the command line and the logs. The app writes its own
@@ -75,6 +81,7 @@ FIXES = {
     "storage.check": "check the volume, or the cloud storage connection",
     "feed.key": "paste a new Tailscale key under Connections in the Back office",
     "feed.docs": "see https://autodo.now/docs/calendar-feed",
+    "tailnet.docs": "see https://autodo.now/docs/nas#tailnet",
     "bug": "report this as a bug",
 }
 """What to do about a finding, by code, in English; the app has its own words for each."""
@@ -206,6 +213,24 @@ def calendar_feed(public: bool, host: str | None, problem: str | None) -> CheckR
     code = problem if problem in ("no_key", "key_refused", "funnel_not_allowed") else "offline"
     fixes = ("feed.key", "feed.docs") if code in ("no_key", "key_refused") else ("feed.docs",)
     return CheckResult(name, Status.WARN, (Said(f"feed.{code}"),), fixes)
+
+
+TAILNET_DOCS = "https://autodo.now/docs/nas#tailnet"
+"""The article that says how to open autodo on the tailnet (WEB-007)."""
+
+
+def tailnet(on: bool, url: str | None, problem: str | None) -> CheckResult:
+    """The app on the household's tailnet: warn while it should be but isn't (WEB-007)."""
+    name = "tailnet"
+    if not on:
+        return CheckResult(name, Status.OK, (Said("tailnet.off"),))
+    if url is not None:
+        return CheckResult(name, Status.OK, (Said("tailnet.up", {"url": url}),))
+    if problem == "starting":
+        return CheckResult(name, Status.OK, (Said("tailnet.starting"),))
+    code = problem if problem in ("no_key", "key_refused") else "offline"
+    fixes = ("feed.key", "tailnet.docs") if code in ("no_key", "key_refused") else ("tailnet.docs",)
+    return CheckResult(name, Status.WARN, (Said(f"tailnet.{code}"),), fixes)
 
 
 def sync_failed(histories: Mapping[str, JobHistory]) -> bool:

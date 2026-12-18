@@ -102,6 +102,8 @@ class InstanceSettings:
     instance_id: str
     storage: StorageSettings
     lan: bool = False
+    tailnet: bool = False
+    """Open on the household's tailnet through autodo's own Tailscale (WEB-006)."""
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
     cloud: CloudSettings | None = None
     """The service the backup goes to, one of ``drives``, or none (STO-018, STO-019)."""
@@ -118,6 +120,7 @@ class InstanceSettings:
             "instance_id": self.instance_id,
             "storage": {"driver": self.storage.driver, "path": str(self.storage.path)},
             "lan": self.lan,
+            "tailnet": self.tailnet,
             "hostnames": list(self.hostnames),
             "language": self.language,
         }
@@ -142,6 +145,7 @@ class InstanceSettings:
             instance_id=str(body["instance_id"]),
             storage=StorageSettings(str(storage["driver"]), Path(str(storage["path"]))),
             lan=bool(body.get("lan", False)),
+            tailnet=bool(body.get("tailnet", False)),
             hostnames=tuple(str(h) for h in cast(list[object], body.get("hostnames", []))),
             cloud=(
                 CloudSettings(str(cloud["driver"]), str(cloud.get("account", "")))

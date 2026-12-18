@@ -65,7 +65,7 @@ class Assembly:
     public_feed: PublicFeedListener
 
 
-def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
+def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock, port: int = PORT) -> Assembly:
     """The instance, its scheduler and the web app; nothing is started yet."""
     from autodo.adapters.web.app import RuntimeWeb, WebContext, create_web_app
     from autodo.health import HealthService
@@ -87,8 +87,8 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
     )
     instance.on_unlock(scheduler.wake)
     instance.on_unlock(instance.sharing.start)  # the lease loop (SHR-002, design D5)
-    public_feed = PublicFeedListener(instance)
-    instance.on_unlock(public_feed.sync)  # the feed-only listener (CAL-005)
+    public_feed = PublicFeedListener(instance, app_port=port)
+    instance.on_unlock(public_feed.sync)  # the feed-only listener and Tailscale (CAL-005, WEB-006)
     instance.calendar.on_public_change(public_feed.sync)
     gateway = layout.gateway()
 
@@ -183,7 +183,7 @@ def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> in
 
     from autodo.adapters.web.server import build_server
 
-    assembly = assemble(layout, tls, clock)
+    assembly = assemble(layout, tls, clock, port)
     server = build_server(
         assembly.app,
         LISTEN,

@@ -61,6 +61,7 @@ class Code(StrEnum):
     NOT_AN_OPTION = "not_an_option"
     NOT_ON_OR_OFF = "not_on_or_off"
     INVALID = "invalid"
+    NO_TAILSCALE_KEY = "no_tailscale_key"
 
 
 class Refused(Exception):
@@ -78,6 +79,8 @@ class Refused(Exception):
         self.low = low
         self.high = high
         self.options = tuple(options)
+        self.key: str | None = None
+        """The setting refused, once known: set where a backing refuses a change."""
 
 
 class Invalid(Exception):

@@ -177,9 +177,12 @@ class PublicFeedListener:
         instance: Instance,
         host: str = "127.0.0.1",
         publisher: TailscalePublisher | None = None,
+        app_port: int | None = None,
     ) -> None:
         self.instance = instance
         self.host = host
+        self.app_port = app_port
+        """The app's own port, which Tailscale serves to the tailnet when asked (WEB-006)."""
         self.publisher = publisher or TailscalePublisher(instance.paths.root / "tailscale")
         self.publisher.on_change = self._audit
         instance.calendar.published = self.publisher.state
@@ -213,28 +216,37 @@ class PublicFeedListener:
         return len(server.server_state.connections) if server is not None else 0
 
     def sync(self) -> None:
-        """Start, restart on another port or key, or stop, as the public feeds now ask."""
+        """Start, restart on another port or key, or stop the listener and Tailscale, as the public
+        feeds and "Open on your tailnet" now ask (CAL-005, CAL-009, WEB-006)."""
         with self._lock:
-            calendar = self.instance.calendar
-            want = self.instance.unlocked and calendar.any_public() and not calendar.paused()
+            instance = self.instance
+            calendar = instance.calendar
+            unlocked = instance.unlocked
+            want = unlocked and calendar.any_public() and not calendar.paused()
             port = self.port() if want else None
-            key = self.instance.calendar.tailscale_key() if want else None
+            tailnet = unlocked and instance.claimed() and instance.settings.tailnet
+            app = self.app_port if tailnet else None
+            key = calendar.tailscale_key() if (want or tailnet) else None
             if self._server is not None and port != self._port:
                 self._stop()
             if port is not None and self._server is None:
                 self._start(port)
-            if port is not None and key is not None and self._server is not None:
-                if key != self._key or not self.publisher.running:
+            feed = port if self._server is not None else None
+            if key is not None and (feed is not None or app is not None):
+                if key != self._key or not self.publisher.serves(feed, app):
                     self._key = key
-                    self._publish(key, port)
+                    self._publish(key, feed, app)
             elif self._key is not None or self.publisher.running:
                 self._key = None
                 self.publisher.stop()
 
-    def _publish(self, key: str, port: int) -> None:
+    def _publish(self, key: str, feed: int | None, app: int | None) -> None:
         """Bring Tailscale up in the background: an answer to the switch doesn't wait for it."""
         thread = threading.Thread(
-            target=self.publisher.start, args=(key, port), name="public-feed-tailscale", daemon=True
+            target=self.publisher.start,
+            args=(key, feed, app),
+            name="public-feed-tailscale",
+            daemon=True,
         )
         thread.start()
         self._publishing = thread

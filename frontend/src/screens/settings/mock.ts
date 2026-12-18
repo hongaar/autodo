@@ -180,6 +180,14 @@ function definitions(): Def[] {
       default: false,
     }),
     def({
+      key: "computer.tailnet",
+      group: "This installation",
+      kind: "switch",
+      name: "Open on your tailnet",
+      help: "On: your devices on your Tailscale network open autodo from anywhere, with your login. Needs the Tailscale key in Connections.",
+      default: false,
+    }),
+    def({
       key: "computer.hostnames",
       group: "This installation",
       kind: "list",

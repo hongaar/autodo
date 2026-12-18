@@ -108,7 +108,14 @@ class PasskeyService:
     # ── where a passkey can be used ─────────────────────────────────────────
     def rp_id(self, host: str) -> str | None:
         """The relying party id for a page at ``host``, or ``None`` (USR-010.c)."""
-        return auth.passkey_host(host, self.instance.settings.hostnames)
+        return auth.passkey_host(host, self._names())
+
+    def _names(self) -> tuple[str, ...]:
+        """The host names autodo is opened at: ``computer.hostnames``, and its tailnet name while
+        it is open on the tailnet (USR-010.h)."""
+        settings = self.instance.settings
+        tailnet = self.instance.calendar.published().host if settings.tailnet else None
+        return (*settings.hostnames, *((tailnet,) if tailnet else ()))
 
     def any_for(self, rp_id: str) -> bool:
         return any(p.host == rp_id for p in self.instance.vault.header().passkeys)
@@ -190,7 +197,7 @@ class PasskeyService:
         self.instance.record(
             f"user:{user}", "passkey-added", "passkey.added", {"label": stored.label}, user
         )
-        return self._view(stored, self.instance.settings.hostnames)
+        return self._view(stored, self._names())
 
     # ── listing and removing (USR-010.d, USR-010.g) ─────────────────────────
     def _view(self, slot: PasskeySlot, hostnames: Sequence[str]) -> Passkey:
@@ -198,7 +205,7 @@ class PasskeyService:
         return Passkey(slot.id, slot.label, slot.host, slot.added, slot.last_used, in_use)
 
     def of(self, user: str) -> list[Passkey]:
-        hostnames = self.instance.settings.hostnames
+        hostnames = self._names()
         return [self._view(p, hostnames) for p in self.instance.vault.header().passkeys_of(user)]
 
     def count(self, user: str) -> int:

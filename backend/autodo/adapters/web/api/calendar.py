@@ -142,7 +142,7 @@ def _feed(instance: Instance, user: str) -> Feed:
     live = instance.calendar.any_public() and not paused
     problem = None
     if status.public:
-        problem = "no_key" if not has_key else (None if published.host else published.problem)
+        problem = "no_key" if not has_key else (None if published.feed_host else published.problem)
         if paused and has_key:
             problem = "paused"
     return Feed(
@@ -153,7 +153,7 @@ def _feed(instance: Instance, user: str) -> Feed:
         public=status.public,
         plain_titles=status.plain_titles,
         has_key=has_key,
-        public_host=published.host if live else None,
+        public_host=published.feed_host if live else None,
         public_problem=problem,  # pyright: ignore[reportArgumentType]
     )
 

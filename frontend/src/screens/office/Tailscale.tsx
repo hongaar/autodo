@@ -7,63 +7,129 @@ import type { Tailscale } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
 
-/** The Tailscale key that publishes the public calendar feed (CAL-010): shown once a key is kept,
- * changed or removed from its sheet, never shown back. Its switch pauses the feed for everyone,
- * keeping the key and every link (CAL-013). */
+/** The Tailscale group (WEB-006, CAL-010, CAL-013): open from anywhere on the household's tailnet,
+ * the public calendar feed with its pause switch, and the key, changed or removed from its sheet and
+ * never shown back. Turning on "Open from anywhere" without a key asks for the key first. */
 export function TailscaleGroup({ tailscale, onChange }: { tailscale: Tailscale; onChange: () => void }) {
   const t = useT();
   const f = useFormat();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<"key" | "key_then_tailnet" | null>(null);
+  const [busy, setBusy] = useState<"pause" | "tailnet" | null>(null);
   const switchPaused = async (paused: boolean) => {
-    setBusy(true);
+    setBusy("pause");
     try {
       await api.call("office.tailscale_paused", { body: { paused } });
       onChange();
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
+  const switchTailnet = async (on: boolean) => {
+    setBusy("tailnet");
+    try {
+      await api.call("office.tailscale_tailnet", { body: { on } });
+      onChange();
+    } finally {
+      setBusy(null);
+    }
+  };
+  const hasKey = tailscale.set_at !== null;
+  const tailnetLine = !tailscale.tailnet
+    ? t("connections.tailnet.off")
+    : tailscale.tailnet_url
+      ? t("connections.tailnet.on", { url: tailscale.tailnet_url })
+      : tailscale.tailnet_state === "needs_you"
+        ? t("connections.tailnet.down")
+        : t("connections.tailnet.starting");
   return (
     <>
-      <Group name={t("connections.tailscale")}>
+      <Group name={t("connections.tailscale.title")}>
         <Row
-          testId="tailscale"
-          title={t("connections.tailscale.title")}
-          line={
-            tailscale.paused
-              ? t("connections.tailscale.paused")
-              : tailscale.host
-                ? t("connections.tailscale.up", { host: tailscale.host })
-                : t("connections.tailscale.line")
-          }
-          meta={t("connections.tailscale.set", { day: f.day(tailscale.set_at) })}
-          state={tailscale.state}
+          testId="tailnet"
+          title={t("connections.tailnet.title")}
+          line={tailnetLine}
+          state={tailscale.tailnet ? tailscale.tailnet_state : undefined}
           stateText={
-            tailscale.paused ? t("connections.tailscale.paused_state") : t(`connections.${tailscale.state}`)
+            tailscale.tailnet
+              ? t(`connections.${tailscale.tailnet_state}`)
+              : t("connections.tailnet.off_state")
+          }
+          act={
+            !tailscale.tailnet && (
+              <Button
+                kind="act"
+                busy={busy === "tailnet"}
+                onClick={() => (hasKey ? void switchTailnet(true) : setOpen("key_then_tailnet"))}
+                data-tailnet-on
+              >
+                {t("connections.tailnet.turn_on")}
+              </Button>
+            )
           }
           links={
-            <>
+            tailscale.tailnet && (
+              <TextButton
+                busy={busy === "tailnet"}
+                onClick={() => void switchTailnet(false)}
+                data-tailnet-off
+              >
+                {t("connections.tailnet.turn_off")}
+              </TextButton>
+            )
+          }
+        />
+        {hasKey && (tailscale.feed || tailscale.paused) && (
+          <Row
+            testId="tailscale"
+            title={t("connections.tailscale")}
+            line={
+              tailscale.paused
+                ? t("connections.tailscale.paused")
+                : tailscale.host
+                  ? t("connections.tailscale.up", { host: tailscale.host })
+                  : t("connections.tailscale.line")
+            }
+            state={tailscale.state}
+            stateText={
+              tailscale.paused ? t("connections.tailscale.paused_state") : t(`connections.${tailscale.state}`)
+            }
+            links={
               <TextButton
                 role="switch"
                 aria-checked={!tailscale.paused}
-                busy={busy}
+                busy={busy === "pause"}
                 onClick={() => void switchPaused(!tailscale.paused)}
                 data-tailscale-pause
               >
                 {t(tailscale.paused ? "connections.tailscale.resume" : "connections.tailscale.pause")}
               </TextButton>
-              <TextButton onClick={() => setOpen(true)}>{t("connections.change")}</TextButton>
-            </>
+            }
+          />
+        )}
+        <Row
+          testId="tailscale-key"
+          title={t("connections.tailscale.key")}
+          line={
+            tailscale.set_at
+              ? t("connections.tailscale.set", { day: f.day(tailscale.set_at) })
+              : t("connections.tailscale.no_key")
+          }
+          links={
+            <TextButton onClick={() => setOpen("key")}>
+              {t(hasKey ? "connections.tailscale.change_key" : "connections.tailscale.add_key")}
+            </TextButton>
           }
         />
       </Group>
       {open && (
         <TailscaleSheet
-          onClose={() => setOpen(false)}
-          onDone={() => {
-            setOpen(false);
-            onChange();
+          hasKey={hasKey}
+          onClose={() => setOpen(null)}
+          onDone={async () => {
+            const then = open === "key_then_tailnet";
+            setOpen(null);
+            if (then) await switchTailnet(true);
+            else onChange();
           }}
         />
       )}
@@ -71,21 +137,29 @@ export function TailscaleGroup({ tailscale, onChange }: { tailscale: Tailscale; 
   );
 }
 
-function TailscaleSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function TailscaleSheet({
+  hasKey,
+  onClose,
+  onDone,
+}: {
+  hasKey: boolean;
+  onClose: () => void;
+  onDone: () => void | Promise<void>;
+}) {
   const t = useT();
   const [key, setKey] = useState("");
   const save = async (k: string | null) => {
     await api.call("office.tailscale_key", { body: { key: k } });
-    onDone();
+    await onDone();
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (key.trim()) void save(key.trim());
   };
   return (
-    <Opened title={t("connections.tailscale.title")} onClose={onClose}>
+    <Opened title={t("connections.tailscale.key")} onClose={onClose}>
       <form className={styles.form} data-tailscale onSubmit={submit}>
-        <p>{t("connections.tailscale.sheet")}</p>
+        <p>{t(hasKey ? "connections.tailscale.sheet" : "connections.tailscale.sheet_new")}</p>
         <label>
           {t("connections.tailscale.new_key")}
           <input
@@ -105,9 +179,9 @@ function TailscaleSheet({ onClose, onDone }: { onClose: () => void; onDone: () =
           <Button kind="act" type="submit" disabled={!key.trim()}>
             {t("connections.tailscale.save")}
           </Button>
-          <TextButton onClick={() => void save(null)}>{t("connections.remove")}</TextButton>
+          {hasKey && <TextButton onClick={() => void save(null)}>{t("connections.remove")}</TextButton>}
         </div>
-        <p>{t("connections.tailscale.remove_line")}</p>
+        {hasKey && <p>{t("connections.tailscale.remove_line")}</p>}
       </form>
     </Opened>
   );

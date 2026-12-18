@@ -301,7 +301,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
               />
             )}
           </Group>
-          {c.tailscale && <TailscaleGroup tailscale={c.tailscale} onChange={reload} />}
+          <TailscaleGroup tailscale={c.tailscale} onChange={reload} />
           <p className={styles.foot}>{t("connections.foot")}</p>
         </>
       )}

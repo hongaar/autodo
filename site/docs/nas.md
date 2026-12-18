@@ -1,7 +1,7 @@
 # On a Synology NAS
 
 Run me for the whole household on an always-on Synology NAS, with Proton Bridge in its own container next to me,
-and open me from every device at home.
+and open me from every device at home, and [from anywhere](#tailnet) over your own tailnet.
 
 ## What you need {#needs}
 
@@ -95,6 +95,23 @@ Mail from before that point comes in through [Older mail](/docs/mail/#older-mail
 If I say that **no host named bridge was found**, the Bridge container isn't running in this project. Open
 **Project**, then `autodo`, and check that `autodo-bridge` runs next to `autodo`.
 
+## Open me from anywhere {#tailnet}
+
+To open me on your phone away from home, I put myself on your own private network with Tailscale, your
+tailnet. Only your own devices on it reach me, and they still log in. Nothing of me goes on the open internet.
+
+1. [Make a Tailscale key](/docs/calendar-feed/#tailscale-key), once. You can skip the Funnel step if you don't
+   use the public calendar feed.
+2. In the Back office, under **Connections**, **Tailscale**, press **Turn on** next to **Open from anywhere**, and
+   paste the key. **Open on your tailnet** in **Settings** is the same switch.
+3. Install the Tailscale app on your phone and log in to the same tailnet.
+4. Open me at the address **Connections** shows, such as `https://autodo.your-tailnet.ts.net`. Its certificate
+   is a public one, so there's nothing to trust by hand, and you can [install me as an app](/docs/getting-started/#app)
+   and add a passkey there too.
+
+To decide which of your devices may reach me, limit `tag:autodo` in your tailnet policy under **Access
+controls**. This works the same on a laptop as on a NAS.
+
 ## Keep me up to date {#updates}
 
 - **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Under **Image**, update
@@ -111,4 +128,4 @@ If I say that **no host named bridge was found**, the Bridge container isn't run
 - My own data is encrypted. After the NAS or the container restarts, I stay locked until someone
   [logs in](/docs/getting-started/#after-restart).
 - Never open port 8443 on your router, and don't put me behind DSM's reverse proxy or QuickConnect. I only ever
-  answer devices on your own network.
+  answer devices on your own network, and, once you [turn it on](#tailnet), on your own tailnet.
