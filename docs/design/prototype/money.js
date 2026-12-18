@@ -333,7 +333,7 @@ class Component extends DCLogic {
       reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
       undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
       ...this.sheetVals(open, s, eur),
-      ...this.histVals(open ? 'move:' + open.id : 'none', open ? this.history(open, s) : []),
+      ...this.histVals(open ? 'move:' + open.id : 'none', open ? this.history(open, s) : [], open ? open.filed : ''),
       ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
