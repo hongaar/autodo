@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
@@ -14,6 +14,7 @@ import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
+import { OpenedMail } from "../mail/OpenedMail";
 import { api } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
@@ -182,6 +183,9 @@ export function Today() {
   const wide = useWide();
   const navigate = useNavigate();
   const { card: openId } = useParams();
+  /** A mail opened from a card's link, over Today (BRF-023.b). */
+  const [search] = useSearchParams();
+  const mailId = openId ? null : search.get("mail");
   const sub = useSub();
   const titleOf = useTitle();
   const loaded = useAnswer(() => api.call("today.get", { query: { area } }), [area]);
@@ -337,11 +341,15 @@ export function Today() {
                   <CardView
                     card={card}
                     today={data.today}
-                    current={card.id === openId}
+                    current={
+                      card.id === openId ||
+                      (mailId !== null && card.goes_to?.place === "mail" && card.goes_to.id === mailId)
+                    }
                     leaving={leaving?.id === card.id ? leaving.stamp : undefined}
                     stillFails={failing === card.id}
                     busy={pressing === card.id}
                     presses={presses}
+                    mailAt={(id) => `/?mail=${encodeURIComponent(id)}`}
                   />
                 </Fold>
               ))}
@@ -389,6 +397,18 @@ export function Today() {
         </section>
       </div>
       {openId && <OpenedCard id={openId} onClose={close} presses={presses} onDrop={drop} />}
+      {mailId && (
+        <OpenedMail
+          key={mailId}
+          id={mailId}
+          onClose={close}
+          onPutAway={() => {
+            close();
+            loaded.reload();
+          }}
+          onMoved={loaded.reload}
+        />
+      )}
     </div>
   );
 }

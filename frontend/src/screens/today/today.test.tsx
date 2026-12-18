@@ -191,11 +191,44 @@ spec(["BRF-023.a"], "a proposal from a mail links to that mail", async () => {
   const card = await screen.findByRole("heading", { name: away.title });
   const sheet = card.closest("[data-card]") as HTMLElement;
   expect(within(sheet).getByRole("button", { name: "Yes" })).toBeInTheDocument();
-  expect(within(sheet).getByRole("link", { name: /Look at the mail/ })).toHaveAttribute("href", "/mail/beer");
+  expect(within(sheet).getByRole("link", { name: /Look at the mail/ })).toHaveAttribute(
+    "href",
+    "/?mail=beer",
+  );
   const plain = (await screen.findByRole("heading", { name: "Add the todo?" })).closest(
     "[data-card]",
   ) as HTMLElement;
   expect(within(plain).queryByRole("link", { name: /Look at the mail/ })).toBeNull();
+});
+
+spec(["BRF-023.b"], "the mail opens over Today and closes back to it", async () => {
+  const away: WorldCard = {
+    ...fog,
+    id: "away",
+    area: "household",
+    kind: "question",
+    title: "Put the mail “Renewal 2027” away?",
+    why: "",
+    answers: ["Yes", "No"],
+    stamp: "noted",
+    goesTo: { place: "mail", id: "beer" },
+    sources: [],
+  };
+  resetTodayMock([away]);
+  const user = userEvent.setup();
+  render(<TestApp at="/" />);
+  const card = (await screen.findByRole("heading", { name: away.title })).closest(
+    "[data-card]",
+  ) as HTMLElement;
+  const look = within(card).getByRole("link", { name: /Look at the mail/ });
+  const tomorrow = within(card).getByRole("button", { name: /Tomorrow/ });
+  expect(look.compareDocumentPosition(tomorrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await user.click(look);
+  expect(await screen.findByRole("region", { name: "Renewal 2027" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: away.title })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /^(Close|Back)$/ }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Renewal 2027" })).toBeNull());
+  expect(screen.getByRole("heading", { name: away.title })).toBeInTheDocument();
 });
 
 spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {

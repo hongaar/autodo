@@ -64,7 +64,9 @@ Colour says what a button does, so you can tell before you press:
 | The done words with a tick ("✓ It's done") | On a todo card, next to the edged button: finishes it without opening it. The card gets its stamp and leaves |
 | "Tomorrow" with an alarm clock, beside the done words | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "In three days" and "Next week" in a small panel under it. Passing over it shows nothing |
 
-The done words and "Tomorrow" are plain words with an icon, side by side, no border. "Tomorrow" in an opened
+The done words and "Tomorrow" are plain words with an icon, side by side, no border. Buttons with a fill or an
+edge come first on a card and the plain ones without a border last, so "Look at the mail →" sits before
+"Tomorrow". "Tomorrow" in an opened
 card's bar works the same way, its choices opening upwards. Holding is the owner's choice for the pointer and
 touch; the app must still make the choices reachable by keyboard (focus on "Tomorrow" shows them) and to a
 screen reader.

@@ -78,7 +78,8 @@ export function useWhy(): (card: Card, today: string) => string {
 }
 
 /** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
- * done words second, beside Tomorrow, both plain with an icon (#323). */
+ * done words second, beside Tomorrow, both plain with an icon (#323). Buttons with a fill or an edge come
+ * first, the plain ones without a border last. */
 export function CardView({
   card,
   today,
@@ -87,6 +88,7 @@ export function CardView({
   stillFails,
   busy = false,
   presses,
+  mailAt,
 }: {
   card: Card;
   today: string;
@@ -96,8 +98,12 @@ export function CardView({
   /** A press of this card is on its way: its buttons take no second press. */
   busy?: boolean;
   presses: Presses;
+  /** Where a mail opens from this card: over the screen it is on, not in Mail (BRF-023.b). */
+  mailAt?: (id: string) => string;
 }) {
   const t = useT();
+  const to = (link: NonNullable<Card["goes_to"]>) =>
+    link.place === "mail" && mailAt ? mailAt(link.id) : placePath(link.place, link.id);
   const why = useWhy()(card, today);
   const title = useTitle()(card);
   const late = !card.problem && card.due !== null && card.due <= today;
@@ -137,9 +143,7 @@ export function CardView({
     );
   } else if (card.goes_to) {
     step = (
-      <OpenLink to={placePath(card.goes_to.place, card.goes_to.id)}>
-        {card.open_label ?? t(`today.open.${card.goes_to.place}`)}
-      </OpenLink>
+      <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
     );
   } else {
     step = (
@@ -150,9 +154,7 @@ export function CardView({
   }
   /** A proposal that came from a mail links to it beside its answers (BRF-023). */
   const look = card.kind === "question" && card.answers.length > 0 && card.goes_to && (
-    <OpenLink to={placePath(card.goes_to.place, card.goes_to.id)}>
-      {t(`today.open.${card.goes_to.place}`)}
-    </OpenLink>
+    <OpenLink to={to(card.goes_to)}>{t(`today.open.${card.goes_to.place}`)}</OpenLink>
   );
   const done = !card.problem && !card.goes_to && card.kind === "do" && (
     <button type="button" className={styles.cardAction} onClick={() => presses.done(card)}>
@@ -179,11 +181,11 @@ export function CardView({
       )}
       <div className={styles.steps}>
         {step}
-        {(done || card.can_later || look) && (
+        {look}
+        {(done || card.can_later) && (
           <span className={styles.cardActions}>
             {done}
             {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
-            {look}
           </span>
         )}
       </div>
