@@ -41,15 +41,36 @@ class KeyNeeded(FeedRefused):
     """The public feed needs a Tailscale auth key first (CAL-010)."""
 
 
+FEED_PORT = 8443
+"""The public port Funnel publishes the feed-only listener on (CAL-009)."""
+TAILNET_PORT = 443
+"""The port the app is served on to the tailnet, never through Funnel (WEB-006)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Published:
-    """How the public feed is published by Tailscale (CAL-009, CAL-011)."""
+    """What Tailscale publishes: the public feed (CAL-009, CAL-011) and the app on the tailnet
+    (WEB-006, WEB-007)."""
 
     host: str | None = None
-    """The device's ``ts.net`` name once Funnel is up, e.g. ``autodo.example-tailnet.ts.net``."""
+    """The device's ``ts.net`` name once it is up, e.g. ``autodo.example-tailnet.ts.net``."""
     problem: str | None = None
     """Why it is not up: ``no_key``, ``key_refused``, ``funnel_not_allowed``, ``offline``,
     ``starting``."""
+    feed: bool = False
+    """Funnel publishes the feed-only listener."""
+    tailnet: bool = False
+    """The app is served to the tailnet."""
+
+    @property
+    def feed_host(self) -> str | None:
+        """Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009)."""
+        return f"{self.host}:{FEED_PORT}" if self.host and self.feed else None
+
+    @property
+    def tailnet_url(self) -> str | None:
+        """The app's address on the tailnet (WEB-006)."""
+        return f"https://{self.host}" if self.host and self.tailnet else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +105,10 @@ class CalendarService:
     def _public_changed(self) -> None:
         for listener in self._changed:
             listener()
+
+    def tailscale_changed(self) -> None:
+        """Something Tailscale serves changed: the feed, or "Open on your tailnet" (WEB-006)."""
+        self._public_changed()
 
     def any_public(self) -> bool:
         """Whether any user's public feed is on, so the feed-only listener runs (CAL-005.b)."""

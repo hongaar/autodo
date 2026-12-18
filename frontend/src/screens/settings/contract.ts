@@ -16,7 +16,7 @@ export interface NewValue {
 
 export interface Problem {
   line: number;
-  code: "empty" | "not_a_number" | "out_of_range" | "not_an_option" | "not_on_or_off" | "invalid" | "unreadable" | "unknown_key" | "duplicate";
+  code: "empty" | "not_a_number" | "out_of_range" | "not_an_option" | "not_on_or_off" | "invalid" | "no_tailscale_key" | "unreadable" | "unknown_key" | "duplicate";
   key: string | null;
   /** The nearest key, for ``unknown_key``. */
   suggestion: string | null;

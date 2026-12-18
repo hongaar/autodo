@@ -257,7 +257,10 @@ class Instance:
     def reload_settings(self, settings: InstanceSettings) -> None:
         """Take the instance file the settings store just wrote (SET-011)."""
         with self._lock:
+            old = self._settings
             self._settings = settings
+        if old is not None and old.tailnet != settings.tailnet:
+            self.calendar.tailscale_changed()  # Tailscale follows the switch (WEB-006)
 
     def claimed(self) -> bool:
         return self._settings is not None and self.vault.exists()

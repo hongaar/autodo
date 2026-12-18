@@ -136,6 +136,7 @@ from autodo.adapters.web.api.contracts.office import (
     Summary,
     SummaryItem,
     Switch,
+    TailnetSwitch,
     Tailscale,
     TailscaleKey,
     TakeOver,
@@ -185,6 +186,7 @@ from autodo.restore import RestoreFailed, unsaved
 from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
 from autodo.scopes import ScopeService
+from autodo.settings import Kept
 from autodo.sharing import LeaseRefused, Mode
 
 if TYPE_CHECKING:
@@ -967,21 +969,26 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
     )
 
 
-def tailscale_row(instance: Instance) -> Tailscale | None:
-    """The calendar feed's Tailscale key in Connections (CAL-010); never the key itself."""
+def tailscale_row(instance: Instance) -> Tailscale:
+    """The Tailscale group in Connections (WEB-006, CAL-010, CAL-013); never the key itself."""
     with instance.store.session() as session:
         set_at = session.tailscale_key_set_at()
-    if set_at is None:
-        return None
     published = instance.calendar.published()
     paused = instance.calendar.paused()
-    public = instance.calendar.any_public() and not paused
-    failed = public and published.problem not in (None, "starting")
+    feed = instance.calendar.any_public()
+    public = feed and not paused
+    failed = public and published.feed_host is None and published.problem not in (None, "starting")
+    tailnet = instance.settings.tailnet
+    lost = tailnet and published.tailnet_url is None and published.problem != "starting"
     return Tailscale(
         set_at=set_at,
-        host=published.host if public else None,
+        host=published.feed_host if public else None,
         state="needs_you" if failed else "fine",
         paused=paused,
+        feed=feed,
+        tailnet=tailnet,
+        tailnet_url=published.tailnet_url if tailnet else None,
+        tailnet_state="needs_you" if lost else "fine",
     )
 
 
@@ -1491,6 +1498,16 @@ def tailscale_key(body: TailscaleKey, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
+@router.put("/connections/tailscale/tailnet", response_model=Done)
+def tailscale_tailnet(body: TailnetSwitch, user: _deps.User, instance: Inst) -> Done:
+    """Open on the household's tailnet, or not: the setting ``computer.tailnet`` (WEB-006)."""
+    try:
+        instance.setting_store.set(user, "computer.tailnet", body.on)
+    except Kept as kept:
+        raise ApiError(422, kept.refused.code.value) from None
+    return Done()
+
+
 @router.put("/connections/tailscale/paused", response_model=Done)
 def tailscale_paused(body: FeedPause, user: _deps.User, instance: Inst) -> Done:
     """Pause the public feed for everyone, or turn it on again with the same links (CAL-013)."""
@@ -1939,6 +1956,7 @@ def installation(request: Request, user: _deps.User, instance: Inst, web: WebApp
         address=address,
         lan=settings.lan,
         hostnames=hostnames,
+        tailnet=instance.calendar.published().tailnet_url if settings.tailnet else None,
         certificate=certificate(web),
         version=version(instance),
         logins=logins(instance, user),

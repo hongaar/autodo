@@ -20,6 +20,7 @@ Code = Literal[
     "not_an_option",
     "not_on_or_off",
     "invalid",
+    "no_tailscale_key",
     "unreadable",
     "unknown_key",
     "duplicate",

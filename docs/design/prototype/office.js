@@ -617,7 +617,7 @@ class Component extends DCLogic {
             const on = () => (key ? setF('ts:net', true) : this.put({ sheet: 'tskey', f: { ...this.cur().f, 'ts:want': true } }));
             return [
               R({ id: 'ts-net', title: 'Open from anywhere', ...saved('ts-net'),
-                ...(net ? { line: 'Your devices on your tailnet open me at https://autodo.example-tailnet.ts.net, from anywhere, with your login. Nobody else can.', meta: 'Last device: Alex\'s phone, today at 08:12', status: 'On', links: [B('Turn off', () => setF('ts:net', false))] }
+                ...(net ? { line: 'Your devices on your tailnet open me at https://autodo.example-tailnet.ts.net, from anywhere, with your login. Nobody else can.', status: 'On', links: [B('Turn off', () => setF('ts:net', false))] }
                   : { line: 'Off. Only devices on your home network open me. Turn it on to open me from your phone, wherever you are, over your own tailnet.', status: 'Off', actLabel: 'Turn on', act: on }) }),
               R({ id: 'ts-feed', title: 'Calendar feed', ...saved('ts-feed'),
                 line: feedPaused ? 'Paused: your public calendar feed is off the internet. Everyone\'s links stay the same.' : 'Your public calendar feed is at autodo.example-tailnet.ts.net:8443, for Proton or Google Calendar.',

@@ -544,14 +544,30 @@ class Storage(Model):
 
 
 class Tailscale(Model):
-    """The Tailscale key that publishes the public calendar feed (CAL-010), when one is stored."""
+    """The Tailscale group in Connections: open from anywhere (WEB-006), the public calendar feed
+    (CAL-013) and the key (CAL-010), which is never shown."""
 
-    set_at: datetime
+    set_at: datetime | None
+    """When the key was stored; none without a key."""
     host: str | None
-    """The ``ts.net`` name while the public feed is on the internet (CAL-009)."""
+    """Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009)."""
     state: State
+    """The public feed's state."""
     paused: bool
     """Off the internet for everyone from Connections, links and key kept (CAL-013)."""
+    feed: bool
+    """Some user's public feed is on, so its row shows."""
+    tailnet: bool
+    """"Open on your tailnet" is on (WEB-006)."""
+    tailnet_url: str | None
+    """The app's address on the tailnet while it is served there."""
+    tailnet_state: State
+
+
+class TailnetSwitch(Model):
+    """Open on the household's tailnet, or not (WEB-006)."""
+
+    on: bool
 
 
 class FeedPause(Model):
@@ -574,7 +590,7 @@ class Connections(Model):
     ai: AiState
     services: list[AiService]
     storage: Storage
-    tailscale: Tailscale | None
+    tailscale: Tailscale
     """The calendar feed's Tailscale key; ``None`` until someone pastes one (CAL-010)."""
 
 
@@ -934,6 +950,8 @@ class Installation(Model):
     address: str
     lan: bool
     hostnames: list[str]
+    tailnet: str | None
+    """The address on the household's tailnet while autodo is open there (WEB-006)."""
     certificate: Certificate
     version: Version
     logins: list[Login]
@@ -1277,6 +1295,13 @@ ENDPOINTS = [
         "/office/connections/tailscale/paused",
         Done,
         body=FeedPause,
+    ),
+    Endpoint(
+        "office.tailscale_tailnet",
+        "PUT",
+        "/office/connections/tailscale/tailnet",
+        Done,
+        body=TailnetSwitch,
     ),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
     Endpoint("office.installation", "GET", "/office/installation", Installation),

@@ -1460,13 +1460,13 @@
     },
     "CAL-009.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_up_with_the_switch": "e399d7b3e95d5c5f"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_up_with_the_switch": "f1c10009166988ae"
       },
-      "text": "054ca5e27940060c"
+      "text": "585e4f52cc63fe1d"
     },
     "CAL-009.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "0202fcbb7e3365cb"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "d53bbf97e68e0037"
       },
       "text": "d8dcc6316d40eb52"
     },
@@ -1498,14 +1498,14 @@
     },
     "CAL-012.a": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "c0cdc98398c82390"
+        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "73f80dcd79e645ee"
       },
       "text": "d55284e9e9ce6f9b"
     },
     "CAL-013.a": {
       "tests": {
         "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
-        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "967060a76e966709"
+        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "2938f4080a07da2e"
       },
       "text": "c5606e0a9db7ee98"
     },
@@ -1513,7 +1513,7 @@
       "tests": {
         "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
         "tests/integration/web_api/test_public_feed.py::test_a_new_key_keeps_the_pause": "0f8d9e51669a69ce",
-        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "a004c3d1fc84df15"
+        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "f56d3df227b839d9"
       },
       "text": "1f83dcc2be27676c"
     },
@@ -1527,7 +1527,7 @@
       "tests": {
         "tests/integration/web_api/test_public_feed.py::test_a_tailnet_device_is_refused": "cbfaaa861997412d"
       },
-      "text": "4b44965ac8c8fedc"
+      "text": "03cb9ac58e11c26d"
     },
     "CAL-014.b": {
       "tests": {
@@ -1546,6 +1546,12 @@
         "tests/integration/web_api/test_public_feed.py::test_a_burst_of_local_requests_is_served": "c093c6cacc17d326"
       },
       "text": "4b9bc1d8caa50808"
+    },
+    "CAL-014.e": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_open_on_the_tailnet": "0c0b348ed51c228d"
+      },
+      "text": "fff61cbe41134d4b"
     },
     "CAL-015.a": {
       "tests": {
@@ -1567,9 +1573,15 @@
     },
     "CAL-016.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_funnel_only_to_the_listener_once_it_listens": "3ea5ad8d839e4bf3"
+        "tests/integration/web_api/test_public_feed.py::test_funnel_only_to_the_listener_once_it_listens": "846e1480344e874b"
       },
-      "text": "8e892629f1daf2f2"
+      "text": "50393a6f86c58126"
+    },
+    "CAL-016.b": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_feed_and_tailnet_together": "ea544baffb96a994"
+      },
+      "text": "1a100df1d89996cb"
     },
     "CAT-001.a": {
       "tests": {
@@ -1688,7 +1700,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "52a57f2d951c112f",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "5a220c2fe38d0157",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1839,7 +1851,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "75a7eec5e1b34102",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "eeb4b32d13995771",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2215,7 +2227,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "b6c717afb2684592",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "ee9f3409783dd8cd",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -9696,6 +9708,12 @@
       },
       "text": "b470f536d659bb23"
     },
+    "USR-010.h": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_on_the_tailnet_name": "4680fcfc4e03f658"
+      },
+      "text": "399f2615b7e63e26"
+    },
     "USR-011.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::a picture in Your profile": "359c26b143ef5d56",
@@ -10083,6 +10101,50 @@
         "tests/integration/web_api/test_access.py::test_manifest_without_a_login": "1b099b1d7634adfe"
       },
       "text": "13e303d2464241da"
+    },
+    "WEB-006.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::open from anywhere asks for the Tailscale key first": "6b6074af067f3bd8",
+        "tests/integration/web_api/test_tailnet.py::test_on_with_a_key": "98a20863fe9ada4d"
+      },
+      "text": "552afb45863014de"
+    },
+    "WEB-006.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::open from anywhere asks for the Tailscale key first": "6b6074af067f3bd8",
+        "tests/integration/web_api/test_tailnet.py::test_no_key": "0922fab6b4a5aa96"
+      },
+      "text": "693c1101b7d9411b"
+    },
+    "WEB-006.c": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_off_again": "47941d07fdfa0394"
+      },
+      "text": "a0dfaa8b9529a39d"
+    },
+    "WEB-006.d": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_a_tailnet_device_logs_in": "6d28ed858eb834a7"
+      },
+      "text": "2aca79d840d7bbb7"
+    },
+    "WEB-006.e": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_never_public": "324cff24868e6119"
+      },
+      "text": "89de4d2aee76213c"
+    },
+    "WEB-007.a": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_health_says_the_key_was_refused": "6ed8d84fb59333d3"
+      },
+      "text": "b0864e55ba88519a"
+    },
+    "WEB-007.b": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_off_is_healthy": "22e32192a68e9e3c"
+      },
+      "text": "6fbc84fb63cb09b8"
     },
     "WRT-001.a": {
       "tests": {

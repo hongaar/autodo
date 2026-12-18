@@ -140,8 +140,9 @@ show a password, key or other secret.
 ### Requirement: USR-010 Passkeys
 A logged-in user SHALL be able to add, see and remove their own passkeys: discoverable credentials with user
 verification for the page's host name. One SHALL only be added when that host name is a DNS name served by the
-certificate (CTR-004) and the passkey gives a PRF output. Adding and removing SHALL be audited. Removing a user
-SHALL remove their passkeys; a new password SHALL keep them.
+certificate (CTR-004), or the tailnet name while the instance is open on the tailnet (WEB-006), and the passkey
+gives a PRF output. Adding and removing SHALL be audited. Removing a user SHALL remove their passkeys; a new
+password SHALL keep them.
 
 #### Scenario: USR-010.a Adding a passkey
 - **GIVEN** `alex` is logged in on `https://autodo.example.com`
@@ -178,6 +179,11 @@ SHALL remove their passkeys; a new password SHALL keep them.
 - **WHEN** `alex` opens Your profile
 - **THEN** the passkey SHALL still be listed, marked as being for an address autodo is no longer opened at,
   with Remove, and `alex`'s password SHALL still log in; a user SHALL never be left without a password
+
+#### Scenario: USR-010.h On the tailnet name
+- **GIVEN** "Open on your tailnet" is on and `alex` is logged in on `https://autodo.example-tailnet.ts.net`
+- **WHEN** `alex` adds a passkey from an authenticator that supports PRF, and later "Open on your tailnet" is off
+- **THEN** the passkey SHALL be added for `autodo.example-tailnet.ts.net`, and while the switch is off asking to add one there SHALL be refused with `no_host_name`
 
 ### Requirement: USR-011 Profile
 Each user SHALL have a profile: the name autodo calls them by (`you.name`, CFG-023) and an optional picture.

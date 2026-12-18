@@ -110,7 +110,7 @@ def test_the_public_feed_and_where_to_paste_it(world: World) -> None:
     calendar = world.instance.calendar
     calendar.new_url("alex")
     calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
-    calendar.published = lambda: Published(host="autodo.example-tailnet.ts.net")
+    calendar.published = lambda: Published(host="autodo.example-tailnet.ts.net", feed=True)
     page = world.open("/calendar")
     page.get_by_role("button", name="Calendar app link").click()
     public = page.locator("[data-feed-public]")
@@ -118,7 +118,7 @@ def test_the_public_feed_and_where_to_paste_it(world: World) -> None:
     public.get_by_role("switch", name="Also for Proton or Google Calendar").click()
     expect(public).to_have_attribute("data-on", "true")
     expect(public.locator("[data-feed-url]")).to_contain_text(
-        re.compile(r"^https://autodo\.example-tailnet\.ts\.net/feed/.+\.ics")
+        re.compile(r"^https://autodo\.example-tailnet\.ts\.net:8443/feed/.+\.ics")
     )
     expect(public).to_contain_text("In Proton Calendar: Add calendar, From URL.")
     expect(public).to_contain_text("In Google Calendar: Other calendars, From URL.")

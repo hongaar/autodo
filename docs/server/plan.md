@@ -85,10 +85,11 @@ outside loopback, RFC 1918, IPv6 unique-local and link-local addresses (WEB-002)
 | DSM reverse proxy, QuickConnect, a port forward, or a Cloudflare tunnel | autodo on a public name | No: reachable from the internet, or a third party terminates TLS | Rejected |
 
 What the recommended option changes in autodo:
-- **Private networks** become a named opt-in next to LAN access. In userspace networking `tailscaled` hands a
-  tailnet connection to the app from `127.0.0.1`; autodo already tells those clients apart by the socket's owning
-  process (CAL-014) and refuses them on the app today. The opt-in lets them in instead, and the audit log names
-  them as tailnet clients. The constitution's P1 says "LAN" today, so this is a `constitution:` change.
+- **Private networks** are an opt-in next to LAN access: "Open on your tailnet" (`computer.tailnet`, WEB-006),
+  in Settings and as "Open from anywhere" in Connections. In userspace networking `tailscaled` hands a tailnet
+  connection to the app from `127.0.0.1`; autodo tells those clients apart by the socket's owning process
+  (CAL-014), refuses them while the switch is off, and lets them log in while it is on. Constitution P1 (v1.15)
+  names the household's tailnet next to the LAN.
 - **Certificates:** with `tailscale serve`, clients see a real certificate, so nobody installs the instance CA,
   and the browser treats the page as a secure context (needed for installing it as an app, a service worker and
   Web Push). Without it, each device trusts the instance CA as today.
@@ -98,7 +99,8 @@ What the recommended option changes in autodo:
   name appear in the public Certificate Transparency logs. The runbook gives the NAS a neutral machine name and
   uses Tailscale's generated tailnet name, so no household name ends up there (P2).
 - **One Tailscale, two jobs.** The calendar feed's Funnel and the tailnet-only app share one `tailscaled` and
-  one machine. Funnel publishes only the feed listener's port; the app's port is served to the tailnet only.
+  one machine. The app is served to the tailnet on port 443, at `https://autodo.<tailnet>.ts.net`; Funnel
+  publishes only the feed listener, on public port 8443 (Funnel allows 443, 8443 and 10000).
 
 ### 3. Proton Bridge on DSM
 **Short answer: yes, in a container, on an x86_64 NAS, unsupported by Proton but widely done.**
@@ -256,7 +258,7 @@ documentation, not a live check.
 |---|---|---|---|
 | **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S4 Android WebView with a `ts.net` certificate and with the instance CA (moved to stage 5) | spikes | Findings in this file and `docs/integrations.md` |
 | **1. autodo on the NAS, on the LAN** | The user guide [On a Synology NAS](https://autodo.now/docs/nas/) (`site/docs/nas.md`) with a Container Manager project file for autodo and the community Bridge image pinned by digest; later the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
-| **2. From anywhere** | private networks under the `constitution:` change of P1; private networks as an opt-in next to LAN (WEB-002); autodo's own Tailscale serves the app to the tailnet, turned on in Connections; `Origin` for the tailnet name | full spec | The phone's browser and any desktop browser use autodo from anywhere |
+| **2. From anywhere** | Change `tailnet-access` (P1 v1.15, WEB-006, WEB-007): "Open on your tailnet" next to LAN access; autodo's own Tailscale serves the app to the tailnet on 443 and the feed on Funnel 8443; passkeys on the tailnet name; the guide's [Open me from anywhere](https://autodo.now/docs/nas/#tailnet) | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
 | **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing (organisation account), internal test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |

@@ -71,6 +71,7 @@ class HealthService:
             ("mail", self._mail),
             ("disk-space", self._disk_space),
             ("calendar-feed", self._calendar_feed),
+            ("tailnet", self._tailnet),
         ]
         results: list[CheckResult] = []
         took: list[str] = []
@@ -104,7 +105,16 @@ class HealthService:
         if public and calendar.paused():
             return health.calendar_feed(True, None, "paused")
         published = calendar.published()
-        return health.calendar_feed(public, published.host, published.problem)
+        return health.calendar_feed(public, published.feed_host, published.problem)
+
+    def _tailnet(self) -> CheckResult:
+        """The app on the household's tailnet (WEB-007)."""
+        instance = self.instance
+        on = instance.claimed() and instance.settings.tailnet
+        if on and not instance.calendar.has_tailscale_key():
+            return health.tailnet(True, None, "no_key")
+        published = instance.calendar.published()
+        return health.tailnet(on, published.tailnet_url, published.problem)
 
     def _cloud(self) -> CheckResult:
         instance = self.instance

@@ -10,7 +10,7 @@ import pytest
 from autodo.ports.jobs import JOBS
 
 TEXTS = Path(__file__).parents[2] / "frontend/src/screens/today/texts"
-CHECKS = ("storage", "cloud-storage", "mail", "disk-space", "calendar-feed")
+CHECKS = ("storage", "cloud-storage", "mail", "disk-space", "calendar-feed", "tailnet")
 """The checks that can be a card on Today; `jobs` never is (HLT-013)."""
 
 

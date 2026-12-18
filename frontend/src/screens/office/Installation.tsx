@@ -64,6 +64,14 @@ export function Installation({ onChange }: { onChange: () => void }) {
               line={`${t("installation.address.line")} ${t(c.lan ? "installation.address.lan" : "installation.address.here")}`}
               stateText={t("installation.address.home")}
             />
+            {c.tailnet && (
+              <Row
+                testId="tailnet"
+                title={c.tailnet}
+                line={t("installation.tailnet.line")}
+                stateText={t("installation.tailnet.state")}
+              />
+            )}
             <Row
               testId="certificate"
               title={t("installation.certificate")}
