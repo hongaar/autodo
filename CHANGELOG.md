@@ -2,6 +2,20 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.2.1 (2026-12-18)
+
+### Better
+- The Proton Bridge choice now also finds Bridge running in its own container next to autodo, as on a NAS. A mailbox that can't be reached says why, for example that its server name wasn't found.
+- "Look at the mail" on a card on Today opens the mail right there, beside your cards, instead of taking you to Mail.
+- Where something is and what happened to it are now one quiet section at the end of every side sheet, with Move and Put it back where they were. Subscriptions show their history too, and days in it read as days.
+
+### Fixed
+- When autodo isn't sure enough about a mail, the reason on its card is now in your language and in plain words, instead of an English line that named a category.
+- A reminder or a second confirmation of an appointment no longer puts it on the Calendar twice. The mail is added to the event that is already there.
+
+### Heads-up
+- autodo can now open on your own Tailscale network, so your phone and laptop reach it from anywhere, with your login. Turn on "Open on your tailnet" in Settings. The public calendar feed moved to port 8443: paste its new link into Proton or Google Calendar once.
+
 ## 1.2.0 (2026-12-17)
 
 ### New
