@@ -251,7 +251,7 @@ class TuningService:
         self, workload: str, value: str, confidence_pm: int, threshold_pm: int
     ) -> tu.Settled:
         _, tunable = self.workload(workload)
-        return tu.settle(tunable, value, confidence_pm, threshold_pm)
+        return tu.settle(tunable, value, confidence_pm, threshold_pm, self.instance.language())
 
     # ── what stands for an item (TUN-004, TUN-019) ──────────────────────────
     def sorter(self, workload: str) -> Sorter:

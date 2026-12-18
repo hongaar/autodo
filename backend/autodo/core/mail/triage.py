@@ -105,7 +105,26 @@ MAIL_TRIAGE = Workload(
     tuning=Tunable(
         field="category",
         names={NOISE: "Noise", FYI: "FYI", ACTION: "Action", DOCUMENT: "Document"},
-        bars=(Bar(ACTION, Stop.BALANCED, FYI), Bar(NOISE, Stop.STRICT, FYI)),
+        bars=(
+            Bar(
+                ACTION,
+                Stop.BALANCED,
+                FYI,
+                (
+                    "I'm not sure this mail asks anything of you.",
+                    "Ik weet niet zeker of deze mail iets van je vraagt.",
+                ),
+            ),
+            Bar(
+                NOISE,
+                Stop.STRICT,
+                FYI,
+                (
+                    "I'm not sure this mail can go unread.",
+                    "Ik weet niet zeker of deze mail ongelezen weg kan.",
+                ),
+            ),
+        ),
         example_fields=("mail.from", "mail.subject"),
         sender_field="mail.from",
     ),

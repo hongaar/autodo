@@ -1,7 +1,7 @@
 """Tuning how sorting and extracting workloads decide (assistant/tuning), with ``example.sort``
 and ``example.extract``.
 
-TUN-001.a, TUN-003.a/b, TUN-004.a/b, TUN-005.a/b, TUN-006.a/b, TUN-010.a, TUN-012.a, TUN-018.a,
+TUN-001.a, TUN-003.a/b/c, TUN-004.a/b, TUN-005.a/b, TUN-006.a/b, TUN-010.a, TUN-012.a, TUN-018.a,
 TUN-019.a, TUN-020.a/b, MEM-002.b.
 """
 
@@ -49,6 +49,14 @@ def test_below_the_bar_the_fallback(s: Sorting) -> None:
         "Not sure enough for urgent",
         URGENT,
     )
+
+
+@pytest.mark.spec("TUN-003.c")
+def test_the_reason_in_the_instance_language(s: Sorting) -> None:
+    s.instance.set_language("alex", "nl")
+    s.answers["Roof leaks"] = (URGENT, 0.85)
+    thing = s.sort_new("Roof leaks")
+    assert (thing.value, thing.reason) == (NORMAL, "Niet zeker genoeg voor urgent")
 
 
 @pytest.mark.spec("TUN-003.b")
