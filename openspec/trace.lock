@@ -3444,6 +3444,24 @@
       },
       "text": "0711630cd903a1c5"
     },
+    "EVT-015.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_a_reminder_makes_no_second_event": "44178ff925b42b5f"
+      },
+      "text": "ae38ee717d8ae74e"
+    },
+    "EVT-015.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_another_thing_at_the_same_time": "9d9160811f4633f8"
+      },
+      "text": "30d2c84b9ee669f2"
+    },
+    "EVT-015.c": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_a_reminder_of_a_dismissed_event": "360b0881b4cf4933"
+      },
+      "text": "02f60037a3aca220"
+    },
     "FX-001.a": {
       "tests": {
         "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5"

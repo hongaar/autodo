@@ -1,6 +1,6 @@
 """Events from mail and papers: extraction, one per happening, Maybe, later changes.
 
-MTR-031.a/b/c, MTR-032.a/b, ARC-031.a/b, EVT-003.a, EVT-004.a, EVT-005.a/b.
+MTR-031.a/b/c, MTR-032.a/b, ARC-031.a/b, EVT-003.a, EVT-004.a, EVT-005.a/b, EVT-015.a/b/c.
 """
 
 from __future__ import annotations
@@ -222,3 +222,54 @@ def test_cancelled(t: Triaged) -> None:
     _sweep(t)
     (found,) = _events(t)
     assert (found.item_id, found.state) == (first.item_id, EventState.CANCELLED)
+
+
+# ── a reminder of an event already there (EVT-015) ──────────────────────────
+def _dentist(t: Triaged) -> Event:
+    booked = _event("Dentist appointment Example Dental", "2026-12-18", "14:05", "15:05")
+    _info(
+        t,
+        "Booked",
+        "Your appointment on 18 December at 14:05",
+        booked | {"place": "Example Dental, Zeist"},
+    )
+    _sweep(t)
+    (found,) = _events(t)
+    return found
+
+
+@pytest.mark.spec("EVT-015.a")
+def test_a_reminder_makes_no_second_event(t: Triaged) -> None:
+    first = _dentist(t)
+    reminder = _event("Appointment at the dental practice", "2026-12-18", "14:05", "15:05")
+    _info(t, "Reminder", "A reminder of your appointment tomorrow", reminder)
+    _sweep(t)
+    (found,) = _events(t)
+    assert found.item_id == first.item_id
+    assert found.title == "Dentist appointment Example Dental"
+    mails = [t.mail("Booked").item_id, t.mail("Reminder").item_id]
+    assert t.instance.events.sources(found.item_id) == mails
+
+
+@pytest.mark.spec("EVT-015.b")
+def test_another_thing_at_the_same_time(t: Triaged) -> None:
+    _dentist(t)
+    training = _event("Football training", "2026-12-18", "14:05", "15:00", place="Sports park")
+    _info(t, "Training", "Training moves to Friday afternoon", training)
+    _sweep(t)
+    assert sorted(e.title for e in _events(t)) == [
+        "Dentist appointment Example Dental",
+        "Football training",
+    ]
+
+
+@pytest.mark.spec("EVT-015.c")
+def test_a_reminder_of_a_dismissed_event(t: Triaged) -> None:
+    first = _dentist(t)
+    t.instance.events.not_right("alex", first.item_id)
+    reminder = _event("Appointment at the dental practice", "2026-12-18", "14:05", "15:05")
+    _info(t, "Reminder", "A reminder of your appointment tomorrow", reminder)
+    _sweep(t)
+    (found,) = _events(t)
+    assert (found.item_id, found.state) == (first.item_id, EventState.DISMISSED)
+    assert t.instance.events.sources(found.item_id) == [t.mail("Booked").item_id]
