@@ -41,6 +41,8 @@ runs on your computer.
 
 When Bridge isn't running, I can't read your mail. I catch up once it runs again.
 
+Running me on a Synology NAS? Bridge runs in its own container there: see [On a Synology NAS](/docs/nas/).
+
 ## Trust the Bridge certificate {#bridge-certificate}
 
 A mail server on your own computer, such as Proton Bridge, shows a certificate that no public authority signed.

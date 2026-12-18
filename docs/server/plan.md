@@ -37,7 +37,8 @@ stages and the owner's decisions. The owner approved it on 2026-12-13.
 - **P1 may change** from "LAN" to "LAN or a private network the household controls"; the public internet stays
   excluded (owner, 2026-12-11).
 - On 2026-12-13 the owner took the recommendations for the rest:
-  - **Bridge image:** autodo builds and signs its own `autodo-bridge` image from Proton's unmodified source.
+  - **Bridge image:** autodo builds and signs its own `autodo-bridge` image from Proton's unmodified source. Until
+    then the NAS guide uses the community image, pinned by digest (owner, 2026-12-18).
   - **Desktop:** the installed web app is the desktop client. A local replica through cloud storage stays
     available for offline use.
   - **After a restart** the instance waits for an unlock by a user or a paired device. No auto-unlock key.
@@ -254,7 +255,7 @@ documentation, not a live check.
 | Stage | What | Lane | Delivers |
 |---|---|---|---|
 | **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S4 Android WebView with a `ts.net` certificate and with the instance CA (moved to stage 5) | spikes | Findings in this file and `docs/integrations.md` |
-| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
+| **1. autodo on the NAS, on the LAN** | The user guide [On a Synology NAS](https://autodo.now/docs/nas/) (`site/docs/nas.md`) with a Container Manager project file for autodo and the community Bridge image pinned by digest; later the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
 | **2. From anywhere** | private networks under the `constitution:` change of P1; private networks as an opt-in next to LAN (WEB-002); autodo's own Tailscale serves the app to the tailnet, turned on in Connections; `Origin` for the tailnet name | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
