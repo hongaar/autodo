@@ -1304,10 +1304,16 @@
     },
     "BRF-023.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "52b4b4c78c2aff3a",
+        "frontend/src/screens/today/today.test.tsx::a proposal from a mail links to that mail": "6a11df00bded16a5",
         "tests/integration/test_mail_step_cards.py::test_a_proposal_links_to_its_mail": "494c9ffcc10bb0d3"
       },
       "text": "d69450fbea7d1391"
+    },
+    "BRF-023.b": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::the mail opens over Today and closes back to it": "ea48056833505b2e"
+      },
+      "text": "c82cb511fad855bb"
     },
     "BUD-001.a": {
       "tests": {
@@ -6396,7 +6402,7 @@
     "MTR-044.b": {
       "tests": {
         "frontend/src/screens/mail/Mail.test.tsx::always putting mail like this away, and Undo": "a03850d99400300d",
-        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "f963db8070651314"
+        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "e2dfd7bc5cb3bb08"
       },
       "text": "e0efcc6556ffd5c5"
     },

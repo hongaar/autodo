@@ -50,6 +50,9 @@ These came out of the owner's feedback and apply everywhere.
   - a question is answered on the card with solid ink buttons ("Home", "Business");
   - anything else has one ink-edged button that opens the card ("How to sign →", "Read the draft →", "Show me how →");
     a todo card has its done words next to it as plain text with a tick ("✓ It's done").
+- A question that came from a mail has "Look at the mail →" beside its answers. It opens the mail in a side sheet
+  over Today, so Today stays where it was.
+- Buttons with a fill or an edge come first on a card, plain ones without a border last.
 - "Tomorrow" (with an alarm clock) on a card moves it to tomorrow. Holding it (or hovering, on a wide screen)
   offers "In three days" and "Next week".
 - **Today**, a short list of today's events (time, or "Day 2 of 3" for a stay; title, place; a Maybe with Keep

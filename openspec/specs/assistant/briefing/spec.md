@@ -297,9 +297,15 @@ SHALL take back what the answer did to each step (BRF-011). Any other proposal S
 
 ### Requirement: BRF-023 A proposal links to the mail it came from
 The card of a proposed action (ACT-008) or of a mail's mailbox steps (BRF-022) whose action was requested for a mail
-SHALL link to that mail beside its answers. A proposal that came from no mail SHALL have no such link.
+SHALL link to that mail beside its answers. A proposal that came from no mail SHALL have no such link. A link from a
+card on Today to a mail SHALL open that mail in a side sheet over Today, so the person does not leave Today.
 
 #### Scenario: BRF-023.a Look at the mail first
 - **GIVEN** a proposal to move the mail `School closed`, and a proposal to add the todo `Pay the rent` that came from no mail
 - **WHEN** a user opens Today
 - **THEN** the card of `School closed` SHALL link to that mail beside Yes and No, and the card of `Pay the rent` SHALL NOT
+
+#### Scenario: BRF-023.b The mail opens over Today
+- **GIVEN** the card of `School closed` on Today
+- **WHEN** a user presses its link to the mail, then closes the mail
+- **THEN** the mail SHALL open in a side sheet with Today still behind it, and after closing it Today SHALL show the card of `School closed` again
