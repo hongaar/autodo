@@ -31,26 +31,26 @@ HISTJS = open("history.js").read()
 I_HIST = 'clock-counter-clockwise'
 def histrow(var):
     """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
-    return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 15px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
-          <span style="flex: 0 0 96px; display: flex; flex-direction: column; white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
+    return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
+          <span style="flex: 0 0 88px; display: flex; flex-direction: column; white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
           <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
             <span style="text-decoration: {{{{{var}.deco}}}}"><b style="font-weight: 600">{{{{{var}.who}}}}</b> {{{{{var}.what}}}}</span>
-            <sc-if value="{{{{{var}.hasWhy}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: 14px; opacity: .85">{{{{{var}.why}}}}</span></sc-if>
+            <sc-if value="{{{{{var}.hasWhy}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: 13px">{{{{{var}.why}}}}</span></sc-if>
             <span style="display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap">
               <sc-if value="{{{{{var}.learned}}}}" hint-placeholder-val="{{{{false}}}}"><span style="display: inline-flex; align-items: center; gap: 4px; {M}; font-size: 10px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{ico(I_LEARN, 12)}Learned from you</span></sc-if>
-              <sc-if value="{{{{{var}.canBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{{var}.putBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 15px; text-decoration: underline">Put it back</button></sc-if>
-              <sc-if value="{{{{{var}.isBack}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{STAMP}">Put back</span><button onClick="{{{{{var}.undoBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button></sc-if>
+              <sc-if value="{{{{{var}.canBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{{var}.putBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 14px; text-decoration: underline">Put it back</button></sc-if>
+              <sc-if value="{{{{{var}.isBack}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{STAMP}">Put back</span><button onClick="{{{{{var}.undoBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 14px; text-decoration: underline">Undo</button></sc-if>
             </span>
           </span>
         </div>"""
 def historypart(panel, where=""):
     """Where it is and what happened to it, newest first (#450, #461): the fine print at the end of a sheet, so
-    it sits in a light gray box in gray ink, under its label like every section. ``where`` is the place line and the
+    it sits below a hairline in smaller, softer ink (80%, 4.5:1 on every stock), under its label like every section. ``where`` is the place line and the
     ways to move it; a step's reason that the place line already gives is left out. Folded to its latest step."""
     return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
-      <div data-history style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
+      <div data-history style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent)">
         {sec(I_HIST, "What happened")}
-        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.42; background: {{{{fine}}}}; color: {{{{fineInk}}}}; border-radius: 18px; padding: 12px 16px 8px">
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.42; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent)">
         {where}
         <div style="display: flex; flex-direction: column; gap: 8px; {'border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 10px; margin-top: 4px' if where else ''}">
           <sc-if value="{{{{histShut}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -58,7 +58,7 @@ def historypart(panel, where=""):
           </sc-if>
           <sc-for list="{{{{histRows}}}}" as="hr" hint-placeholder-count="0">{histrow("hr")}</sc-for>
           <sc-if value="{{{{histMore}}}}" hint-placeholder-val="{{{{true}}}}">
-          <button aria-expanded="{{{{histOpen}}}}" onClick="{{{{toggleHist}}}}" style="align-self: flex-start; background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">{{{{histToggle}}}}</button>
+          <button aria-expanded="{{{{histOpen}}}}" onClick="{{{{toggleHist}}}}" style="align-self: flex-start; background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 14px; text-decoration: underline">{{{{histToggle}}}}</button>
           </sc-if>
         </div>
         </div>
@@ -859,12 +859,12 @@ def reviewpart(panel):
       </div>"""
 def mailwhere():
     """Where a mail is and why, and Move to another area (#322): the top of What happened."""
-    return f"""<div data-where style="font-size: 15px; line-height: 1.42">{{{{openFiled}}}}</div>
+    return f"""<div data-where style="font-size: 14px; line-height: 1.42">{{{{openFiled}}}}</div>
         <sc-if value="{{{{hasMailMoved}}}}" hint-placeholder-val="{{{{false}}}}">
           {doneline("Moved", "mailMovedNote", "undoMailMove")}
         </sc-if>
         <sc-if value="{{{{mailNotMoving}}}}" hint-placeholder-val="{{{{true}}}}">
-          <button onClick="{{{{startMailMove}}}}" style="align-self: flex-start; background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Move to another area</button>
+          <button onClick="{{{{startMailMove}}}}" style="align-self: flex-start; background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 14px; text-decoration: underline">Move to another area</button>
         </sc-if>
         <sc-if value="{{{{mailMoving}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="fold a-unfold"><div>
@@ -875,26 +875,26 @@ def mailwhere():
                 <sc-for list="{{{{mailAreas}}}}" as="a" hint-placeholder-count="1">
                   <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
                 </sc-for>
-                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 14px; text-decoration: underline">Cancel</button>
               </div>
             </div>
           </div></div>
         </sc-if>"""
 def paperwhere():
     """Where a paper is and why, Move and Remove (#248), and how long it is kept: the top of What happened."""
-    return f"""<div data-where style="font-size: 15px; line-height: 1.42">{{{{openFiled}}}}</div>
+    return f"""<div data-where style="font-size: 14px; line-height: 1.42">{{{{openFiled}}}}</div>
         <sc-if value="{{{{hasMoved}}}}" hint-placeholder-val="{{{{false}}}}">
           {doneline("Filed", "movedNote", "undoMove")}
         </sc-if>
         <sc-if value="{{{{notMoving}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; gap: 6px 18px; flex-wrap: wrap">
-            <button onClick="{{{{startMove}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Move</button>
+            <button onClick="{{{{startMove}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 14px; text-decoration: underline">Move</button>
             <sc-if value="{{{{canRemove}}}}" hint-placeholder-val="{{{{false}}}}">
-              <button onClick="{{{{removePaper}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Remove</button>
+              <button onClick="{{{{removePaper}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 14px; text-decoration: underline">Remove</button>
             </sc-if>
           </div>
           <sc-if value="{{{{hasKeep}}}}" hint-placeholder-val="{{{{true}}}}">
-            <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{keepLine}}}}</p>
+            <p style="margin: 0; font-size: 13px; line-height: 1.42">{{{{keepLine}}}}</p>
           </sc-if>
         </sc-if>
         <sc-if value="{{{{isMoving}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -944,7 +944,7 @@ def paperwhere():
                 <sc-if value="{{{{canMove}}}}" hint-placeholder-val="{{{{false}}}}">
                   <button class="h-ink" onClick="{{{{doMove}}}}" style="background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{moveLabel}}}}</button>
                 </sc-if>
-                <button onClick="{{{{cancelMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+                <button onClick="{{{{cancelMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 14px; text-decoration: underline">Cancel</button>
               </div>
             </div>
           </div></div>
@@ -1594,7 +1594,7 @@ def movebody(panel, today, head=True):
       </sc-if>
       {linkpart(panel)}
       {catpart(panel)}
-      {historypart(panel, '<div data-where style="font-size: 15px; line-height: 1.42">{{openFiled}}</div><a href="#" style="align-self: flex-start; font-size: 15px; padding: 4px 0">Put it somewhere else</a>')}"""
+      {historypart(panel, '<div data-where style="font-size: 14px; line-height: 1.42">{{openFiled}}</div><a href="#" style="align-self: flex-start; font-size: 14px; padding: 4px 0">Put it somewhere else</a>')}"""
 def subslist(px, fold=False):
     """What comes back (#14): one row per subscription, with how often, the next date and one tag. On a phone
     (``fold``) the rows stay folded behind one button, so the page stays short."""
@@ -1740,7 +1740,7 @@ def subbody(panel, head=True):
       <sc-if value="{{{{subDone}}}}" hint-placeholder-val="{{{{false}}}}">
         {doneline("{{subWord}}", "subSaid", "undoSub")}
       </sc-if>
-      {historypart(panel, '<div data-where style="font-size: 15px; line-height: 1.42">{{subFiled}}</div>')}"""
+      {historypart(panel, '<div data-where style="font-size: 14px; line-height: 1.42">{{subFiled}}</div>')}"""
 def nostatement(px):
     """Money before any bank statement: one sentence and the way to give me one."""
     return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
