@@ -6,6 +6,8 @@ can take the port. These helpers keep the socket bound for as long as the test n
 
 from __future__ import annotations
 
+import itertools
+import os
 import socket
 import threading
 import time
@@ -15,6 +17,19 @@ from contextlib import contextmanager
 import uvicorn
 
 START_TIMEOUT = 10
+
+# Ports below every common ephemeral range (Linux 32768+, macOS and Windows 49152+), which the
+# kernel never hands out for port 0 or an outgoing connection. Each xdist worker has its own block.
+SPARE_BASE = 20000
+SPARE_BLOCK = 500
+
+
+def _worker() -> int:
+    name = os.environ.get("PYTEST_XDIST_WORKER", "gw0")
+    return int(name.removeprefix("gw") or 0)
+
+
+_spare = itertools.count(SPARE_BASE + _worker() * SPARE_BLOCK)
 
 
 def released_port() -> int:
@@ -26,6 +41,25 @@ def released_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def spare_port() -> int:
+    """A free port that no other test takes, for code that binds a port number it is given.
+
+    Unlike :func:`released_port`, the number comes from this worker's own block outside the
+    ephemeral range, so nothing else in the run binds it between this call and the code's bind.
+    """
+    end = SPARE_BASE + (_worker() + 1) * SPARE_BLOCK
+    for port in _spare:
+        if port >= end:
+            break
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise RuntimeError("this worker ran out of spare ports")
 
 
 @contextmanager

@@ -36,7 +36,7 @@ from autodo.settings.calendar import PUBLIC_PORT_SETTING
 from autodo.settings.region import TIME_ZONE_SETTING
 from tests.fixtures.followups import events
 from tests.fixtures.ics import events as events_of
-from tests.fixtures.ports import serving
+from tests.fixtures.ports import serving, spare_port
 from tests.fixtures.site import ORIGIN, Site
 from tests.fixtures.tailscale import HOST, FakeTailscale
 from tests.integration.web_api.conftest import log_in
@@ -44,12 +44,6 @@ from tests.integration.web_api.test_calendar_api import WED, flight, home
 
 INTERNET = "203.0.113.7"
 KEY = "tskey-" + "auth-test-0123456789"
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def answers(port: int) -> bool:
@@ -103,7 +97,7 @@ def app(s: Site, built: Path, held: int) -> Iterator[Any]:
 
 @pytest.fixture
 def port(s: Site, app: Any) -> int:
-    chosen = free_port()
+    chosen = spare_port()
     by = s.instance.attribution("user:alex")
     with s.instance.store.session() as session:
         session.set_setting(PUBLIC_PORT_SETTING, str(chosen), by)
