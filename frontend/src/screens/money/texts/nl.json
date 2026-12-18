@@ -65,7 +65,6 @@
   "money.bank.from": "Van",
   "money.bank.to": "Aan",
   "money.bank.description": "Omschrijving",
-  "money.where": "Waar ik het heb opgeborgen",
   "money.where.folder": "{area}, {folder}.",
   "money.where.area": "{area}.",
   "money.where.nowhere": "Nog nergens opgeborgen. Het wacht op jouw antwoord.",

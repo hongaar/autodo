@@ -45,12 +45,12 @@ def histrow(var):
         </div>"""
 def historypart(panel, where=""):
     """Where it is and what happened to it, newest first (#450, #461): the fine print at the end of a sheet, so
-    it sits below a hairline in smaller, softer ink (80%, 4.5:1 on every stock), under its label like every section. ``where`` is the place line and the
-    ways to move it; a step's reason that the place line already gives is left out. Folded to its latest step."""
+    it sits under a hairline below its label, as Related does, in smaller, softer ink (80%, 4.5:1 on every stock).
+    ``where`` is the place line and the ways to move it; a step's reason that the place line already gives is left out. Folded to its latest step."""
     return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
-      <div data-history style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent)">
+      <div data-history style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
         {sec(I_HIST, "What happened")}
-        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.42; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent)">
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.42; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent); padding-top: 10px; border-top: 1px solid color-mix(in srgb, {{{{ink}}}} 15%, transparent)">
         {where}
         <div style="display: flex; flex-direction: column; gap: 8px; {'border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 10px; margin-top: 4px' if where else ''}">
           <sc-if value="{{{{histShut}}}}" hint-placeholder-val="{{{{true}}}}">

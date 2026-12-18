@@ -1,6 +1,7 @@
-import { useContext, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { client } from "../../app/api";
-import { LanguageContext, useT } from "../../app/i18n";
+import { longDay } from "../../app/facts";
+import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { useClock, useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Icon } from "../../ui/Icon";
@@ -23,8 +24,8 @@ const ACTIONS = new Set([
   "import_statement",
   "set_vat",
 ]);
-const THINGS = new Set(["mail", "document", "inbox_file", "todo", "event", "transaction"]);
-const CAME = new Set(["mail", "document", "todo", "event", "transaction"]);
+const THINGS = new Set(["mail", "document", "inbox_file", "todo", "event", "transaction", "subscription"]);
+const CAME = new Set(["mail", "document", "todo", "event", "transaction", "subscription"]);
 const LINKS = new Set(["follows_up", "filed_from", "pays"]);
 const FOLDERS: Record<string, string> = { action: "needs_you", fyi: "for_reading", document: "for_reading" };
 const CODES = new Set([
@@ -47,8 +48,21 @@ const CODES = new Set([
   "item.moved",
 ]);
 
+const DAY = /^\d{4}-\d{2}-\d{2}/;
+
+/** A step's facts with its days (a todo put off until, the next one due) written as a person writes them. */
+function days(facts: Step["facts"], language: Language): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(facts).map(([k, v]) => [k, DAY.test(v) ? longDay(v, language) : v]),
+  );
+}
+
 /** What a step says after its who, from its code and facts (ADR 0018: the frontend writes the sentences). */
-export function stepText(t: ReturnType<typeof useT>, step: Pick<Step, "code" | "facts">): string {
+export function stepText(
+  t: ReturnType<typeof useT>,
+  step: Pick<Step, "code" | "facts">,
+  language: Language,
+): string {
   const f = step.facts;
   const thing = () => t(`history.thing.${THINGS.has(f.kind ?? "") ? f.kind : "other"}`);
   const folder = (category: string | undefined) => t(`mail.folder.${FOLDERS[category ?? ""] ?? "put_away"}`);
@@ -71,11 +85,21 @@ export function stepText(t: ReturnType<typeof useT>, step: Pick<Step, "code" | "
         ? t("history.code.mail.category.noise")
         : t("history.code.mail.category", { folder: folder(f.category) });
     default:
-      return CODES.has(step.code) ? t(`history.code.${step.code}`, { ...f }) : t("history.code.other");
+      return CODES.has(step.code)
+        ? t(`history.code.${step.code}`, days(f, language))
+        : t("history.code.other");
   }
 }
 
-function Row({ step, onPress }: { step: Step; onPress: (how: "put_back" | "undo") => void }) {
+function Row({
+  step,
+  shown,
+  onPress,
+}: {
+  step: Step;
+  shown: string;
+  onPress: (how: "put_back" | "undo") => void;
+}) {
   const t = useT();
   const language = useContext(LanguageContext);
   const clock = useClock();
@@ -83,7 +107,8 @@ function Row({ step, onPress }: { step: Step; onPress: (how: "put_back" | "undo"
   const at = new Date(step.at);
   const who = step.who === me ? t("history.you") : step.who;
   const back = step.undo === "done";
-  const why = [step.reason, step.how === "asked" && t("history.asked")].filter(Boolean).join(" · ");
+  const reason = step.reason && !shown.includes(step.reason) ? step.reason : "";
+  const why = [reason, step.how === "asked" && t("history.asked")].filter(Boolean).join(" · ");
   return (
     <li className={styles.step} data-step={step.id} data-code={step.code} data-put-back={back || undefined}>
       <span className={styles.when}>
@@ -92,7 +117,7 @@ function Row({ step, onPress }: { step: Step; onPress: (how: "put_back" | "undo"
       </span>
       <span className={styles.text}>
         <span className={styles.what}>
-          <b>{who}</b> {stepText(t, step)}
+          <b>{who}</b> {stepText(t, step, language)}
         </span>
         {why && <span className={styles.why}>{why}</span>}
         {step.learned > 0 && (
@@ -126,32 +151,54 @@ function Row({ step, onPress }: { step: Step; onPress: (how: "put_back" | "undo"
   );
 }
 
-/** The story of steps, newest first: the newest alone until Show all (ACT-018.a). The gallery shows it as is. */
+/** The class of a quiet link in What happened, for the place's own Move or Remove (#461). */
+export const fineLink = styles.link;
+
+/**
+ * Where an item is and what happened to it (ACT-018.a): the fine print at the end of a side sheet, under a hairline
+ * in smaller, softer ink. `where` is the place line and the ways to move it; a step's reason that `shown` (the place
+ * line's words) already gives is left out. The steps are folded to the newest until Show all. The gallery shows it
+ * as is.
+ */
 export function Story({
   steps,
+  where,
+  shown = "",
   failed = false,
   onPress,
 }: {
   steps: Step[];
+  where?: ReactNode;
+  shown?: string;
   failed?: boolean;
   onPress: (step: Step, how: "put_back" | "undo") => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  if (steps.length === 0) return null;
-  const shown = open ? steps : steps.slice(0, 1);
+  if (steps.length === 0 && !where) return null;
+  const listed = open ? steps : steps.slice(0, 1);
   return (
     <Section icon="clock-counter-clockwise" label={t("history.title")} data-history>
-      <div className={styles.box}>
-        <ul className={styles.steps}>
-          {shown.map((step) => (
-            <Row key={step.id} step={step} onPress={(how) => onPress(step, how)} />
-          ))}
-        </ul>
-        {steps.length > 1 && (
-          <button type="button" className={styles.link} aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t("history.show_less") : t("history.show_all", { count: steps.length })}
-          </button>
+      <div className={styles.fine}>
+        {where && <div className={styles.where}>{where}</div>}
+        {steps.length > 0 && (
+          <div className={styles.story}>
+            <ul className={styles.steps}>
+              {listed.map((step) => (
+                <Row key={step.id} step={step} shown={shown} onPress={(how) => onPress(step, how)} />
+              ))}
+            </ul>
+            {steps.length > 1 && (
+              <button
+                type="button"
+                className={styles.link}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                {open ? t("history.show_less") : t("history.show_all", { count: steps.length })}
+              </button>
+            )}
+          </div>
         )}
         {failed && <p role="alert">{t("history.failed")}</p>}
       </div>
@@ -160,17 +207,22 @@ export function Story({
 }
 
 /**
- * What happened to an item (ACT-018.a), at the end of every side sheet: its newest step, and every step, newest
- * first, after Show all. A step autodo can undo has Put it back; a step it learned from you says so. `seen` is the
- * sheet's own answer: when it changes, the story is fetched again.
+ * Where an item is and what happened to it (ACT-018.a), at the end of every side sheet: the place line and its ways
+ * to move it, then its newest step, and every step, newest first, after Show all. A step autodo can undo has Put it
+ * back; a step it learned from you says so. `seen` is the sheet's own answer: when it changes, the story is fetched
+ * again.
  */
 export function WhatHappened({
   item,
   seen,
+  where,
+  shown,
   onChange,
 }: {
   item: string | number;
   seen?: unknown;
+  where?: ReactNode;
+  shown?: string;
   onChange?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
@@ -189,6 +241,12 @@ export function WhatHappened({
     onChange?.();
   };
   return (
-    <Story steps={found.data?.steps ?? []} failed={failed} onPress={(step, how) => void press(step, how)} />
+    <Story
+      steps={found.data?.steps ?? []}
+      where={where}
+      shown={shown}
+      failed={failed}
+      onPress={(step, how) => void press(step, how)}
+    />
   );
 }

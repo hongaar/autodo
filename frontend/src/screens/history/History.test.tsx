@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
+import { Story } from "./History";
 
 spec(
   ["ACT-018.a"],
@@ -10,7 +11,8 @@ spec(
     const user = userEvent.setup();
     render(<TestApp at="/mail/regenboog?folder=for_reading" />);
     const story = await screen.findByRole("region", { name: "What happened" });
-    expect(within(story).getAllByRole("listitem")).toHaveLength(1);
+    expect(await within(story).findAllByRole("listitem")).toHaveLength(1);
+    expect(story.querySelector("[data-mail-where]")).not.toBeNull();
     expect(within(story).getByText(/put it away in your mailbox\./)).toBeInTheDocument();
     await user.click(within(story).getByRole("button", { name: "Show all 3 steps" }));
     const steps = within(story).getAllByRole("listitem");
@@ -24,5 +26,41 @@ spec(
     await waitFor(() =>
       expect(within(story).getByRole("button", { name: "Put it back" })).toBeInTheDocument(),
     );
+  },
+);
+
+spec(
+  ["ACT-019.a"],
+  "the place line heads the fine print, its reason is not said twice, and days read as days",
+  async () => {
+    const user = userEvent.setup();
+    const step = (id: string, code: string, facts: Record<string, string>, reason = "") => ({
+      id,
+      at: "2026-12-16T17:47:00Z",
+      who: "autodo",
+      code,
+      facts,
+      reason,
+      learned: 0,
+      how: null,
+      undo: "never" as const,
+      action: null,
+    });
+    render(
+      <Story
+        steps={[
+          step("e1", "todo.later", { until: "2026-12-17" }),
+          step("t1", "triaged", { category: "fyi" }, "A newsletter."),
+        ]}
+        shown="A newsletter."
+        where={<p>Household, For reading. A newsletter.</p>}
+        onPress={() => {}}
+      />,
+    );
+    const story = screen.getByRole("region", { name: "What happened" });
+    expect(within(story).getByText("Household, For reading. A newsletter.")).toBeInTheDocument();
+    expect(within(story).getByRole("listitem")).toHaveTextContent("put it off until December 17, 2026.");
+    await user.click(within(story).getByRole("button", { name: "Show all 2 steps" }));
+    expect(within(story).getAllByText(/A newsletter\./)).toHaveLength(1);
   },
 );

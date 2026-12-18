@@ -65,7 +65,6 @@
   "money.bank.from": "From",
   "money.bank.to": "To",
   "money.bank.description": "Description",
-  "money.where": "Where I put it",
   "money.where.folder": "{area}, {folder}.",
   "money.where.area": "{area}.",
   "money.where.nowhere": "Not put anywhere yet. It waits for your answer.",
