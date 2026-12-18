@@ -247,11 +247,13 @@ def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run)
         raise ApiError(409, "conflict")
     preset = MAIL_PRESET[body.preset]
     host = body.host.strip()
+    port = body.port or preset.port
     if not host and preset.service is not None:
         address = request.client.host if request.client else None
-        host = find_host(preset.service, address, _deps.web(request).context.host_probe) or ""
-        if not host:
+        found = find_host(preset.service, address, _deps.web(request).context.host_probe)
+        if found is None:
             raise ApiError(422, "invalid", {"host": "not_found"})
+        host, port = found.host, found.port
     host = host or preset.host
     if not host:
         raise ApiError(422, "invalid", {"host": "missing"})
@@ -261,7 +263,7 @@ def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run)
             user,
             body.address.strip(),
             host,
-            str(body.port or preset.port),
+            str(port),
             preset.security,
             body.address.strip(),
             body.password,

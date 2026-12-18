@@ -2701,6 +2701,12 @@
       },
       "text": "d18e42832e2a2597"
     },
+    "CON-010.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_host_name_that_is_not_found": "a2cbe7871092fcf6"
+      },
+      "text": "604333769d507aee"
+    },
     "CON-011.a": {
       "tests": {
         "tests/integration/web_api/test_connections.py::test_the_proton_bridge_preset": "e3d8853f6bfae3d5"
@@ -2754,7 +2760,7 @@
         "tests/contract/test_hostprobe_contract.py::test_an_imap_greeting_answers": "df697a8153024ae6",
         "tests/integration/web_api/test_connections.py::test_the_address_the_app_is_reached_from": "10d2006693fc3f50",
         "tests/unit/test_hostservices.py::test_candidates_in_order": "d5b7189f27d86576",
-        "tests/unit/test_hostservices.py::test_the_ui_source_address_is_found": "fbe68cf48bb3d086",
+        "tests/unit/test_hostservices.py::test_the_ui_source_address_is_found": "3f2cde91cbb09c70",
         "tests/unit/test_hostservices.py::test_three_seconds_overall": "1472e4a69f43a700"
       },
       "text": "cdf87f4ac98f3bda"
@@ -2762,14 +2768,21 @@
     "CON-013.b": {
       "tests": {
         "tests/contract/test_hostprobe_contract.py::test_an_http_server_answers": "06bbcef0e65786ec",
-        "tests/unit/test_hostservices.py::test_the_first_that_answers_wins": "7cf940775a219b90"
+        "tests/unit/test_hostservices.py::test_the_first_that_answers_wins": "9a47f8d85600e616"
       },
       "text": "41d413e6b62e50d4"
     },
+    "CON-013.c": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_bridge_container_next_to_autodo": "2dd7f2271b964339",
+        "tests/unit/test_hostservices.py::test_a_bridge_container_next_to_autodo": "bfe0d57eb37bc6c1"
+      },
+      "text": "70ca3315e8267ca7"
+    },
     "CON-014.a": {
       "tests": {
-        "tests/contract/test_hostprobe_contract.py::test_no_login_and_nothing_beyond_this_computer": "785a62481e33a744",
-        "tests/unit/test_hostservices.py::test_only_local_candidates": "b254f3b348475d66"
+        "tests/contract/test_hostprobe_contract.py::test_no_login_and_nothing_beyond_this_computer": "01d02494b9662d5b",
+        "tests/unit/test_hostservices.py::test_only_local_candidates": "e4c90bbb08db25fd"
       },
       "text": "eb2c3c6540dd6b46"
     },
@@ -6396,7 +6409,7 @@
     "MTR-044.b": {
       "tests": {
         "frontend/src/screens/mail/Mail.test.tsx::always putting mail like this away, and Undo": "a03850d99400300d",
-        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "f963db8070651314"
+        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "e2dfd7bc5cb3bb08"
       },
       "text": "e0efcc6556ffd5c5"
     },

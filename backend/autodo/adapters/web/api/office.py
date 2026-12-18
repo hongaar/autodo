@@ -992,9 +992,15 @@ def presets(request: Request, _user: _deps.User, web: WebApp) -> Presets:
     probe = web.context.host_probe
     mailboxes: list[Preset] = []
     for p in MAIL_PRESETS:
-        host = None if p.service is None else find_host(p.service, address, probe)
+        found = None if p.service is None else find_host(p.service, address, probe)
         mailboxes.append(
-            Preset(id=p.key, kind="imap", host=host or p.host, port=p.port, security=p.security)
+            Preset(
+                id=p.key,
+                kind="imap",
+                host=found.host if found else p.host,
+                port=found.port if found else p.port,
+                security=p.security,
+            )
         )
     return Presets(mailboxes=mailboxes)
 
@@ -1134,10 +1140,10 @@ def add_service(
     base_url = preset.base_url
     if preset.service is not None:
         address = request.client.host if request.client else None
-        host = find_host(preset.service, address, web.context.host_probe)
-        if host is None:
+        found = find_host(preset.service, address, web.context.host_probe)
+        if found is None:
             raise ApiError(422, "invalid", {"service": "not_found"})
-        base_url = preset.url_for(host)
+        base_url = preset.url_for(found)
     elif not body.api_key.strip():
         raise ApiError(422, "invalid", {"key": "empty"})
     try:

@@ -14,7 +14,9 @@ server's certificate validates or is trusted, and changing the server or port fo
 Bridge listens on the host's `127.0.0.1` only, so the container has to reach the host's loopback. Choosing
 the **Proton Bridge** preset finds it on its own (spec CON-013): it tries `host.docker.internal`,
 `host.containers.internal`, the address your browser reaches autodo from, and `127.0.0.1`, and fills in the first
-one where Bridge answers. That covers Docker Desktop, Podman Desktop and Windows with `wslc`. When nothing answers,
+one where Bridge answers. Then it tries a Bridge container next to autodo, named `bridge`, `proton-bridge` or
+`protonmail-bridge`, on port `143`, as on a NAS. That covers Docker Desktop, Podman Desktop, Windows with `wslc`
+and a Compose project with Bridge as a second service. When nothing answers,
 the preset says so: start Bridge, log in, and choose the preset again. The rest of this section is for setups
 the preset can't reach:
 

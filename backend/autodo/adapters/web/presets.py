@@ -7,7 +7,7 @@ The connection rules (CON) still apply to what a preset fills in.
 
 from dataclasses import dataclass
 
-from autodo.core.hostservices import BRIDGE, LM_STUDIO, OLLAMA, HostService
+from autodo.core.hostservices import BRIDGE, LM_STUDIO, OLLAMA, Endpoint, HostService
 from autodo.core.mail.rules import TidyFields
 
 
@@ -20,10 +20,9 @@ class Preset:
     service: HostService | None = None
     """A service on this computer: its host is found when it is added (CON-013)."""
 
-    def url_for(self, host: str) -> str:
-        """The base address with ``host`` for a service on this computer."""
-        port = self.service.port if self.service is not None else 80
-        return f"http://{host}:{port}/v1"
+    def url_for(self, at: Endpoint) -> str:
+        """The base address of a service found on this computer."""
+        return f"http://{at.host}:{at.port}/v1"
 
 
 OTHER = "other"

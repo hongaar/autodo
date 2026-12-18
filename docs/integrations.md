@@ -76,7 +76,8 @@ Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main 
     in #42.
   - Bridge in its own container next to autodo (a NAS, Compose): the mailbox is the Bridge service's name and
     the port its image forwards to `127.0.0.1:1143` (`bridge`, `143` with `excavador/proton-bridge`), checked on a
-    Synology DS224+ (#265). `info` inside that container still shows `127.0.0.1:1143`.
+    Synology DS224+ (#265). `info` inside that container still shows `127.0.0.1:1143`. The Bridge preset
+    tries `bridge`, `proton-bridge` and `protonmail-bridge` on 143 (CON-013).
 - **Certificate:** self-signed, valid 20 years, issued for `127.0.0.1` only. Pin its fingerprint rather than
   checking the host name. `cert export` in `--cli` exports it. LOGIN is not refused before STARTTLS, so the
   client must insist on TLS itself.

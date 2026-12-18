@@ -142,7 +142,7 @@ Compose project):
 - Bridge must run as the project's second service: started only by `init`, the name `bridge` doesn't resolve and
   the mailbox fails with `gaierror`. From autodo the mailbox is host `bridge`, port `143`, STARTTLS (the image's
   `socat` forwards 143 to Bridge's `127.0.0.1:1143`); `info` still prints `127.0.0.1` and `1143`, which are only
-  right inside Bridge's container. The Bridge preset finds nothing there today.
+  right inside Bridge's container. The Bridge preset finds it there (CON-013).
 - Mail arrives on the 15-minute sweep. Bridge uses 20 to 45 MiB once synced (a small mailbox).
 
 ### 4. Desktop clients

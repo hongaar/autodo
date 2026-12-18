@@ -588,7 +588,7 @@ class ImapSource:
         except ssl.SSLCertVerificationError:
             raise
         except (OSError, imaplib.IMAP4.error, EOFError) as exc:
-            raise Unreachable(f"could not connect: {type(exc).__name__}") from None
+            raise Unreachable(f"could not connect: {_cause(exc, settings)}") from None
 
     def peek_certificate(self, settings: ServerSettings) -> CertificateInfo:
         client = self._open(settings, pinned=True)
@@ -643,3 +643,14 @@ def _close(client: _Guarded) -> None:
     except Exception:
         with suppress(Exception):
             client.shutdown()
+
+
+def _cause(exc: BaseException, settings: ServerSettings) -> str:
+    """Why a connection failed, in words a user can act on (CON-010)."""
+    if isinstance(exc, socket.gaierror):
+        return f"no host named {settings.host} was found"
+    if isinstance(exc, ConnectionRefusedError):
+        return f"nothing answers on {settings.host} port {settings.port}"
+    if isinstance(exc, TimeoutError):
+        return f"{settings.host} did not answer in time"
+    return type(exc).__name__

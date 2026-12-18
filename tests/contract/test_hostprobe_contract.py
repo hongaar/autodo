@@ -9,7 +9,7 @@ from collections.abc import Iterator
 import pytest
 
 from autodo.adapters.net.hostprobe import SocketHostProbe
-from autodo.core.hostservices import HostService, find_host
+from autodo.core.hostservices import Endpoint, HostService, find_host
 from tests.fixtures.hostprobe import FakeHostProbe
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import Tls, tls
@@ -72,6 +72,6 @@ def test_no_login_and_nothing_beyond_this_computer(cert: Tls) -> None:
     probe = Recording(names={"host.docker.internal": ["203.0.113.10"]})
     with running(ImapTestServer(context=cert.context)) as server:
         service = HostService("a bridge", server.port, "imap")
-        assert find_host(service, None, probe) == "127.0.0.1"
+        assert find_host(service, None, probe) == Endpoint("127.0.0.1", server.port)
         assert server.names() == []  # it greeted; nothing was sent back, no LOGIN
     assert all(address != "203.0.113.10" for address, _, _ in probe.tried)

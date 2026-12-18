@@ -777,6 +777,16 @@ def test_nothing_listening(mail_site: MailSite) -> None:
     assert shown_mailbox(mail_site.app, "home-mail")["state"] == "needs_you"
 
 
+@pytest.mark.spec("CON-010.d")
+def test_a_host_name_that_is_not_found(mail_site: MailSite) -> None:
+    mail_site.add(host="bridge.invalid")
+    cid = mail_site.connection_id()
+    result = mail_site.site.instance.mail.test_connection("alex", cid)
+    assert result.state == "not reachable"
+    assert "no host named bridge.invalid was found" in result.message
+    assert "gaierror" not in result.message
+
+
 @pytest.mark.spec("CON-010.c")
 def test_a_wrong_password(mail_site: MailSite) -> None:
     mail_site.server.refuse_login = True
@@ -894,6 +904,15 @@ def test_the_address_the_app_is_reached_from(mail_site: MailSite) -> None:
     site.host_probe.open.add(("169.254.73.254", 1143))
     app = site.logged_in(address="169.254.73.254")
     assert presets(app)["proton-bridge"]["host"] == "169.254.73.254"
+
+
+@pytest.mark.spec("CON-013.c")
+def test_a_bridge_container_next_to_autodo(mail_site: MailSite) -> None:
+    probe = mail_site.site.host_probe
+    probe.names["bridge"] = ["172.19.0.2"]
+    probe.open.add(("172.19.0.2", 143))
+    bridge = presets(mail_site.app)["proton-bridge"]
+    assert (bridge["host"], bridge["port"], bridge["security"]) == ("bridge", 143, "starttls")
 
 
 # ── mailbox action settings (CON-012) ───────────────────────────────────────────
