@@ -1,4 +1,5 @@
-"""Collect ``@pytest.mark.spec`` tags with a static AST scan (spec SPT-002)."""
+"""Collect spec tags with a static scan (spec SPT-002): pytest marks, frontend ``spec([...])`` calls
+and Android ``@Spec(...)`` annotations."""
 
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ class TaggedTest:
     source_hash: str
     ids: tuple[str, ...]
     junit_key: tuple[str, str]  # (classname, name) as pytest writes them in JUnit XML
+    run_elsewhere: bool = False
+    """An Android test: CI runs it in its own job, so it counts without a result (SPT-002.d)."""
 
 
 @dataclass
@@ -125,6 +128,7 @@ def scan_tests(root: Path) -> TagScan:
         for path in sorted(tests_dir.rglob("test_*.py")):
             scan_file(path, path.relative_to(root).as_posix(), scan)
     scan_frontend(root, scan)
+    scan_android(root, scan)
     return scan
 
 
@@ -194,3 +198,49 @@ def scan_frontend(root: Path, scan: TagScan) -> None:
             continue
         rel = path.relative_to(root).as_posix()
         scan_frontend_file(path, rel, path.relative_to(root / "frontend").as_posix(), scan)
+
+
+_KOTLIN_SPEC = re.compile(r"@Spec\(")
+_KOTLIN_FUN = re.compile(r"\bfun\s+(?:`([^`]+)`|(\w+))\s*\(")
+_KOTLIN_CLASS = re.compile(r"\bclass\s+(\w+)")
+_KOTLIN_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)", re.MULTILINE)
+
+
+def scan_android_file(path: Path, rel: str, scan: TagScan) -> None:
+    """Collect ``@Spec("ID", ...)`` on the test functions of an Android unit test (SPT-002.d)."""
+    source = path.read_text(encoding="utf-8")
+    package = _KOTLIN_PACKAGE.search(source)
+    prefix = f"{package.group(1)}." if package else ""
+    for match in _KOTLIN_SPEC.finditer(source):
+        end = _call_end(source, match.end() - 1)
+        listed = source[match.end() : end - 1]
+        fun = _KOTLIN_FUN.search(source, end)
+        name = (fun.group(1) or fun.group(2)) if fun else ""
+        classes = list(_KOTLIN_CLASS.finditer(source, 0, match.start()))
+        owner = classes[-1].group(1) if classes else path.stem
+        node_id = f"{rel}::{owner}::{name or match.start()}"
+        ids: list[str] = []
+        for part in (p.strip() for p in listed.split(",")):
+            if not part:
+                continue
+            literal = _STRING.fullmatch(part)
+            if literal and SCENARIO_ID_FULL_RE.match(literal.group(1)):
+                ids.append(literal.group(1))
+            else:
+                scan.malformed.append((node_id, part))
+        if not ids or fun is None:
+            continue
+        body = source.find("{", fun.end())
+        segment = source[match.start() : _call_end(source, body) if body >= 0 else fun.end()]
+        unique = tuple(dict.fromkeys(ids))
+        key = (f"{prefix}{owner}", name)
+        scan.tests.append(TaggedTest(node_id, short_hash(segment), unique, key, run_elsewhere=True))
+
+
+def scan_android(root: Path, scan: TagScan) -> None:
+    """Scan ``root/android/*/src/test/**/*.kt`` for spec tags."""
+    android = root / "android"
+    if not android.is_dir():
+        return
+    for path in sorted(android.glob("*/src/test/**/*.kt")):
+        scan_android_file(path, path.relative_to(root).as_posix(), scan)

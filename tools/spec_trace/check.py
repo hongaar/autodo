@@ -83,7 +83,10 @@ def _check_coverage(
             report.add(Finding("uncovered", sid, scenario.location, "no tagged test"))
             continue
         if outcomes is not None:
-            results = [(t, outcomes.get(t.junit_key)) for t in covering]
+            results = [
+                (t, outcomes.get(t.junit_key, Outcome.PASSED if t.run_elsewhere else None))
+                for t in covering
+            ]
             failed = [t.node_id for t, o in results if o is Outcome.FAILED]
             if failed:
                 report.add(Finding("failing", sid, scenario.location, ", ".join(failed)))

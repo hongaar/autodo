@@ -44,11 +44,12 @@ UNCLAIMED_PATHS = (
     "/icon.svg",
     "/icon-192.png",
     "/icon-512.png",
+    "/.well-known/assetlinks.json",
     "/api/firstrun/setup",
     "/api/tls",
 )
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b), and the app
-manifest with its icons (WEB-005.b)."""
+manifest with its icons (WEB-005.b), and the app-link file (WEB-008.a)."""
 READER_PATHS = (
     "/api/firstrun/login",
     "/api/firstrun/passkey",

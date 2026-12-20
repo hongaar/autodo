@@ -21,16 +21,17 @@ autodo, and adds what a phone does best, makes autodo a phone app without a seco
   instance, makes no telemetry or analytics calls, and Google Play only distributes it.
 - **ADR 0022** amends ADR 0004: Kotlin, Gradle and the Android SDK join the stack for `android/`; CI builds and
   tests it; Android scenarios are traced through Kotlin tests (design.md).
+- **SPT-002** (modified): spec tracing reads `@Spec` tags from the app's Kotlin tests next to pytest's.
 
 ## Constitution
 - P1: amended as above. No new outbound host for the instance. The app reaches only the instance's address.
-- P2: no real data in the app's tests; the app keeps only the address, the pinned fingerprint and its settings.
+- P2: no real data in the app's tests; the app keeps only the address, the pinned fingerprint and CA certificate, and its settings.
 - P9: this change; P12: Kotlin and the Android toolchain are added through an ADR.
 - P3, P5, P14, P16: untouched. No other principle is affected.
 
 ## Scenarios
 Added: APP-001.a–e, APP-002.a–b, APP-003.a, APP-004.a, APP-005.a–b, APP-006.a–c, APP-007.a, WEB-008.a–b,
-USR-012.a–c. Modified: none. Removed: none.
+USR-012.a–c, SPT-002.d. Modified: SPT-002 (spec tracing reads Kotlin tests too). Removed: none.
 
 ## Outbound hosts and LLM egress
 None for the instance. The app talks only to the instance's own address.

@@ -692,6 +692,14 @@ export interface Password {
   password2: string;
 }
 
+/** What Add a phone shows (USR-012): the code's text, or why there is none. */
+export interface PhoneCode {
+  address: string | null;
+  fingerprint: string | null;
+  /** ``autodo://connect?u=…`` for the autodo app; ``None`` when no phone can reach it. */
+  code: string | null;
+}
+
 export interface Pick {
   service: string;
   model: string;
@@ -1627,6 +1635,18 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "office.add_a_phone": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: PhoneCode;
+  };
+  "office.phone_code": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: undefined;
+  };
 }
 
 export const endpoints = {
@@ -1734,4 +1754,6 @@ export const endpoints = {
   "office.passkey_options": { method: "POST", path: "/office/profile/passkeys/options" },
   "office.add_passkey": { method: "POST", path: "/office/profile/passkeys" },
   "office.remove_passkey": { method: "DELETE", path: "/office/profile/passkeys/{passkey}" },
+  "office.add_a_phone": { method: "GET", path: "/office/profile/phone" },
+  "office.phone_code": { method: "GET", path: "/office/profile/phone.svg" },
 } as const;

@@ -108,6 +108,7 @@ from autodo.adapters.web.api.contracts.office import (
     PasskeyOptions,
     PasskeyView,
     Password,
+    PhoneCode,
     Pick,
     Preset,
     Presets,
@@ -153,6 +154,8 @@ from autodo.adapters.web.api.contracts.office import (
 from autodo.adapters.web.api.contracts.office import (
     CloudService as CloudServiceRow,
 )
+from autodo.adapters.web.phone import PhoneCode as PhoneCodeOf
+from autodo.adapters.web.phone import phone_code as phone_code_of_settings
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.banks import REVOLUT, links_by_account
@@ -2225,6 +2228,30 @@ async def set_picture(request: Request, user: _deps.User, instance: Inst) -> Don
 def remove_picture(user: _deps.User, instance: Inst) -> Done:
     instance.profile.remove_picture(user)
     return Done()
+
+
+def phone_code_of(instance: Instance, web: Web) -> PhoneCodeOf:
+    settings = instance.settings
+    tailnet = instance.calendar.published().tailnet_url if settings.tailnet else None
+    runtime = web.context.runtime
+    return phone_code_of_settings(
+        tailnet, settings.lan, list(settings.hostnames), runtime.fingerprint if runtime else None
+    )
+
+
+@router.get("/profile/phone", response_model=PhoneCode)
+def add_a_phone(_user: _deps.User, instance: Inst, web: WebApp) -> PhoneCode:
+    """The Add a phone code (USR-012): an address a phone can reach, never a secret."""
+    found = phone_code_of(instance, web)
+    return PhoneCode(address=found.address, fingerprint=found.fingerprint, code=found.text)
+
+
+@router.get("/profile/phone.svg")
+def add_a_phone_picture(_user: _deps.User, instance: Inst, web: WebApp) -> Response:
+    found = phone_code_of(instance, web)
+    if found.text is None:
+        raise ApiError(404, "not_reachable")
+    return Response(found.svg(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/profile/passkeys/options", response_model=PasskeyOptions)

@@ -1478,4 +1478,9 @@ export const mock: Mocks<Endpoints> = {
     state.passkeys = state.passkeys.filter((k) => k.id !== params.passkey);
     return ok;
   },
+  "office.add_a_phone": () => ({
+    address: "https://autodo.example-tailnet.ts.net",
+    fingerprint: null,
+    code: "autodo://connect?u=https://autodo.example-tailnet.ts.net",
+  }),
 };

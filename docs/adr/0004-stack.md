@@ -1,6 +1,6 @@
 # ADR 0004: Tech stack
 
-- Status: accepted (the "Web" row is amended by ADR 0018; spaCy joins the stack through ADR 0020)
+- Status: accepted (the "Web" row is amended by ADR 0018; spaCy joins the stack through ADR 0020; Kotlin and the Android toolchain join it for `android/` through ADR 0022)
 - Date: 2026-11-30
 
 | Concern | Pick | Why |
@@ -19,6 +19,7 @@
 | Packaging | One OCI image, one container, runtime-agnostic (`wslc`, docker, podman, nerdctl); dev container from the same base (ADR 0005) | Self-contained: one artefact to install, restore or share. |
 | Quality | pytest, hypothesis, Playwright, ruff, pyright (strict on core/ports), import-linter, pre-commit, betterleaks, GitHub Actions | |
 | Spec tooling | OpenSpec (npm, pinned) + `tools/spec_trace` | ADR 0001. |
+| Android app | Kotlin, Gradle (wrapper, pinned), the Android SDK, AndroidX WebKit, ZXing, JUnit, in `android/` (ADR 0022) | A small native shell around the instance's own frontend; built and tested in CI. |
 
 ## Amendment (2026-11-30, change `constitution-self-contained`)
 The rows for scheduler, LAN access, secrets and encryption at rest are superseded, and a packaging row has been

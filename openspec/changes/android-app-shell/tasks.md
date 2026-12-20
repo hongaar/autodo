@@ -9,7 +9,7 @@
 
 ## 3. The app
 - [ ] 3.1 `android/` Gradle project, Kotlin, minSdk 29, targetSdk 36; CI job `android` (lint, test, debug APK)
-- [ ] 3.2 spec_trace reads `@Spec` tags from Kotlin tests and Gradle JUnit XML
+- [ ] 3.2 Test SPT-002.d; spec_trace reads `@Spec` tags from Kotlin tests
 - [ ] 3.3 Tests APP-001.a–e; Connect, scan, type, pinning
 - [ ] 3.4 Tests APP-002.a–b; origin lock, bridge
 - [ ] 3.5 Test APP-003.a; Out of reach

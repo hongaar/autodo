@@ -1,4 +1,4 @@
-"""Read JUnit XML results from pytest and the frontend's vitest (specs SPT-002, SPT-005).
+"""Read JUnit XML results from pytest, the frontend's vitest and Gradle (specs SPT-002, SPT-005).
 
 The input is a file produced by this project's own pytest run, not external data.
 """

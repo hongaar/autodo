@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.15 (2026-12-18, change `tailnet-access`).** These principles override any spec, design, task
+**Version 1.16 (2026-12-20, change `android-app-shell`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -28,6 +28,11 @@ check. It is on by default, but sends nothing until a user has accepted it on fi
 turn it off. It fetches only the public list of newest releases, sends nothing about the instance, its users
 or its data, and downloads and installs nothing. Upgrading stays with the host launcher (P14), which looks
 for updates when a user runs it.
+
+The autodo app for phones is a client of the household's own instance, not a second place where autodo runs. It
+shows that instance's own screens, talks only to the address the household gave it, keeps nothing but that
+address, its certificate fingerprint and its own settings, and makes no telemetry or analytics calls. Google Play
+only distributes it, as the image registry distributes the image.
 
 ## P2 Code on GitHub, data never
 The repository MUST NOT contain real financial data, mail, documents, credentials, tokens or personal

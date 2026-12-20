@@ -118,6 +118,35 @@ jobs:
           $found | Format-Table -AutoSize | Out-String | Write-Host
           if ($found) { exit 1 }
 
+  # The Android app (ADR 0022): lint, the unit tests of `core` (they carry the APP-* spec tags; the gate checks
+  # those tags statically) and a debug build. GitHub's Ubuntu runner has the Android SDK. No signing here: release
+  # signing, the app bundle and Play upload are a later change.
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: android
+          path: |
+            android/core/build/test-results/test/*.xml
+            android/app/build/reports/lint-results-debug.html
+            android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
+
   # Secret scan over the full history of every branch and tag (spec GRD-012). The pre-commit hook scans staged
   # changes only. betterleaks is the release binary at the version pinned in .pre-commit-config.yaml, verified
   # against its published checksum.

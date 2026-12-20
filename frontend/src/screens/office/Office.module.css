@@ -290,6 +290,14 @@
   gap: 12px;
 }
 
+.phoneCode {
+  justify-self: start;
+  width: 240px;
+  height: 240px;
+  background: #fff;
+  border-radius: 16px;
+}
+
 .form label {
   display: grid;
   gap: 4px;

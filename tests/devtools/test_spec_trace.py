@@ -232,6 +232,43 @@ def test_frontend_tests_count(repo: Repo, capsys: pytest.CaptureFixture[str]) ->
     assert "frontend/src/ui/Pill.test.tsx::a pill can be chosen" in failing_out
 
 
+@pytest.mark.spec("SPT-002.d")
+def test_android_tests_count(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+    repo.spec()
+    repo.tests(TESTS_BOTH.split('@pytest.mark.spec("ABC-001.a", ')[0])
+    test_file = repo.root / "android/core/src/test/kotlin/now/autodo/core/PillTest.kt"
+    test_file.parent.mkdir(parents=True)
+    test_file.write_text(
+        "package now.autodo.core\n\n"
+        "class PillTest {\n"
+        '    @Spec("ABC-001.b")\n'
+        "    @Test\n"
+        "    fun `a pill can be chosen`() {\n"
+        '        assertTrue(choose("("))\n'
+        "    }\n"
+        "}\n"
+    )
+    pytest_results = repo.junit({"test_first": "passed"})
+    gradle_results = repo.root / "TEST-now.autodo.core.PillTest.xml"
+    gradle_results.write_text(
+        '<testsuite name="now.autodo.core.PillTest">'
+        '<testcase classname="now.autodo.core.PillTest" name="a pill can be chosen">'
+        "<failure message='x'/></testcase></testsuite>"
+    )
+
+    args = ["--root", str(repo.root), "--results", str(pytest_results)]
+    failing = main([*args, "--results", str(gradle_results)])
+    failing_out = capsys.readouterr().out
+    elsewhere = main(args)
+    elsewhere_out = capsys.readouterr().out
+
+    assert failing == EXIT_FINDINGS
+    assert "failing   ABC-001.b" in failing_out
+    pill = "PillTest.kt::PillTest::a pill can be chosen"
+    assert pill in failing_out
+    assert elsewhere == EXIT_OK, elsewhere_out
+
+
 # ── SPT-003 coverage ─────────────────────────────────────────────────────
 
 
