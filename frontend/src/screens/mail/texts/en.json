@@ -14,6 +14,7 @@
   "mail.empty.for_reading": "Nothing to read. I put it all away.",
   "mail.empty.put_away": "Nothing put away here yet.",
   "mail.on_today": "On Today",
+  "mail.on_today_from": "On Today from {date}",
   "mail.noise.one": "And {count} newsletter or notification I did not show you. It is on",
   "mail.noise.other": "And {count} newsletters and notifications I did not show you. They are on",
   "mail.noise.link": "the receipt",

@@ -14,6 +14,7 @@
   "mail.empty.for_reading": "Niets om te lezen. Ik heb alles opgeborgen.",
   "mail.empty.put_away": "Hier is nog niets opgeborgen.",
   "mail.on_today": "Op Vandaag",
+  "mail.on_today_from": "Op Vandaag vanaf {date}",
   "mail.noise.one": "En {count} nieuwsbrief of melding die ik je niet liet zien. Die staat op",
   "mail.noise.other": "En {count} nieuwsbrieven en meldingen die ik je niet liet zien. Ze staan op",
   "mail.noise.link": "de bon",

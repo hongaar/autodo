@@ -6,6 +6,7 @@ import { useClock, useShell } from "../../app/shell-state";
 import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
+import { Tag } from "../../ui/Pill";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
 import type { Card } from "./contract";
@@ -24,6 +25,14 @@ export function day(iso: string, language: string): string {
     weekday: "long",
     day: "numeric",
     month: "long",
+  });
+}
+
+/** "3 Jan": the short day of a todo not on Today yet (MTR-045). */
+function shortDay(iso: string, language: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(language, {
+    day: "numeric",
+    month: "short",
   });
 }
 
@@ -54,7 +63,10 @@ export function useTitle(): (card: Card) => string {
     (card.proposal
       ? proposalText(t, (iso) => day(iso, language), card.proposal)
       : card.asks
-        ? t(`today.ask.${card.asks.kind}`, { one: card.asks.one, other: card.asks.other })
+        ? t(`today.ask.${card.asks.kind}`, {
+            one: card.asks.one,
+            other: card.asks.other,
+          })
         : card.title);
 }
 
@@ -102,6 +114,7 @@ export function CardView({
   mailAt?: (id: string) => string;
 }) {
   const t = useT();
+  const language = useContext(LanguageContext);
   const to = (link: NonNullable<Card["goes_to"]>) =>
     link.place === "mail" && mailAt ? mailAt(link.id) : placePath(link.place, link.id);
   const why = useWhy()(card, today);
@@ -173,6 +186,7 @@ export function CardView({
       <div className={styles.head}>
         <h2 className={styles.cardTitle}>{title}</h2>
         {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
+        {card.later && <Tag>{t("today.later_from", { date: shortDay(card.later, language) })}</Tag>}
       </div>
       {stillFails && (
         <p className={styles.late} role="status">
@@ -182,10 +196,12 @@ export function CardView({
       <div className={styles.steps}>
         {step}
         {look}
-        {(done || card.can_later) && (
+        {(done || (card.can_later && !card.later)) && (
           <span className={styles.cardActions}>
             {done}
-            {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
+            {card.can_later && !card.later && (
+              <Later title={title} onLater={(until) => presses.later(card, until)} />
+            )}
           </span>
         )}
       </div>

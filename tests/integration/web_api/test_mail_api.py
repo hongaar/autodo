@@ -1,7 +1,7 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
 MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
-MTR-033.a/b/c, MTR-042.a, BRF-019.a.
+MTR-033.a/b/c, MTR-042.a, MTR-045.a/b, BRF-019.a.
 Synthetic only: example.com senders.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -211,6 +212,54 @@ def test_a_mails_todos_done_on_the_mail(m: Mail) -> None:
     todos = t.instance.todos.following(t.mail(subject).item_id)
     assert {x.state for x in todos} == {TodoState.DONE}
     assert m.client.get(f"/api/mail/{m.id(subject)}").json()["todos"] == []
+
+
+# ── MTR-045 a todo that is not on Today yet ──────────────────────────────────
+TYRES = "Your tyres are stored with us"
+
+
+def _later_todo(m: Mail, due: str = "") -> tuple[str, dict[str, Any]]:
+    t = m.t
+    t.decisions[TYRES] = ("action", 0.9, "asks to book the swap")
+    t.todos[TYRES] = ([("Book the swap to summer tyres", due)], 0.9)
+    t.deliver(TYRES, sender="Bandenservice Oost <info@example.com>")
+    t.sweep()
+    (todo,) = t.instance.todos.following(t.mail(TYRES).item_id)
+    return f"todo:{todo.item_id}", {"id": todo.item_id, "title": todo.title}
+
+
+@pytest.mark.spec("MTR-045.a")
+def test_a_todo_that_comes_up_later(m: Mail) -> None:
+    today = _now(m).date()
+    card, todo = _later_todo(m, (today + timedelta(days=37)).isoformat())
+    m.t.instance.todos.edit(
+        "alex", todo["id"], todo["title"], (today + timedelta(days=37)).isoformat(), lead=7
+    )
+    comes = (today + timedelta(days=30)).isoformat()
+    (row,) = [r for r in m.list("needs_you")["rows"] if r["id"] == m.id(TYRES)]
+    assert (row["on_today"], row["on_today_from"]) == (False, comes)
+    assert card not in [c["id"] for c in m.client.get("/api/today").json()["cards"]]
+    found = m.client.get(f"/api/mail/{m.id(TYRES)}").json()
+    assert [(c["id"], c["later"]) for c in found["todos"]] == [(card, comes)]
+    assert m.post(f"/api/today/cards/{card}/done").status_code == 200
+    (done,) = m.t.instance.todos.following(m.t.mail(TYRES).item_id)
+    assert done.state is TodoState.DONE
+
+
+@pytest.mark.spec("MTR-045.b")
+def test_a_todo_put_off(m: Mail) -> None:
+    card, _ = _later_todo(m)
+    (row,) = [r for r in m.list("needs_you")["rows"] if r["id"] == m.id(TYRES)]
+    assert (row["on_today"], row["on_today_from"]) == (True, None)
+    answer = m.client.post(
+        f"/api/today/cards/{card}/later", json={"until": "tomorrow"}, headers={"Origin": ORIGIN}
+    )
+    assert answer.status_code == 200, answer.text
+    tomorrow = (_now(m).date() + timedelta(days=1)).isoformat()
+    (row,) = [r for r in m.list("needs_you")["rows"] if r["id"] == m.id(TYRES)]
+    assert (row["on_today"], row["on_today_from"]) == (False, tomorrow)
+    found = m.client.get(f"/api/mail/{m.id(TYRES)}").json()
+    assert [(c["id"], c["later"]) for c in found["todos"]] == [(card, tomorrow)]
 
 
 @pytest.mark.spec("MTR-043.a")

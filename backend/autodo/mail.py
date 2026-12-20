@@ -200,6 +200,8 @@ class Shelved:
     """The id of its todo's card, which ``Go to todo`` opens (MTR-024)."""
     sent: bool = False
     """Imported only from the sent mailbox: its row names its recipient (MTR-039)."""
+    later: date | None = None
+    """When no card of it is on Today yet: the day the first comes (MTR-045)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -984,7 +986,9 @@ class MailService:
         card_id = f"todo:{todos[0].item_id}" if todos else None
         sent = triage is not None and not triage.categorise
         line = gist or mail.subject or "(no subject)"
-        return Shelved(mail, found, line, card, at, card_id, sent)
+        days = [self.instance.todos.on_today_from(t) for t in todos]
+        later = None if review or None in days else min((d for d in days if d), default=None)
+        return Shelved(mail, found, line, card, at, card_id, sent, later)
 
     def noise_count(self, rows: list[Shelved]) -> int:
         """How many of ``rows`` are noise from the last 7 days (MTR-021, D4)."""

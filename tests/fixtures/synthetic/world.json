@@ -334,6 +334,36 @@
           "title": "Mail from Garage Smit, 8 Dec"
         }
       ]
+    },
+    {
+      "id": "tyres",
+      "area": "household",
+      "kind": "task",
+      "title": "Book the swap to summer tyres",
+      "why": "Bandenservice Oost keeps your summer tyres. Swap them in March.",
+      "due": "2027-03-15",
+      "detailed": false,
+      "detailLabel": null,
+      "doneLabel": "I've booked it",
+      "answers": [],
+      "stamp": "done",
+      "meta": "Car · Household",
+      "body": "Your summer tyres are stored at Bandenservice Oost. They take bookings for March from February.",
+      "facts": [],
+      "steps": [
+        "Book a slot in March on bandenserviceoost.example.",
+        "Tell me the date and I'll put it in the outlook."
+      ],
+      "go": "https://bandenserviceoost.example/",
+      "copy": [],
+      "sources": [
+        {
+          "place": "mail",
+          "id": "oost",
+          "title": "Mail from Bandenservice Oost, 6 Dec"
+        }
+      ],
+      "later": "2027-03-01"
     }
   ],
   "mail": [
@@ -402,6 +432,25 @@
         "Hi Alex,",
         "For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.",
         "Thanks, Sanne"
+      ]
+    },
+    {
+      "id": "oost",
+      "folder": "needs_you",
+      "area": "household",
+      "from": "Bandenservice Oost",
+      "address": "info@bandenserviceoost.example",
+      "at": "2026-12-06T08:30:00",
+      "subject": "Your tyres are stored with us",
+      "short": "Your summer tyres are stored with them until March; book the swap from February.",
+      "card": "tyres",
+      "attachments": [],
+      "where": "Household, Car",
+      "why": "It asks you to book the swap in March.",
+      "body": [
+        "Dear Alex,",
+        "Your summer tyres are stored with us. Bookings for the swap in March open in February.",
+        "Bandenservice Oost"
       ]
     },
     {

@@ -71,6 +71,7 @@ def card_of(c: Found) -> Card:
             "asks": None
             if c.asks is None
             else {"kind": c.asks.kind, "one": c.asks.one, "other": c.asks.other},
+            "later": c.later,
         }
     )
 

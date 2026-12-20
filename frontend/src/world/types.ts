@@ -44,6 +44,8 @@ export interface WorldCard {
   /** For a proposal that came from a mail: that mail, linked beside the answers (BRF-023). */
   goesTo?: { place: Place; id: string };
   sources: { place: Place; id: string; title: string }[];
+  /** A todo not on Today yet: the day it comes (MTR-045). Today leaves it out until then. */
+  later?: string;
 }
 
 export interface WorldMail {

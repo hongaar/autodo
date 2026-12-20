@@ -97,6 +97,9 @@ class Card(Model):
     cause: Cause | None
     proposal: Proposal | None
     asks: Ask | None
+    later: date | None = None
+    """A todo not on Today yet, shown on its mail, paper or payment: the day it comes there
+    (MTR-045)."""
 
 
 class Copyable(Model):

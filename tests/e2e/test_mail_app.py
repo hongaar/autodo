@@ -18,7 +18,7 @@ def test_reading_and_putting_away(app: App, browser: Browser, viewport: dict[str
     context = new_context(browser, viewport=viewport)
     page = log_in(context, app.url, "/mail")
     state = page.locator("[data-mail-state]")
-    expect(state).to_have_text(re.compile(r"3 mails need you\. 2 are for reading"))
+    expect(state).to_have_text(re.compile(r"4 mails need you\. 2 are for reading"))
     expect(page.get_by_text("On Today", exact=True)).to_have_count(3)
     page.get_by_role("radio", name=re.compile("For reading")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()

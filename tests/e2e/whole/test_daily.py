@@ -31,9 +31,9 @@ def pick_area(page: Page, name: str) -> None:
 def test_mail_in_its_folders_and_in_one_area(world: World) -> None:
     page = world.open("/mail")
     state = page.locator("[data-mail-state]")
-    expect(state).to_have_text(re.compile(r"^3 mails need you\. 2 are for reading"))
+    expect(state).to_have_text(re.compile(r"^4 mails need you\. 2 are for reading"))
     needs = page.get_by_role("list", name="Needs you")
-    expect(needs.get_by_role("listitem")).to_have_count(3)
+    expect(needs.get_by_role("listitem")).to_have_count(4)
     page.get_by_role("radio", name=re.compile("^Put away")).click()
     expect(page.get_by_role("link", name=re.compile("^Eneco"))).to_be_visible()
     pick_area(page, "Business")

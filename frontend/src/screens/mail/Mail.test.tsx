@@ -15,7 +15,7 @@ function state() {
 spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail" />);
-  await waitFor(() => expect(state()).toHaveTextContent("3 mails need you. 2 are for reading"));
+  await waitFor(() => expect(state()).toHaveTextContent("4 mails need you. 2 are for reading"));
   expect(screen.getAllByText("On Today")).toHaveLength(3);
   await user.click(screen.getByRole("radio", { name: /For reading/ }));
   const letter = await screen.findByText(/The museum trip is on 17 December/);
@@ -34,6 +34,23 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   await user.click(screen.getByRole("radio", { name: /Put away/ }));
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
   expect(screen.getByText("the receipt")).toHaveAttribute("href", "/receipt?place=mail");
+});
+
+spec(["MTR-045.c"], "a todo that comes later says the day it comes on Today", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/mail" />);
+  const row = await screen.findByText(/Your summer tyres are stored with them/);
+  const link = row.closest("a");
+  if (!link) throw new Error("no row link");
+  expect(within(link).getByText(/^On Today from (Mar 1|1 Mar)$/)).toBeInTheDocument();
+  expect(within(link).queryByText("On Today")).not.toBeInTheDocument();
+  await user.click(link);
+  const opened = await screen.findByRole("region", { name: "Your tyres are stored with us" });
+  const todos = within(opened).getByRole("region", { name: "To do" });
+  expect(within(todos).getByText(/^On Today from (Mar 1|1 Mar)$/)).toBeInTheDocument();
+  expect(within(todos).getByRole("button", { name: /I've booked it/ })).toBeInTheDocument();
+  expect(within(todos).queryByRole("button", { name: /Tomorrow/ })).not.toBeInTheDocument();
 });
 
 test("undo brings the mail back to For reading", async () => {
