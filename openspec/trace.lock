@@ -1318,6 +1318,12 @@
       },
       "text": "e4d2cf9f951545a0"
     },
+    "BRF-015.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_checking_a_failed_sweep_again_runs_it": "76c6ec4951d11486"
+      },
+      "text": "6fc1c12c1dcde64c"
+    },
     "BRF-016.a": {
       "tests": {
         "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "7255a83e3919f2ba",

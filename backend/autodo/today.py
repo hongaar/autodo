@@ -843,6 +843,9 @@ class TodayService:
             instance.mail.test_connection(user, int(name))
         elif what == "model":
             instance.llm.check_service(user, int(name))
+        elif what == "job" and (name == "sync" or instance.holds_lease()):
+            # a failed job is checked by running it again; a reader runs only sync (BRF-015.c)
+            instance.run_job(name, started_by=f"user:{user}")
         report = health(True)
         return all(c.id != f"problem:{key}" for c in self._problem_cards(report))
 
