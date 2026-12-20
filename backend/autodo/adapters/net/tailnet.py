@@ -11,6 +11,12 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
+FORWARDED_TO = frozenset({"127.0.0.1", "::1"})
+"""Where ``tailscaled`` hands a tailnet device's connection: never another loopback address, so a
+listener on one, such as Tailscale's own way out (CAL-014.f), is out of a tailnet device's reach."""
+EGRESS_HOST = "127.0.0.2"
+"""The loopback address of the proxy ``tailscaled`` reaches the internet through (CAL-014.f)."""
+
 Lookup = Callable[[str, int, int | None], bool]
 """Whether this client address and port, connected to that port, came from the tailnet; ``True``
 too when unsure."""

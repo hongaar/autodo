@@ -164,7 +164,7 @@ The "Calendar feed" row of the Tailscale group in Connections SHALL pause the pu
 - **THEN** `calendar-feed` SHALL pass and say the feed is paused
 
 ### Requirement: CAL-014 Tailnet devices stay out
-While Tailscale runs, autodo SHALL check every client that connects from the container's loopback, to the app or to a proxy autodo runs for a helper program, for whether Tailscale holds the other end of its connection, without asking Tailscale. Unless the instance is open on the tailnet (WEB-006), the app SHALL refuse one that Tailscale holds or one it cannot check. The proxy SHALL always refuse them. Other clients SHALL be handled as before.
+While Tailscale runs, autodo SHALL check every loopback client of the app or of a helper program's proxy for whether Tailscale holds its end, without asking Tailscale. Unless the instance is open on the tailnet (WEB-006), the app SHALL refuse one that Tailscale holds or cannot be checked; a proxy SHALL always refuse them. Tailscale's own proxy SHALL listen where Tailscale never hands a tailnet device, and pass on Tailscale's own connections.
 
 #### Scenario: CAL-014.a A tailnet device is refused
 - **GIVEN** `alex`'s public feed is on, Funnel is up, "Open on your tailnet" is off, and the fake Tailscale forwards the tailnet device `laptop` to the app's loopback port
@@ -177,9 +177,9 @@ While Tailscale runs, autodo SHALL check every client that connects from the con
 - **THEN** both SHALL be answered as without Tailscale
 
 #### Scenario: CAL-014.c The proxy refuses a tailnet device
-- **GIVEN** the feed's Tailscale is running and the fake Tailscale forwards the tailnet device `laptop` to the proxy Tailscale uses
-- **WHEN** `laptop` opens a connection to that proxy
-- **THEN** the proxy SHALL close it without reading a request, and SHALL refuse a client it cannot check the same way
+- **GIVEN** the feed's Tailscale is running and the fake Tailscale forwards the tailnet device `laptop` to the loopback port of the proxy Tailscale uses and of a proxy for another helper program
+- **WHEN** `laptop` opens a connection to each
+- **THEN** neither SHALL read a request, and the helper's proxy SHALL refuse a client it cannot check the same way
 
 #### Scenario: CAL-014.d A burst of local requests is served
 - **GIVEN** `alex`'s public feed is on and Funnel is up
@@ -190,6 +190,11 @@ While Tailscale runs, autodo SHALL check every client that connects from the con
 - **GIVEN** "Open on your tailnet" is on and the fake Tailscale forwards the tailnet device `laptop` to the app's loopback port and to the proxy
 - **WHEN** `laptop` asks the app for its login page, and opens a connection to the proxy
 - **THEN** the app SHALL answer with the login page, and the proxy SHALL close the connection without reading a request
+
+#### Scenario: CAL-014.f Tailscale's own way out
+- **GIVEN** `alex`'s public feed is on and the fake Tailscale is running
+- **WHEN** Tailscale, from its own process, asks its proxy for `controlplane.tailscale.com:443` and then for `example.com:443`
+- **THEN** the first SHALL be connected and the second refused with `403 Forbidden`
 
 ### Requirement: CAL-015 The feed-only listener stays narrow
 The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Links in the public feed SHALL lead to the device's `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
