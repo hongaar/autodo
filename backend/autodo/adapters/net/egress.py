@@ -20,7 +20,7 @@ from types import TracebackType
 from typing import Any
 from urllib.parse import urlsplit
 
-from autodo.adapters.net.tailnet import CALLERS
+from autodo.adapters.net.tailnet import CALLERS, FORWARDED_TO
 from autodo.ports.storage import StorageError
 
 log = logging.getLogger(__name__)
@@ -115,10 +115,11 @@ class ConnectProxy:
         self,
         allowlist: Allowlist,
         connect: Callable[[str, int], socket.socket] | None = None,
+        host: str = "127.0.0.1",
     ) -> None:
         self.allowlist = allowlist
         self._connect: Callable[[str, int], socket.socket] = connect or _open_upstream
-        self._server = socket.create_server(("127.0.0.1", 0))
+        self._server = socket.create_server((host, 0))
         self._server.settimeout(0.2)
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
@@ -173,11 +174,11 @@ class ConnectProxy:
         client.settimeout(30)
         try:
             address, port = client.getpeername()[:2]
-            to = client.getsockname()[1]
+            at, to = client.getsockname()[:2]
         except OSError:
             client.close()
             return
-        if CALLERS.forwarded(address, port, to):
+        if at in FORWARDED_TO and CALLERS.forwarded(address, port, to):
             # A tailnet device the feed's Tailscale forwarded to the loopback (CAL-014).
             log.warning("%s: refused a client from the tailnet", self.allowlist.owner)
             client.close()

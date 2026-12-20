@@ -26,6 +26,8 @@ import pytest
 import uvicorn
 from starlette.testclient import TestClient as FeedClient
 
+from autodo.adapters.net.egress import Allowlist, ConnectProxy
+from autodo.adapters.net.tailscale import HOSTS as TAILSCALE_HOSTS
 from autodo.adapters.net.tailscale import TailscalePublisher
 from autodo.adapters.web import public_feed
 from autodo.adapters.web.app import create_web_app
@@ -327,7 +329,7 @@ def test_tailscale_only_through_the_proxy(
     assert "--tun=userspace-networking" in daemon["args"]
     assert daemon["env"]["TS_DEBUG_ALWAYS_USE_DERP"] == "true"
     proxy = daemon["env"]["HTTPS_PROXY"]
-    assert proxy.startswith("http://127.0.0.1:") and daemon["env"]["HTTP_PROXY"] == proxy
+    assert proxy.startswith("http://127.0.0.2:") and daemon["env"]["HTTP_PROXY"] == proxy
     host, port = proxy.removeprefix("http://").split(":")
     said: dict[str, bytes] = {}
     for name in (
@@ -575,17 +577,48 @@ def test_a_local_client_is_served(
     assert fake.asked() == []
 
 
+@pytest.fixture
+def helper_proxy() -> Iterator[int]:
+    """The port of a proxy autodo runs for another helper program, on the loopback."""
+
+    def connect(host: str, to: int) -> socket.socket:
+        ours, theirs = socket.socketpair()
+        threading.Thread(target=lambda: (time.sleep(0.5), theirs.close()), daemon=True).start()
+        return ours
+
+    with ConnectProxy(Allowlist(TAILSCALE_HOSTS, "a helper"), connect) as proxy:
+        yield int(proxy.url.rsplit(":", 1)[1])
+
+
 @pytest.mark.spec("CAL-014.c")
 def test_the_proxy_refuses_a_tailnet_device(
-    app: Any, fake: FakeTailscale, listener: PublicFeedListener, tmp_path: Path
+    app: Any,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    helper_proxy: int,
+    tmp_path: Path,
 ) -> None:
     go_public(app)
     listener.wait()
-    assert locally(proxy_of(fake), CONNECT).startswith(b"HTTP/1.1 200")
+    assert locally(helper_proxy, CONNECT).startswith(b"HTTP/1.1 200")
+    assert fake.forward(helper_proxy, CONNECT) == b""
     assert fake.forward(proxy_of(fake), CONNECT) == b""
     listener.publisher.proc = tmp_path / "no-proc"
-    assert locally(proxy_of(fake), CONNECT) == b""
+    assert locally(helper_proxy, CONNECT) == b""
     assert fake.asked() == []
+
+
+@pytest.mark.spec("CAL-014.f")
+def test_tailscale_reaches_the_internet_through_its_proxy(
+    app: Any, fake: FakeTailscale, listener: PublicFeedListener, reached: list[tuple[str, int]]
+) -> None:
+    go_public(app)
+    listener.wait()
+    assert fake.egress(CONNECT).startswith(b"HTTP/1.1 200")
+    assert ("controlplane.tailscale.com", 443) in reached
+    assert fake.egress(CONNECT.replace(b"controlplane.tailscale.com", b"example.com")).startswith(
+        b"HTTP/1.1 403"
+    )
 
 
 @pytest.mark.spec("CAL-014.d")

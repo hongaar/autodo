@@ -3,7 +3,8 @@
 ``tailscaled`` serves its local API on its socket and waits to be stopped. It logs every call to
 it and answers ``404``, except ``/fake/forward``, which plays a tailnet device: like the real one in
 userspace networking mode, it dials the loopback port from its own process, sends the bytes it was
-given, and answers with the start of the reply (CAL-014).
+given, and answers with the start of the reply (CAL-014); and ``/fake/egress``, which plays its own
+connections out: it dials the proxy in ``HTTPS_PROXY`` from the same process (CAL-014.f).
 ``tailscale`` answers ``status --json`` with the device name ``autodo.example-tailnet.ts.net``. A
 file ``refuse`` in the folder makes ``up`` refuse the key, echoing it; a file ``no_funnel`` makes
 ``funnel`` say it is not allowed.
@@ -37,19 +38,26 @@ class LocalApi(http.server.BaseHTTPRequestHandler):
         if url.path == "/fake/forward":
             self.forward(int(query["port"][0]), query["send"][0].encode("latin-1"))
             return
+        if url.path == "/fake/egress":
+            proxy = urllib.parse.urlsplit(os.environ["HTTPS_PROXY"])
+            self.dial(proxy.hostname, proxy.port, query["send"][0].encode("latin-1"))
+            return
         with (here / "whois.jsonl").open("a") as f:
             seen = {{"path": url.path, "addr": query.get("addr", [""])[0]}}
             f.write(json.dumps(seen) + "\\n")
         self.answer(404, "no match for IP:port")
 
     def forward(self, port, send):
+        self.dial("127.0.0.1", port, send)  # where userspace networking hands a tailnet device
+
+    def dial(self, host, port, send):
         reply = b""
-        with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
-            try:
+        try:
+            with socket.create_connection((host, port), timeout=5) as sock:
                 sock.sendall(send)
                 reply = sock.recv(100)
-            except OSError:
-                pass
+        except OSError:
+            pass
         self.answer(200, reply.decode("latin-1"))
 
     def answer(self, status, body):
@@ -128,10 +136,16 @@ class FakeTailscale:
 
     def forward(self, port: int, send: bytes) -> bytes:
         """What a tailnet device gets back when it sends ``send`` to the loopback ``port``."""
-        query = urllib.parse.urlencode({"port": port, "send": send.decode("latin-1")})
+        return self._ask("/fake/forward", port=port, send=send.decode("latin-1"))
+
+    def egress(self, send: bytes) -> bytes:
+        """What ``tailscaled`` gets back when it sends ``send`` to its own proxy."""
+        return self._ask("/fake/egress", send=send.decode("latin-1"))
+
+    def _ask(self, path: str, **query: object) -> bytes:
         api = _LocalApi(self.api_socket())
         try:
-            api.request("GET", f"/fake/forward?{query}")
+            api.request("GET", f"{path}?{urllib.parse.urlencode(query)}")
             return api.getresponse().read()
         finally:
             api.close()

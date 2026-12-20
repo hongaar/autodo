@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from autodo.adapters.net.egress import Allowlist, ConnectProxy
-from autodo.adapters.net.tailnet import CALLERS
+from autodo.adapters.net.tailnet import CALLERS, EGRESS_HOST
 from autodo.calendar_feed import FEED_PORT, TAILNET_PORT, Published
 
 log = logging.getLogger(__name__)
@@ -179,7 +179,11 @@ class TailscalePublisher:
     def _start_daemon(self) -> None:
         self.state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._run = Path(tempfile.mkdtemp(prefix="autodo-tailscale-"))
-        proxy = ConnectProxy(Allowlist(HOSTS, "calendar feed (Tailscale)"), self.connect)
+        # Its own connections out come from its own process, like a tailnet device it forwards, so
+        # the proxy listens where it never forwards one (CAL-014.f).
+        proxy = ConnectProxy(
+            Allowlist(HOSTS, "calendar feed (Tailscale)"), self.connect, host=EGRESS_HOST
+        )
         self._proxy = proxy.__enter__()
         env = {
             **{k: v for k, v in os.environ.items() if not k.upper().endswith("_PROXY")},

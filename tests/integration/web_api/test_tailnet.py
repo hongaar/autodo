@@ -253,7 +253,7 @@ def test_open_on_the_tailnet(
     tailnet(app, True)
     up(listener)
     assert status(fake.forward(served, get("/login"))) == 200
-    assert locally(proxy_of(fake), CONNECT).startswith(b"HTTP/1.1 200")
+    assert fake.egress(CONNECT).startswith(b"HTTP/1.1 200")
     assert fake.forward(proxy_of(fake), CONNECT) == b""
     tailnet(app, False)
     listener.wait()

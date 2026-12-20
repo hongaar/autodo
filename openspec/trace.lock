@@ -1567,7 +1567,7 @@
     },
     "CAL-009.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "47aa6e007cc33ad2"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_only_through_the_proxy": "8856ced651984e2f"
       },
       "text": "1a148888422dd190"
     },
@@ -1632,9 +1632,9 @@
     },
     "CAL-014.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "20bf46ef228a1720"
+        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "00a49b0cb3dc3149"
       },
-      "text": "10013f85ca747cda"
+      "text": "ca1f9dd11254b7cd"
     },
     "CAL-014.d": {
       "tests": {
@@ -1644,9 +1644,15 @@
     },
     "CAL-014.e": {
       "tests": {
-        "tests/integration/web_api/test_tailnet.py::test_open_on_the_tailnet": "0c0b348ed51c228d"
+        "tests/integration/web_api/test_tailnet.py::test_open_on_the_tailnet": "dd014a08636f8ae4"
       },
       "text": "fff61cbe41134d4b"
+    },
+    "CAL-014.f": {
+      "tests": {
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_reaches_the_internet_through_its_proxy": "469e4204f2d4d799"
+      },
+      "text": "305ef1504c90ef23"
     },
     "CAL-015.a": {
       "tests": {
