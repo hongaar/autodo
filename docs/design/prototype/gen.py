@@ -27,6 +27,11 @@ def sec(icon, text):
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
 INSHORT_BG = "#FFF7B0"
 STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
+# A QR-like pattern for the "Add a phone" code: three finder squares and a fixed scatter of modules.
+def QR(px):
+    mods = "".join(f'<rect x="{x}" y="{y}" width="1" height="1"/>' for x, y in [(9,1),(11,2),(12,4),(10,5),(9,7),(13,8),(1,9),(3,10),(5,9),(8,9),(10,10),(12,11),(14,9),(16,10),(18,9),(20,11),(9,13),(11,14),(13,13),(15,15),(17,14),(19,16),(10,17),(12,18),(14,19),(16,18),(18,20),(20,18),(9,20),(11,19),(13,16),(19,12),(17,12),(15,11)])
+    finder = lambda x, y: f'<rect x="{x}" y="{y}" width="7" height="7"/><rect x="{x+1}" y="{y+1}" width="5" height="5" fill="#fff"/><rect x="{x+2}" y="{y+2}" width="3" height="3"/>'
+    return f'<svg role="img" aria-label="The code to scan" width="{px}" height="{px}" viewBox="-1 -1 23 23" style="background: #fff; border-radius: 6px"><g fill="#121750">{finder(0,0)}{finder(14,0)}{finder(0,14)}{mods}</g></svg>'
 HISTJS = open("history.js").read()
 I_HIST = 'clock-counter-clockwise'
 def histrow(var):
@@ -2499,6 +2504,7 @@ def sheet(wide):
           <button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px; min-width: 44px; min-height: 44px; font-size: 22px">×</button>
         </div>
         <sc-for list="{{{{sheetLines}}}}" as="l" hint-placeholder-count="1"><p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{l.text}}}}</p></sc-for>
+        <sc-if value="{{{{sheetHasQr}}}}" hint-placeholder-val="{{{{false}}}}"><div style="align-self: flex-start; padding: 14px; background: #fff; border-radius: 16px">{QR(200)}</div></sc-if>
         <sc-if value="{{{{sheetHasCode}}}}" hint-placeholder-val="{{{{false}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 26px; letter-spacing: .08em">{{{{sheetCode}}}}</div></sc-if>
         <sc-for list="{{{{sheetLinks}}}}" as="l" hint-placeholder-count="1"><a href="{{{{l.href}}}}" target="_blank" style="align-self: flex-start; font-size: 16px; padding: 4px 0">{{{{l.label}}}} ↗</a></sc-for>
         <sc-for list="{{{{sheetFields}}}}" as="x" hint-placeholder-count="3">
@@ -2681,7 +2687,7 @@ def profile_page(wide):
 </div>"""
 pjs = officejs.replace("'__START__'", "'me'").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html").replace("__PROFILE__", "Profile.dc.html").replace("LogInWide.dc.html", "LogIn.dc.html")
 pjsw = officejs.replace("'__START__'", "'me'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html").replace("__PROFILE__", "ProfileWide.dc.html")
-ME = [("Your profile", {}), ("Change your name", {"sheet": "name"}), ("Your picture", {"sheet": "pic"}), ("Change your password", {"sheet": "pw"})]
+ME = [("Your profile", {}), ("Change your name", {"sheet": "name"}), ("Your picture", {"sheet": "pic"}), ("Change your password", {"sheet": "pw"}), ("Add a phone", {"sheet": "phone"})]
 board("Profile", "Your profile", "Your profile", profile_page(False), 390, 844, pjs, OPROPS, ME)
 board("ProfileWide", "Your profile, wide", "Your profile", profile_page(True), 1280, 860, pjsw, OPROPS, ME)
 
@@ -3143,6 +3149,98 @@ board("RecoveryWide", "A new password", "Before the report", ewide, 1280, 860, e
 board("Setup", "Setup", "Before the report", ephone, 390, 844, entryjs, RPROPS, SETUP)
 board("SetupWide", "Setup, wide", "Before the report", ewide, 1280, 860, entryjs, RPROPS, SETUP)
 board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("The certificate", {"screen": "tls"})])
+
+# ---------------------------------------------------------------- the autodo app on Android: its own screens around the server's frontend
+androidjs = open("android.js").read()
+def appbody():
+    Q = "margin: 0; font-weight: 600; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em"
+    P = "margin: 0; font-size: 17px; line-height: 1.42"
+    solid = lambda label, click=None, href=None: (f'<a class="h-hl" href="{href}" ' if href else f'<button class="h-hl" onClick="{{{{{click}}}}}" ') + f'style="align-self: flex-start; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; box-sizing: border-box; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px">{label}' + ('</a>' if href else '</button>')
+    quiet = lambda label, click: f'<button onClick="{{{{{click}}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 44px; font-size: 16px; text-decoration: underline">{label}</button>'
+    field = lambda label, value: f'<label style="display: flex; flex-direction: column; gap: 6px"><span style="{M}">{label}</span><input type="url" value="{value}" style="font: inherit; font-size: 17px; color: {{{{ink}}}}; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 12px; min-height: 48px; box-sizing: border-box; width: 100%"></label>'
+    status = '<div aria-hidden="true" style="display: flex; justify-content: space-between; padding: 10px 22px 0; font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600">9:41<span>▾ ▴ ▮</span></div>'
+    word = '<div style="padding: 14px 24px 0"><span style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em">autodo</span></div>'
+    cam = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5c0-1 .8-1.8 1.8-1.8h2l1.4-2h3.6l1.4 2h2c1 0 1.8.8 1.8 1.8v7.2c0 1-.8 1.8-1.8 1.8H4.8C3.8 16.5 3 15.7 3 14.7z"/><circle cx="10" cy="10.8" r="3"/></svg>'
+    qr = QR
+    page = lambda inner: f'<div style="display: flex; flex-direction: column; gap: 18px; padding: 40px 24px 32px">{inner}</div>'
+    row = lambda title, line, link="": f'<div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid {{{{ink}}}}"><div style="font-size: 17px; font-weight: 500">{title}</div><div style="font-size: 15px; line-height: 1.4; opacity: .85">{line}</div>{link}</div>'
+    return f"""{status}
+  <sc-if value="{{{{isConnect}}}}" hint-placeholder-val="{{{{true}}}}">{word}{page(f'''
+      <h1 style="{Q}">Connect to your autodo</h1>
+      <p style="{P}">On a computer, open autodo, go to Your profile and choose Add a phone. Then scan the code it shows.</p>
+      {solid(cam + "Scan the code", "toScan")}
+      {quiet("Type the address instead", "toType")}
+      <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.4; opacity: .85">Your phone has to reach autodo: at home, or from anywhere with Tailscale on.</p>''')}</sc-if>
+  <sc-if value="{{{{isScan}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div style="position: absolute; inset: 0; background: #1A1A1A; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
+      <a href="LogIn.dc.html" aria-label="Connect with this code" style="padding: 26px; border: 3px solid #fff; border-radius: 24px; display: block">{qr(180)}</a>
+      <p style="margin: 0; max-width: 280px; text-align: center; font-size: 16px; line-height: 1.4">Point the camera at the code in autodo.</p>
+      <button onClick="{{{{toConnect}}}}" style="background: transparent; color: #fff; border: 2px solid #fff; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-size: 16px">Cancel</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{{{isType}}}}" hint-placeholder-val="{{{{false}}}}">{word}{page(f'''
+      <button onClick="{{{{toConnect}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
+      <h1 style="{Q}">Type the address</h1>
+      <p style="{P}">The address you open autodo at, as autodo shows it under This installation.</p>
+      {field("Address", "https://autodo.example-tailnet.ts.net")}
+      <sc-if value="{{{{hasErr}}}}" hint-placeholder-val="{{{{false}}}}"><p role="alert" style="{P}; color: {{{{stamp}}}}; font-weight: 600">{{{{errText}}}}</p></sc-if>
+      {solid("Connect" + ARROW, href="LogIn.dc.html")}''')}</sc-if>
+  <sc-if value="{{{{isAway}}}}" hint-placeholder-val="{{{{false}}}}">{word}{page(f'''
+      <h1 style="{Q}">I can't reach autodo</h1>
+      <p style="{P}">autodo.example-tailnet.ts.net doesn't answer. Is Tailscale on, on this phone? And is the computer autodo runs on switched on?</p>
+      {solid("Try again", href="LogIn.dc.html")}
+      {quiet("Change the address", "toType")}''')}</sc-if>
+  <sc-if value="{{{{isShare}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div style="position: absolute; inset: 0; background: #E9E9EE; font-family: system-ui, sans-serif; color: #1A1A1A">
+      <div style="padding: 40px 20px; display: flex; flex-direction: column; gap: 10px; opacity: .5"><b style="font-size: 20px">Files</b><div style="background: #fff; border-radius: 12px; padding: 14px">scan-0412.pdf</div><div style="background: #fff; border-radius: 12px; padding: 14px">IMG_2031.jpg</div></div>
+      <div role="dialog" aria-label="Share" style="position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 20px 20px 36px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 -6px 24px rgba(0,0,0,.15)">
+        <div style="font-size: 15px">Sharing scan-0412.pdf</div>
+        <div style="display: flex; justify-content: space-between">
+          <button onClick="{{{{toMine}}}}" style="background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: inherit"><span style="width: 56px; height: 56px; border-radius: 16px; background: #1F2DBA; color: #FFF04D; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 24px">a</span>autodo</button>
+          {"".join(f'<span style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px"><span style="width: 56px; height: 56px; border-radius: 16px; background: {c}"></span>{n}</span>' for n, c in [("Gmail", "#F4C7C3"), ("Drive", "#C8E6C9"), ("Messages", "#BBDEFB")])}
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{{{isMine}}}}" hint-placeholder-val="{{{{false}}}}">{word}{page(f'''
+      <h1 style="{Q}">Put this in Papers?</h1>
+      <div style="background: {{{{sheet}}}}; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 17px">scan-0412.pdf</b><span style="{M}">1 page · 240 KB</span></div>
+      <sc-if value="{{{{notShared}}}}" hint-placeholder-val="{{{{true}}}}">
+        <p style="{P}">It goes to the Inbox of Papers. I read it and file it like any other paper.</p>
+        <div style="display: flex; align-items: center; gap: 16px">{solid("Put it in", "putIn")}{quiet("Cancel", "toConnect")}</div>
+      </sc-if>
+      <sc-if value="{{{{shared}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; align-items: center; gap: 12px"><span class="a-thump" style="{H(STAMP)}; white-space: nowrap">Put in</span><span style="{P}">In the Inbox. I read it in a few minutes.</span></div>
+        <a href="Papers.dc.html" style="color: {{{{ink}}}}; font-size: 16px">Open Papers</a>
+      </sc-if>
+      <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.4; opacity: .85">Shared text, like a link or a message, opens Find or ask with that text in it.</p>''')}</sc-if>
+  <sc-if value="{{{{isPhone}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}"><span style="{M}">autodo · This phone</span><a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 6px 0">Back to autodo</a></div>
+    <div style="padding: 18px 20px 32px; display: flex; flex-direction: column">
+      <h1 style="margin: 0 0 8px; font-weight: 600; font-size: 30px; letter-spacing: -0.02em">This phone</h1>
+      <p style="margin: 0 0 8px; font-size: 15px; line-height: 1.4; opacity: .85">Only in the app: the menu in autodo has This phone under Your profile.</p>
+      {row("autodo is at", "https://autodo.example-tailnet.ts.net", quiet("Change", "toType"))}
+      {row("Notifications", "{{notifyLine}}", '<button onClick="{{flipNotify}}" style="align-self: flex-start; background: transparent; color: {{ink}}; border: 0; padding: 6px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{notifyLabel}}</button>')}
+      {row("Logged in as alex", "With the passkey on this phone: your fingerprint, face or screen lock.", '<a href="LogIn.dc.html" style="color: {{ink}}; font-size: 15px; padding: 6px 0">Log out</a>')}
+      {row("The app", "Version 1.3.0. The screens come from your autodo, version 1.3.0.")}
+    </div>
+  </sc-if>
+  <sc-if value="{{{{isNote}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div style="position: absolute; inset: 0; background: linear-gradient(160deg, #2A2F6E, #0D1030); color: #fff; font-family: system-ui, sans-serif; padding: 70px 16px; display: flex; flex-direction: column; gap: 40px">
+      <div style="text-align: center; font-size: 72px; font-weight: 300">07:42</div>
+      <a href="{{{{noteHref}}}}" style="background: rgba(255,255,255,.92); color: #1A1A1A; border-radius: 22px; padding: 14px 16px; text-decoration: none; display: flex; gap: 12px; align-items: flex-start">
+        <span aria-hidden="true" style="flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; background: #1F2DBA; color: #FFF04D; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-weight: 700">a</span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; opacity: .7">autodo · now</span><b style="font-size: 15px">{{{{noteTitle}}}}</b><span style="font-size: 14px">{{{{noteLine}}}}</span></span>
+      </a>
+      <p style="margin: 0; font-size: 13px; opacity: .7; text-align: center">No names, amounts or subjects in a notification: they show on the lock screen.</p>
+    </div>
+  </sc-if>"""
+aphone = f"""<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; overflow: hidden">{appbody()}</div>"""
+APP = [("Connect", {}), ("Scanning the code", {"screen": "scan"}), ("Type the address", {"screen": "type"}),
+       ("Not https", {"screen": "type", "err": "http"}), ("Certificate not trusted", {"screen": "type", "err": "cert"}),
+       ("Out of reach", {"screen": "away"}), ("Share to autodo", {"screen": "share"}), ("Putting it in Papers", {"screen": "mine"}),
+       ("This phone", {"screen": "phone"}), ("Notification", {"screen": "note"}), ("Notification: locked", {"screen": "note", "note": "locked"})]
+board("AndroidApp", "The Android app", "The Android app", aphone, 390, 844, androidjs, RPROPS, APP)
 
 # ---------------------------------------------------------------- the kit (the app's component page at /gallery)
 # The waiting mark (guidelines §4 Motion): ink loops drawn, wiped and drawn again; still with reduced motion.

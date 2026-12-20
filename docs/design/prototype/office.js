@@ -767,6 +767,7 @@ class Component extends DCLogic {
       const sheets = {
         name: { title: 'Your name', lines: ['How I call you, and how the others see you here.'], fields: [field('name', 'Name', 'Alex')], buttons: [{ label: 'Save', go: done('savedName'), primary: true }] },
         pic: { title: 'Your picture', lines: ['A square photo works best. It stays on this computer, locked like everything else.'], fields: [field('picf', 'Photo', '', 'JPEG, PNG or WebP, up to 5 MB', 'file')], buttons: [{ label: 'Use this picture', go: () => this.put({ sheet: null, f: { ...this.cur().f, pic: true } }), primary: true }] },
+        phone: { title: 'Add a phone', qr: true, lines: ['Install the autodo app from Google Play, open it and choose Scan the code. Point it at this code.', 'The code holds this address and its certificate, and works for 5 minutes. Then log in on the phone, and add a passkey there.'], buttons: [{ label: 'Done', go: done('phoneAdded'), primary: true }] },
         pw: { title: 'Change your password', lines: ['At least 12 characters. Your passkeys keep working, and you stay logged in here.'], fields: [field('pw1', 'New password', '', '', 'password'), field('pw2', 'The new password again', '', '', 'password')], buttons: [{ label: 'Change it', go: done('savedPw'), primary: true }] }
       };
       return {
@@ -790,6 +791,10 @@ class Component extends DCLogic {
             R({ id: 'pk2', title: 'Pixel 9 · Google Password Manager', line: 'For autodo-home.local. Added 5 December, last used yesterday.', ...gone('pk2', 'Remove', 'Removed') }),
             R({ id: 'pk3', title: 'Old laptop · Windows Hello', line: 'For autodo.local, an address I am no longer opened at. Added 1 November, last used 20 November.', status: 'Not in use', ...gone('pk3', 'Remove', 'Removed') }),
             R({ id: 'pkadd', line: 'Log in on this device with your fingerprint, face or screen lock. ' + (keys ? 'You have ' + keys + ' in use.' : 'You have none yet.'), ...acting('pkadd', 'Add a passkey on this device', 'Added') })
+          ] },
+          { name: 'Your phones', rows: [
+            R({ id: 'ph1', title: 'Pixel 8 · the autodo app', line: 'Added 19 December. Last looked for news 10 minutes ago. Notifications on.', ...gone('ph1', 'Remove', 'Removed') }),
+            R({ id: 'phadd', line: 'Use autodo on your phone with the autodo app. Its notifications tell you when something needs you.', ...(F('phoneAdded') ? { stampText: 'Added' } : { actLabel: 'Add a phone', act: open('phone') }) })
           ] },
           { name: '', rows: [R({ id: 'me9', line: 'Done for now on this device?', links: [A('Log out', 'LogInWide.dc.html')] })] }
         ],
@@ -892,7 +897,7 @@ class Component extends DCLogic {
     const rgroups = rv.groups.filter((g) => g.rows.length).map(ruled);
     return {
       hasSheet: !!rv.sheet, sheetTitle: rv.sheet ? rv.sheet.title : '', closeSheet: rv.closeSheet || null,
-      sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
+      sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetHasQr: !!(rv.sheet && rv.sheet.qr), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
       sheetFields: rv.sheet ? (rv.sheet.fields || []).map((x) => ({ ...x, isLong: !!x.long, isShort: !x.long })) : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map(ruled) : [],
       sheetLinks: rv.sheet ? rv.sheet.links || [] : [], sheetHasFoot: !!(rv.sheet && rv.sheet.foot), sheetFoot: rv.sheet ? rv.sheet.foot || '' : '', sheetButtons: rv.sheet ? [...(rv.sheet.buttons || []), ...(rv.sheet.back ? [rv.sheet.back] : [])].map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
