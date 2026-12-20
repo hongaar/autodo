@@ -295,6 +295,7 @@
   "cloud.open": "Open deze link en vul de code hieronder in:",
   "cloud.open_link": "Open deze link om in te loggen:",
   "cloud.refused": "Het inloggen is niet gelukt. Probeer het opnieuw.",
+  "cloud.not_here": "{label} werkt niet op deze computer, dus inloggen kan van hieruit niet.",
   "privacy.intro": "Wat deze computer verlaat, en wat het kost. De rest blijft hier.",
   "privacy.month": "Deze maand",
   "privacy.cost": "{spent} van {limit} uitgegeven aan AI",

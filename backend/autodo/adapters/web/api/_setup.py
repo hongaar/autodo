@@ -11,6 +11,7 @@ sheet is confirmed. These are the only endpoints that answer without a session, 
 from __future__ import annotations
 
 import contextlib
+import logging
 import secrets
 import threading
 from dataclasses import dataclass, field
@@ -46,6 +47,7 @@ from autodo.instance import Instance
 from autodo.ports.cloud import SignedIn, SignIn, SignInFailed, finds_by_path
 from autodo.restore import RestoreFailed, Source
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 COOKIE = "__Host-autodo_next_setup"
 FIRST_RUN = "/firstrun"
@@ -295,7 +297,8 @@ def cloud(body: DriverChoice, request: Request, instance: Inst) -> Done:
         raise ApiError(422, "invalid", {"driver": "unknown"})
     try:
         progress.sign_in = chosen.start_sign_in()
-    except SignInFailed:
+    except SignInFailed as exc:
+        log.warning("%s sign-in did not start: %s", chosen.label, exc)
         raise ApiError(422, "invalid", {"driver": "sign_in_failed"}) from None
     progress.driver = body.driver
     return Done()

@@ -15,7 +15,14 @@ from autodo.ports.storage import StorageBackend, StorageError
 
 
 class SignInFailed(StorageError):
-    """The provider refused, the code expired, or the user cancelled. User-facing (STO-006.d)."""
+    """The provider refused, the code expired, or the user cancelled. User-facing (STO-006.d).
+
+    ``reason`` is stable for the API: ``failed`` (try again) or ``not_here``, the provider's tool
+    can't run on this computer (STO-026.b)."""
+
+    def __init__(self, message: str, reason: str = "failed") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class SignInExpired(StorageError):
@@ -60,6 +67,11 @@ class CloudDriver(Protocol):
     """Shown in the UI, such as ``Google Drive``."""
     hosts: tuple[str, ...]
     """Every host the driver talks to; anything else is refused (STO-013)."""
+
+    def can_sign_in(self) -> bool:
+        """Whether this install can sign in to the service at all; one that can't is not offered
+        (STO-026.a)."""
+        ...
 
     def start_sign_in(self) -> SignIn: ...
 

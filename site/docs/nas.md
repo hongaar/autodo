@@ -10,6 +10,8 @@ and open me from every device at home, and [from anywhere](#tailnet) over your o
 - At least 4 GB of memory. I use about 200 MB when idle and more while I read papers; Bridge needs more while it
   fetches a large mailbox for the first time.
 - For Proton Mail: a paid Proton plan, which Bridge needs.
+- For a backup in Proton Drive: a processor with AVX, such as the one in the DS923+. Proton's Drive tool can't run
+  on one without it, such as the Celeron J4125 in the DS224+, so I can't use Proton Drive there.
 
 Not using Proton Mail? Leave out the `bridge` part in step 1, and step 3.
 

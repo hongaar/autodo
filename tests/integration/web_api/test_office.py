@@ -6,17 +6,19 @@ from __future__ import annotations
 import dataclasses
 import re
 import secrets
+import signal
 import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
 
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.state import CloudSettings
+from autodo.adapters.storage.google_drive import GoogleDrive
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
 from autodo.adapters.web.api.contracts.today import Today
 from autodo.adapters.web.app import create_web_app
@@ -34,10 +36,13 @@ from autodo.core.memory import update as mu
 from autodo.core.scopes.modules import Module
 from autodo.instance import Instance
 from autodo.ports.assistant import State
+from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.lease import Standing
 from autodo.ports.llm import Attempt, ModelInfo, ProviderError
 from autodo.ports.scopes import MemorySummary
+from tests.fixtures.cloud import FakeProton
+from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
@@ -1222,3 +1227,41 @@ def test_the_rows_say_the_warranty(site: Site, app: TestClient) -> None:
     assert rows["Bosch dishwasher"]["warranty"] == {"until": "2028-11-02", "ended": False}
     assert rows["Lenovo laptop"]["warranty"] == {"until": "2026-09-12", "ended": True}
     assert rows["Bosch dishwasher"]["facts"] == []
+
+
+@pytest.mark.spec("STO-026.a")
+def test_only_services_this_install_can_sign_in_to(
+    site: Site, app: TestClient, tmp_path: Path
+) -> None:
+    cloud = site.instance.cloud
+    cloud.drivers = {
+        "proton_drive": FakeProton(tmp_path / "proton").driver(),
+        "google_drive": GoogleDrive(transport=FakeGoogle().http),  # no client registered
+    }
+    assert cloud.choices() == [("proton_drive", "Proton Drive")]
+    found = app.get("/api/office/connections/storage").json()
+    assert [d["id"] for d in found["drivers"]] == ["proton_drive"]
+    refused = post(app, "/api/office/connections/storage", {"driver": "google_drive"})
+    assert refused.status_code == 422
+    assert refused.json()["error"]["fields"] == {"cloud": "not_here"}
+
+
+@pytest.mark.spec("STO-026.b")
+def test_a_sign_in_tool_that_cant_run_here(
+    site: Site, app: TestClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    proton = FakeProton(tmp_path / "proton")
+    site.instance.cloud.drivers = {"proton_drive": cast(CloudDriver, proton.driver())}
+    for said in ("", "CPU lacks AVX support. Please consider upgrading to a newer CPU."):
+        (proton.state / "no-avx").write_text(said)
+        with caplog.at_level("WARNING"):
+            refused = post(app, "/api/office/connections/storage", {"driver": "proton_drive"})
+        assert refused.status_code == 422
+        error = refused.json()["error"]
+        assert (error["code"], error["fields"]) == ("refused", {"cloud": "not_here"})
+    assert f"(exit {-signal.SIGILL})" in caplog.text
+    assert "CPU lacks AVX support" in caplog.text
+    found = app.get("/api/office/connections/storage").json()
+    assert found["pending"] is None and found["services"] == [] and found["failed"] is False
+    assert list((proton.root / "shm").iterdir()) == []
+    assert site.instance.cloud.settings() is None
