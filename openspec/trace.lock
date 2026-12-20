@@ -307,6 +307,101 @@
       },
       "text": "4222adf1218b981a"
     },
+    "APP-001.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a code with the fingerprint of the instance's own certificate": "7c3758dbd1053d91",
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a scanned code gives the address to load": "afcd5ede717a2a7e",
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::other codes are refused": "d70ce9385de301e3"
+      },
+      "text": "64aa16f858438dc1"
+    },
+    "APP-001.b": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a typed address without a scheme is taken as https": "c0ce46a16d5c1472",
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::not https is refused": "234fc4822fc5ffc5"
+      },
+      "text": "595de29070e9db09"
+    },
+    "APP-001.c": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/TrustTest.kt::TrustTest::without a pin an untrusted certificate is refused": "9aa0f44a72d4fda0"
+      },
+      "text": "a7a6a5fa3e8129ac"
+    },
+    "APP-001.d": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a code with the fingerprint of the instance's own certificate": "7c3758dbd1053d91",
+        "android/core/src/test/kotlin/now/autodo/core/TrustTest.kt::TrustTest::the pinned CA's certificate is accepted, any other is not": "db47a02ce56c4f8d"
+      },
+      "text": "8e8e5fb846a7a34d"
+    },
+    "APP-001.e": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a new address forgets the old one and its pin": "dcf73df16f0a9262"
+      },
+      "text": "2ef223dadbf61775"
+    },
+    "APP-002.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/OriginsTest.kt::OriginsTest::a link to another site opens in the browser": "f6bfed5ffcb53082"
+      },
+      "text": "8e4715cd347c64ef"
+    },
+    "APP-002.b": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/OriginsTest.kt::OriginsTest::only the connected origin gets the bridge": "d0de94c3ae7c4746"
+      },
+      "text": "f95364384246b95a"
+    },
+    "APP-003.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a refused connection is out of reach": "7b61cd5f9ebc0cc5"
+      },
+      "text": "18c0427588e3c6a1"
+    },
+    "APP-004.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::passkeys are on for the connected page, files are off": "354a564d2235bf08"
+      },
+      "text": "4dfe0c5499d58523"
+    },
+    "APP-005.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a file field for images or PDFs offers the camera": "e2d333a6725e7f14"
+      },
+      "text": "f65672889563f6e6"
+    },
+    "APP-005.b": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a download keeps the name the instance gives": "96318151999087fe"
+      },
+      "text": "50ef15aa11420341"
+    },
+    "APP-006.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ShareTest.kt::ShareTest::a shared PDF goes to the Papers Inbox": "89185eabdd2e9cd8"
+      },
+      "text": "ac4cbad213cc4274"
+    },
+    "APP-006.b": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ShareTest.kt::ShareTest::logged out, the login comes first": "5052a897c53467ac"
+      },
+      "text": "ed1117d325f164ee"
+    },
+    "APP-006.c": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ShareTest.kt::ShareTest::shared text opens Find or ask": "4ccd236f8d337bd5"
+      },
+      "text": "ec18c5d096ae586d"
+    },
+    "APP-007.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ThisPhoneTest.kt::ThisPhoneTest::This phone has the address, who is logged in and both versions": "cae92d8c6fd66c1e",
+        "frontend/src/app/Shell.test.tsx::inside the autodo app, your menu has This phone, opened through the app's bridge": "4e407d919c2b38a9"
+      },
+      "text": "27ff8cff62e3dbf9"
+    },
     "ARC-001.a": {
       "tests": {
         "tests/integration/test_archive.py::test_a_filed_invoice": "22169259d59a4247"
@@ -1700,7 +1795,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "5a220c2fe38d0157",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "2536dfe1ecf0f4cb",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1851,7 +1946,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "eeb4b32d13995771",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "42ded5e9ef0e2af6",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2227,7 +2322,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "ee9f3409783dd8cd",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "5a58eee18d893426",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -3649,6 +3744,12 @@
         "tests/devtools/test_guardrails.py::test_oversized_file_is_rejected": "6a0a2ce24ac032a1"
       },
       "text": "162713427497ebdf"
+    },
+    "GRD-004.d": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_android_app_xml_is_accepted": "eb38a84c806fcdc9"
+      },
+      "text": "8a47fdcdb4c06d1e"
     },
     "GRD-005.a": {
       "tests": {
@@ -8104,6 +8205,12 @@
       },
       "text": "8799468bb7f9de2b"
     },
+    "SPT-002.d": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_android_tests_count": "b7a3127da5b7b876"
+      },
+      "text": "2a639992028f476a"
+    },
     "SPT-003.a": {
       "tests": {
         "tests/devtools/test_spec_trace.py::test_uncovered_scenario_fails": "2fa0b52b600ee9f6"
@@ -9462,7 +9569,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "2f121aa157c639ed"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "1ba8a14480258d2d"
       },
       "text": "7166aadf88705ab3"
     },
@@ -9745,6 +9852,25 @@
         "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
       },
       "text": "bdb2713e33dda356"
+    },
+    "USR-012.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Add a phone in Your profile shows the code for the autodo app": "d13eef1822a5dba9",
+        "tests/integration/web_api/test_phone.py::test_add_a_phone_on_the_tailnet": "141c0da85b2cfb08"
+      },
+      "text": "c9d9c88129982636"
+    },
+    "USR-012.b": {
+      "tests": {
+        "tests/integration/web_api/test_phone.py::test_add_a_phone_on_the_lan": "a6b2bbd438683ca3"
+      },
+      "text": "611545ca814040ac"
+    },
+    "USR-012.c": {
+      "tests": {
+        "tests/integration/web_api/test_phone.py::test_add_a_phone_on_this_computer_only": "c1d4c656e7a7966b"
+      },
+      "text": "cf8380ee9f41fce6"
     },
     "VAT-002.a": {
       "tests": {
@@ -10157,6 +10283,18 @@
         "tests/integration/web_api/test_tailnet.py::test_off_is_healthy": "22e32192a68e9e3c"
       },
       "text": "6fbc84fb63cb09b8"
+    },
+    "WEB-008.a": {
+      "tests": {
+        "tests/integration/web_api/test_phone.py::test_app_links_without_a_login": "8c93b423c4dda6b1"
+      },
+      "text": "3e6c33147b68401f"
+    },
+    "WEB-008.b": {
+      "tests": {
+        "tests/integration/web_api/test_phone.py::test_app_links_the_same_everywhere": "99d2413d01e1cf8b"
+      },
+      "text": "34951a2e37bb3459"
     },
     "WRT-001.a": {
       "tests": {

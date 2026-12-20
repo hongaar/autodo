@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">autodo</string>
+    <string name="share_label">Put in autodo</string>
+
+    <!-- Connect (APP-001) -->
+    <string name="connect_title">Connect to your autodo</string>
+    <string name="connect_how">In autodo on your computer, open Your profile and choose Add a phone. Then scan the code it shows.</string>
+    <string name="connect_scan">Scan the code</string>
+    <string name="connect_or_type">Or type its address</string>
+    <string name="connect_address_hint">https://autodo.example.ts.net</string>
+    <string name="connect_go">Connect</string>
+    <string name="connect_busy">Connecting…</string>
+    <string name="refused_not_a_code">That is not an autodo code. Scan the code under Add a phone in Your profile.</string>
+    <string name="refused_not_https">The address has to start with https://</string>
+    <string name="refused_no_host">Type the address autodo shows under Add a phone.</string>
+    <string name="refused_untrusted">This phone doesn\'t trust that address\'s certificate. Scan the code under Add a phone in Your profile instead: it tells the phone which certificate is autodo\'s.</string>
+    <string name="refused_wrong_certificate">The certificate at that address is not the one the code named. Nothing was loaded.</string>
+    <string name="refused_unreachable">I can\'t reach %1$s. Is this phone on Tailscale, or on the same network as the computer autodo runs on?</string>
+
+    <!-- Out of reach (APP-003) -->
+    <string name="reach_title">I can\'t reach autodo</string>
+    <string name="reach_body">%1$s doesn\'t answer. Is this phone on Tailscale, or on the same network as the computer autodo runs on? Is that computer on?</string>
+    <string name="reach_again">Try again</string>
+    <string name="reach_change">Change the address</string>
+
+    <!-- Files (APP-005) -->
+    <string name="file_pick">Add a file</string>
+    <string name="file_photo">Take a photo</string>
+    <string name="file_files">Choose a file</string>
+    <string name="downloaded">Saved %1$s in Downloads</string>
+
+    <!-- Share (APP-006) -->
+    <string name="share_title">Put this in Papers?</string>
+    <string name="share_put">Put it in</string>
+    <string name="share_cancel">Not now</string>
+    <string name="share_busy">Putting it in…</string>
+    <string name="share_done">%1$s is in the Inbox of Papers.</string>
+    <string name="share_failed">That didn\'t work: %1$s. Try again from autodo itself.</string>
+    <string name="share_login">Log in to autodo first. Then share the file again.</string>
+    <string name="share_nothing">There is nothing here autodo can take: share a PDF, a picture or text.</string>
+    <string name="share_not_connected">Connect this phone to your autodo first.</string>
+
+    <!-- This phone (APP-007) -->
+    <string name="phone_title">This phone</string>
+    <string name="phone_address">Address</string>
+    <string name="phone_change">Change</string>
+    <string name="phone_logged_in">Logged in as %1$s</string>
+    <string name="phone_logged_out">Not logged in</string>
+    <string name="phone_log_out">Log out</string>
+    <string name="phone_app_version">This app: %1$s</string>
+    <string name="phone_autodo_version">autodo: %1$s</string>
+    <string name="phone_autodo_unknown">autodo: unknown</string>
+    <string name="phone_back">Back to autodo</string>
+</resources>

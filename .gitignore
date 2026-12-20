@@ -26,6 +26,8 @@ backups/
 *.zip
 # Synthetic fixtures are the only exception. Each one is generated or hand-made fake data.
 !tests/fixtures/synthetic/**
+# The Android app's manifest and resources are XML of the app itself, not data.
+!android/app/src/main/**/*.xml
 
 # ── Secrets ──
 .env

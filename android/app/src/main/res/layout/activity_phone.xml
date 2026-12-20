@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="32dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/phone_title"
+            android:textAppearance="@style/Autodo.Title" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/phone_address"
+            android:textAppearance="@style/Autodo.Body"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/phone_address"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Autodo.Body"
+            android:textIsSelectable="true" />
+
+        <Button
+            android:id="@+id/phone_change"
+            style="@style/Autodo.Button.Plain"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/phone_change" />
+
+        <TextView
+            android:id="@+id/phone_user"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textAppearance="@style/Autodo.Body" />
+
+        <Button
+            android:id="@+id/phone_log_out"
+            style="@style/Autodo.Button.Plain"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/phone_log_out" />
+
+        <TextView
+            android:id="@+id/phone_app_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textAppearance="@style/Autodo.Body" />
+
+        <TextView
+            android:id="@+id/phone_autodo_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Autodo.Body" />
+
+        <Button
+            android:id="@+id/phone_back"
+            style="@style/Autodo.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/phone_back" />
+    </LinearLayout>
+</ScrollView>

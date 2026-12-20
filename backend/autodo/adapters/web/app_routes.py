@@ -19,11 +19,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
+    JSONResponse,
     PlainTextResponse,
     RedirectResponse,
     Response,
 )
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from autodo.adapters.web.phone import asset_links as app_link_statement
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -80,6 +83,11 @@ def entry_page(
 def routes(app: FastAPI, web: Web, built: Path) -> None:
     instance = web.instance
     root = built.resolve()
+
+    @app.get("/.well-known/assetlinks.json")
+    def asset_links() -> Response:  # pyright: ignore[reportUnusedFunction]
+        """The Android app may use this site's passkeys (WEB-008)."""
+        return JSONResponse(app_link_statement())
 
     @app.get("/{path:path}")
     def page(request: Request, path: str) -> Response:  # pyright: ignore[reportUnusedFunction]

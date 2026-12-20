@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos taken for a file field, before the page gets them (APP-005.a). -->
+<paths>
+    <cache-path name="photos" path="photos/" />
+</paths>

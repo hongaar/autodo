@@ -55,6 +55,8 @@ BLOCKED_EXTENSIONS = frozenset(
         ".age",
     }
 )
+# The Android app's manifest and resources are XML of the app itself, not data (GRD-004.d).
+ANDROID_XML = ("android/app/src/main/AndroidManifest.xml", "android/app/src/main/res/")
 # Generated or third-party files whose content we don't own (size and type rules still apply).
 # Licence texts carry their authors' addresses.
 CONTENT_EXCLUDES = (
@@ -155,7 +157,8 @@ def check_file(root: Path, rel: str, known: KnownIds | None = None) -> list[Viol
         return []
     violations: list[Violation] = []
     suffix = PurePosixPath(rel).suffix.lower()
-    if suffix in BLOCKED_EXTENSIONS and not rel.startswith(SYNTHETIC_DIR):
+    android_xml = suffix == ".xml" and rel.startswith(ANDROID_XML)
+    if suffix in BLOCKED_EXTENSIONS and not rel.startswith(SYNTHETIC_DIR) and not android_xml:
         violations.append(
             Violation(rel, 0, "data-file", f"{suffix} files may only live in {SYNTHETIC_DIR}")
         )

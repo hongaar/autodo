@@ -1062,6 +1062,15 @@ class Profile(Model):
     """A passkey can be added on the address this page was opened at (USR-010.c)."""
 
 
+class PhoneCode(Model):
+    """What Add a phone shows (USR-012): the code's text, or why there is none."""
+
+    address: str | None
+    fingerprint: str | None
+    code: str | None
+    """``autodo://connect?u=…`` for the autodo app; ``None`` when no phone can reach it."""
+
+
 class PasskeyOptions(Model):
     """WebAuthn options in their JSON form, with the PRF extension (design ``passkey-login``)."""
 
@@ -1335,4 +1344,6 @@ ENDPOINTS = [
         body=NewPasskey,
     ),
     Endpoint("office.remove_passkey", "DELETE", "/office/profile/passkeys/{passkey}", Done),
+    Endpoint("office.add_a_phone", "GET", "/office/profile/phone", PhoneCode),
+    Endpoint("office.phone_code", "GET", "/office/profile/phone.svg", None),
 ]

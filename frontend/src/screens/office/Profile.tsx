@@ -16,7 +16,7 @@ import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
 import { SettingRow } from "./SettingRows";
 
-type Sheet = "name" | "picture" | "password" | null;
+type Sheet = "name" | "picture" | "password" | "phone" | null;
 type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
 
 /** Your profile at `/profile` (CFG-032): a plain page of its own, opened from your menu (UIX-027), apart from the
@@ -182,6 +182,18 @@ export function Profile() {
               }
             />
           </Group>
+          <Group name={t("profile.phones")}>
+            <Row
+              testId="phone-add"
+              title={t("profile.phone.add")}
+              line={t("profile.phone.add_line")}
+              act={
+                <Button kind="act" onClick={() => setSheet("phone")}>
+                  {t("profile.phone.add")}
+                </Button>
+              }
+            />
+          </Group>
           <Group>
             <Row
               testId="logout"
@@ -205,6 +217,7 @@ export function Profile() {
           {sheet === "password" && (
             <PasswordSheet onClose={() => setSheet(null)} onDone={() => done("password")} />
           )}
+          {sheet === "phone" && <PhoneSheet onClose={() => setSheet(null)} />}
         </>
       )}
     </>
@@ -333,6 +346,40 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
           {t("profile.password.go")}
         </Button>
       </form>
+    </Opened>
+  );
+}
+
+/** Add a phone (USR-012): the code the autodo app scans, holding only an address a phone can reach. */
+function PhoneSheet({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const answer = useAnswer(() => api.call("office.add_a_phone"), []);
+  const code = answer.data;
+  return (
+    <Opened title={t("profile.phone.title")} onClose={onClose}>
+      <div className={styles.form} data-profile-sheet="phone">
+        {code && !code.code && <p>{t("profile.phone.none")}</p>}
+        {code?.code && (
+          <>
+            <p>{t("profile.phone.how")}</p>
+            <img
+              className={styles.phoneCode}
+              src="/api/office/profile/phone.svg"
+              alt={t("profile.phone.title")}
+              width={240}
+              height={240}
+              data-phone-code={code.code}
+            />
+            <p>{t("profile.phone.then", { fp: code.fingerprint ? t("profile.phone.fp") : "" })}</p>
+            <p>
+              {t("profile.phone.address")}: <span data-phone-address>{code.address}</span>
+            </p>
+          </>
+        )}
+        <Button kind="act" onClick={onClose}>
+          {t("profile.phone.done")}
+        </Button>
+      </div>
     </Opened>
   );
 }

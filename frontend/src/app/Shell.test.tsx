@@ -84,6 +84,32 @@ spec(["UIX-027.a"], "your menu holds Your profile, Back office and Log out", asy
   expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
 });
 
+spec(
+  ["APP-007.a"],
+  "inside the autodo app, your menu has This phone, opened through the app's bridge",
+  async () => {
+    const sent: string[] = [];
+    (window as unknown as { autodoApp?: unknown }).autodoApp = { postMessage: (m: string) => sent.push(m) };
+    try {
+      render(<TestApp at="/" />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Your menu" }));
+      const items = within(screen.getByRole("menu", { name: "Your menu" })).getAllByRole("menuitem");
+      expect(items.map((i) => i.textContent)).toEqual([
+        "Your profile",
+        "This phone",
+        "Back office",
+        "Log out",
+      ]);
+      await user.click(screen.getByRole("menuitem", { name: "This phone" }));
+      expect(sent.map((m) => JSON.parse(m))).toEqual([{ v: 1, type: "phone" }]);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    } finally {
+      delete (window as unknown as { autodoApp?: unknown }).autodoApp;
+    }
+  },
+);
+
 spec(["UIX-027.a", "CFG-032.c"], "Your profile in your menu opens a page of its own", async () => {
   for (const wide of [false, true]) {
     setWide(wide);

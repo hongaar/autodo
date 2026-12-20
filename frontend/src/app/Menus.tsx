@@ -5,6 +5,7 @@ import { Avatar } from "../ui/Avatar";
 import { client } from "./api";
 import { type Endpoints, endpoints } from "./contract";
 import { useT } from "./i18n";
+import { openThisPhone, phoneApp } from "./phoneApp";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
 
@@ -138,7 +139,8 @@ export function AreaSwitch() {
   );
 }
 
-/** Your menu (UIX-027): your picture or initial opens Your profile, Back office and Log out, nothing else. */
+/** Your menu (UIX-027): your picture or initial opens Your profile, Back office and Log out, nothing else; inside
+ * the autodo app also This phone (APP-007). */
 export function YourMenu({ wide }: { wide: boolean }) {
   const t = useT();
   const { shell, version } = useShell();
@@ -171,6 +173,19 @@ export function YourMenu({ wide }: { wide: boolean }) {
           <Link to="/profile" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.profile")}
           </Link>
+          {phoneApp() && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.item}
+              onClick={() => {
+                close();
+                openThisPhone();
+              }}
+            >
+              {t("menu.this_phone")}
+            </button>
+          )}
           <Link to="/office" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.back_office")}
           </Link>

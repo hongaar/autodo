@@ -190,6 +190,18 @@ def test_blocked_extension_inside_fixtures_is_accepted(tmp_path: Path) -> None:
     assert check_file(tmp_path, rel) == []
 
 
+@pytest.mark.spec("GRD-004.d")
+def test_android_app_xml_is_accepted(tmp_path: Path) -> None:
+    strings = "android/app/src/main/res/values/strings.xml"
+    export = "android/app/src/main/res/raw/export.csv"
+    for rel in (strings, export):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("<resources />\n")
+
+    assert check_file(tmp_path, strings) == []
+    assert rules(check_file(tmp_path, export)) == ["data-file"]
+
+
 @pytest.mark.spec("GRD-004.c")
 def test_oversized_file_is_rejected(tmp_path: Path) -> None:
     (tmp_path / "big.md").write_text("a" * (MAX_FILE_BYTES + 1))

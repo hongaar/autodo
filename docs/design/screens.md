@@ -38,8 +38,9 @@ These came out of the owner's feedback and apply everywhere.
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
   cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
 - **Your menu.** The avatar (top right on the phone, bottom of the rail next to your name) shows your picture,
-  or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out". Nothing else
-  leads to the Back office, and Settings is inside it.
+  or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out"; inside the
+  autodo app for Android also "This phone", after Your profile. Nothing else leads to the Back office, and
+  Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
 
 ## 1. Today
@@ -371,7 +372,9 @@ sections are a plain menu on the left.
 
 **Your profile** is not a section: it is a page of its own at `/profile`, opened from your menu and from This
 installation, in the same plain look with "Back to Today". It holds your name and picture, your look (night
-shift, text size and motion, as pills that apply at once), your password, your passkeys and Log out.
+shift, text size and motion, as pills that apply at once), your password, your passkeys, Your phones and Log out.
+Your phones has "Add a phone": a sheet with the code the autodo app scans, holding only an address a phone can
+reach, or a line on how to open autodo from anywhere when no phone can reach it.
 
 **Groups and rows.** Every list in the Back office and in Your profile is groups of rows: the group's name in mono
 capitals above one ink line, a thin line between rows, and no line under the last row.
@@ -465,6 +468,20 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   refused, Funnel isn't allowed) shows in words with the same article. The kept key can be changed or removed
   on Connections, in the "Tailscale" group, whose "Calendar feed" row has Pause, which takes the public feed off the internet for everyone and
   Turn on again puts it back with the same links. While paused, the sheet says so instead of the public link.
+
+## 13. The Android app
+The app shows your autodo's own screens. Its own few screens, in the same paper, ink and type, are drawn on the
+board "The Android app":
+- **Connect to your autodo.** Scan the code from Add a phone (in Your profile), or type the address. Only
+  `https`; a certificate the phone doesn't trust is refused unless the scanned code named it. Then Log in.
+- **I can't reach autodo.** The host name, a hint about Tailscale and the computer autodo runs on, Try again and
+  Change the address.
+- **Put this in Papers?** A file shared to autodo from another app, with Put it in and Cancel; then "In the
+  Inbox". Shared text opens Find or ask with that text.
+- **This phone.** The address with Change, who is logged in with Log out, and the versions. Opened from your
+  menu, only inside the app.
+- **Notifications** say only how many things need you, or that autodo is locked after a restart: never names,
+  amounts or subjects, since they show on the lock screen.
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner.

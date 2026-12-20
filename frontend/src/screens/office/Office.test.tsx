@@ -912,6 +912,20 @@ spec(["USR-011.a"], "a picture in Your profile", async () => {
   );
 });
 
+spec(["USR-012.a"], "Add a phone in Your profile shows the code for the autodo app", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/profile" />);
+  const add = await findRow("phone-add");
+  await user.click(within(add).getByRole("button", { name: "Add a phone" }));
+  const sheet = await screen.findByRole("region", { name: "Add a phone" });
+  const code = await within(sheet).findByRole("img", { name: "Add a phone" });
+  expect(code).toHaveAttribute("src", "/api/office/profile/phone.svg");
+  expect(code).toHaveAttribute("data-phone-code", "autodo://connect?u=https://autodo.example-tailnet.ts.net");
+  expect(sheet).toHaveTextContent("https://autodo.example-tailnet.ts.net");
+  await user.click(within(sheet).getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Add a phone" })).not.toBeInTheDocument());
+});
+
 spec(["CFG-033.a"], "the list of areas, with their paper, what they are about and the default", async () => {
   render(<TestApp at="/office/areas" />);
   const house = await findRow("area-1");

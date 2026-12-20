@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_label">Zet in autodo</string>
+
+    <string name="connect_title">Verbind met je autodo</string>
+    <string name="connect_how">Open in autodo op je computer Je profiel en kies Telefoon toevoegen. Scan dan de code die het laat zien.</string>
+    <string name="connect_scan">Code scannen</string>
+    <string name="connect_or_type">Of typ het adres</string>
+    <string name="connect_address_hint">https://autodo.example.ts.net</string>
+    <string name="connect_go">Verbind</string>
+    <string name="connect_busy">Verbinden…</string>
+    <string name="refused_not_a_code">Dat is geen autodo-code. Scan de code onder Telefoon toevoegen in Je profiel.</string>
+    <string name="refused_not_https">Het adres moet beginnen met https://</string>
+    <string name="refused_no_host">Typ het adres dat autodo laat zien onder Telefoon toevoegen.</string>
+    <string name="refused_untrusted">Deze telefoon vertrouwt het certificaat van dat adres niet. Scan liever de code onder Telefoon toevoegen in Je profiel: die vertelt de telefoon welk certificaat van autodo is.</string>
+    <string name="refused_wrong_certificate">Het certificaat op dat adres is niet het certificaat dat de code noemde. Er is niets geladen.</string>
+    <string name="refused_unreachable">Ik kan %1$s niet bereiken. Zit deze telefoon op Tailscale, of op hetzelfde netwerk als de computer waar autodo op draait?</string>
+
+    <string name="reach_title">Ik kan autodo niet bereiken</string>
+    <string name="reach_body">%1$s antwoordt niet. Zit deze telefoon op Tailscale, of op hetzelfde netwerk als de computer waar autodo op draait? Staat die computer aan?</string>
+    <string name="reach_again">Probeer opnieuw</string>
+    <string name="reach_change">Verander het adres</string>
+
+    <string name="file_pick">Voeg een bestand toe</string>
+    <string name="file_photo">Maak een foto</string>
+    <string name="file_files">Kies een bestand</string>
+    <string name="downloaded">%1$s staat in Downloads</string>
+
+    <string name="share_title">Dit in Papieren zetten?</string>
+    <string name="share_put">Zet erin</string>
+    <string name="share_cancel">Nu niet</string>
+    <string name="share_busy">Bezig…</string>
+    <string name="share_done">%1$s staat in de Inbox van Papieren.</string>
+    <string name="share_failed">Dat lukte niet: %1$s. Probeer het vanuit autodo zelf.</string>
+    <string name="share_login">Log eerst in bij autodo. Deel het bestand daarna opnieuw.</string>
+    <string name="share_nothing">Hier is niets dat autodo kan nemen: deel een pdf, een foto of tekst.</string>
+    <string name="share_not_connected">Verbind deze telefoon eerst met je autodo.</string>
+
+    <string name="phone_title">Deze telefoon</string>
+    <string name="phone_address">Adres</string>
+    <string name="phone_change">Verander</string>
+    <string name="phone_logged_in">Ingelogd als %1$s</string>
+    <string name="phone_logged_out">Niet ingelogd</string>
+    <string name="phone_log_out">Log uit</string>
+    <string name="phone_app_version">Deze app: %1$s</string>
+    <string name="phone_autodo_version">autodo: %1$s</string>
+    <string name="phone_autodo_unknown">autodo: onbekend</string>
+    <string name="phone_back">Terug naar autodo</string>
+</resources>

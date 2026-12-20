@@ -73,6 +73,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | living | 5b (ADR 0013) |
 | `site/website` | WWW | living | 5b (ADR 0013) |
+| `clients/android` | APP | living | #270 (change `android-app-shell`) |
 
 ## Reserved for later
 
