@@ -93,7 +93,7 @@
   "setting.computer.tailnet.name": "Open on your tailnet",
   "setting.computer.tailnet.help": "On: your devices on your Tailscale network open autodo from anywhere, with your login. Needs the Tailscale key in Connections.",
   "setting.computer.hostnames.name": "Names on the certificate",
-  "setting.computer.hostnames.help": "Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local, or the ts.net name when Tailscale on this computer serves autodo: any other name makes a new certificate, which each device must trust again.",
+  "setting.computer.hostnames.help": "Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local: any other name makes a new certificate, which each device must trust again.",
   "setting.look.night_shift.name": "Night shift",
   "setting.look.night_shift.help": "The dark version of the page.",
   "setting.look.text_size.name": "Text size",

@@ -97,11 +97,8 @@ If I say that **no host named bridge was found**, the Bridge container isn't run
 
 ## Open me from anywhere {#tailnet}
 
-To open me on your phone away from home, I go on your own private network with Tailscale, your tailnet. Only
-your own devices on it reach me, and they still log in. Nothing of me goes on the open internet. There are two
-ways, and either one is enough.
-
-### With my own Tailscale {#tailnet-own}
+To open me on your phone away from home, I put myself on your own private network with Tailscale, your
+tailnet. Only your own devices on it reach me, and they still log in. Nothing of me goes on the open internet.
 
 1. [Make a Tailscale key](/docs/calendar-feed/#tailscale-key), once. You can skip the Funnel step if you don't
    use the public calendar feed.
@@ -114,31 +111,6 @@ ways, and either one is enough.
 
 To decide which of your devices may reach me, limit `tag:autodo` in your tailnet policy under **Access
 controls**. This works the same on a laptop as on a NAS.
-
-### With the Tailscale on your NAS {#tailnet-nas}
-
-Already run the Tailscale package on your NAS? Then the NAS can hand me to your tailnet under its own name, and
-I need no key of my own.
-
-1. In the Tailscale admin console, under **DNS**, turn on **MagicDNS** and **HTTPS Certificates**, once.
-2. Tell the NAS's Tailscale to pass its HTTPS address on to me. In DSM, open **Control Panel**, then
-   **Task Scheduler**, then **Create**, **Triggered Task**, **User-defined script**. Name it `autodo on tailnet`,
-   pick the user `root` and the event **Boot-up**, and under **Task Settings** put:
-
-   ```sh
-   /var/packages/Tailscale/target/bin/tailscale serve --bg https+insecure://localhost:8443
-   ```
-
-   Save it, select it and press **Run** once. Tailscale keeps the setting from then on.
-3. Find the NAS's name in the Tailscale admin console under **Machines**, such as
-   `nas.your-tailnet.ts.net`. In my **Settings**, add it to **Names on the certificate**. Without it, passkeys
-   don't work there. It works at once, so the restart I ask for can wait.
-4. On your phone, open `https://nas.your-tailnet.ts.net`. The certificate is the NAS's public one from Tailscale,
-   so there's nothing to trust by hand. You can install me as an app and add a passkey there.
-
-Every device that may reach the NAS on your tailnet can reach me this way, so limit the NAS in your tailnet
-policy if you want fewer. The public [calendar feed](/docs/calendar-feed/) still needs my own Tailscale. To stop,
-run `/var/packages/Tailscale/target/bin/tailscale serve reset` the same way, and delete the task.
 
 ## Keep me up to date {#updates}
 
@@ -155,6 +127,5 @@ run `/var/packages/Tailscale/target/bin/tailscale serve reset` the same way, and
   administrator accounts and SSH to the people who look after the NAS, and turn SSH off when you're done.
 - My own data is encrypted. After the NAS or the container restarts, I stay locked until someone
   [logs in](/docs/getting-started/#after-restart).
-- Never open port 8443 on your router, and don't put me behind DSM's reverse proxy, QuickConnect or Tailscale
-  Funnel. I only ever answer devices on your own network, and, once you [turn it on](#tailnet), on your own
-  tailnet.
+- Never open port 8443 on your router, and don't put me behind DSM's reverse proxy or QuickConnect. I only ever
+  answer devices on your own network, and, once you [turn it on](#tailnet), on your own tailnet.

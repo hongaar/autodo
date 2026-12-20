@@ -92,8 +92,8 @@ SETTINGS = [
             "This installation",
             "Names on the certificate",
             "Host names or addresses other devices use to reach autodo. Use local names, such as "
-            "laptop.local, or the ts.net name when Tailscale on this computer serves autodo: any "
-            "other name makes a new certificate, which each device must trust again.",
+            "laptop.local: any other name makes a new certificate, which each device must trust "
+            "again.",
             restart=True,
             check=_hostname,
         ),
