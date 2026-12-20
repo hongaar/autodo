@@ -295,6 +295,7 @@
   "cloud.open": "Open this link and enter the code below:",
   "cloud.open_link": "Open this link to sign in:",
   "cloud.refused": "The sign-in didn't finish. Try again.",
+  "cloud.not_here": "{label} can't run on this computer, so I can't sign in there from here.",
   "privacy.intro": "What leaves this computer, and what it costs. The rest stays here.",
   "privacy.month": "This month",
   "privacy.cost": "{spent} of {limit} spent on AI",

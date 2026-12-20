@@ -480,7 +480,8 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added)
 function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () => void }) {
   const t = useT();
   const found = useAnswer(() => api.call("office.storage"), []);
-  const [refused, setRefused] = useState(false);
+  // Why the last sign-in didn't start: `not_here` when it can't run on this computer (STO-026.b).
+  const [refused, setRefused] = useState<{ reason: string; label: string } | null>(null);
   const [started, setStarted] = useState<string | null>(null);
   const state = found.data;
   const following = Boolean(state?.pending || state?.connecting);
@@ -499,13 +500,13 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
     const timer = window.setInterval(found.reload, 2000);
     return () => window.clearInterval(timer);
   }, [following, found.reload]);
-  const start = async (driver: string) => {
-    setRefused(false);
+  const start = async (driver: string, label: string) => {
+    setRefused(null);
     try {
       await api.call("office.connect_storage", { body: { driver } });
       setStarted(driver);
     } catch (error) {
-      if (error instanceof ApiError) setRefused(true);
+      if (error instanceof ApiError) setRefused({ reason: error.fields.cloud ?? "failed", label });
       else throw error;
     }
     found.reload();
@@ -533,13 +534,17 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
             {state?.drivers
               .filter((d) => !connected.has(d.id))
               .map((d) => (
-                <Button key={d.id} kind="act" onClick={() => void start(d.id)}>
+                <Button key={d.id} kind="act" onClick={() => void start(d.id, d.label)}>
                   {t("cloud.sign_in", { label: d.label })}
                 </Button>
               ))}
           </div>
         )}
-        {(refused || state?.failed) && <p role="alert">{t("cloud.refused")}</p>}
+        {refused?.reason === "not_here" ? (
+          <p role="alert">{t("cloud.not_here", { label: refused.label })}</p>
+        ) : (
+          (refused || state?.failed) && <p role="alert">{t("cloud.refused")}</p>
+        )}
       </div>
     </Opened>
   );

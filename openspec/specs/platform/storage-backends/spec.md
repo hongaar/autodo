@@ -365,3 +365,16 @@ A driver with the `papers` ability SHALL list every file under its papers folder
 - **GIVEN** papers kept in a fake Google Drive, and a file in the papers folder that another app made
 - **WHEN** the `paper-copy` job runs
 - **THEN** that file SHALL not be listed or taken in
+
+### Requirement: STO-026 Signing in where it can work
+autodo SHALL offer only the cloud storage services this install can sign in to. When the provider's tool can't run on this computer, the sign-in SHALL say so rather than ask to try again, and the log SHALL name the cause.
+
+#### Scenario: STO-026.a A service this install can't sign in to
+- **GIVEN** an install with no Google client registered
+- **WHEN** setting up, First run or Connections lists the cloud storage services
+- **THEN** Google Drive SHALL not be among them, and Proton Drive SHALL be
+
+#### Scenario: STO-026.b The provider's tool can't run on this computer
+- **GIVEN** a fake Proton Drive CLI that quits before its sign-in link, killed for an instruction the processor lacks or saying "CPU lacks AVX support"
+- **WHEN** a user chooses Proton Drive in Connections
+- **THEN** the app SHALL say Proton Drive can't run on this computer, without asking to try again, the log SHALL hold how the CLI ended and what it printed, and nothing SHALL be stored in the vault or `/state`

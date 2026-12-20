@@ -8959,6 +8959,19 @@
       },
       "text": "d1d1b1cd87c4b20b"
     },
+    "STO-026.a": {
+      "tests": {
+        "tests/integration/web_api/test_office.py::test_only_services_this_install_can_sign_in_to": "398403a5d7cf7f28"
+      },
+      "text": "68cc7fc3fd11abec"
+    },
+    "STO-026.b": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_a_sign_in_that_cant_run_here": "1a51d3b7d59e524f",
+        "tests/integration/web_api/test_office.py::test_a_sign_in_tool_that_cant_run_here": "0464bd07aa334e7f"
+      },
+      "text": "082adbd99ca303a2"
+    },
     "SUB-001.a": {
       "tests": {
         "tests/integration/test_subscriptions.py::test_a_subscription_about_a_person": "f134ed25238059e5"

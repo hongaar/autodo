@@ -191,11 +191,15 @@ class GoogleDrive:
     def folder(self, vault_id: str) -> str:
         return f"autodo-{vault_id}"
 
+    def can_sign_in(self) -> bool:
+        return (self.client or built_in_client()) is not None
+
     def start_sign_in(self) -> GoogleSignIn:
         client = self.client or built_in_client()
         if client is None:
             raise SignInFailed(
-                "this version of autodo can't sign in to Google Drive yet; a later version will"
+                "this version of autodo can't sign in to Google Drive yet; a later version will",
+                "not_here",
             )
         return GoogleSignIn(client, self.transport, self.clock)
 

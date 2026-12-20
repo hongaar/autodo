@@ -294,6 +294,20 @@ def test_keeping_a_copy_in_the_cloud(world: World) -> None:
     expect(page.get_by_role("region", name="Add cloud storage")).to_have_count(0)
 
 
+@pytest.mark.spec("STO-026.b")
+def test_a_sign_in_that_cant_run_here(world: World, tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path / "proton")
+    (proton.state / "no-avx").touch()
+    world.instance.cloud.drivers["proton_drive"] = proton.driver()
+    page = world.open("/office/connections")
+    page.locator("[data-row=storage]").get_by_role("button", name="Add cloud storage").click()
+    sheet = page.get_by_role("region", name="Add cloud storage")
+    sheet.get_by_role("button", name="Sign in at Proton Drive").click()
+    expect(sheet.get_by_role("alert")).to_have_text(
+        "Proton Drive can't run on this computer, so I can't sign in there from here."
+    )
+
+
 @pytest.mark.spec("STO-018.b")
 def test_disconnecting_from_its_sheet(world: World) -> None:
     if not world.instance.cloud.connected():

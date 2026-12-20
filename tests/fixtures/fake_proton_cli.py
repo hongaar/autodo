@@ -12,7 +12,9 @@ The drive lives in ``<state>/drive``; ``<state>/calls.jsonl`` records argv and e
 ``<state>/uids`` (optional) makes ``filesystem list`` give each node a ``uid`` that stays across a
 move or rename, as the SDK's nodes have; ``<state>/crash`` (optional) makes every call but
 ``auth login`` print its text to stderr and fail, as the real CLI does with a JavaScript
-stack trace.
+stack trace; ``<state>/no-avx`` (optional) makes every call quit at once, as the Bun build does on
+a processor without AVX: killed by ``SIGILL`` without a word when the file is empty, or printing
+its text.
 Run it as ``python fake_proton_cli.py --state <dir> <args>``, usually through
 :func:`install`, which writes an executable wrapper.
 """
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import socket
 import sys
 import time
@@ -73,6 +76,11 @@ def main() -> None:
     cache = Path(os.environ["PROTON_DRIVE_CACHE_DIR"])
     with (state / "calls.jsonl").open("a") as log:
         log.write(json.dumps({"argv": args, "env": dict(os.environ), "cache": str(cache)}) + "\n")
+    no_avx = state / "no-avx"
+    if no_avx.exists():
+        if said := no_avx.read_text():
+            _fail(said)
+        os.kill(os.getpid(), signal.SIGILL)
     _connect_through_proxy(state)
     if os.environ.get("PROTON_DRIVE_CREDENTIALS_STORE") != "unsafe_file":
         _fail("libsecret not available")

@@ -1489,8 +1489,10 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
         raise ApiError(409, "conflict")
     try:
         cloud.start(body.driver, user)
-    except CloudRefused:
-        raise ApiError(422, "refused") from None
+    except CloudRefused as exc:
+        # Whether trying again can help: ``not_here`` when it can't run here (STO-026.b).
+        reason = "not_here" if exc.code == "not_here" else "failed"
+        raise ApiError(422, "refused", {"cloud": reason}) from None
     return Done()
 
 

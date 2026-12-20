@@ -262,7 +262,8 @@ class CloudService:
         return found.backup if found is not None else ""
 
     def choices(self) -> list[tuple[str, str]]:
-        return [(name, d.label) for name, d in self.drivers.items()]
+        """The services this install can sign in to (STO-026.a)."""
+        return [(name, d.label) for name, d in self.drivers.items() if d.can_sign_in()]
 
     # ── credentials, sealed with the vault (STO-014, STO-015) ───────────────
     def _seal(self, raw: bytes, driver: str | None = None) -> None:
@@ -454,7 +455,8 @@ class CloudService:
             try:
                 sign_in = driver.start_sign_in()
             except SignInFailed as exc:
-                raise CloudRefused(str(exc)) from None
+                log.warning("%s sign-in did not start: %s", driver.label, exc)
+                raise CloudRefused(str(exc), exc.reason) from None
             self._pending = PendingSignIn(driver_name, by, sign_in)
             return sign_in.prompt
 

@@ -21,9 +21,11 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import os
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -31,7 +33,7 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any, cast
+from typing import IO, Any, NoReturn, cast
 
 from autodo.adapters.net.egress import Allowlist, ConnectProxy
 from autodo.core import redaction
@@ -71,10 +73,15 @@ EXECUTABLE = "proton-drive"
 ROOT = "/my-files"
 _VAULT = re.compile(r"^[0-9a-z]{8,64}$")
 PARENT = "autodo"
+log = logging.getLogger(__name__)
 SESSION_FILES = ("auth-session.json", "clientUid.json", "config.json", "events.json")
 SHM = Path("/dev/shm")  # noqa: S108 - memory-backed by design (STO-014.a)
 TIMEOUT = 600
 SEP = "~"
+_SAID = 300
+"""How much of what the CLI printed goes in the log."""
+CANNOT_RUN_HINTS = ("avx", "illegal instruction", "exec format error")
+"""What the CLI, a Bun build, prints when it can't run on this processor (STO-026.b)."""
 EXPIRED_HINTS = ("not logged in", "login required", "unauthorized", "session expired", "401")
 
 
@@ -196,6 +203,13 @@ class ProtonCli:
             yield proxy
 
 
+def _cannot_run(code: int | None, said: str) -> bool:
+    if code == -signal.SIGILL:
+        return True
+    lowered = said.lower()
+    return any(hint in lowered for hint in CANNOT_RUN_HINTS)
+
+
 class ProtonSignIn:
     """``auth login`` runs while the page shows the URL it prints (STO-006.b)."""
 
@@ -216,12 +230,25 @@ class ProtonSignIn:
             )
         except OSError as exc:
             self._close()
-            raise SignInFailed(f"the Proton Drive CLI did not start: {exc}") from None
+            raise SignInFailed(f"the Proton Drive CLI did not start: {exc}", "not_here") from None
         url = self._read_url()
         if url is None:
-            self.cancel()
-            raise SignInFailed("Proton Drive did not start the sign-in; try again")
+            self._quit_early()
         self.prompt = SignInPrompt(url)
+
+    def _quit_early(self) -> NoReturn:
+        """The CLI ended or went quiet before its sign-in link: say why, if it can't run here
+        (STO-026.b)."""
+        try:
+            code = self._process.wait(timeout=5)
+            said = redaction.redact(cast(IO[str], self._process.stderr).read()[-_SAID:].strip())
+        except subprocess.TimeoutExpired:
+            code, said = None, ""
+        self.cancel()
+        log.warning("the Proton Drive CLI gave no sign-in link (exit %s): %s", code, said or "-")
+        if _cannot_run(code, said):
+            raise SignInFailed("the Proton Drive CLI can't run on this computer", "not_here")
+        raise SignInFailed("Proton Drive did not start the sign-in; try again")
 
     def _read_url(self) -> str | None:
         stdout = cast(IO[str], self._process.stdout)
@@ -284,9 +311,12 @@ class ProtonDrive:
         (STO-016)."""
         return f"/{papers}/{INBOX_FOLDER}"
 
+    def can_sign_in(self) -> bool:
+        return shutil.which(self.cli.executable) is not None or Path(self.cli.executable).is_file()
+
     def start_sign_in(self) -> ProtonSignIn:
-        if shutil.which(self.cli.executable) is None and not Path(self.cli.executable).is_file():
-            raise SignInFailed("the Proton Drive CLI is not installed in this image")
+        if not self.can_sign_in():
+            raise SignInFailed("the Proton Drive CLI is not installed in this image", "not_here")
         return ProtonSignIn(self.cli)
 
     def open(
