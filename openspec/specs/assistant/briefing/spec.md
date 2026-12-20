@@ -195,7 +195,7 @@ The Today API SHALL return what autodo applied since the start of yesterday and 
 - **THEN** `Put away` SHALL NOT count it
 
 ### Requirement: BRF-015 Problems are fog, shown once
-A connection autodo cannot reach, a job whose latest run failed, and a health check that fails SHALL each be one card of kind `do` with the area of the thing, or none, naming the problem since when and one fix that opens the Back office section where it is fixed. Problems with the same cause SHALL be one card (JOB-006). A problem card SHALL NOT be put off or dropped; its done button SHALL run the check again and keep the card while it fails.
+A connection autodo cannot reach, a job whose latest run failed, and a health check that fails SHALL each be one card of kind `do` with the area of the thing, or none, naming the problem since when and one fix that opens the Back office section where it is fixed. Problems with the same cause SHALL be one card (JOB-006). A problem card SHALL NOT be put off or dropped; its done button SHALL run the check again, for a failed job by running that job again, and keep the card while it fails.
 
 #### Scenario: BRF-015.a A mailbox that refuses the password
 - **GIVEN** the mail connection `alex@example.com` refused since `08:14`
@@ -206,6 +206,11 @@ A connection autodo cannot reach, a job whose latest run failed, and a health ch
 - **GIVEN** that problem card
 - **WHEN** a user presses its done button while the mailbox still refuses, and again after it accepts
 - **THEN** the card SHALL first stay and say it still fails, and then leave Today with a stamped line
+
+#### Scenario: BRF-015.c Checking a failed job again
+- **GIVEN** the latest `mail-sweep` run failed, and its cause is gone
+- **WHEN** a user presses the done button of its problem card
+- **THEN** autodo SHALL run `mail-sweep` again at once, started by that user, and the card SHALL leave Today when that run succeeds
 
 ### Requirement: BRF-016 A problem in the user's words
 A problem card (BRF-015) SHALL name the job, check, connection or computer it is about and say in one line what

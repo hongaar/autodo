@@ -659,3 +659,31 @@ def test_a_mailbox_that_refuses_is_one_fog_card(mailed: Mailed) -> None:
     mailed.server.refuse_login = False
     assert today.done("alex", card_id) is True
     assert card_id not in [card.id for card in today.cards()]
+
+
+@pytest.mark.spec("BRF-015.c")
+def test_checking_a_failed_sweep_again_runs_it(
+    mailed: Mailed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mailed.add()
+    sweep = mailed.instance.mail.sweep
+    broken = True
+
+    def flaky() -> str:
+        if broken:
+            raise RuntimeError("the mailbox dropped the connection")
+        return sweep()
+
+    monkeypatch.setattr(mailed.instance.mail, "sweep", flaky)
+    assert mailed.sweep()[0] is JobStatus.FAILED
+    today = mailed.instance.today
+    card_id = f"problem:job:{SWEEP}"
+    assert card_id in [card.id for card in today.cards()]
+    assert today.done("alex", card_id) is False
+    assert card_id in [card.id for card in today.cards()]
+    broken = False
+    assert today.done("alex", card_id) is True
+    assert card_id not in [card.id for card in today.cards()]
+    latest = mailed.instance.histories()[SWEEP].latest
+    assert latest is not None and latest.status is JobStatus.SUCCEEDED
+    assert latest.started_by == "user:alex"
