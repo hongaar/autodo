@@ -66,6 +66,8 @@ export interface Card {
   cause: Cause | null;
   proposal: Proposal | null;
   asks: Ask | null;
+  /** A todo not on Today yet, shown on its mail, paper or payment: the day it comes there (MTR-045). */
+  later: string | null;
 }
 
 /** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
@@ -194,7 +196,10 @@ export interface MailRow {
   sender: string;
   at: string;
   summary: string;
+  /** It has a card on Today now. */
   on_today: boolean;
+  /** No card on Today yet: the day its todo comes there (MTR-045). */
+  on_today_from: string | null;
   /** A mail the person sent: ``sender`` names its recipient (MTR-039). */
   sent: boolean;
 }

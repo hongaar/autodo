@@ -54,6 +54,7 @@
   "today.why.due_today": "Due today.",
   "today.why.overdue": "Was due {date}.",
   "today.why.due": "Due {date}.",
+  "today.later_from": "On Today from {date}",
   "today.why.since": "Since {time}.",
   "today.later.label": "Put off: tomorrow, in three days or next week",
   "answer.yes": "Yes",

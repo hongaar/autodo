@@ -60,6 +60,8 @@ export interface Card {
   cause: Cause | null;
   proposal: Proposal | null;
   asks: Ask | null;
+  /** A todo not on Today yet, shown on its mail, paper or payment: the day it comes there (MTR-045). */
+  later: string | null;
 }
 
 /** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */

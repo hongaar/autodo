@@ -32,7 +32,8 @@ from autodo.find import sender_name
 from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
-from autodo.ports.todos import TodoState
+from autodo.ports.todos import Todo, TodoState
+from autodo.todos import ActionRefused as TodoGone
 from autodo.tuning import HERE
 
 if TYPE_CHECKING:
@@ -237,7 +238,22 @@ class TodayService:
         for card in self.cards(Everywhere(), health(False), only_view=False):
             if card.id == card_id:
                 return card
+        kind, _, key = card_id.partition(":")
+        if kind == "todo" and key.isdigit():
+            return self._later_card(int(key))
         raise CardGone(card_id)
+
+    def _later_card(self, item_id: int) -> Card:
+        """An open todo that is not on Today yet, with the day it comes (MTR-045)."""
+        todos = self.instance.todos
+        try:
+            todo = todos.todo(item_id)
+        except TodoGone:
+            raise CardGone(f"todo:{item_id}") from None
+        later = todos.on_today_from(todo)
+        if todo.state is not TodoState.OPEN or later is None:
+            raise CardGone(f"todo:{item_id}")
+        return self._todo_card(Everywhere(), todo, later)
 
     def _todo_cards(self, view: View) -> list[tuple[int | None, Card]]:
         instance = self.instance
@@ -249,26 +265,25 @@ class TodayService:
             up = comes_up(todo)
             if up is not None and up > today:
                 continue
-            d = todo.details
-            found.append(
-                (
-                    todo.scope_id,
-                    Card(
-                        f"todo:{todo.item_id}",
-                        "do",
-                        view.area_of(todo.scope_id),
-                        todo.title,
-                        d.why,
-                        todo.due,
-                        todo.created_at,
-                        open_words=d.open_words,
-                        done_words=d.done_words,
-                        stamp=rules.stamp_for(d.done_words),
-                        details={"todo": todo.item_id},
-                    ),
-                )
-            )
+            found.append((todo.scope_id, self._todo_card(view, todo)))
         return found
+
+    def _todo_card(self, view: View, todo: Todo, later: date | None = None) -> Card:
+        d = todo.details
+        return Card(
+            f"todo:{todo.item_id}",
+            "do",
+            view.area_of(todo.scope_id),
+            todo.title,
+            d.why,
+            todo.due,
+            todo.created_at,
+            open_words=d.open_words,
+            done_words=d.done_words,
+            stamp=rules.stamp_for(d.done_words),
+            details={"todo": todo.item_id},
+            later=later,
+        )
 
     def _question_cards(self, view: View) -> list[tuple[int | None, Card]]:
         return [

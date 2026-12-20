@@ -71,6 +71,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             due = date.fromisoformat(card["due"])
             inputs["due"] = card["due"]
             inputs["lead_days"] = min(LEAD_MAX, max(7, (due - today).days))
+            if card.get("later"):
+                inputs["lead_days"] = (due - date.fromisoformat(card["later"])).days
         done = instance.assistant.request("todo.create", scope, inputs, REASON, actor=ASSISTANT)
         if done.result is None:
             raise RuntimeError(f"the world's card {card['title']} was not made: {done.error}")

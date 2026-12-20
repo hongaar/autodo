@@ -6231,14 +6231,14 @@
     },
     "MTR-020.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "ff8f9bd0a07f9da9",
+        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "1081c6e52d8851b0",
         "tests/integration/web_api/test_mail_api.py::test_no_gist_the_subject": "b736c8e550346c4d"
       },
       "text": "1ed8c45907debe66"
     },
     "MTR-021.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "ff8f9bd0a07f9da9",
+        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "1081c6e52d8851b0",
         "tests/integration/test_mail_waiting.py::test_each_mail_in_its_folder": "78c1013942f7509e",
         "tests/integration/web_api/test_mail_api.py::test_each_mail_in_its_folder": "c90ec432c83bea4f"
       },
@@ -6246,7 +6246,7 @@
     },
     "MTR-021.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "ff8f9bd0a07f9da9",
+        "tests/e2e/whole/test_daily.py::test_mail_in_its_folders_and_in_one_area": "1081c6e52d8851b0",
         "tests/integration/web_api/test_mail_api.py::test_narrowed_to_an_area": "81de4d4eabd56d3b"
       },
       "text": "2a70c6691a7a5bfe"
@@ -6280,8 +6280,8 @@
     },
     "MTR-024.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "10142f8c9b0892ab",
-        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "a8b8ac053b27c01e",
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "c21bc8c05b732147",
+        "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9bda7c1ea32e4eec",
         "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
       },
       "text": "a53817885ff721d1"
@@ -6586,6 +6586,24 @@
         "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "e2dfd7bc5cb3bb08"
       },
       "text": "e0efcc6556ffd5c5"
+    },
+    "MTR-045.a": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_that_comes_up_later": "2eb822b27c5955e1"
+      },
+      "text": "c7278516b038d618"
+    },
+    "MTR-045.b": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_put_off": "f812eea6dc4ab699"
+      },
+      "text": "7f38d812aefc5b4e"
+    },
+    "MTR-045.c": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "9d6d6c690ed1755b"
+      },
+      "text": "c97cc498b5b64149"
     },
     "NW-001.a": {
       "tests": {

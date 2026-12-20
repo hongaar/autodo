@@ -103,6 +103,8 @@ class Card:
     """For a question about two things: what it asks."""
     details: dict[str, object] = field(default_factory=dict[str, object])
     """What the opened card shows (BRF-012), as the service found it."""
+    later: date | None = None
+    """For a todo not on Today yet: the day it comes (MTR-045)."""
 
 
 def _plain(cards: Sequence[Card], today: date, dues: Iterable[date]) -> Weather:

@@ -52,7 +52,8 @@ def _row(found: Shelved, areas: _deps.Areas) -> MailRow:
         sender=sender(who)[0],
         at=found.at,
         summary=found.line,
-        on_today=found.card is not None,
+        on_today=found.card is not None and found.later is None,
+        on_today_from=found.later,
         sent=found.sent,
     )
 

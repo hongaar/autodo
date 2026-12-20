@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
@@ -24,6 +24,9 @@ class MailRow(Model):
     at: datetime
     summary: str
     on_today: bool
+    """It has a card on Today now."""
+    on_today_from: date | None = None
+    """No card on Today yet: the day its todo comes there (MTR-045)."""
     sent: bool = False
     """A mail the person sent: ``sender`` names its recipient (MTR-039)."""
 

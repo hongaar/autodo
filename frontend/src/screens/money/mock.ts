@@ -340,6 +340,7 @@ function riseCard(p: WorldPlan): Card | null {
     cause: null,
     proposal: null,
     asks: null,
+    later: null,
   };
 }
 

@@ -51,6 +51,11 @@ function folderOf(m: WorldMail): WorldMail["folder"] | null {
   return m.folder === "for_reading" && away.has(m.id) ? "put_away" : m.folder;
 }
 
+/** The day a mail's todo comes on Today, when it is not there yet (MTR-045). */
+function laterOf(m: WorldMail): string | null {
+  return world.cards.find((c) => c.id === m.card)?.later ?? null;
+}
+
 function row(m: WorldMail): MailRow {
   return {
     id: m.id,
@@ -58,7 +63,8 @@ function row(m: WorldMail): MailRow {
     sender: m.from,
     at: m.at,
     summary: m.short,
-    on_today: m.card !== null,
+    on_today: m.card !== null && !laterOf(m),
+    on_today_from: laterOf(m),
     sent: m.folder === "waiting",
   };
 }
@@ -91,6 +97,7 @@ function madeCard(m: WorldMail): Card {
     cause: null,
     proposal: null,
     asks: null,
+    later: null,
   };
 }
 

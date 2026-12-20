@@ -613,3 +613,21 @@ An opened mail in `for_reading` SHALL offer `Always put mail like this away` bes
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Mail, picks `For reading`, opens `Weekly letter, group 5` and presses `Always put mail like this away`
 - **THEN** the mail SHALL leave the list, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, it SHALL not be listed under `Put away`, and pressing Undo SHALL list it under `For reading` again
+
+### Requirement: MTR-045 A todo that is not on Today yet
+A mail's open todo that is not on Today yet, because it comes up later (TDO-006) or is put off (TDO-010), SHALL NOT make its Mail row say `On Today`; the row SHALL say `On Today from <day>` with the day it comes there. The opened mail SHALL show that todo (MTR-030) with the same day, with `Show me how` and its done button, and without `Tomorrow`.
+
+#### Scenario: MTR-045.a A todo that comes up later
+- **GIVEN** a mail followed up by an open todo due 37 days from today with a lead time of 7 days
+- **WHEN** the Mail API lists `needs_you` and opens the mail, and a user presses the todo's done button
+- **THEN** the row SHALL NOT be on Today and SHALL be on Today from 30 days from today, the opened mail SHALL hold the todo with that day, and the todo SHALL be `done`
+
+#### Scenario: MTR-045.b A todo put off
+- **GIVEN** a mail followed up by an open todo without a due date
+- **WHEN** a user puts the todo off until tomorrow, and the Mail API lists `needs_you` and opens the mail
+- **THEN** the row SHALL be on Today from tomorrow, and the opened mail SHALL hold the todo with that day
+
+#### Scenario: MTR-045.c Seen in Mail
+- **GIVEN** the synthetic world, with `Your tyres are stored with us` followed up by a todo that comes on Today on `2027-03-01`
+- **WHEN** a user opens Mail and opens that mail
+- **THEN** its row SHALL say `On Today from` with 1 March and not `On Today`, and the opened mail SHALL show the todo with the same words and without `Tomorrow`

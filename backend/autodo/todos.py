@@ -413,6 +413,14 @@ class TodoService:
             return None
         return press.until if press.until > self.instance.clock() else None
 
+    def on_today_from(self, todo: Todo) -> date | None:
+        """The day an open todo comes on Today, when that is after today: the day it comes up
+        (TDO-006) or the day it is put off until (TDO-010), whichever is later."""
+        today = self.today()
+        until = self.put_off_until(todo.item_id)
+        days = [d for d in (rules.comes_up(todo), until and until.date()) if d and d > today]
+        return max(days, default=None)
+
     def _teach(self, found: Todo, at: Attribution) -> None:
         """What stands for the item a workload's todo follows up becomes that workload's
         example, when the workload is tunable (MTR-025, TUN-004)."""

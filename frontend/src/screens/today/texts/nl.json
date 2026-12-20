@@ -54,6 +54,7 @@
   "today.why.due_today": "Moet vandaag af.",
   "today.why.overdue": "Moest {date} af.",
   "today.why.due": "Moet {date} af.",
+  "today.later_from": "Op Vandaag vanaf {date}",
   "today.why.since": "Sinds {time}.",
   "today.later.label": "Uitstellen: tot morgen, over drie dagen of tot volgende week",
   "answer.yes": "Ja",

@@ -86,9 +86,18 @@ function Row({
             </time>
           </span>
           <span className={styles.summary}>{row.summary}</span>
-          {((row.on_today && folder === "needs_you") || area || waits !== undefined) && (
+          {(((row.on_today || row.on_today_from) && folder === "needs_you") ||
+            area ||
+            waits !== undefined) && (
             <span className={styles.meta}>
               {row.on_today && folder === "needs_you" && <Tag>{t("mail.on_today")}</Tag>}
+              {row.on_today_from && folder === "needs_you" && (
+                <Tag>
+                  {t("mail.on_today_from", {
+                    date: day(`${row.on_today_from}T12:00:00`, language),
+                  })}
+                </Tag>
+              )}
               {area && <span className={styles.area}>{area}</span>}
               {waits !== undefined && (
                 <span className={styles.area} data-mail-waits>
@@ -130,7 +139,10 @@ export function Mail() {
   const undo = async (note: Note) => {
     if (note.mails) await api.call("mail.take_all_back", { body: { mails: note.mails } });
     else if (note.always)
-      await api.call("mail.always_away_undo", { params: { mail: note.id }, body: note.always });
+      await api.call("mail.always_away_undo", {
+        params: { mail: note.id },
+        body: note.always,
+      });
     else await api.call("mail.undo", { params: { mail: note.id } });
     setNotes((found) => found.filter((n) => n.id !== note.id));
     list.reload();
@@ -139,7 +151,9 @@ export function Mail() {
   /** Put all away (MTR-042): every mail the list shows, with one Undo for all of them. */
   const putAllAway = (rows: MailRow[]) =>
     busy(async () => {
-      const done = await api.call("mail.put_all_away", { body: { mails: rows.map((r) => r.id) } });
+      const done = await api.call("mail.put_all_away", {
+        body: { mails: rows.map((r) => r.id) },
+      });
       if (done.put_away.length > 0) {
         const id = `all:${done.put_away.join(",")}`;
         const count = done.put_away.length;

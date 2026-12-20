@@ -49,6 +49,7 @@ function card(c: WorldCard): Card {
     cause: null,
     proposal: null,
     asks: c.asksArea ? { kind: "area", one: c.asksArea, other: "" } : null,
+    later: c.later ?? null,
   };
 }
 
@@ -76,7 +77,7 @@ function weather(list: Card[], today: string): Pick<Today, "weather" | "without_
 
 function today(area: number | null | undefined): Today {
   const shown = cards()
-    .filter((c) => !state.gone.has(c.id) && (c.kind === "failure" || inArea(c.area, area)))
+    .filter((c) => !state.gone.has(c.id) && !c.later && (c.kind === "failure" || inArea(c.area, area)))
     .map(card)
     .sort(
       (a, b) => Number(b.problem) - Number(a.problem) || (a.due ?? "9999").localeCompare(b.due ?? "9999"),
