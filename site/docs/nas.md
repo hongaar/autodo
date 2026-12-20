@@ -96,6 +96,39 @@ change underneath you.
 If I say that **no host named bridge was found**, the Bridge container isn't running in this project. Open
 **Project**, then `autodo`, and check that `autodo-bridge` runs next to `autodo`.
 
+## Search by meaning {#search}
+
+Searching by meaning finds a mail or paper by what it's about, not only by its words. It needs a model made for
+searching. Ollama runs one on the NAS itself, so nothing leaves your home.
+
+1. In **Container Manager**, open **Project**, then `autodo`, then **Action**, then **Stop**. Under **YAML
+   Configurations**, add this under `services:`, next to `autodo`:
+
+   ```
+     ollama:
+       image: ollama/ollama:0.40.25
+       container_name: autodo-ollama
+       restart: unless-stopped
+       entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5; ollama pull embeddinggemma; wait"]
+       volumes:
+         - ollama:/root/.ollama
+   ```
+
+   And add `ollama:` under `volumes:` at the bottom, next to `state:`. Then **Action**, then **Build**.
+2. On its first start, Ollama fetches the search model EmbeddingGemma, about 620 MB. Under **Container**,
+   `autodo-ollama`, **Log**, wait for `success`.
+3. In the Back office, go to **Connections**, **AI**, press **Add an AI service** and choose **Ollama**, then
+   **Look for it**. I find Ollama next to me as `ollama`.
+4. Under **Searching by meaning**, choose `embeddinggemma`.
+
+I then read through your mail and papers once to make them searchable. On a NAS that can take a few hours, in
+the background. Ollama uses about 1 GB of memory while it works.
+
+EmbeddingGemma understands Dutch, English and over 100 other languages. A NAS is fast enough for searching, but
+too slow for a model that reads and sorts your mail: for that, [choose another model](/docs/ai-models/).
+
+Like Bridge, Ollama gets no port of its own: only I can reach it, inside the project.
+
 ## Open me from anywhere {#tailnet}
 
 To open me on your phone away from home, I put myself on your own private network with Tailscale, your
@@ -121,6 +154,8 @@ controls**. This works the same on a laptop as on a NAS.
   [online storage](/docs/cloud-storage/) has a recent copy.
 - **Bridge:** Proton stops accepting Bridge versions that fall too far behind. When a new version comes out,
   put its tag and digest in the project file and **Build**. Bridge stays logged in, because its volume stays.
+- **Ollama:** to update it, put the new version in its `image:` line and **Build**. The model stays, because its
+  volume stays.
 
 ## Keep it safe {#safety}
 

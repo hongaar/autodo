@@ -221,6 +221,22 @@ def test_a_key_that_works(llm_site: Site, fakes: FakeFactory) -> None:
     assert [m["id"] for m in sheet["work"]] == ["model-a"]
 
 
+@pytest.mark.spec("CON-013.d", "CON-001.d")
+def test_an_ollama_container_next_to_autodo(llm_site: Site, fakes: FakeFactory) -> None:
+    listing(fakes, "Ollama", "embeddinggemma:latest")
+    probe = llm_site.host_probe
+    probe.names["ollama"] = ["172.19.0.3"]
+    probe.open.add(("172.19.0.3", 11434))
+    app = llm_site.logged_in()
+    body = {"service": "ollama"}
+    added = app.post("/api/office/connections/ai", json=body, headers={"Origin": ORIGIN})
+    assert added.status_code == 200, added.text
+    (made,) = llm_site.instance.llm.services()
+    assert made.base_url == "http://ollama:11434/v1"
+    assert made.local and made.tied_instance_id == llm_site.instance.instance_id
+    assert shown(app, "Ollama")["how"] == "this_computer"
+
+
 @pytest.mark.spec("CON-021.d")
 def test_a_refused_list(llm_site: Site, fakes: FakeFactory) -> None:
     fakes.lists["Anthropic"] = ProviderError("the service refused the key (HTTP 401)", status=401)

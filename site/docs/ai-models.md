@@ -36,7 +36,7 @@ I keep the key locked and never show it again. **Change the key** keeps the old 
 the model for all my work. When a service stops offering the model you chose, I say so under **Connections**.
 
 **Searching by meaning** is optional. It needs a model made for searching; LM Studio and Ollama have them, and
-they cost nothing.
+they cost nothing. On a NAS, [run Ollama next to me](/docs/nas/#search).
 
 ## What it costs {#costs}
 

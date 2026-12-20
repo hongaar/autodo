@@ -85,3 +85,16 @@ def test_a_bridge_container_next_to_autodo() -> None:
     # Only a mail bridge looks for a container next door.
     probe.open.add(("172.19.0.2", 11434))
     assert find_host(OLLAMA, None, probe) is None
+
+
+@pytest.mark.spec("CON-013.d")
+def test_an_ollama_container_next_to_autodo() -> None:
+    probe = FakeHostProbe(names={"ollama": ["172.19.0.3"]}, open={("172.19.0.3", 11434)})
+    assert find_host(OLLAMA, None, probe) == Endpoint("ollama", 11434)
+    probe = FakeHostProbe(
+        names={"autodo-ollama": ["172.19.0.3"]}, open={("172.19.0.3", 11434), ("127.0.0.1", 11434)}
+    )
+    # This computer comes first.
+    assert find_host(OLLAMA, None, probe) == Endpoint("127.0.0.1", 11434)
+    probe.open.discard(("127.0.0.1", 11434))
+    assert find_host(OLLAMA, None, probe) == Endpoint("autodo-ollama", 11434)
