@@ -33,7 +33,31 @@ services:
     image: ghcr.io/excavador/proton-bridge:3.27.0@sha256:25e46a991926be1d0617bcec9328a09caf671db2554776002c45e8b27eed28b1
     container_name: autodo-bridge
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "-c", "[ -d /root/.password-store ] && exec entrypoint.sh || exec sleep infinity"]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        rm -f /tmp/bridge-cli /tmp/bridge.pid
+        cat > /usr/local/bin/bridge-cli <<'CLI'
+        #!/bin/sh
+        trap 'rm -f /tmp/bridge-cli' EXIT HUP INT TERM
+        touch /tmp/bridge-cli
+        pid=$$(cat /tmp/bridge.pid 2>/dev/null)
+        [ -n "$$pid" ] && kill "$$pid" 2>/dev/null
+        while [ -n "$$pid" ] && kill -0 "$$pid" 2>/dev/null; do sleep 1; done
+        entrypoint.sh init
+        CLI
+        chmod +x /usr/local/bin/bridge-cli
+        socat TCP-LISTEN:143,fork,reuseaddr TCP:127.0.0.1:1143 &
+        socat TCP-LISTEN:25,fork,reuseaddr TCP:127.0.0.1:1025 &
+        trap 'kill "$$(cat /tmp/bridge.pid)" 2>/dev/null; exit 0' TERM
+        while :; do
+          if [ -d /root/.password-store ] && [ ! -e /tmp/bridge-cli ]; then
+            proton-bridge -n & echo $$! > /tmp/bridge.pid; wait $$!; rm -f /tmp/bridge.pid
+          else
+            sleep 2
+          fi
+        done
     volumes:
       - protonmail:/root
 volumes:
@@ -43,6 +67,9 @@ volumes:
 
 3. Skip the Web Station step and finish. Container Manager fetches both and starts them. Until you log in to
    Bridge in [step 3](#mail), it waits for you and does nothing else.
+
+The `entrypoint` part runs Bridge and adds the command `bridge-cli`, which gives you Bridge's own prompt while the
+project runs.
 
 Bridge gets no port of its own on purpose. Only I can reach it, inside the project. A published Bridge port would
 put your decrypted mail on the network.
@@ -62,14 +89,13 @@ On a NAS, the `autodo lan` command isn't needed: the project already lets the ho
 
 ## 3. Connect Proton Mail {#mail}
 
-Bridge asks for your Proton password and a 2FA code once, in its own terminal. You log in to the Bridge that
-already runs in the project, so nothing else needs installing.
+Bridge asks for your Proton password and a 2FA code once, at its own prompt in the project.
 
 1. In **Container Manager**, open **Container**, then `autodo-bridge`. Choose **Action**, then **Open
    terminal**. Choose the arrow next to **Create**, then **Launch with command**, and type:
 
    ```
-   entrypoint.sh init
+   bridge-cli
    ```
 
 2. At Bridge's `>>>` prompt, type `login`, then your Proton address and password. Proton may ask for a CAPTCHA
@@ -78,8 +104,8 @@ already runs in the project, so nothing else needs installing.
 3. Type `info` and **copy the user name and password** it shows. That is Bridge's own IMAP password, not your
    Proton password. Ignore the address `127.0.0.1` and port `1143` it shows: I reach Bridge as `bridge`, port
    `143`.
-4. Type `exit`, close the terminal, and choose **Action**, then **Restart** for `autodo-bridge`. From then on
-   Bridge runs for me, and stays logged in across restarts and updates.
+4. Type `exit` and close the terminal. Bridge then runs for me again, and stays logged in across restarts and
+   updates.
 5. In the Back office, go to **Connections**, add a mailbox, and choose **Proton Mail**. I find Bridge next to me
    and fill in `bridge`, port `143`. Paste the user name and password from `info`, and
    [trust Bridge's certificate](/docs/mail/#bridge-certificate).
@@ -87,8 +113,11 @@ already runs in the project, so nothing else needs installing.
 I read new mail from then on, every 15 minutes. Mail from before that point comes in through
 [Older mail](/docs/mail/#older-mail).
 
-A warning about `dbus-launch` in the terminal is harmless: Bridge keeps its keys on its volume. Prefer SSH? Run
-`sudo docker exec -it autodo-bridge entrypoint.sh init` instead of step 1.
+Run `bridge-cli` the same way whenever you want Bridge's prompt again: `info` shows the user name and password,
+`login` adds another Proton account, and `list` shows the accounts. Leave the prompt with `exit`: Bridge then
+runs on its own again. Prefer SSH? Run `sudo docker exec -it autodo-bridge bridge-cli`.
+
+A warning about `dbus-launch` at the prompt is harmless: Bridge keeps its keys on its volume.
 
 This Bridge image is a community build of Proton's own, unmodified source, pinned by its digest so it can't
 change underneath you.
