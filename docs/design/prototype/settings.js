@@ -26,7 +26,7 @@ class Component extends DCLogic {
       { g: 'This installation', key: 'computer.name', type: 'text', def: 'autodo', name: 'Name of this computer', help: 'Shown in the audit log and when you share with another computer.', w: 8 },
       { g: 'This installation', key: 'computer.lan', type: 'bool', def: false, name: 'Open on the home network', help: 'Off: only this computer can open autodo.' },
       { g: 'This installation', key: 'computer.tailnet', type: 'bool', def: false, name: 'Open on your tailnet', help: 'On: your devices on your Tailscale network open me at autodo.example-tailnet.ts.net, from anywhere, with your login. Needs the Tailscale key in Connections.' },
-      { g: 'This installation', key: 'computer.hostnames', type: 'text', def: 'autodo.local', name: 'Names on the certificate', help: 'Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local: any other name makes a new certificate, which each device must trust again. Takes effect after a restart.', w: 12 }
+      { g: 'This installation', key: 'computer.hostnames', type: 'text', def: 'autodo.local', name: 'Names on the certificate', help: 'Host names or addresses other devices use to reach autodo. Use local names, such as laptop.local, or the ts.net name when Tailscale on this computer serves autodo: any other name makes a new certificate, which each device must trust again. Takes effect after a restart.', w: 12 }
     ];
   }
   optLabels(d) { return d.opts.map((o) => (typeof o === 'string' ? o : o.label)); }

@@ -93,7 +93,7 @@
   "setting.computer.tailnet.name": "Open op je tailnet",
   "setting.computer.tailnet.help": "Aan: je apparaten op je Tailscale-netwerk openen autodo overal, met je login. Daarvoor is de Tailscale-sleutel bij Verbindingen nodig.",
   "setting.computer.hostnames.name": "Namen op het certificaat",
-  "setting.computer.hostnames.help": "Hostnamen of adressen waarmee andere apparaten autodo bereiken. Gebruik lokale namen, zoals laptop.local: een andere naam maakt een nieuw certificaat, dat elk apparaat opnieuw moet vertrouwen.",
+  "setting.computer.hostnames.help": "Hostnamen of adressen waarmee andere apparaten autodo bereiken. Gebruik lokale namen, zoals laptop.local, of de ts.net-naam als Tailscale op deze computer autodo aanbiedt: een andere naam maakt een nieuw certificaat, dat elk apparaat opnieuw moet vertrouwen.",
   "setting.look.night_shift.name": "Nachtdienst",
   "setting.look.night_shift.help": "De donkere versie van de pagina.",
   "setting.look.text_size.name": "Tekstgrootte",
