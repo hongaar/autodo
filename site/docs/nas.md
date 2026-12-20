@@ -9,36 +9,11 @@ and open me from every device at home, and [from anywhere](#tailnet) over your o
   Intel and AMD processors only, so the ARM "value" and "j" models can't run me.
 - At least 4 GB of memory. I use about 200 MB when idle and more while I read papers; Bridge needs more while it
   fetches a large mailbox for the first time.
-- For Proton Mail: a paid Proton plan (Bridge needs one), and SSH to the NAS for Bridge's one-time login:
-  **Control Panel**, then **Terminal & SNMP**, then **Enable SSH service**.
+- For Proton Mail: a paid Proton plan, which Bridge needs.
 
-Not using Proton Mail? Leave out step 1 and the `bridge` part in step 2.
+Not using Proton Mail? Leave out the `bridge` part in step 1, and step 3.
 
-## 1. Log in to Bridge once {#bridge-login}
-
-Bridge asks for your password and a 2FA code once, so that runs in a terminal. Connect to the NAS over SSH and run:
-
-```
-sudo docker volume create autodo_protonmail
-sudo docker run --rm -it -v autodo_protonmail:/root \
-  ghcr.io/excavador/proton-bridge:3.27.0@sha256:25e46a991926be1d0617bcec9328a09caf671db2554776002c45e8b27eed28b1 init
-```
-
-At Bridge's `>>>` prompt:
-
-1. Type `login`, then your Proton address and password. Proton may ask for a CAPTCHA first: Bridge shows a
-   `verify.proton.me` link. Open it in any browser, solve it, and press Enter. Then type your 2FA code.
-2. Type `info` and **copy the user name and password** it shows. That is Bridge's own IMAP password, not your
-   Proton password. Ignore the address `127.0.0.1` and port `1143` it shows: on the NAS I reach Bridge as
-   `bridge`, port `143`.
-3. Type `exit`. Bridge then runs in the project of step 2, and only one Bridge may use this volume at a time.
-
-A warning about `dbus-launch` is harmless: Bridge keeps its keys on the volume.
-
-This Bridge image is a community build of Proton's own, unmodified source, pinned by its digest so it can't
-change underneath you.
-
-## 2. Create the project {#project}
+## 1. Create the project {#project}
 
 1. In **File Station**, create the folder `docker/autodo` on a volume.
 2. In **Container Manager**, go to **Project**, then **Create**. Name it `autodo`, choose the folder
@@ -58,21 +33,21 @@ services:
     image: ghcr.io/excavador/proton-bridge:3.27.0@sha256:25e46a991926be1d0617bcec9328a09caf671db2554776002c45e8b27eed28b1
     container_name: autodo-bridge
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "[ -d /root/.password-store ] && exec entrypoint.sh || exec sleep infinity"]
     volumes:
       - protonmail:/root
 volumes:
   state:
   protonmail:
-    name: autodo_protonmail
-    external: true
 ```
 
-3. Skip the Web Station step and finish. Container Manager fetches both and starts them.
+3. Skip the Web Station step and finish. Container Manager fetches both and starts them. Until you log in to
+   Bridge in [step 3](#mail), it waits for you and does nothing else.
 
 Bridge gets no port of its own on purpose. Only I can reach it, inside the project. A published Bridge port would
 put your decrypted mail on the network.
 
-## 3. Set me up {#setup}
+## 2. Set me up {#setup}
 
 1. In **Container Manager**, open **Container**, then `autodo`, then **Log**. Copy the setup code and the
    fingerprint at the top.
@@ -85,12 +60,38 @@ put your decrypted mail on the network.
 
 On a NAS, the `autodo lan` command isn't needed: the project already lets the home network in.
 
-## 4. Connect Proton Mail {#mail}
+## 3. Connect Proton Mail {#mail}
 
-In the Back office, go to **Connections**, add a mailbox, and choose **Proton Mail**. I find Bridge next to me
-and fill in `bridge`, port `143`. Paste the user name and password from `info`, and
-[trust Bridge's certificate](/docs/mail/#bridge-certificate). I read new mail from then on, every 15 minutes.
-Mail from before that point comes in through [Older mail](/docs/mail/#older-mail).
+Bridge asks for your Proton password and a 2FA code once, in its own terminal. You log in to the Bridge that
+already runs in the project, so nothing else needs installing.
+
+1. In **Container Manager**, open **Container**, then `autodo-bridge`. Choose **Action**, then **Open
+   terminal**. Choose the arrow next to **Create**, then **Launch with command**, and type:
+
+   ```
+   entrypoint.sh init
+   ```
+
+2. At Bridge's `>>>` prompt, type `login`, then your Proton address and password. Proton may ask for a CAPTCHA
+   first: Bridge shows a `verify.proton.me` link. Open it in any browser, solve it, and press Enter. Then type
+   your 2FA code.
+3. Type `info` and **copy the user name and password** it shows. That is Bridge's own IMAP password, not your
+   Proton password. Ignore the address `127.0.0.1` and port `1143` it shows: I reach Bridge as `bridge`, port
+   `143`.
+4. Type `exit`, close the terminal, and choose **Action**, then **Restart** for `autodo-bridge`. From then on
+   Bridge runs for me, and stays logged in across restarts and updates.
+5. In the Back office, go to **Connections**, add a mailbox, and choose **Proton Mail**. I find Bridge next to me
+   and fill in `bridge`, port `143`. Paste the user name and password from `info`, and
+   [trust Bridge's certificate](/docs/mail/#bridge-certificate).
+
+I read new mail from then on, every 15 minutes. Mail from before that point comes in through
+[Older mail](/docs/mail/#older-mail).
+
+A warning about `dbus-launch` in the terminal is harmless: Bridge keeps its keys on its volume. Prefer SSH? Run
+`sudo docker exec -it autodo-bridge entrypoint.sh init` instead of step 1.
+
+This Bridge image is a community build of Proton's own, unmodified source, pinned by its digest so it can't
+change underneath you.
 
 If I say that **no host named bridge was found**, the Bridge container isn't running in this project. Open
 **Project**, then `autodo`, and check that `autodo-bridge` runs next to `autodo`.
