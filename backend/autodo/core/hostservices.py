@@ -3,10 +3,10 @@
 A local mail bridge, Ollama or LM Studio listens on the computer that runs the container. Each
 runtime reaches that computer under another name: Docker Desktop as ``host.docker.internal``,
 Podman as ``host.containers.internal``, ``wslc`` at the address the host's published connections
-arrive from (design D2 of ``launcher-windows-wslc``). A mail bridge may also run in its own
-container next to autodo, as on a NAS, where its service name is the host and the port is the one
-its image forwards. A preset tries them in order and fills in the first that answers. Checks stay
-on this computer and the LAN (WEB-002 ranges) and send no login.
+arrive from (design D2 of ``launcher-windows-wslc``). A mail bridge or Ollama may also run in
+its own container next to autodo, as on a NAS, where its service name is the host and the port is
+the one its image listens on. A preset tries them in order and fills in the first that answers.
+Checks stay on this computer and the LAN (WEB-002 ranges) and send no login.
 """
 
 from __future__ import annotations
@@ -51,7 +51,12 @@ BRIDGE = HostService(
         Endpoint(name, 143) for name in ("bridge", "proton-bridge", "protonmail-bridge")
     ),
 )
-OLLAMA = HostService("Ollama", 11434, "http")
+OLLAMA = HostService(
+    "Ollama",
+    11434,
+    "http",
+    neighbours=tuple(Endpoint(name, 11434) for name in ("ollama", "autodo-ollama")),
+)
 LM_STUDIO = HostService("LM Studio", 1234, "http")
 
 

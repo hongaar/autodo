@@ -2,7 +2,7 @@
 
 The host check is on the URL as typed. Names are not resolved, so DNS cannot change the answer
 later: a service is on this computer when its host is a loopback or private IP literal,
-``localhost`` or a host-gateway name.
+``localhost``, a host-gateway name or the name of an Ollama container next to autodo (CON-013).
 """
 
 from __future__ import annotations
@@ -11,10 +11,12 @@ import ipaddress
 from urllib.parse import urlsplit
 
 from autodo.core.clients import ALLOWED_NETWORKS
+from autodo.core.hostservices import OLLAMA
 from autodo.core.llm.costs import parse_money
 from autodo.ports.llm import ProviderKind, ServiceFields
 
 HOST_GATEWAY_NAMES = frozenset({"localhost", "host.containers.internal", "host.docker.internal"})
+NEIGHBOUR_NAMES = frozenset(at.host for at in OLLAMA.neighbours)
 NAME_MAX = 64
 CANNOT_EMBED = "this kind of service cannot be used for searching by meaning"
 KINDS = "choose openai_compatible, anthropic or openrouter"
@@ -25,8 +27,9 @@ class ConnectionRejected(Exception):
 
 
 def is_local_host(host: str) -> bool:
-    """Loopback, a WEB-002 private range, ``localhost`` or a host-gateway name."""
-    if host.lower() in HOST_GATEWAY_NAMES:
+    """Loopback, a WEB-002 private range, ``localhost``, a host-gateway name or an Ollama
+    container next to autodo (CON-013)."""
+    if host.lower() in HOST_GATEWAY_NAMES | NEIGHBOUR_NAMES:
         return True
     try:
         ip = ipaddress.ip_address(host)

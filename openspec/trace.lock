@@ -2679,6 +2679,12 @@
       },
       "text": "2c3e96e64882bb5f"
     },
+    "CON-001.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_an_ollama_container_next_to_autodo": "f12b4dacd660f6e0"
+      },
+      "text": "f1d75bb8c8351cef"
+    },
     "CON-002.a": {
       "tests": {
         "tests/contract/test_llm_providers.py::test_another_host_is_refused_before_sending": "dc8520e1969549e3"
@@ -2903,6 +2909,13 @@
         "tests/unit/test_hostservices.py::test_a_bridge_container_next_to_autodo": "bfe0d57eb37bc6c1"
       },
       "text": "70ca3315e8267ca7"
+    },
+    "CON-013.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_an_ollama_container_next_to_autodo": "f12b4dacd660f6e0",
+        "tests/unit/test_hostservices.py::test_an_ollama_container_next_to_autodo": "b4954b19e0e2e17d"
+      },
+      "text": "90eea1e06f40f354"
     },
     "CON-014.a": {
       "tests": {

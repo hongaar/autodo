@@ -8,7 +8,7 @@ and how its credentials are kept, so every external host is one a user chose (co
 ## Requirements
 
 ### Requirement: CON-001 AI services are added in Connections
-An AI service SHALL hold a name, kind (`openai_compatible`, `anthropic` or `openrouter`), base URL, an optional key and its models (CON-021). A logged-in user SHALL add one in Connections (CFG-011) from a preset, by signing in (CON-017) or with a key (CON-018). A public host SHALL use `https`. A service, and its models, is on this computer when its host is loopback, a host-gateway name or a private LAN host (WEB-002's ranges). Additions SHALL be audited.
+An AI service SHALL hold a name, kind (`openai_compatible`, `anthropic` or `openrouter`), base URL, an optional key and its models (CON-021). A logged-in user SHALL add one in Connections (CFG-011) from a preset, by signing in (CON-017) or with a key (CON-018). A public host SHALL use `https`. A service, and its models, is on this computer when its host is loopback, a host-gateway name, an Ollama container of CON-013 or a private LAN host (WEB-002). Additions SHALL be audited.
 
 #### Scenario: CON-001.a Adding a cloud model
 - **WHEN** `online` is added of kind `openai_compatible` with base URL `https://llm.example.com/v1` and a key, and the server lists `small-1`
@@ -21,6 +21,10 @@ An AI service SHALL hold a name, kind (`openai_compatible`, `anthropic` or `open
 #### Scenario: CON-001.c Invalid connections are refused
 - **WHEN** a service is submitted with an `http` URL on a public host, a duplicate name, or a price that is negative or not a number
 - **THEN** it SHALL be refused and nothing SHALL be stored
+
+#### Scenario: CON-001.d Adding Ollama in a container next to autodo
+- **WHEN** a user adds `nas-ollama` of kind `openai_compatible` with base URL `http://ollama:11434/v1` and no key
+- **THEN** it SHALL be stored as tied to this instance and on this computer, and an `http` URL on `ollama` SHALL NOT be refused
 
 ### Requirement: CON-002 Each connection declares its host
 A connection SHALL talk only to the host of its base URL, or to the hosts and host suffixes it declares. Every request the connection's client makes to any other host, including a redirect target, SHALL be refused before any byte is sent to that host.
@@ -205,7 +209,7 @@ A mail connection SHALL hold: `Tidy this mailbox` (off by default), the label mo
 - **THEN** the result SHALL say `moves supported`, `completed folder: Archive`, and that this server can't keep labels as keywords
 
 ### Requirement: CON-013 Finding this computer from the container
-For a service on the computer running the container (a mail bridge, Ollama, LM Studio), a preset SHALL fill in the first candidate that answers within three seconds overall: `host.docker.internal`, `host.containers.internal`, the address requests to the app arrive from (unless the container's own) and `127.0.0.1` on the service's port, then for a bridge the containers `bridge`, `proton-bridge` and `protonmail-bridge` on port 143. A bridge answers with an IMAP greeting, a runtime with HTTP.
+A preset for a service on the computer running the container SHALL fill in the first candidate that answers within three seconds overall: `host.docker.internal`, `host.containers.internal`, the address requests to the app arrive from (unless the container's own) and `127.0.0.1` on the service's port, then its containers next to autodo: `bridge`, `proton-bridge`, `protonmail-bridge` on 143, or `ollama`, `autodo-ollama` on 11434. A bridge answers IMAP, a runtime HTTP.
 
 #### Scenario: CON-013.a The address the UI is reached from
 - **GIVEN** requests to the app that arrive from `169.254.73.254`, and a bridge-like test IMAP server that answers only at that address
@@ -221,6 +225,11 @@ For a service on the computer running the container (a mail bridge, Ollama, LM S
 - **GIVEN** a bridge-like test IMAP server that answers only as `bridge` on port `143`, which resolves to `172.19.0.2`
 - **WHEN** a user chooses the `Proton Bridge` preset
 - **THEN** the form SHALL hold host `bridge` and port `143`
+
+#### Scenario: CON-013.d An Ollama container next to autodo
+- **GIVEN** a fake model runtime that answers HTTP only as `ollama` on port `11434`, which resolves to `172.19.0.3`
+- **WHEN** a user chooses the `Ollama` preset
+- **THEN** the base URL SHALL be `http://ollama:11434/v1`
 
 ### Requirement: CON-014 Finding a host service stays local
 The checks of CON-013 SHALL skip a candidate whose name resolves outside the WEB-002 ranges (loopback, private, link-local), and SHALL send no login and no credential.
