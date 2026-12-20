@@ -22,6 +22,7 @@ autodo, and adds what a phone does best, makes autodo a phone app without a seco
 - **ADR 0022** amends ADR 0004: Kotlin, Gradle and the Android SDK join the stack for `android/`; CI builds and
   tests it; Android scenarios are traced through Kotlin tests (design.md).
 - **SPT-002** (modified): spec tracing reads `@Spec` tags from the app's Kotlin tests next to pytest's.
+- **GRD-004** (modified): the guardrail lint accepts the app's manifest and resources, which Android writes as XML.
 
 ## Constitution
 - P1: amended as above. No new outbound host for the instance. The app reaches only the instance's address.
@@ -31,7 +32,8 @@ autodo, and adds what a phone does best, makes autodo a phone app without a seco
 
 ## Scenarios
 Added: APP-001.a–e, APP-002.a–b, APP-003.a, APP-004.a, APP-005.a–b, APP-006.a–c, APP-007.a, WEB-008.a–b,
-USR-012.a–c, SPT-002.d. Modified: SPT-002 (spec tracing reads Kotlin tests too). Removed: none.
+USR-012.a–c, SPT-002.d, GRD-004.d. Modified: SPT-002 (spec tracing reads Kotlin tests too), GRD-004 (the
+Android app's own XML is not a data file). Removed: none.
 
 ## Outbound hosts and LLM egress
 None for the instance. The app talks only to the instance's own address.
