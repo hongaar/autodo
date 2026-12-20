@@ -1,4 +1,10 @@
-## ADDED Requirements
+# clients/android Specification
+
+## Purpose
+
+Defines the autodo app for Android: a client of the household's own instance that shows that instance's own screens in a WebView, connects by the Add a phone code or a typed `https` address, trusts only what the phone trusts or the instance CA the code pinned, and adds what a phone does best: passkeys, the camera, downloads and the share sheet.
+
+## Requirements
 
 ### Requirement: APP-001 Connect to your autodo
 The app SHALL start at Connect until it has an address. It SHALL take the address from a scanned Add a phone code
