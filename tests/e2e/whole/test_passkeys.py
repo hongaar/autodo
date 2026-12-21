@@ -61,6 +61,7 @@ def test_add_a_passkey_then_log_in_with_it(world: World) -> None:
     page.goto(f"{url}/profile")
     expect(page.locator("[data-row^=passkey-passkey-]")).to_contain_text("For localhost.")
 
+    page.goto("about:blank")  # an open app page would go to the login page by itself
     world.instance.close()  # as after a restart: the vault is locked again
     page.context.clear_cookies()
     page.goto(f"{url}/login")

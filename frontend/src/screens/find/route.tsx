@@ -494,9 +494,8 @@ function Find() {
   }, [asked]);
   const live = useLive(answer?.id === asked ? answer : undefined, reload);
 
-  const change = useCallback(
-    (next: Record<string, string | null>) => {
-      if ("q" in next) setQ(next.q ?? "");
+  const address = useCallback(
+    (next: Record<string, string | null>) =>
       setParams(
         (current) => {
           const made = new URLSearchParams(current);
@@ -507,16 +506,17 @@ function Find() {
           return made;
         },
         { replace: true, state: location.state },
-      );
-    },
+      ),
     [setParams, location.state],
   );
+  const change = (next: Record<string, string | null>) => {
+    if ("q" in next) setQ(next.q ?? "");
+    address(next);
+  };
 
   useEffect(() => {
     const given = params.get("q") ?? "";
-    if (!q && given)
-      setQ(given); // back at Find's address, with the words it had
-    else if (q !== given) change({ q }); // typed on while Find was opening
+    if (!q && given) setQ(given); // back at Find's address, with the words it had
     const input = field.current;
     if (!input || document.activeElement === input) return;
     input.focus();
@@ -524,8 +524,9 @@ function Find() {
   }, []);
 
   // Words typed while Find was still opening reach the field first; the address follows them here (SRH-017).
+  // Only the address: the field may hold more words by now.
   useEffect(() => {
-    if (q && q !== (params.get("q") ?? "")) change({ q });
+    if (q && q !== (params.get("q") ?? "")) address({ q });
   }, [q]);
 
   useEffect(() => {
