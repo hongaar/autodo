@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import Browser, BrowserContext, Page, expect
+from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
@@ -217,6 +217,33 @@ def test_moving_between_places_keeps_the_app(app: App, browser: Browser) -> None
     page.get_by_role("link", name="autodo").click()
     expect(page).to_have_url(re.compile(rf"{re.escape(app.url)}/?$"))
     assert page.evaluate("() => window.stillHere") is True
+    context.close()
+
+
+@pytest.mark.spec("UIX-027.a")
+@pytest.mark.parametrize("several", [True, False], ids=["several areas", "one area"])
+def test_your_menu_opens_inside_a_phone_screen(app: App, browser: Browser, several: bool) -> None:
+    context = new_context(browser, viewport=PHONE)
+
+    def one_area(route: Route) -> None:
+        answer = route.fetch()
+        shell = answer.json()
+        if "areas" in shell:
+            shell["areas"] = shell["areas"][:1]
+        route.fulfill(response=answer, json=shell)
+
+    if not several:
+        context.route("**/api/shell", one_area)
+    page = log_in(context, app.url)
+    expect(page.get_by_role("button", name="Area")).to_have_count(1 if several else 0)
+    button = page.get_by_role("button", name="Your menu")
+    button.click()
+    page.wait_for_function(SETTLED)
+    for found in (button, page.get_by_role("menu", name="Your menu")):
+        box = found.bounding_box()
+        assert box is not None
+        assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"]
+        assert box["x"] + box["width"] > PHONE["width"] - 40, "your menu sits at the top right"
     context.close()
 
 

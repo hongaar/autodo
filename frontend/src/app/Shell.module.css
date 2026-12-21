@@ -12,6 +12,11 @@
   padding: 12px var(--gutter) 0;
 }
 
+/* With one area there is no area switch, and your picture still sits on the right (UIX-027). */
+.top .you {
+  margin-left: auto;
+}
+
 .main {
   flex: 1;
   padding: 12px var(--gutter) 24px;
