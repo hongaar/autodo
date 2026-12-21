@@ -9,7 +9,8 @@ class Component extends DCLogic {
         why: 'Their mail says "Wednesday afternoon, between 13:00 and 17:00". It does not say which Wednesday, so I am not sure it is this one. Example Parcel brings it.', subjects: ['Washing machine'],
         details: [['Tracking code', 'EX1234567890']], link: ['Track the parcel', 'https://parcel.example.com/track'] },
       { id: 'evening', area: 'Household', date: '2026-12-09', start: '16:00', end: '16:30', title: "Parents' evening", where: 'De Regenboog, room 5', src: 'mail', srcLabel: "De Regenboog, parents' evenings", srcDate: '30 Nov',
-        why: "Ten minutes with Noor's teacher about the first report. You picked this slot in the parent portal.", subjects: ['Noor', 'De Regenboog'] },
+        why: "Ten minutes with Noor's teacher about the first report. You picked this slot in the parent portal.", subjects: ['Noor', 'De Regenboog'],
+        ask: { q: "Change the event “Parents' evening”?", why: 'Their mail of 8 December says 16:30 for group 5. It does not say if that is for everyone, so I left it at 16:00.', yes: 'Yes. It is in the calendar at 16:30.', no: "No. It stays at 16:00.", to: { start: '16:30', end: '17:00' } } },
       { id: 'vos', area: 'Business', date: '2026-12-10', start: '10:00', end: '11:00', title: 'Call with Studio Vos', where: 'Video call, link in the mail', src: 'mail', srcLabel: 'Studio Vos, new campaign', srcDate: '4 Dec',
         why: 'Sanne wants to talk about the spring campaign. She sent the video link in her mail.', subjects: ['Studio Vos'] },
       { id: 'notary', area: 'Household', date: '2026-12-11', start: '14:30', end: '15:30', title: 'Signing at the notary', where: 'Notariskantoor Noord, Stationsweg 12', src: 'paper', srcLabel: 'Notariskantoor Noord, appointment letter', srcDate: '25 Nov',
@@ -17,7 +18,7 @@ class Component extends DCLogic {
       { id: 'swim', area: 'Household', date: '2026-12-12', start: '10:15', end: '11:00', title: 'Swimming diploma A', where: 'Zwembad De Wetering', src: 'paper', srcLabel: 'Zwembad De Wetering, invitation', srcDate: '1 Dec',
         why: 'Noor swims for diploma A. Parents can watch from the stands from 10:00.', subjects: ['Noor', 'Swimming lessons'] },
       { id: 'accountant', area: 'Business', date: '2026-12-15', start: '09:30', end: '10:30', title: 'Year end with the accountant', where: 'Boekhouder Jansen, Kerkstraat 3', src: 'mail', srcLabel: 'Boekhouder Jansen, year end 2026', srcDate: '2 Dec',
-        why: 'The yearly talk about the books for 2026. They asked for the bank statements beforehand.', subjects: ['Boekhouder Jansen', 'Annual accounts'] },
+        why: 'The yearly talk about the books for 2026. They asked for the bank statements beforehand.', subjects: ['Boekhouder Jansen', 'Annual accounts'], todo: 'statements' },
       { id: 'museum', area: 'Household', date: '2026-12-17', allDay: true, title: 'Museum trip, group 5', where: 'Rijksmuseum', src: 'mail', srcLabel: 'De Regenboog, museum trip', srcDate: '7 Dec',
         why: "Group 5 goes to the museum. Noor needs a packed lunch.", subjects: ['Noor', 'De Regenboog'] },
       { id: 'dinner', area: 'Household', date: '2026-12-17', start: '17:30', end: '19:00', maybe: true, title: 'Christmas dinner at school', where: 'De Regenboog', src: 'mail', srcLabel: 'De Regenboog, December news', srcDate: '7 Dec',
@@ -39,6 +40,8 @@ class Component extends DCLogic {
         steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], done: "I've signed it", src: 'De Kleine Beer, renewal 2027', srcWhere: 'Mail · 2 Dec' },
       { id: 'trip', area: 'Household', date: '2026-12-15', title: 'Trip form back to school', kind: 'Todo', why: "By Tuesday. It's the paper form in Noor's bag.",
         steps: ["The paper form came home in Noor's bag on Monday.", 'Sign it, add an emergency number and hand it in.'], done: "I've returned it", src: 'De Regenboog, museum trip', srcWhere: 'Mail · 7 Dec' },
+      { id: 'statements', area: 'Business', date: '2026-12-14', title: 'Send the bank statements to the accountant', kind: 'Todo', why: 'Due Monday, a day before the talk about the year end.',
+        steps: ['Download the statements of 2026 from your bank.', 'Reply to the mail of Boekhouder Jansen of 2 December with them.'], done: "I've sent them", src: 'Boekhouder Jansen, year end 2026', srcWhere: 'Mail · 2 Dec' },
       { id: 'invoice', area: 'Business', date: '2026-12-31', title: 'Studio Vos pays invoice 2026-031', kind: 'Deadline', why: 'Studio Vos should pay € 2.420,00 by 31 December. I will tell you if it is late.', src: 'Invoice 2026-031, sent 1 Dec', srcWhere: 'Papers' },
       { id: 'insurance', area: 'Household', date: '2026-12-31', title: 'Notice period of the car insurance ends', kind: 'Deadline', why: 'You can cancel the car insurance until 31 December. After that it runs another year.', src: 'Car insurance policy 2026', srcWhere: 'Papers' },
       { id: 'vat', area: 'Business', date: '2027-01-31', title: 'VAT return, fourth quarter', kind: 'VAT', why: '€ 1.284,00 is set aside for it. That covers it.', src: 'VAT this quarter', srcWhere: 'Money' }
@@ -65,6 +68,15 @@ class Component extends DCLogic {
     if (st) lines.push({ when: 'Just now', who: 'You', what: ({ Kept: 'kept it.', 'Not right': 'said it is not right.', Removed: 'removed it.', Cancelled: 'cancelled it.' })[st] || st.toLowerCase() + '.' });
     return lines;
   }
+  // The open todo that goes with an event (#489), as a card on it; "Show me how" opens it.
+  todoOf(open, s) {
+    const t = open && open.todo ? this.dues().find((d) => d.id === open.todo) : null;
+    const got = t ? s.said[t.id] : null;
+    const press = (word, text) => () => this.say(t.id, text, word);
+    const off = t ? ': ' + t.title.toLowerCase() + '.' : '';
+    return { openHasTodos: !!t, todoHead: 'To do', openTodos: t ? [{ title: t.title, why: t.why, laterTag: '', canLater: true, done: t.done, live: !got, gone: !!got, stamp: got || '', said: got === 'Later' ? 'Back later' + off : t.title + '. Done.',
+      open: () => this.put({ open: 'due:' + t.id, closing: false }), finish: press('Done', t.title + '. Done.'), later: press('Later', 'Back tomorrow' + off), threeDays: press('Later', 'Back in three days' + off), nextWeek: press('Later', 'Back next week' + off), undo: () => this.undo(t.id) }] : [] };
+  }
   undo(id) { const s = this.cur(); const said = { ...s.said }; delete said[id]; this.put({ said, notes: s.notes.filter((n) => n.id !== id) }); }
   renderVals() {
     const night = this.props.nightShift ?? false;
@@ -82,7 +94,8 @@ class Component extends DCLogic {
     const today = this.day('2026-12-09');
     const mon = this.plus(this.monday(today), 7 * s.week), sun = this.plus(mon, 6);
     const inArea = (x) => s.area === 'Everything' || x.area === s.area;
-    const evs = this.events().filter((e) => inArea(e) && s.said[e.id] !== 'Removed' && s.said[e.id] !== 'Not right');
+    const all = this.events().map((e) => (e.ask && (s.asked || {})['event:' + e.id] === 'Yes' ? { ...e, ...e.ask.to } : e));
+    const evs = all.filter((e) => inArea(e) && s.said[e.id] !== 'Removed' && s.said[e.id] !== 'Not right');
     const dues = this.dues().filter((d) => inArea(d) && s.said[d.id] !== 'Done');
     const range = mon.getUTCDate() + (mon.getUTCMonth() === sun.getUTCMonth() ? '' : ' ' + months[mon.getUTCMonth()]) + '–' + sun.getUTCDate() + ' ' + months[sun.getUTCMonth()];
     // The hours shown: 08:00 to 20:00, wider when an event needs it.
@@ -141,7 +154,7 @@ class Component extends DCLogic {
         pick: () => this.put({ week: off, picker: false }),
         days: [...Array(7)].map((_, i) => { const d = this.plus(rm, i); return { n: d.getUTCDate(), op: d.getUTCMonth() === first.getUTCMonth() ? 1 : 0.4, mark: this.iso(d) === this.iso(today) ? 'underline' : 'none' }; }) });
     }
-    const open = s.open && !s.open.startsWith('due:') ? this.events().find((e) => e.id === s.open) : null;
+    const open = s.open && !s.open.startsWith('due:') ? all.find((e) => e.id === s.open) : null;
     const due = s.open && s.open.startsWith('due:') ? this.dues().find((d) => 'due:' + d.id === s.open) : null;
     const dd = due ? this.day(due.date) : null;
     const od = open ? this.day(open.date) : null;
@@ -178,6 +191,8 @@ class Component extends DCLogic {
       openMaybe: !!(open && open.maybe && !openState), openKept: openState === 'Kept', openCancelled: openState === 'Cancelled',
       openFacts: open ? [['When', ol ? stay(true) + ', ' + nDays(open) + ' days' : wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()] + (open.allDay ? ', all day' : ', ' + open.start + ' to ' + open.end)], ['Where', open.where], ['Area', open.area]].map(([k, v]) => ({ k, v })) : [],
       withRows: due ? [{ label: due.src, where: due.srcWhere, mail: due.srcWhere.startsWith('Mail'), paper: due.srcWhere === 'Papers', money: due.srcWhere === 'Money', reply: false, plain: false, out: false, inside: true }] : open ? [{ label: open.srcLabel, where: (open.src === 'mail' ? 'Mail' : 'Papers') + ' · ' + open.srcDate, mail: open.src === 'mail', paper: open.src === 'paper', reply: false, money: false, plain: false, out: false, inside: true }] : [],
+      ...this.askVals(open ? 'event:' + open.id : 'none', open ? open.ask : null, s),
+      ...this.todoOf(open, s),
       subjects: open ? open.subjects.map((n) => ({ n })) : [],
       // What the mail gave to have at hand: values to copy and one link (booking, check in, tracking).
       hasDetails: !!(open && (open.details || open.link)),

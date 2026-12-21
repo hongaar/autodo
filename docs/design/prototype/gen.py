@@ -33,6 +33,7 @@ def QR(px):
     finder = lambda x, y: f'<rect x="{x}" y="{y}" width="7" height="7"/><rect x="{x+1}" y="{y+1}" width="5" height="5" fill="#fff"/><rect x="{x+2}" y="{y+2}" width="3" height="3"/>'
     return f'<svg role="img" aria-label="The code to scan" width="{px}" height="{px}" viewBox="-1 -1 23 23" style="background: #fff; border-radius: 6px"><g fill="#121750">{finder(0,0)}{finder(14,0)}{finder(0,14)}{mods}</g></svg>'
 HISTJS = open("history.js").read()
+ASKJS = open("ask.js").read()
 I_HIST = 'clock-counter-clockwise'
 def histrow(var):
     """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
@@ -348,6 +349,8 @@ def page(title, body, w, h, js=None, props=None, views=None):
     js = (js or logic).replace("__STATE__", start)
     if "histVals" in js:
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
+    if js and "this.askVals(" in js:
+        js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + ASKJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
@@ -955,12 +958,15 @@ def paperwhere():
           </div></div>
         </sc-if>"""
 def mailbody(panel, today, head=True):
-    """An opened mail (MTR-024, MTR-027): In short, its todos or its question, the mail, what goes with it,
+    """An opened mail (MTR-024, MTR-027): In short, its question, its todos, the mail, what goes with it,
     where it is (#323). Every section has its label above it, with the same icon as elsewhere."""
     top = f'<div style="display: flex; flex-direction: column; gap: 6px">{H_MAIL}</div>' if head else ""
     return f"""{top}
       <sc-if value="{{{{openHasShort}}}}" hint-placeholder-val="{{{{true}}}}">
       {inshort("openShort")}
+      </sc-if>
+      <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
+      {reviewpart(panel)}
       </sc-if>
       <sc-if value="{{{{openHasTodos}}}}" hint-placeholder-val="{{{{true}}}}">
       {todopart(panel)}
@@ -970,9 +976,6 @@ def mailbody(panel, today, head=True):
       </sc-if>
       <sc-if value="{{{{openCanMake}}}}" hint-placeholder-val="{{{{false}}}}">
       {makepart(panel)}
-      </sc-if>
-      <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
-      {reviewpart(panel)}
       </sc-if>
       {eventpart(panel, today.replace("Today", "Calendar"))}
       <div style="display: flex; flex-direction: column; gap: 8px">
@@ -1090,9 +1093,9 @@ MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("For readin
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("Always put mail like this away, with Undo", {"tab": "For reading", "away": {"regenboog": True}, "taught": {"regenboog": True}, "notes": [{"id": "regenboog", "text": "Put away. I'll put mail like it away too."}], "fresh": "regenboog"}), ("A mail with its todos", {"open": "vos"}),
         ("A mail with its events", {"open": "news", "tab": "For reading"}),
         ("What happened to a mail", {"open": "gemeente", "tab": "For reading", "histOpen": {"mail:gemeente": True}}),
-        ("A mail with a question", {"open": "fiets"}),
+        ("A mail I ask about", {"open": "smit", "tab": "Put away"}), ("A mail with a question", {"open": "fiets"}),
         ("Which area is this mail for", {"open": "werf"}),
-        ("Make a todo from a mail", {"open": "smit", "tab": "Put away"}),
+        ("Make a todo from a mail", {"open": "gemeente", "tab": "For reading"}),
         ("Don't make todos like this", {"open": "vos", "td": 0, "change": True}),
         ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True})]
 board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
@@ -1270,6 +1273,9 @@ def paperbody(panel, today, head=True):
           </div>
         </div>
       </div>
+      <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
+      {reviewpart(panel)}
+      </sc-if>
       <sc-if value="{{{{openHasTodos}}}}" hint-placeholder-val="{{{{false}}}}">
       {todopart(panel)}
       </sc-if>
@@ -1342,7 +1348,7 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 """
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("What happened to a paper", {"open": "eneco", "folder": "Bills", "histOpen": {"paper:eneco": True}}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
           ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
-          ("A paper you can remove, with its event", {"open": "trip"}), ("A paper with a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
+          ("A paper you can remove, with its event", {"open": "trip"}), ("A paper with a question and a todo", {"open": "beer"}), ("A receipt for something that lasts", {"open": "coolblue"}), ("A manual", {"open": "manual"}), ("A paper added", {"added": 2}),
           ("Inbox folder files that need a look", {"problems": True}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
@@ -2025,14 +2031,21 @@ def duebody(head=True):
       </div>"""
 def eventbody(head=True):
     """An opened event (#323 side sheet): in short, a Maybe's question, when and where, where it came from, its subjects."""
+    panel = "{{sheet}}" if head else "{{paper}}"
     top = f'<div style="display: flex; flex-direction: column; gap: 6px"><div style="{M}">{{{{openMeta}}}}</div><h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openTitle}}}}</h2></div>' if head else ""
     return f"""{top}
       {inshort("openWhy")}
+      <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
+      {reviewpart(panel)}
+      </sc-if>
       <sc-if value="{{{{openMaybe}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 8px">
           {sec(I_ASK, "Is this right?")}
           <div style="display: flex; gap: 8px; flex-wrap: wrap">{btn("hl","keepOpen","Keep")}{btn("line","wrongOpen","Not right")}</div>
         </div>
+      </sc-if>
+      <sc-if value="{{{{openHasTodos}}}}" hint-placeholder-val="{{{{false}}}}">
+      {todopart(panel)}
       </sc-if>
       <div style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_CAL, "When and where")}
@@ -2148,7 +2161,7 @@ cwide=f"""<div style="height: 100vh; min-height: 640px; overflow: hidden; box-si
   </sc-if>
 </div>
 """
-CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "evening"}), ("What happened to an event", {"open": "evening", "histOpen": {"event:evening": True}}),
+CAL = [("This week", {}), ("Next week", {"week": 1}), ("Picking a week", {"picker": True}), ("An event opened", {"open": "vos"}), ("An event with a question", {"open": "evening"}), ("An event with a todo", {"week": 1, "open": "accountant"}), ("What happened to an event", {"open": "evening", "histOpen": {"event:evening": True}}),
        ("A stay opened", {"open": "fair"}), ("A flight opened", {"week": 1, "open": "flight"}), ("A Maybe opened", {"open": "delivery"}), ("A todo opened", {"open": "due:daycare"}), ("Calendar app link", {"feed": True}), ("Asks for the Tailscale key", {"feed": True, "askKey": True}), ("In Proton or Google Calendar", {"feed": True, "feedOn": True, "hasKey": True})]
 board("Calendar", "Calendar", "Calendar", cphone, 390, 844, caljs, RPROPS, CAL)
 board("CalendarWide", "Calendar, wide", "Calendar", cwide, 1280, 860, caljs, RPROPS, CAL)
