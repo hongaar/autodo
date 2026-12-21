@@ -8,6 +8,7 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import AreaQuery, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import EventLine, FromMail, Link
+from autodo.adapters.web.api.contracts.today import Card
 
 
 class WeekQuery(AreaQuery):
@@ -79,6 +80,10 @@ class Event(Model):
     """The mail and papers it came from, oldest first."""
     mail: FromMail | None
     """The first mail it came from, to show inside the sheet."""
+    questions: list[Card]
+    """The question cards on Today about it, answered right there (BRF-025)."""
+    todos: list[Card]
+    """The open todos that go with it, as cards (EVT-008.d)."""
 
 
 class NewEvent(Model):

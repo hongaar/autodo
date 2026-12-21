@@ -150,7 +150,7 @@ export interface MailDetail {
   todos: Card[];
   /** The events that follow it up: planned, Maybe or cancelled, by date (MTR-043.a). */
   events: EventLine[];
-  /** Its question card on Today, answered on the mail: which area it is for (MTR-035). */
+  /** The question cards on Today about it, answered on the mail (BRF-025, MTR-035). */
   questions: Card[];
   /** Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b). */
   asks_kind: boolean;

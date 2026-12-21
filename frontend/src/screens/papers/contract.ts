@@ -218,6 +218,8 @@ export interface PaperDetail {
   /** The keys of ``read`` a user corrected (ARC-021). */
   corrected: ("type" | "who" | "amount" | "date" | "end_date" | "title")[];
   linked: Link[];
+  /** The question cards on Today about it, answered right on the paper (BRF-025). */
+  questions: Card[];
   /** The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a). */
   todos: Card[];
   /** The events that follow it up: planned, Maybe or cancelled, by date (ARC-040.a). */

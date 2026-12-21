@@ -387,6 +387,7 @@ export function Calendar() {
           version={version}
           note={notes.find((n) => n.event === openEvent)}
           acts={acts}
+          onPressed={loaded.reload}
           onClose={close}
         />
       )}

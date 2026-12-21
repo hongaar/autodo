@@ -1,7 +1,7 @@
 """Today's part of the world (change ``redesign-today``): each card of the world as the todo or
 the question behind it, made once, the way the assistant makes them. A todo follows the mail and
-papers the world gives its card, so the opened card links to them; a question asks about the
-payment of its card."""
+papers the world gives its card, so the opened card links to them, and goes with its event; a
+question asks about the payment of its card."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.todos.rules import FOLLOWS_UP, LEAD_MAX
+from autodo.events import TODO_LINK
 from autodo.ports.assistant import ASSISTANT
 from tools.world.parts import Place, made
 
@@ -80,3 +81,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         with instance.store.session() as session:
             for item in items:
                 session.add_link(todo, item, FOLLOWS_UP, 1000, CONFIRMED, at)
+            for event in world.get("events", []):
+                if event.get("card") == card["id"]:
+                    item = made(world, "calendar")[event["id"]]
+                    session.add_link(item, todo, TODO_LINK, 1000, CONFIRMED, at)

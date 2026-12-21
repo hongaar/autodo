@@ -30,7 +30,7 @@ import { Label, Prose, Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
-import { SheetCards, useSheetCards } from "../today/SheetCards";
+import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import {
   type Account,
   type Money as Amount,
@@ -1447,7 +1447,7 @@ function Payment({
         <Tag>{t(`money.state.${row.state}`)}</Tag>
       </p>
       <InShort>{why}</InShort>
-      <SheetCards cards={p.asks} sheet={asks} icon="question" label={t("side.question")} data-payment-asks />
+      <SheetQuestions cards={p.asks} sheet={asks} />
       <CouldItBe row={row} matches={matches} />
       {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void matches.undo(row.id)} />}
       {matches.failed === row.id && <p className={styles.failed}>{t("money.press_failed")}</p>}

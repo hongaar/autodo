@@ -15,6 +15,7 @@ import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
 import { type StepLine, Steps } from "../../ui/Steps";
 import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
+import { SheetQuestions, useSheetCards } from "../today/SheetCards";
 import {
   type Answered,
   type Endpoints,
@@ -431,12 +432,18 @@ function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useT();
   const language = useContext(LanguageContext);
   const found = useAnswer(() => api.call("find.item", { params: { item: id } }), [id]);
+  const questions = useSheetCards(found.reload);
   const item = found.data;
   if (!item) return null;
   const place = t(`place.${item.place}`);
   return (
     <Opened title={item.title} meta={t("find.found_in", { place })} onClose={onClose}>
       {item.short && <InShort>{item.short}</InShort>}
+      <SheetQuestions
+        cards={item.questions}
+        sheet={questions}
+        mail={item.place === "mail" ? item.link.id : undefined}
+      />
       <Section icon={PLACE_ICON[item.place]} label={place} data-found-facts>
         <Sheet className={styles.foundBox}>
           <dl className={`${styles.facts} ${styles.foundFacts}`}>

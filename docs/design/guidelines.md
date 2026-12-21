@@ -110,8 +110,8 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
 6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
 
 ### Side sheets
-Every side sheet (a todo, a mail, a paper, a payment) is built from the same parts, in the same order where
-they apply: In short, the todos or the question, In Calendar (the events it made), how to do it, the thing
+Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where
+they apply: In short, the question from Today, the todos, In Calendar (the events it made), how to do it, the thing
 itself (the mail's text, the paper), Related, "Improve this", and What happened, which starts with where it is
 and why. A calendar event's sheet has What happened above its Change, Cancel and Remove. What happened is fine
 print: a hairline under its label, as under Related, and smaller words in the ink at 80% (4.5:1 on every stock and at night), with
@@ -131,7 +131,11 @@ no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
   answer in Find or ask ("Where I got this") are the same rows; they open their item in place, beside the chat.
 - A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
   "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
-  sit on the paper the same way, and a payment's question on the payment.
+  sit on the paper the same way, and an event's todo on the event.
+- While Today asks something about an item, the same card is the first thing under In short on its sheet, under
+  "A question for you", wherever the sheet is opened from. Answering it there answers it on Today, and leaves
+  the stamped line with Undo. Put off on Today, it is off the sheet until it is back. On the mail it came from,
+  the card has no "Look at the mail".
 - A payment's possible papers come after its question, under "Could it be?" (paper file icon): each in its own
   box with its title, its date, amount and area in small mono, then Confirm (solid ink) and Not this. A row in
   Money with exactly one possible paper carries the same two buttons; a press leaves the stamped line with

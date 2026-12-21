@@ -3,7 +3,7 @@ import { world } from "../../world";
 import { areaId } from "../../world/answers";
 import { eventsFollowing } from "../calendar/mock";
 import type { Card } from "../today/contract";
-import { worldCard } from "../today/mock";
+import { worldCard, worldQuestions } from "../today/mock";
 import type { Endpoints, MailRow } from "./contract";
 
 type WorldMail = (typeof world.mail)[number];
@@ -134,7 +134,7 @@ export const mock: Mocks<Endpoints> = {
           ? []
           : [worldCard(m.card)].filter((c) => c !== null),
       events: eventsFollowing("mail", m.id),
-      questions: [],
+      questions: worldQuestions("mail", m.id),
       asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },

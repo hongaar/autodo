@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
+import { resetTodayMock } from "../today/mock";
 import { money, shortDay } from "./format";
 import { resetFindMock } from "./mock";
 
@@ -69,6 +70,17 @@ spec(
     expect(within(opened).getByRole("link", { name: /Open in Mail/ })).toHaveAttribute("href", "/mail/beer");
   },
 );
+
+spec(["BRF-025.f"], "a payment opened in place shows Today's question and is answered there", async () => {
+  setWide(true);
+  resetTodayMock();
+  const user = await typeInFind("bakker");
+  await user.click(await screen.findByRole("button", { name: /240,00/ }));
+  const question = await screen.findByRole("region", { name: "A question for you" });
+  expect(within(question).getByText(/Home or business\?/)).toBeInTheDocument();
+  await user.click(within(question).getByRole("button", { name: "Business" }));
+  expect(await within(question).findByRole("status")).toHaveTextContent("Business");
+});
 
 spec(["CHT-019.b"], "with nothing typed: the recent chats, Show all, then things to try", async () => {
   const user = userEvent.setup();

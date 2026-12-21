@@ -104,12 +104,12 @@ It is a child of Today, not a place.
   wait by itself. With no answer after the days in Settings ("Follow up on mail you sent", 5 by default, or
   Off), a todo "Follow up: …" comes on Today and the mail moves to Needs you.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
-  wrote a summary); its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
+  wrote a summary); its question from Today, the same card, answered right there; its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
   how" opens the todo in the same sheet, with the subject as the way back); or, for a mail autodo was unsure
   of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; for a
   mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as
   answers, its own last (another area moves it with its paper and todos, with Undo); or,
-  for a mail without an open todo, under To do one line on why it has none with "Make a todo from this" as an
+  for a mail without an open todo and without a question that proposes one, under To do one line on why it has none with "Make a todo from this" as an
   underlined link (autodo writes the todo, moves the mail to Needs you and learns, with Undo); "In Calendar",
   the events it made, each with its day, time and place, a Maybe with Keep and Not right, a past one dimmed, a
   cancelled one struck through, each opening in Calendar in its week; "The
@@ -157,7 +157,7 @@ It is a child of Today, not a place.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
-  "Open the original" under it shows the file in the sheet. Then its todos, each a todo card done right there,
+  "Open the original" under it shows the file in the sheet. Then its question from Today, its todos, each a todo card done right there,
   its events under "In Calendar" as on a mail, Related (the mail, the payments) and What happened.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
@@ -227,7 +227,8 @@ It is a child of Today, not a place.
   finds; two or more words also offer "Ask me this as a question" with a solid ink Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
-- A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
+- A Mail, Papers or Money result opens in place with the short version, its question from Today under In short, and
+  "Open in Mail / Papers / Money →".
 - Asking opens the answer as a conversation: the question on the right as a bubble, then the steps as they
   happen, one mono line each under a thin ink rule ("Searched for “eneco”: 2 found"), the running one
   blinking. When the AI model thinks first, "Show what I was thinking" unfolds its thinking under the steps; it is
@@ -454,7 +455,8 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
 - Phone: the days stacked as a list, a run of empty days folded into one line; a stay shows on each of its
   days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar keeps its four tabs.
 - A Maybe (an event autodo is not sure of) has a dashed edge and Keep and Not right.
-- An event opens in the side sheet: in short (the mail's own note, when it gave one), the question for a Maybe,
+- An event opens in the side sheet: in short (the mail's own note, when it gave one), the question for a Maybe, its question from
+  Today (a change autodo is unsure of), the todo that goes with it,
   when and where ("Tue 8 to Thu 10 December, 3 days" for a stay), what to have at hand (a booking reference,
   seats, each with Copy, and one link such as "Check in"), where it came from, and Change, Cancel it and Remove; cancelling and removing leave a stamped line with Undo. A cancelled event stays,
   struck through.

@@ -1,7 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { type WorldEvent, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import { worldCard } from "../today/mock";
+import { worldCard, worldQuestions } from "../today/mock";
 import type { Changed, Day, DueLine, Endpoints, EventLine, Feed, Link, Week } from "./contract";
 import { mondayOf, plusDays, weekKey, weekOf } from "./dates";
 
@@ -216,6 +216,8 @@ export const mock: Mocks<Endpoints> = {
             webmail: null,
           }
         : null,
+      questions: worldQuestions("calendar", event.id),
+      todos: [source?.card ? worldCard(source.card) : null].filter((c) => c !== null),
     };
   },
   "calendar.add": ({ query, body }) => {

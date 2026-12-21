@@ -18,7 +18,7 @@ import { Label, Prose, Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { SheetEvents } from "../calendar/SheetEvents";
 import { fineLink, WhatHappened } from "../history/History";
-import { SheetCards, useSheetCards } from "../today/SheetCards";
+import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
   type Endpoints,
@@ -853,10 +853,12 @@ function Paper({
   const [paper, setPaper] = useState<PaperDetail>();
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState<Moved>();
-  const todos = useSheetCards(() => {
+  const pressed = () => {
     found.reload();
     onChanged();
-  });
+  };
+  const questions = useSheetCards(pressed);
+  const todos = useSheetCards(pressed);
   useEffect(() => {
     setPaper(found.data);
     setMoving(false);
@@ -884,6 +886,7 @@ function Paper({
       reading
     >
       <PaperShort paper={paper} onSaved={setPaper} />
+      <SheetQuestions cards={paper.questions} sheet={questions} />
       <SheetCards
         cards={paper.todos}
         sheet={todos}

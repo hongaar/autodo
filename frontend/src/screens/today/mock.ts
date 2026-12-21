@@ -171,6 +171,14 @@ export function worldCard(id: string): Card | null {
   return c && !state.gone.has(c.id) ? card(c) : null;
 }
 
+/** The question cards that ask about an item, for its sheet (BRF-025). */
+export function worldQuestions(place: string, id: string): Card[] {
+  return cards()
+    .filter((c) => c.kind === "question" && !state.gone.has(c.id))
+    .filter((c) => [c.goesTo, ...c.sources].some((s) => s?.place === place && s.id === id))
+    .map(card);
+}
+
 function detail(c: WorldCard): CardDetail {
   const draft = c.copy.find(([key]) => key === "Draft");
   const mail = fromMail(c);

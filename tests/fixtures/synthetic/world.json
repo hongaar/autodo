@@ -1692,7 +1692,8 @@
       "place": "Video call, link in the mail",
       "state": "planned",
       "mail": "vos",
-      "paper": null
+      "paper": null,
+      "card": "vos"
     },
     {
       "id": "swim",

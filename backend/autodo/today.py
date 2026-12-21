@@ -9,7 +9,7 @@ confirmation (design D4). Every press is recorded with the user as actor and can
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
@@ -243,6 +243,10 @@ class TodayService:
             return self._later_card(int(key))
         raise CardGone(card_id)
 
+    def asking(self, item_id: int) -> list[Card]:
+        """The question cards about an item that wait on Today, whatever the area (BRF-025)."""
+        return [c for c in self.cards(only_view=False) if c.asks_about(item_id)]
+
     def _later_card(self, item_id: int) -> Card:
         """An open todo that is not on Today yet, with the day it comes (MTR-045)."""
         todos = self.instance.todos
@@ -299,6 +303,7 @@ class TodayService:
                     q.at,
                     answers=tuple(Answer(a, a) for a in q.answers),
                     stamp="noted",
+                    about=frozenset() if q.item_id is None else frozenset({q.item_id}),
                 ),
             )
             for q in self.instance.chat.questions()
@@ -323,17 +328,24 @@ class TodayService:
             mail = mails.get(v.action.id)
             if mail is None:
                 card_id = f"action:{v.action.id}"
-                card = self._action_card(view, card_id, v, from_mail.get(v.action.id))
+                card = self._action_card(view, card_id, [v], from_mail.get(v.action.id))
                 found.append((v.action.scope_id, card))
             else:
                 grouped.setdefault(mail, []).append(v)
         for mail, group in grouped.items():
             lead = min(group, key=lambda v: STEP_ORDER.index(v.action.tool))
             card_id = f"{MAIL_STEPS}:{mail}" if len(group) > 1 else f"action:{lead.action.id}"
-            found.append((lead.action.scope_id, self._action_card(view, card_id, lead, mail)))
+            steps_of = [lead, *(v for v in group if v is not lead)]
+            found.append((lead.action.scope_id, self._action_card(view, card_id, steps_of, mail)))
         return found
 
-    def _action_card(self, view: View, card_id: str, v: ActionView, mail: int | None) -> Card:
+    def _action_card(
+        self, view: View, card_id: str, group: Sequence[ActionView], mail: int | None
+    ) -> Card:
+        """The card of one proposed action, or of a mail's steps with the one it names first."""
+        v = group[0]
+        about = {i for g in group for i in g.action.context_items}
+        about |= {i for g in group for i in rules.items_named(g.action.inputs)}
         return Card(
             card_id,
             "question",
@@ -346,6 +358,7 @@ class TodayService:
             stamp="noted",
             proposal=Proposal(v.code, v.facts),
             goes_to=None if mail is None else ("mail", str(mail)),
+            about=frozenset(about if mail is None else about | {mail}),
         )
 
     def _mail_steps(self, item_id: int) -> list[int]:
@@ -376,6 +389,7 @@ class TodayService:
                             answers=(Answer(YES), Answer(NO)),
                             stamp="noted",
                             asks=rules.Ask("belongs_with", start.title, end.title),
+                            about=frozenset({start.id, end.id}),
                         ),
                     )
                 )
@@ -431,6 +445,7 @@ class TodayService:
                         answers=tuple(Answer(str(a.id), a.name) for a in ordered),
                         stamp="noted",
                         asks=rules.Ask("area", sender_name(mail.sender), ""),
+                        about=frozenset({mail.item_id}),
                     ),
                 )
             )

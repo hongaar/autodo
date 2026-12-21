@@ -239,6 +239,22 @@ def test_opened_in_place(s: Searching) -> None:
     assert api(s).get(f"/api/find/items/{world['subject']}").status_code == 404
 
 
+@pytest.mark.spec("BRF-025.f")
+def test_opened_in_place_with_its_question(s: Searching) -> None:
+    payment = eneco(s)["payments"][0]
+    scope = s.instance.scopes.item(payment).scope_id
+    asked = s.instance.chat.raise_question(scope, "Home or business?", payment)
+    card = f"question:{asked}"
+    client = api(s)
+    path = f"/api/find/items/{payment}"
+    assert [c["id"] for c in client.get(path).json()["questions"]] == [card]
+
+    gone = client.post(f"/api/today/cards/{card}/not-for-me", headers={"Origin": ORIGIN})
+    assert gone.status_code == 200, gone.text
+    assert client.get(path).json()["questions"] == []
+    assert card not in [c["id"] for c in client.get("/api/today").json()["cards"]]
+
+
 # ── CHT-017, CHT-018 ───────────────────────────────────────────────────────
 @pytest.mark.spec("CHT-017.a")
 def test_a_question_answered(s: Searching) -> None:
