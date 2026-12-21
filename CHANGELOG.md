@@ -2,6 +2,24 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.3.0 (2026-12-21)
+
+### New
+- Your profile has Add a phone: a code that connects the autodo app for Android to your own autodo, with its address and, at home, its certificate. The app itself comes to Google Play in a later release.
+
+### Better
+- Ollama in its own container next to autodo, as on a NAS, is now found by Look for it, so searching by meaning can run on the NAS itself. The NAS guide shows how to set it up.
+- When I learn a rule from what you did, the question on Today now says in plain words what I would do from now on and what each answer does. I only ask when you did something more than once. Mail now goes by the names on the Mail page everywhere: Needs you, For reading and put away.
+- When autodo asks you something on Today, the same question is now on top of the mail, paper, event or payment it is about, so you can answer it there. An opened event also shows the todo that goes with it.
+
+### Fixed
+- Google Drive is no longer offered while it can't be used yet. When Proton Drive's sign-in can't run on your computer, for example on a NAS whose processor is too old for it, autodo now says so instead of asking you to try again.
+- Words you type right after pressing the find field are always searched. Before, the first keys could show in the field while Find stayed empty.
+- A mail whose todo comes up later no longer says it is on Today. Its row and the opened mail now say from which day the todo is on Today, and the opened mail shows that todo, so you can do it early.
+- On a phone with a single area, your picture is back at the top right and its menu opens on the screen instead of off its left edge.
+- "Check again" on a problem card about a failed task, such as reading your new mail, now runs that task again right away, so the card goes once the problem is solved.
+- Tailscale in autodo comes online again, so "Open on your tailnet" and the public calendar feed connect.
+
 ## 1.2.1 (2026-12-18)
 
 ### Better
