@@ -425,7 +425,7 @@ class Component extends DCLogic {
           return { title: 'Tidying ' + tb.title, lines: ['How I tidy your mailbox when Tidy this mailbox is on. The presets fill this in; change it only if your server differs.'],
             groups: [{ name: 'Labels', rows: [['labels', 'As label folders', 'Gmail and Proton Mail show labels as folders.'], ['keywords', 'As keywords', 'Most other mail servers.'], ['off', 'No labels', 'I only move done mail.']]
               .map(([v, t, l]) => R({ id: 'lm-' + id + v, title: t, line: l, ...(mode === v ? { status: 'In use' } : { actLabel: 'Use this', act: () => setF('lm:' + id, v) }) })) }],
-            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Done mail goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail that is noise goes to', 'Noise')],
+            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Done mail goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail you don\'t need goes to', 'Noise')],
             buttons: [{ label: 'Save', go: saveTo(id, 'tidySaved:' + id), primary: true }], back: back(id) };
         }
         const ob = box(k, 'back:');

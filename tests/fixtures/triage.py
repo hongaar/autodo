@@ -81,6 +81,9 @@ class Triaged:
     )
     """Subject → (asks, confidence, ask) that ``mail.awaits_reply`` answers; others ask nothing."""
     wait_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    learns: tuple[str, str] | None = None
+    """The (op, text) ``memory.update`` proposes from every episode it gets; none by default."""
+    memory_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     mark: int = 0
 
     @property
@@ -126,6 +129,14 @@ class Triaged:
             name = data["file"]["name"]
             fields = self.fields.get(name, {"type": "other", "title": name})
             return {"confidence": 0.9, **fields}
+        if request.workload == "memory.update":
+            self.memory_requests.append(data)
+            ids = [e["id"] for e in data["episodes"]]
+            if self.learns is None:
+                return {"proposals": [], "confidence": 0.9}
+            op, text = self.learns
+            learned = {"op": op, "text": text, "reason": "Seen", "episode_ids": ids}
+            return {"proposals": [learned], "confidence": 0.9}
         if request.workload == "ledger.categorise":
             return {"placed": [], "confidence": 0.9}
         self.triage_requests.append(data)

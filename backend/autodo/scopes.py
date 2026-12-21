@@ -861,9 +861,23 @@ class ScopeService:
         proposal_id = int(call.inputs["proposal_id"])
         with self._session() as session:
             p = session.get_proposal(proposal_id)
+            old = "" if p is None else self._now(session, p)
         if p is None:
             return {}
-        return {"case": p.op, "text": p.text}
+        if p.op in (mu.REMOVE_FACT, mu.REMOVE_RULE):
+            return {"case": p.op, "text": old}
+        return {"case": p.op, "text": p.text, "old": old}
+
+    @staticmethod
+    def _now(session: SqliteSession, p: Proposal) -> str:
+        """What the fact or rule a proposal changes says now; never a sensitive one (MEM-004)."""
+        if p.target_item_id is None:
+            return ""
+        if p.op in mu.FACT_OPS:
+            fact = session.get_fact(p.target_item_id)
+            return "" if fact is None or fact.sensitive else fact.text
+        rule = session.get_rule(p.target_item_id)
+        return "" if rule is None else rule.text
 
     @staticmethod
     def _run_set_charter(call: Call) -> dict[str, Any]:
@@ -1043,6 +1057,7 @@ class ScopeService:
             rules = session.rules([found.id])
             versions = session.charters(found.id)
         episodes, older = mu.episode_input(new)
+        about = {e.id: e.item_id for e in new}
         data: dict[str, Any] = {
             "context": context.text,
             "charter": versions[0].text if versions else "",
@@ -1064,7 +1079,7 @@ class ScopeService:
             outcome.output,
             {f.item_id for f in facts},
             {r.item_id for r in rules},
-            {e["id"] for e in episodes},
+            {e["id"]: about[e["id"]] for e in episodes},
         )
         at = self._at(actor)
         made: list[tuple[int, str]] = []
@@ -1084,13 +1099,15 @@ class ScopeService:
                 )
                 made.append((pid, p.reason))
             session.set_memory_run(found.id, new[-1].id)
-        for pid, reason in made:
+        for (pid, reason), p in zip(made, proposals, strict=True):
+            items = {i for e in p.episode_ids if (i := about[e]) is not None}
             done = self.instance.assistant.request(
                 MEMORY_CHANGE,
                 found.id,
                 {"proposal_id": pid},
                 reason or rs.reason("memory.noticed", self.instance.language()),
                 call_ids=(outcome.call_id,),
+                context_items=tuple(items) if len(items) == 1 else (),
             )
             with self._session() as session:
                 if done.action_id is not None:

@@ -165,3 +165,21 @@ following the language.
 - **GIVEN** a Dutch instance with no `region.time_format` and a backup last made at 15:05
 - **WHEN** a user opens the Back office home
 - **THEN** the Connections line SHALL give the time as 15:05
+
+### Requirement: LNG-013 Mail goes by the names on the Mail page
+Wherever a user reads how a mail was sorted, it SHALL go by the names of the Mail page: `Needs you`, `For reading` or put away. No text of any catalogue SHALL call mail noise, fyi, ruis or an action mail. A workload that writes text for people SHALL get those names in its instructions, in the instance language, with the request not to write the category names. Stored texts SHALL NOT be rewritten.
+
+#### Scenario: LNG-013.a A category name in a catalogue
+- **GIVEN** the text `Mail that is noise goes to` in the Back office's catalogue, and the Dutch texts `Hij is fyi.` and `Weg als ruis.` in Today's
+- **WHEN** the check runs
+- **THEN** it SHALL fail for each of them, and SHALL report no such word in autodo's own catalogues
+
+#### Scenario: LNG-013.b The assistant knows the names
+- **GIVEN** an instance language, `en` or `nl`
+- **WHEN** the instructions of `chat.respond`, `mail.triage`, `mail.extract_actions`, `memory.update` and `scope.assign` are made
+- **THEN** the first four SHALL hold the Mail page's names for its folders in that language, and `scope.assign` SHALL NOT
+
+#### Scenario: LNG-013.c Learned examples and changes
+- **GIVEN** a mail whose category a user changed from `needs review` to `noise`
+- **WHEN** a user opens What I know, and the changes on This installation
+- **THEN** What I know SHALL say that mail like it is put away, the change SHALL say `Not sorted yet` and `Put away`, and neither SHALL show `noise` or `needs review`

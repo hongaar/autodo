@@ -219,7 +219,7 @@ at `Strict`, both falling back to `fyi`, each with a reason sentence (TUN-003) t
 ### Requirement: MTR-016 Todos from mail are tunable
 `mail.extract_actions` SHALL declare tuning (TUN-001) of `todos` as an extraction, named `How todos
 are made from mail`. Its choices (TUN-018):
-- `Todos from mail`: `Only clear requests` (default) or `Every action mail`, each adding its sentence, or
+- `Todos from mail`: `Only clear requests` (default) or `Every mail that needs you`, each adding its sentence, or
   `Never`: no call, and the mail keeps `No todo: todos from mail are off`
 - `At most per mail`: `1`, `2` (default) or `3`; only that many todos of an answer SHALL be kept, in order
 

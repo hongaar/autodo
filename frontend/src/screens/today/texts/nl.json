@@ -106,7 +106,7 @@
   "today.how.failed": "Ik kon niet opschrijven hoe je dit aanpakt. Kijk hieronder waar het vandaan komt.",
   "today.change.mode": "Mail in {area} op Vandaag",
   "today.change.mode.clear": "Alleen duidelijke verzoeken",
-  "today.change.mode.every": "Elke actiemail",
+  "today.change.mode.every": "Elke mail die jou nodig heeft",
   "today.change.mode.never": "Nooit",
   "today.change.sender": "Mail van {sender}",
   "today.change.mute": "Mail van {sender} hoeft niet op Vandaag",

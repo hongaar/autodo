@@ -24,6 +24,14 @@ from autodo.core.tuning import EXTRACTION, Bar, Choice, Option, Stop, Tunable, t
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
 CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
 REVIEW = "needs review"
+IN_WORDS: dict[str, str] = {
+    NOISE: "the person does not need it, so it is put away",
+    FYI: "for reading, nothing to do",
+    ACTION: "it needs the person, there is something to do",
+    DOCUMENT: "a paper to keep",
+    REVIEW: "autodo did not know what to do with it",
+}
+"""A category in everyday words, for what a correction tells ``memory.update`` (MEM-016)."""
 TEXT_LIMIT = 2000
 GIST_LIMIT = 160
 """A gist is one sentence of at most this many characters (MTR-020)."""
@@ -104,7 +112,12 @@ MAIL_TRIAGE = Workload(
     writes_for_people=True,
     tuning=Tunable(
         field="category",
-        names={NOISE: "Noise", FYI: "FYI", ACTION: "Action", DOCUMENT: "Document"},
+        names={
+            NOISE: "Put away",
+            FYI: "For reading",
+            ACTION: "Needs you",
+            DOCUMENT: "For reading, with a paper to keep",
+        },
         bars=(
             Bar(
                 ACTION,
@@ -145,6 +158,7 @@ REASONS: dict[str, dict[str, str]] = {
         "needs": "The mail “{subject}” asks for it.",
         "asked": "You asked for a todo from “{subject}”.",
         "the_mail": "the mail",
+        "unsure": "I could not tell from the mail where it belongs.",
         "set.noise": "You said this mail is nothing to do.",
         "set.fyi": "You said this mail is for reading.",
         "set.action": "You said this mail has something to do.",
@@ -161,6 +175,7 @@ REASONS: dict[str, dict[str, str]] = {
         "needs": "De mail “{subject}” vraagt erom.",
         "asked": "Je vroeg om een todo uit “{subject}”.",
         "the_mail": "de mail",
+        "unsure": "Ik kon niet uit de mail opmaken waar hij hoort.",
         "set.noise": "Je zei dat er niets te doen is met deze mail.",
         "set.fyi": "Je zei dat deze mail om te lezen is.",
         "set.action": "Je zei dat er iets te doen is met deze mail.",
@@ -206,7 +221,7 @@ TODO_CHOICES = (
             ),
             Option(
                 EVERY,
-                "Every action mail",
+                "Every mail that needs you",
                 (
                     "Make at least one todo for this mail.",
                     "Maak minstens één taak voor deze mail.",

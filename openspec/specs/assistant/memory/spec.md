@@ -47,9 +47,9 @@ A sensitive fact SHALL never be put into any model request, for any workload, mo
 The `memory.update` workload SHALL propose added, changed or removed facts, rules and charters. A daily `memory-update` job SHALL call it for each scope with episodes newer than its last run, with those episodes and the scope's context, facts and rules. Each proposal, with its reason and episodes, SHALL go to the `memory.change` tool (MEM-007). Waiting calls SHALL retry at the next run.
 
 #### Scenario: MEM-005.a Proposals wait for a user
-- **GIVEN** the scope `Example BV` with `memory.change` at its default level `suggest`, one correction episode since the last run, and a fake model that proposes the rule `Invoices from example.com belong to Example BV`
+- **GIVEN** the scope `Example BV` with `memory.change` at its default level `suggest`, two correction episodes since the last run, and a fake model that proposes the rule `Invoices from example.com belong to Example BV`
 - **WHEN** the `memory-update` job runs
-- **THEN** a `memory.change` proposal SHALL wait in `Example BV` with its reason and the episode, and no rule SHALL be added yet
+- **THEN** a `memory.change` proposal SHALL wait in `Example BV` with its reason and the episodes, and no rule SHALL be added yet
 
 #### Scenario: MEM-005.b No new episodes, no call
 - **GIVEN** no scope with episodes newer than its last run
@@ -187,3 +187,16 @@ The `memory.summarise` workload SHALL summarise, in at most 2000 characters, an 
 - **GIVEN** the area `Household` with a current summary made from all its facts and rules
 - **WHEN** the `memory-update` job runs again
 - **THEN** `memory.summarise` SHALL NOT be called, and the summary SHALL stay as it was
+
+### Requirement: MEM-016 A learned rule needs a pattern and plain words
+A new or changed rule that `memory.update` proposes SHALL rest on episodes about at least two different things, else it SHALL be dropped. The workload SHALL be told to write each text and reason in everyday words for a person who sees only those, without category names, and a corrected mail SHALL reach it in such words.
+
+#### Scenario: MEM-016.a One correction is no rule
+- **GIVEN** the scope `Example BV` with one correction episode since the last run, or two about the same mail, and a fake model that proposes a new rule resting on them
+- **WHEN** the `memory-update` job runs
+- **THEN** no `memory.change` proposal SHALL be made, and Today SHALL show no card about it
+
+#### Scenario: MEM-016.b A corrected mail in everyday words
+- **GIVEN** the mail `App added` that autodo was unsure about
+- **WHEN** a user sets its category to `noise`, and the `memory-update` job runs
+- **THEN** the episode in the request SHALL name `App added`, say that the person does not need it and that this is already learned, and SHALL NOT contain `noise` or `needs review`

@@ -173,6 +173,14 @@ def test_vague_amounts_are_refused(tmp_path: Path) -> None:
     assert {key for _, key in refused(tmp_path)} == {"a.some", "a.few", "a.soon"}
 
 
+@pytest.mark.spec("LNG-013.a")
+def test_mail_goes_by_the_names_of_the_mail_page(tmp_path: Path) -> None:
+    write(tmp_path, "screens/office", {"a.noise": "Mail that is noise goes to", "a.ok": "Put away"})
+    write(tmp_path, "screens/today", {"a.fyi": "Hij is fyi.", "a.ruis": "Weg als ruis."}, "nl")
+    assert {key for _, key in refused(tmp_path)} == {"a.noise", "a.fyi", "a.ruis"}
+    assert not [p for p in check() if "for mail; say" in p.reason]
+
+
 @pytest.mark.spec("LNG-010.a")
 def test_the_weather_scale_is_fixed() -> None:
     texts, problems = load(SHARED / "en.json")

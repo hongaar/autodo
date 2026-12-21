@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 import secrets
 import time
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -614,3 +615,28 @@ def test_large_text_keeps_the_rail_foot_on_screen(world: World) -> None:
                 you.element_handle(),
             )
             assert fits, f"your menu is off screen at {height}px high, scrolled={scrolled}"
+
+
+@pytest.mark.spec("LNG-013.c")
+def test_a_sorted_mail_goes_by_the_names_of_the_mail_page(world: World) -> None:
+    mails = world.instance.mail
+    mail = mails.shelf()[0].mail
+    triage = mails.view(mail.item_id).triage
+    assert triage is not None
+    with world.instance.store.session() as session:
+        session.save_triage(replace(triage, category=None, review="low confidence"))
+    subject = mail.subject
+    mails.set_category("alex", mail.item_id, "noise")
+    page = world.open("/office/know")
+    page.get_by_role("radio", name=re.compile("Rules")).click()
+    learned = page.get_by_text(
+        re.compile(rf"^I put mail like “{re.escape(subject)}” from .* away\.$")
+    )
+    expect(learned).to_be_visible()
+    page.goto(f"{world.url}/office/installation")
+    page.get_by_role("button", name="Show the changes").click()
+    change = page.get_by_text(
+        f"alex changed the mail “{subject}” from “Not sorted yet” to “Put away”"
+    )
+    expect(change).to_be_visible()
+    expect(page.get_by_text(re.compile("needs review|noise"))).to_have_count(0)

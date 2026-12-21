@@ -57,6 +57,7 @@ MACHINE_WORDS = {
         re.IGNORECASE,
     ),
 }
+MAIL_SORTS = re.compile(r"\b(noise|fyi|ruis|action mails?|actiemails?)\b", re.IGNORECASE)
 SCOPE = re.compile(r"\bscopes?\b", re.IGNORECASE)
 VAGUE = {
     "en": re.compile(r"\b(some|a few|soon)\b", re.IGNORECASE),
@@ -140,6 +141,8 @@ def text_problems(
         found.append(f'machine word "{match.group(0)}" on a daily screen')
     elif SCOPE.search(plain):
         found.append('the word "scope"; say "area"')
+    if match := MAIL_SORTS.search(plain):
+        found.append(f'"{match.group(0)}" for mail; say "Needs you", "For reading" or "put away"')
     if daily and (match := VAGUE[language].search(plain)):
         found.append(f'vague amount "{match.group(0)}"; give the number, date or name')
     if not (shared and key in WEATHER) and (match := WEATHER_WORDS.search(plain)):

@@ -213,7 +213,7 @@ class Component extends DCLogic {
       mailAttach: open && open.mail ? open.mail.attach.map((label) => ({ label })) : [],
       openHasSources: !!(open && open.sources.length), sourcesHead: open && open.mail ? 'Also with it' : 'Where this came from',
       fromMail: open ? !!open.sender : false, openSender: open ? (open.sender || '') : '', openArea: open ? (open.area || '') : '',
-      modes: ['Only clear requests', 'Every action mail', 'Never'].map((label) => ({ label, on: s.mode === label, bg: s.mode === label ? ink : 'transparent', fg: s.mode === label ? sheet : ink,
+      modes: ['Only clear requests', 'Every mail that needs you', 'Never'].map((label) => ({ label, on: s.mode === label, bg: s.mode === label ? ink : 'transparent', fg: s.mode === label ? sheet : ink,
         pick: () => { if (s.mode === label) return; const was = s.mode; this.note('mode', 'Todos from mail in ' + open.area + ': ' + label.toLowerCase() + '.', { mode: label }, { mode: was }); } })),
       muteSender: () => open && this.note('mute', 'No more todos from mail from ' + open.sender + '. I added this to the guidance for todos in ' + open.area + '.', {}, {}),
       rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleOp: (s.rule || '').trim() ? 1 : 0.5,

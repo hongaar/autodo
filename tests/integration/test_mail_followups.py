@@ -220,8 +220,8 @@ def test_a_corrected_category_is_an_episode(t: Triaged) -> None:
     mail = t.mail("Misread")
     t.instance.mail.set_category("alex", mail.item_id, "action")
     found = [e for e in episodes(t.instance, mail.scope_id) if e.item_id == mail.item_id]
-    assert [e.outcome for e in found] == [Outcome.CORRECTED]
-    assert "Misread" in found[0].what and "action" in found[0].why
+    [corrected] = [e for e in found if e.outcome is Outcome.CORRECTED]
+    assert "Misread" in corrected.what and "it needs the person" in corrected.why
 
 
 # ── card details from the extraction (MTR-019) ──────────────────────────────

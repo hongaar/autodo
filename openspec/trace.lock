@@ -1345,6 +1345,24 @@
       },
       "text": "ee2a1f6f1a5bcbd7"
     },
+    "BRF-018.b": {
+      "tests": {
+        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "b0c33104d2bd226d"
+      },
+      "text": "aab5787d0f616015"
+    },
+    "BRF-018.c": {
+      "tests": {
+        "tests/integration/web_api/test_today_api.py::test_changing_or_dropping_a_rule_shows_the_rule": "560f7afc78c4e2b1"
+      },
+      "text": "634f15798a150573"
+    },
+    "BRF-018.d": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_what_was_learned_from_one_mail_links_to_it": "97931c9e1d440644"
+      },
+      "text": "d6f576711300f51b"
+    },
     "BRF-019.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::the mail it came from, inside the todo": "ada91445a7de1711",
@@ -5442,6 +5460,24 @@
       },
       "text": "2431c0b6555560ab"
     },
+    "LNG-013.a": {
+      "tests": {
+        "tests/devtools/test_voice.py::test_mail_goes_by_the_names_of_the_mail_page": "ae4ffdddd66ebf95"
+      },
+      "text": "9404f18e3185adfc"
+    },
+    "LNG-013.b": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_the_assistant_uses_the_names_of_the_mail_page": "73dd0abf8cc3aa8a"
+      },
+      "text": "940f17078d2d510b"
+    },
+    "LNG-013.c": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "67bb894a674c7962"
+      },
+      "text": "331540ae209dcba6"
+    },
     "LNK-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_link_types_are_checked": "8f58639dc4015f11"
@@ -5614,9 +5650,9 @@
     "MEM-005.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_memory_change_waits_at_suggest": "b123158a7d2ba875",
-        "tests/integration/scopes/test_memory.py::test_proposals_wait_for_a_user": "df914b962fd6b987"
+        "tests/integration/scopes/test_memory.py::test_proposals_wait_for_a_user": "be21e0b5b3934480"
       },
-      "text": "541a59d8dce84731"
+      "text": "59ba503cca73f3a0"
     },
     "MEM-005.b": {
       "tests": {
@@ -5756,6 +5792,19 @@
         "tests/integration/scopes/test_memory_summary.py::test_nothing_changed_no_new_summary": "2d2f5d7d2d779f1a"
       },
       "text": "07948f02169fa380"
+    },
+    "MEM-016.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_one_correction_is_no_rule": "4015f3da4e775d90",
+        "tests/integration/test_mail_triage.py::test_two_corrections_of_one_mail_are_no_rule": "df54c3fabc852aa2"
+      },
+      "text": "9161794d18d0c3f5"
+    },
+    "MEM-016.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_a_corrected_mail_in_everyday_words": "d5ecfc1d2452fdf9"
+      },
+      "text": "4ad2208ea964ddc8"
     },
     "MIN-001.a": {
       "tests": {
@@ -6086,7 +6135,7 @@
     },
     "MTR-008.a": {
       "tests": {
-        "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
+        "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "9593f7c7433f3ad8",
         "tests/integration/test_mail_triage.py::test_correcting_the_category": "e42cbfc967193f9b"
       },
       "text": "ed9e7e253f98ee72"

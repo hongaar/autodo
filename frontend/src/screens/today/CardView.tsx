@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
-import { proposalText } from "../../app/sentence";
+import { answerText, proposalText } from "../../app/sentence";
 import { useClock, useShell } from "../../app/shell-state";
 import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
@@ -131,7 +131,7 @@ export function CardView({
       return (
         <Button key={a.id} kind="act" disabled={busy} onClick={() => presses.answer(card, a.id)}>
           {mark && <AreaMark stock={mark} />}
-          {a.label ?? t(`answer.${a.id}`)}
+          {a.label ?? answerText(t, card.proposal, a.id)}
         </Button>
       );
     });
