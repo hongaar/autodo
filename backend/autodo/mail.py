@@ -1941,7 +1941,8 @@ class MailService:
             move.scope_id,
             item_id,
             f"mail “{title}” moved back to INBOX after action {move.id}",
-            f"a user moved it back in another mail app; it had been {found.category or 'moved'}",
+            f"a user moved it back in another mail app; before that: "
+            f"{tr.IN_WORDS[found.category or tr.REVIEW]}",
             Outcome.CORRECTED,
             at,
         )
@@ -1978,8 +1979,8 @@ class MailService:
             session.add_episode(
                 self.instance.scopes.item(item_id).scope_id,
                 item_id,
-                f"mail “{mail.subject or '(no subject)'}” triaged {old}",
-                f"{by} set the category to {category}",
+                f"mail “{mail.subject or '(no subject)'}”: {tr.IN_WORDS[old]}",
+                f"{by} said: {tr.IN_WORDS[category]}. Already learned for mail like this one",
                 Outcome.CORRECTED,
                 at,
             )

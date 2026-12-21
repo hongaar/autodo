@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from autodo.core.assistant.today import Card
 from autodo.core.jobs import JobStatus
 from autodo.core.llm.evals import packaged_eval_set
 from autodo.ports.assistant import State
@@ -293,6 +294,50 @@ def test_correcting_the_category(t: Triaged) -> None:
     assert example.value == "action" and example.item_id == item_id
     assert example.fields["subject"] == "Misread"
     assert example.fields["from"] == t.mail("Misread").sender
+
+
+@pytest.mark.spec("MEM-016.b")
+def test_a_corrected_mail_in_everyday_words(t: Triaged) -> None:
+    t.add()
+    t.decisions["App added"] = ("fyi", 0.3, "a notice")
+    t.deliver("App added")
+    t.sweep()
+    t.instance.mail.set_category("alex", t.mail("App added").item_id, "noise")
+    t.instance.run_job("memory-update")
+    [request] = t.memory_requests
+    [said] = [json.dumps(e) for e in request["episodes"] if "App added" in e["what"]]
+    assert "the person does not need it" in said and "Already learned" in said
+    assert "noise" not in said and "needs review" not in said
+
+
+def _learned(t: Triaged, op: str, text: str) -> tuple[int, list[Card]]:
+    """What Today asks after two corrections of one mail, from which ``op`` is learned."""
+    t.add()
+    t.learns = (op, text)
+    t.deliver("Spring sale")
+    t.sweep()
+    item_id = t.mail("Spring sale").item_id
+    t.instance.mail.set_category("alex", item_id, "action")
+    t.instance.mail.set_category("alex", item_id, "noise")
+    t.instance.run_job("memory-update")
+    asked = [
+        c
+        for c in t.instance.today.report().cards
+        if c.proposal is not None and c.proposal.code == "memory_change"
+    ]
+    return item_id, asked
+
+
+@pytest.mark.spec("BRF-018.d")
+def test_what_was_learned_from_one_mail_links_to_it(t: Triaged) -> None:
+    item_id, [card] = _learned(t, "add_fact", "You shop at Example Shop")
+    assert card.goes_to == ("mail", str(item_id))
+
+
+@pytest.mark.spec("MEM-016.a")
+def test_two_corrections_of_one_mail_are_no_rule(t: Triaged) -> None:
+    _, asked = _learned(t, "add_rule", "I put newsletters from Example Shop away.")
+    assert len(t.memory_requests) == 1 and asked == []
 
 
 # ── tuning (MTR-015) ────────────────────────────────────────────────────────

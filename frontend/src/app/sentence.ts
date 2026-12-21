@@ -51,3 +51,17 @@ export function proposalText(
   const own = `proposal.${proposal.code}`;
   return said(t, which ? `${own}.${which}` : own, vars, () => said(t, own, vars, () => t("proposal.other")));
 }
+
+/** The words on an answer to a proposed action: `proposal.<code>.<case>.<answer>` when that kind says what the
+ * press does, else plain `answer.<answer>` (BRF-018.c). */
+export function answerText(
+  t: T,
+  proposal: { code: string; facts: Record<string, string> } | null,
+  answer: string,
+): string {
+  const plain = () => t(`answer.${answer}`);
+  if (!proposal) return plain();
+  const which = proposal.facts.case;
+  const own = `proposal.${proposal.code}`;
+  return said(t, `${which ? `${own}.${which}` : own}.${answer}`, {}, plain);
+}

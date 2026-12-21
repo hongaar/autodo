@@ -61,6 +61,7 @@ def test_what_happened_on_a_mail(app: App, browser: Browser) -> None:  # noqa: F
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     opened = page.get_by_role("region", name="Weekly letter, group 5")
     opened.get_by_role("button", name="Put it away").click()
+    expect(opened).to_have_count(0)  # its sheet shows the same words as its row
     page.get_by_role("radio", name=re.compile("Put away")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     story = opened.get_by_role("region", name="What happened")

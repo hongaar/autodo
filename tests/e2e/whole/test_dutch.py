@@ -239,6 +239,28 @@ def test_a_proposal_in_dutch(dutch: World) -> None:
     expect(card.get_by_role("heading")).to_have_text("Een kaart maken voor “Pay the rent”?")
 
 
+@pytest.mark.spec("BRF-018.b")
+def test_a_learned_rule_says_what_each_answer_does(dutch: World) -> None:
+    from autodo.core.memory import update as mu
+
+    area, rule = dutch.area("Household"), "Ik berg nieuwsbrieven van Example Shop op."
+    why = "Je borg de mail “Spring sale” en de mail “Summer sale” op."
+    with dutch.instance.store.session() as session:
+        at = dutch.instance.attribution("assistant")
+        found = session.add_proposal(area, mu.ADD_RULE, None, rule, why, (), 900, "call-1", 0, at)
+    done = dutch.instance.assistant.request("memory.change", area, {"proposal_id": found}, why)
+    page = open_nl(dutch)
+    expect(page.locator("[data-card]").first).to_be_visible()
+    more = page.get_by_role("button", name=re.compile(r"^en nog \d+$"))
+    if more.count():
+        more.click()
+    card = page.locator(f'[data-card="action:{done.action_id}"]')
+    expect(card.get_by_role("heading")).to_have_text(f"Zal ik dit voortaan altijd doen? “{rule}”")
+    expect(card).to_contain_text(why)
+    expect(card.get_by_role("button", name="Ja, voortaan")).to_be_visible()
+    expect(card.get_by_role("button", name="Nee, niet doen")).to_be_visible()
+
+
 @pytest.mark.spec("LNG-002.e")
 def test_what_autodo_reports_about_itself_in_dutch(dutch: World) -> None:
     from autodo.adapters.web.api.office import health_answer
