@@ -101,6 +101,12 @@ export function FindField({
       typed.current.clear();
     }
   }, [text]);
+  // React hears no events while the browser takes its picture for that view transition, so keys pressed then are
+  // in the field only. Once Find is open, the text catches up with the field.
+  useLayoutEffect(() => {
+    const held = box.current?.value;
+    if (finding && held && held !== text) setText(held);
+  }, [finding]);
   // Focusing the field opens Find at once, with the recent chats and things to try. The field stays focused, with
   // the caret where it was. Find's Close goes back to this screen (SRH-017).
   const go = (q: string) => {
