@@ -8,6 +8,7 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Fact, Link, Place
+from autodo.adapters.web.api.contracts.today import Card
 
 MatchKind = Literal["subject", "mail", "papers", "money"]
 
@@ -56,6 +57,8 @@ class Opened(Model):
     title: str
     short: str | None
     """The mail's gist or the start of its text; ``None`` when the facts say it all."""
+    questions: list[Card]
+    """The question cards on Today about it, answered in place (BRF-025)."""
     facts: list[Fact]
     link: Link
 

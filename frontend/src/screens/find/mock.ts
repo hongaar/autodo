@@ -1,6 +1,7 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type AreaKey, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import { worldQuestions } from "../today/mock";
 import type { Answered, Asked, Endpoints, Group, Link, Match, Step, Turn } from "./contract";
 
 /**
@@ -224,6 +225,7 @@ export const mock: Mocks<Endpoints> = {
           id,
           area: areaId(m.area),
           place: "mail",
+          questions: worldQuestions("mail", key),
           title: `${m.from}: ${m.subject}`,
           short: m.short,
           facts: [fact("From", m.from), fact("Date", m.at.slice(0, 10))],
@@ -238,6 +240,7 @@ export const mock: Mocks<Endpoints> = {
           id,
           area: areaId(p.area),
           place: "papers",
+          questions: worldQuestions("papers", key),
           title: p.title,
           short: null,
           facts: [...p.facts.map(([k, v]) => fact(k, v)), fact("Folder", `${p.folder}, ${p.sub}`)],
@@ -251,6 +254,7 @@ export const mock: Mocks<Endpoints> = {
       id,
       area: areaId(p.area),
       place: "money",
+      questions: worldQuestions("money", key),
       title: p.who,
       short: null,
       facts: [

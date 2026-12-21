@@ -359,3 +359,8 @@ While a question card on Today is about a mail, paper, event, payment or subscri
 - **GIVEN** a proposal on Today that came from a mail
 - **WHEN** a user opens that mail from Today, and from Mail
 - **THEN** both SHALL show the card between In short and the todos, without a link to the mail
+
+#### Scenario: BRF-025.f Opened in Find
+- **GIVEN** a payment and a question about it on Today
+- **WHEN** a user finds the payment in Find and opens it there
+- **THEN** its short version SHALL show the question's card, and once answered there the card SHALL be gone from Today

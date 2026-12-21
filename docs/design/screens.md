@@ -227,7 +227,8 @@ It is a child of Today, not a place.
   finds; two or more words also offer "Ask me this as a question" with a solid ink Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
-- A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
+- A Mail, Papers or Money result opens in place with the short version, its question from Today under In short, and
+  "Open in Mail / Papers / Money →".
 - Asking opens the answer as a conversation: the question on the right as a bubble, then the steps as they
   happen, one mono line each under a thin ink rule ("Searched for “eneco”: 2 found"), the running one
   blinking. When the AI model thinks first, "Show what I was thinking" unfolds its thinking under the steps; it is

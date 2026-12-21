@@ -27,6 +27,7 @@ from autodo.adapters.web.api.contracts.find import (
     Subject,
     Turn,
 )
+from autodo.adapters.web.api.today import asking_about
 from autodo.find import RECENT_CHATS, Answer, Found, Groups, Missing
 from autodo.find import Match as FoundMatch
 from autodo.instance import Instance
@@ -110,6 +111,7 @@ def item(item: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) 
         place=found.place,
         title=found.title,
         short=found.short,
+        questions=asking_about(instance, found.id, pays=found.place != "money"),
         facts=[Fact.of(k, v) for k, v in found.facts],
         link=Link(place=found.place, id=str(found.id), title=found.title),
     )
