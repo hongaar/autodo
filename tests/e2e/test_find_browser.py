@@ -91,7 +91,11 @@ const start = document.startViewTransition.bind(document);
 const held = new Promise((open) => { window.openFind = open; });
 document.startViewTransition = (options) => {
   const update = typeof options === "function" ? options : options.update;
-  const slow = async () => { window.moving = true; await held; return update(); };
+  const slow = async () => {
+    document.documentElement.dataset.moving = "";
+    await held;
+    return update();
+  };
   return start(typeof options === "function" ? slow : { ...options, update: slow });
 };
 }"""
@@ -111,7 +115,7 @@ def test_words_typed_while_find_opens_are_searched(app: App, browser: Browser, b
         }""",
         before,
     )
-    page.wait_for_function("window.moving")
+    page.locator("html[data-moving]").wait_for(state="attached")
     page.keyboard.type("eneco".removeprefix(before))
     page.evaluate("window.openFind()")
     expect(page.get_by_role("heading", name="People and things")).to_be_visible()
