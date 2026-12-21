@@ -225,10 +225,45 @@ spec(["BRF-023.b"], "the mail opens over Today and closes back to it", async () 
   expect(look.compareDocumentPosition(tomorrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await user.click(look);
   expect(await screen.findByRole("region", { name: "Renewal 2027" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: away.title })).toBeInTheDocument();
+  // On Today behind it, and on the mail itself (BRF-025).
+  expect(screen.getAllByRole("heading", { name: away.title })).toHaveLength(2);
   await user.click(screen.getByRole("button", { name: /^(Close|Back)$/ }));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Renewal 2027" })).toBeNull());
   expect(screen.getByRole("heading", { name: away.title })).toBeInTheDocument();
+});
+
+spec(["BRF-025.e"], "the mail opened from its card and from Mail shows the same question", async () => {
+  const away: WorldCard = {
+    ...fog,
+    id: "away",
+    area: "household",
+    kind: "question",
+    title: "Put the mail “Renewal 2027” away?",
+    why: "It is signed.",
+    answers: ["Yes", "No"],
+    stamp: "noted",
+    goesTo: { place: "mail", id: "beer" },
+    sources: [],
+  };
+  const user = userEvent.setup();
+  for (const at of ["/?mail=beer", "/mail/beer"]) {
+    resetTodayMock([away, ...only("daycare")]);
+    const { unmount } = render(<TestApp at={at} />);
+    const opened = await screen.findByRole("region", { name: "Renewal 2027" });
+    const question = await within(opened).findByRole("region", { name: "A question for you" });
+    expect(within(question).getByText(away.title)).toBeInTheDocument();
+    expect(within(question).queryByRole("link", { name: /Look at the mail/ })).toBeNull();
+    const short = within(opened).getByRole("region", { name: "In short" });
+    const todo = within(opened).getByRole("region", { name: "To do" });
+    expect(short.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(question.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(within(question).getByRole("button", { name: "Yes" }));
+    expect(await within(question).findByRole("status")).toHaveTextContent("Yes");
+    await waitFor(() => expect(within(question).queryByText(away.title)).toBeNull());
+    await user.click(within(question).getByRole("button", { name: "Undo" }));
+    expect(await within(opened).findByText(away.title)).toBeInTheDocument();
+    unmount();
+  }
 });
 
 spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {

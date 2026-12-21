@@ -25,6 +25,7 @@ from autodo.adapters.web.api.contracts.calendar import (
     NewEvent,
     Week,
 )
+from autodo.adapters.web.api.today import asking_about, cards
 from autodo.calendar_feed import FeedRefused, KeyNeeded
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.events.rules import monday, week_of
@@ -224,6 +225,8 @@ def event(event: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         time_zone=found.when.zone,
         sources=links,
         mail=mail,
+        questions=asking_about(instance, found.item_id),
+        todos=cards(instance, [f"todo:{i}" for i in instance.events.todos(found.item_id)]),
     )
 
 

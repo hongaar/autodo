@@ -4,7 +4,7 @@
     const got = (s.asked || {})[key];
     const pick = (label) => () => this.put({ asked: { ...(s.asked || {}), [key]: label } });
     return {
-      openReview: !!ask, reviewOpen: !!ask && !got, reviewStays: !!ask && !got, reviewDone: !!ask && !!got,
+      openReview: !!ask, reviewOpen: !!ask && !got, reviewStays: false, reviewDone: !!ask && !!got,
       reviewQ: ask ? ask.q : '', reviewWhy: ask ? ask.why : '', reviewSaid: ask && got ? (got === 'Yes' ? ask.yes : ask.no) : '',
       reviewAnswers: ask ? ['Yes', 'No'].map((label) => ({ label, isArea: false, strong: '', pick: pick(label) })) : [],
       undoReview: () => { const asked = { ...(s.asked || {}) }; delete asked[key]; this.put({ asked }); }

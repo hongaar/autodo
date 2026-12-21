@@ -84,7 +84,7 @@ class MailDetail(Model):
     events: list[EventLine]
     """The events that follow it up: planned, Maybe or cancelled, by date (MTR-043.a)."""
     questions: list[Card]
-    """Its question card on Today, answered on the mail: which area it is for (MTR-035)."""
+    """The question cards on Today about it, answered on the mail (BRF-025, MTR-035)."""
     asks_kind: bool
     """Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b)."""
     body: list[Block]

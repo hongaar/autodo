@@ -31,7 +31,7 @@ from autodo.adapters.web.api.contracts.papers import (
     PapersHome,
     Removed,
 )
-from autodo.adapters.web.api.today import todos_following
+from autodo.adapters.web.api.today import asking_about, todos_following
 from autodo.adapters.web.security import DOWNLOAD_ONLY, FRAMED_BY_SELF
 from autodo.archive import ActionRefused
 from autodo.core.archive import papers as rules
@@ -235,6 +235,7 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
             "linked": [
                 {"place": x.place, "id": str(x.item_id), "title": x.title} for x in opened.linked
             ],
+            "questions": asking_about(papers.instance, item_id),
             "todos": todos_following(papers.instance, item_id),
             "events": events_following(papers.instance, item_id),
             "where": {

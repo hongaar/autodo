@@ -9,6 +9,7 @@ import { Opened } from "../../ui/Opened";
 import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
+import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import { api } from "./api";
 import styles from "./Calendar.module.css";
 import type { EventLine } from "./contract";
@@ -69,6 +70,7 @@ export function EventSheet({
   version,
   note,
   acts,
+  onPressed,
   onClose,
 }: {
   id: string;
@@ -77,12 +79,20 @@ export function EventSheet({
   /** The done line of the last change to this event, with its Undo. */
   note: Note | undefined;
   acts: EventActs;
+  /** After a press on its question or todo: the week may have changed. */
+  onPressed: () => void;
   onClose: () => void;
 }) {
   const t = useT();
   const when = useWhen();
   const { areaById, several } = useShell();
   const found = useAnswer(() => api.call("calendar.event", { params: { event: id } }), [id, version]);
+  const pressed = () => {
+    found.reload();
+    onPressed();
+  };
+  const questions = useSheetCards(pressed);
+  const todos = useSheetCards(pressed);
   const opened = found.data;
   if (!opened) {
     return (
@@ -92,6 +102,8 @@ export function EventSheet({
     );
   }
   const event = opened.event;
+  const openedTodo = todos.openedCard(event.title, onClose);
+  if (openedTodo) return openedTodo;
   const area = areaById(event.area);
   const meta = [when(event), several && area ? area.name : null].filter(Boolean).join(" · ");
   const source = opened.sources[0];
@@ -117,6 +129,14 @@ export function EventSheet({
             <KeepOrNot event={event} presses={acts} />
           </Section>
         )}
+        <SheetQuestions cards={opened.questions} sheet={questions} />
+        <SheetCards
+          cards={opened.todos}
+          sheet={todos}
+          icon="check-circle"
+          label={opened.todos.length > 1 ? t("side.todos", { count: opened.todos.length }) : t("side.todo")}
+          data-event-todos
+        />
         <Section icon="calendar-blank" label={t("calendar.event.when_where")}>
           <dl className={styles.facts}>
             <dt>{t("calendar.event.when")}</dt>

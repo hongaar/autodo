@@ -51,3 +51,4 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         done = instance.assistant.request("event.create", scope, inputs, REASON, actor=ASSISTANT)
         if done.result is None:
             raise RuntimeError(f"the world's event {event['title']} was not made: {done.error}")
+        made(world, "calendar")[event["id"]] = int(done.result["event_id"])

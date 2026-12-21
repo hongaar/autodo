@@ -34,10 +34,10 @@ from autodo.adapters.web.api.contracts.mail import (
     PutAway,
     Waits,
 )
-from autodo.adapters.web.api.today import cards, todos_following
+from autodo.adapters.web.api.today import asking_about, todos_following
 from autodo.core.mail import triage as tr
 from autodo.instance import Instance
-from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
+from autodo.mail import TODO_CREATE, ActionRefused, MailView, ShelfRefused, Shelved
 from autodo.ports.assistant import State
 
 router = APIRouter()
@@ -110,6 +110,9 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
     view = instance.mail.view(found.mail.item_id)
     papers = {d.filename: str(d.item_id) for d in view.documents}
     subject = found.mail.subject
+    questions = asking_about(instance, found.mail.item_id)
+    make = instance.assistant.tool(TODO_CREATE).name_code
+    todo_asked = any(q.proposal is not None and q.proposal.code == make for q in questions)
     return MailDetail(
         row=_row(found, areas),
         folder=found.folder,
@@ -118,7 +121,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
         todos=todos_following(instance, found.mail.item_id),
         events=events_following(instance, found.mail.item_id),
-        questions=cards(instance, [f"mailarea:{found.mail.item_id}"]),
+        questions=questions,
         asks_kind=found.card is not None and found.card_id is None,
         body=blocks(view),
         webmail=webmail(view, instance),
@@ -131,6 +134,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         can_put_away=found.folder == "for_reading",
         can_make_todo=found.card is None
         and not found.sent
+        and not todo_asked
         and instance.mail.can_make_todo(found.mail.item_id),
         waits=_waits(instance, found),
     )

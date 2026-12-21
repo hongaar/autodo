@@ -177,7 +177,7 @@
     "ACT-018.a": {
       "tests": {
         "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "6ac73c3961e13573",
-        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "756b4255349b7a9c"
+        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "11a5e1bfd72ac161"
       },
       "text": "f91c9df6f8660bdf"
     },
@@ -1436,9 +1436,40 @@
     },
     "BRF-023.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::the mail opens over Today and closes back to it": "ea48056833505b2e"
+        "frontend/src/screens/today/today.test.tsx::the mail opens over Today and closes back to it": "332567cfd828dcb3"
       },
       "text": "c82cb511fad855bb"
+    },
+    "BRF-025.a": {
+      "tests": {
+        "tests/integration/web_api/test_item_questions.py::test_a_proposed_todo_on_its_mail": "3504622de0df47eb"
+      },
+      "text": "02cad5ad41ce29c6"
+    },
+    "BRF-025.b": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_a_papers_question_comes_with_it": "3743716a05cc71ca"
+      },
+      "text": "0f619b7f5d2cfc35"
+    },
+    "BRF-025.c": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_proposed_change_answered_on_the_event": "f6e319243ab052c2",
+        "tests/integration/web_api/test_item_questions.py::test_a_proposed_change_on_the_event_and_its_mail": "92f2b56189c61980"
+      },
+      "text": "5bd53350a6e80c5d"
+    },
+    "BRF-025.d": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_a_papers_question_put_off_is_off_the_paper": "a6586cd810c66a2d"
+      },
+      "text": "db6cb54704e61820"
+    },
+    "BRF-025.e": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::the mail opened from its card and from Mail shows the same question": "484f7588fa2d5ae9"
+      },
+      "text": "7f34e6dbb5962df8"
     },
     "BUD-001.a": {
       "tests": {
@@ -2101,7 +2132,7 @@
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a wrong password from the instance stays on the form, and the right one leaves": "9f1ef52fbb98b123",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::name and password stay one link away, and a closed sheet says nothing": "44a5df40f0cc0a08",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "630bb172e5985ea4"
       },
       "text": "cd7c6d402618dc88"
     },
@@ -2278,14 +2309,14 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::adding a passkey from the offer": "faaf4c16491d9c0b",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the offer comes once per browser": "5302a7ab055ae2c7",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "630bb172e5985ea4"
       },
       "text": "1bc6e39947ff70a1"
     },
     "CFG-031.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "630bb172e5985ea4"
       },
       "text": "b59846f43295f37a"
     },
@@ -3532,6 +3563,13 @@
         "tests/e2e/whole/test_calendar.py::test_an_event_opened": "81573d189e87c2cc"
       },
       "text": "ee8697c64ab9706d"
+    },
+    "EVT-008.d": {
+      "tests": {
+        "tests/e2e/whole/test_calendar.py::test_the_todo_of_an_event_done_on_it": "fd752194a1f58fe9",
+        "tests/integration/web_api/test_item_questions.py::test_the_todo_that_goes_with_an_event": "7bbd9f21df0edfda"
+      },
+      "text": "210b12028b7293e3"
     },
     "EVT-009.a": {
       "tests": {
@@ -6455,6 +6493,12 @@
       },
       "text": "69844be26f66f6d6"
     },
+    "MTR-033.d": {
+      "tests": {
+        "tests/integration/web_api/test_item_questions.py::test_no_todo_offered_while_one_is_proposed": "6e5c4ae50513d01c"
+      },
+      "text": "ffab0c7d8a846e7c"
+    },
     "MTR-034.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::which area a mail is for, each answer with its area's colour": "eae2e8a72e49649b",
@@ -8615,7 +8659,8 @@
     "SRH-017.a": {
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a word finds in groups, a question offers to ask and gets an answer": "02613113f2cb70bd",
-        "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "c392e6347567006a"
+        "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "c392e6347567006a",
+        "tests/e2e/test_find_browser.py::test_words_typed_while_find_opens_are_searched": "31c9364d7d7a514e"
       },
       "text": "42396acae281fca6"
     },
@@ -9687,7 +9732,8 @@
     "UIX-027.a": {
       "tests": {
         "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e",
-        "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8"
+        "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8",
+        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "c1259a0368f7173d"
       },
       "text": "c0ab0da8102ed38b"
     },
@@ -10183,7 +10229,7 @@
     },
     "VLT-002.d": {
       "tests": {
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "630bb172e5985ea4",
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
         "tests/unit/test_vault_passkeys.py::test_a_passkey_unlocks": "1f79deee2fd6d70d"
       },

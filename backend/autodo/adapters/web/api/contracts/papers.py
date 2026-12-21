@@ -114,6 +114,8 @@ class PaperDetail(Model):
     corrected: list[ReadKey]
     """The keys of ``read`` a user corrected (ARC-021)."""
     linked: list[Link]
+    questions: list[Card]
+    """The question cards on Today about it, answered right on the paper (BRF-025)."""
     todos: list[Card]
     """The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a)."""
     events: list[EventLine]

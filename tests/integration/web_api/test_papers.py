@@ -345,6 +345,47 @@ def test_a_papers_todos_come_with_it(p: P) -> None:
     ]
 
 
+@pytest.mark.spec("BRF-025.b")
+def test_a_papers_question_comes_with_it(p: P) -> None:
+    instance = p.instance
+    p.folder(p.i.household, "Home")
+    paper = p.paper(p.i.household, "Bakker Dakwerken, invoice", "Home", "2026-11-12")
+    other = p.paper(p.i.household, "Eneco, bill for November", "Home", "2026-11-12")
+    todo = instance.todos.add("alex", p.i.household, "Pay the roofer")
+    with instance.store.session() as session:
+        session.add_link(todo, paper, FOLLOWS_UP, 1000, CONFIRMED, instance.attribution("alex"))
+    asked = instance.chat.raise_question(
+        p.i.household, "Home or business?", paper, answers=("Home", "Business")
+    )
+
+    opened = p.get(f"/papers/{paper}")
+
+    assert [(c["id"], c["title"]) for c in opened["questions"]] == [
+        (f"question:{asked}", "Home or business?")
+    ]
+    assert [a["label"] for a in opened["questions"][0]["answers"]] == ["Home", "Business"]
+    assert [c["id"] for c in opened["todos"]] == [f"todo:{todo}"]
+    assert p.get(f"/papers/{other}")["questions"] == []
+
+
+@pytest.mark.spec("BRF-025.d")
+def test_a_papers_question_put_off_is_off_the_paper(p: P) -> None:
+    instance = p.instance
+    p.at("2026-12-09")
+    p.folder(p.i.household, "Home")
+    paper = p.paper(p.i.household, "Bakker Dakwerken, invoice", "Home", "2026-11-12")
+    asked = instance.chat.raise_question(p.i.household, "Home or business?", paper)
+    card = f"question:{asked}"
+    assert [c["id"] for c in p.get(f"/papers/{paper}")["questions"]] == [card]
+
+    instance.today.later("alex", card, "tomorrow")
+    assert p.get(f"/papers/{paper}")["questions"] == []
+
+    p.at("2026-12-10")
+    assert [c.id for c in instance.today.cards()] == [card]
+    assert [c.id for c in instance.today.asking(paper)] == [card]
+
+
 @pytest.mark.spec("ARC-040.a")
 def test_a_papers_events_come_with_it(p: P) -> None:
     p.folder(p.i.household, "School")

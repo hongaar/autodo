@@ -204,6 +204,8 @@ export interface WorldEvent {
   /** The world's mail or paper it came from. */
   mail: string | null;
   paper: string | null;
+  /** The todo that goes with it (EVT-008.d). */
+  card?: string;
   /** The last day of a stay over several days (EVT-013). */
   last_day?: string;
   /** What the mail gave to have at hand (EVT-014). */

@@ -180,6 +180,15 @@ class EventService:
         shown = [e for e in found if e is not None and e.state in SHOWN]
         return sorted(shown, key=_in_order)
 
+    def todos(self, event_id: int) -> list[int]:
+        """The todos that go with an event, open or not (EVT-008.d)."""
+        with self._session() as session:
+            return [
+                link.to_item
+                for link in session.links_of(event_id)
+                if link.type == TODO_LINK and link.from_item == event_id
+            ]
+
     def week(self, view: View, monday: date) -> list[WeekDay]:
         """One ISO week of the area in view: the shown events and what is due (EVT-006)."""
         sunday = monday + timedelta(days=6)

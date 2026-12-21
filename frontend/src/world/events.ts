@@ -56,6 +56,7 @@ export const events: WorldEvent[] = [
     state: "planned",
     mail: "vos",
     paper: null,
+    card: "vos",
   },
   {
     id: "swim",

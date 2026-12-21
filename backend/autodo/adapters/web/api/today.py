@@ -144,16 +144,14 @@ def todos_following(instance: Instance, item_id: int) -> list[Card]:
 
 
 def asking_about(instance: Instance, item_id: int, *, pays: bool = True) -> list[Card]:
-    """The question cards on Today about an item: a question, or a match to confirm (LED-023.a).
-    ``pays=False`` leaves out proposed pays links, which a payment shows as its own (LED-025)."""
-    ids = [f"question:{q.id}" for q in instance.chat.questions() if q.item_id == item_id]
-    with instance.store.session() as session:
-        ids += [
-            f"link:{link.id}"
-            for link in session.proposed_links()
-            if item_id in (link.from_item, link.to_item) and (pays or link.type != PAYS)
-        ]
-    return cards(instance, ids)
+    """The question cards on Today about an item, for its sheet (BRF-025). ``pays=False`` leaves
+    out proposed pays links, which a payment shows as its own (LED-025)."""
+    found = instance.today.asking(item_id)
+    if not pays:
+        with instance.store.session() as session:
+            matches = {f"link:{x.id}" for x in session.proposed_links() if x.type == PAYS}
+        found = [c for c in found if c.id not in matches]
+    return [card_of(c) for c in found]
 
 
 @router.get("/today", response_model=Today)

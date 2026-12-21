@@ -1,5 +1,5 @@
-/** Today cards inside another place's side sheet: a mail's or a paper's todos, a payment's question
- * (MTR-030.a, ARC-030, LED-023). Each is the Today card itself; a press goes through Today and leaves a
+/** Today cards inside another place's side sheet: the question about the opened item, right under In short,
+ * and then its todos (BRF-025, MTR-030.a, ARC-030, LED-023, EVT-008.d). Each is the Today card itself; a press goes through Today and leaves a
  * line with Undo, and a todo opens inside the same sheet with a way back. */
 import { type ReactNode, useState } from "react";
 import { useT } from "../../app/i18n";
@@ -103,6 +103,31 @@ export function useSheetCards(reload: () => void) {
     );
   };
   return { presses, lines, undo, failed, openedCard };
+}
+
+/** The question Today asks about the opened item (BRF-025). On the mail a proposal came from, its
+ * link to that mail is left out. */
+export function SheetQuestions({
+  cards,
+  sheet,
+  mail,
+}: {
+  cards: Card[];
+  sheet: ReturnType<typeof useSheetCards>;
+  /** The opened mail, when the sheet is a mail. */
+  mail?: string;
+}) {
+  const t = useT();
+  const here = (card: Card) => card.goes_to?.place === "mail" && card.goes_to.id === mail;
+  return (
+    <SheetCards
+      cards={cards.map((card) => (here(card) ? { ...card, goes_to: null } : card))}
+      sheet={sheet}
+      icon="question"
+      label={t("side.question")}
+      data-item-question
+    />
+  );
 }
 
 /** A section of cards with the lines left by presses; nothing when both are empty. */

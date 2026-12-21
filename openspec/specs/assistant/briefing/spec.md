@@ -331,3 +331,31 @@ card on Today to a mail SHALL open that mail in a side sheet over Today, so the 
 - **GIVEN** the card of `School closed` on Today
 - **WHEN** a user presses its link to the mail, then closes the mail
 - **THEN** the mail SHALL open in a side sheet with Today still behind it, and after closing it Today SHALL show the card of `School closed` again
+
+### Requirement: BRF-025 An item's question from Today, on the item
+While a question card on Today is about a mail, paper, event, payment or subscription, the opened item SHALL show that card right after In short and before its todos, wherever it is opened from, answered there through Today with a line and Undo. A question or proposed link is about the items it names; a proposed action is about the items it was requested for or would change. A card put off or answered SHALL be off the item too. On the mail itself its card SHALL NOT link to that mail.
+
+#### Scenario: BRF-025.a A proposed todo on its mail
+- **GIVEN** the mail `Free slots in January`, for which the assistant proposes the todo `Book the car inspection`
+- **WHEN** a user opens the mail and answers `Yes`
+- **THEN** the mail SHALL have shown the card of Today with `Yes` and `No`, then the todo SHALL be on the mail and the card SHALL be gone from the mail and from Today, and Undo SHALL take the todo off the mail again
+
+#### Scenario: BRF-025.b A paper's question
+- **GIVEN** a paper with an open question about it and an open todo that follows it up
+- **WHEN** a user opens the paper
+- **THEN** it SHALL show the question's card with its answers, and after it the todo
+
+#### Scenario: BRF-025.c A proposed change of an event
+- **GIVEN** the event `Parents' evening` at `16:00`, and the proposal to move it to `16:30`, requested for the mail `Parents' evening, new time`
+- **WHEN** a user opens the event, and then the mail
+- **THEN** both SHALL show the same card, and another event SHALL show none
+
+#### Scenario: BRF-025.d Put off
+- **GIVEN** a question card about a paper
+- **WHEN** a user puts the card off until tomorrow, on Today or on the paper
+- **THEN** the paper SHALL NOT show it, and SHALL show it again when it is back on Today
+
+#### Scenario: BRF-025.e The same card, right under In short
+- **GIVEN** a proposal on Today that came from a mail
+- **WHEN** a user opens that mail from Today, and from Mail
+- **THEN** both SHALL show the card between In short and the todos, without a link to the mail

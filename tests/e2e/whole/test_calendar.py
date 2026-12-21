@@ -203,6 +203,54 @@ def test_an_event_opened(world: World) -> None:
     expect(page).to_have_url(re.compile(r"/mail/"))
 
 
+@pytest.mark.spec("EVT-008.d")
+def test_the_todo_of_an_event_done_on_it(world: World) -> None:
+    page = world.open("/calendar")
+    event(page, "Call with Studio Vos").click()
+    sheet = page.locator("[data-event-sheet]")
+    todo = sheet.get_by_role("region", name="To do")
+    expect(todo).to_contain_text("Studio Vos has not paid invoice 2026-031")
+    todo.get_by_role("button", name="I've sent it").click()
+    expect(todo.get_by_role("status")).to_contain_text("Studio Vos has not paid invoice 2026-031")
+    todo.get_by_role("button", name="Undo").click()
+    expect(todo.get_by_role("button", name="I've sent it")).to_be_visible()
+
+
+@pytest.mark.spec("BRF-025.c")
+def test_a_proposed_change_answered_on_the_event(world: World) -> None:
+    page = world.open("/calendar")
+    event(page, "Parents' evening").click()
+    sheet = page.locator("[data-event-sheet]")
+    expect(sheet.locator("[data-place]")).to_contain_text("De Regenboog")
+    expect(sheet.locator("[data-item-question]")).to_have_count(0)
+    instance = world.instance
+    with instance.store.session() as session:
+        made = next(
+            a
+            for a in session.actions(tool="event.create", limit=100)
+            if a.inputs["title"] == "Parents' evening"
+        )
+    assert made.result is not None
+    instance.assistant.request(
+        "event.change",
+        made.scope_id,
+        {
+            "event_id": made.result["event_id"],
+            "day": "2026-12-09",
+            "start": "16:30",
+            "end": "17:00",
+        },
+        "their mail names another time",
+        propose=True,
+    )
+    page.reload()
+    question = sheet.locator("[data-item-question]")
+    expect(question).to_contain_text("their mail names another time")
+    question.get_by_role("button", name="Yes").click()
+    expect(question.get_by_role("status")).to_be_visible()
+    expect(sheet.locator("[data-when]")).to_contain_text(f"16:30{DASH}17:00")
+
+
 @pytest.mark.spec("EVT-008.b")
 def test_cancel_it_with_undo(world: World) -> None:
     page = world.open("/calendar")

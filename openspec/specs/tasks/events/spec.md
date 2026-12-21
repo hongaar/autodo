@@ -119,7 +119,7 @@ The Calendar SHALL be a page at `/calendar`, reached from Today (BRF-020) and th
 - **THEN** the todo SHALL open in the side sheet with its steps and its Done button, and the Calendar SHALL stay in view
 
 ### Requirement: EVT-008 An event, opened
-Pressing an event SHALL open it in the side sheet (UIX-028): in short, for a Maybe the question with Keep and Not right, when and where, where it came from (the mail or paper, opening it), its subjects, and Change, Cancel it and Remove. Cancel it and Remove SHALL show a done line with Undo.
+Pressing an event SHALL open it in the side sheet (UIX-028): in short, for a Maybe the question with Keep and Not right, its question from Today (BRF-025), the open todo that goes with it, when and where, where it came from (the mail or paper, opening it), its subjects, and Change, Cancel it and Remove. Cancel it and Remove SHALL show a done line with Undo.
 
 #### Scenario: EVT-008.a Opened
 - **WHEN** `alex` presses `Parents' evening`
@@ -132,6 +132,11 @@ Pressing an event SHALL open it in the side sheet (UIX-028): in short, for a May
 #### Scenario: EVT-008.c The mail it came from
 - **WHEN** `alex` presses the mail in the sheet
 - **THEN** that mail SHALL open
+
+#### Scenario: EVT-008.d The todo that goes with it
+- **GIVEN** the event `Year end with the accountant` with the open todo `Send the bank statements` and, for another event, a done todo
+- **WHEN** a user opens both events
+- **THEN** the first SHALL show the card of `Send the bank statements`, done or put off right there with Undo, and the second SHALL show no todo
 
 ### Requirement: EVT-009 A new event by hand
 "New event" SHALL open a form with title, date, all day or a start and end time, place and area (the area in view, or the default area). Saving SHALL call `event.create` as the user, and the event SHALL show in its week.

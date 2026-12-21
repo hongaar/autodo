@@ -12,7 +12,7 @@ import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/
 import { Waiting } from "../../ui/Waiting";
 import { SheetEvents } from "../calendar/SheetEvents";
 import { fineLink, WhatHappened } from "../history/History";
-import { SheetCards, useSheetCards } from "../today/SheetCards";
+import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import { api } from "./api";
 import type { AlwaysAway, EndWait, MadeTodo, MailRow, Waits } from "./contract";
 import styles from "./Mail.module.css";
@@ -109,7 +109,7 @@ function followUpDay(waits: Waits, language: Language): string | undefined {
 }
 
 /**
- * A mail, opened (screens.md 4): In short, its todos and questions, the mail itself, Related, where it is, and
+ * A mail, opened (screens.md 4): In short, its question and todos, the mail itself, Related, where it is, and
  * "Put it away" with "Always put mail like this away" (MTR-044) for reading mail. It opens over Mail, and over
  * Today from a card's link to its mail (BRF-023.b).
  */
@@ -275,19 +275,32 @@ export function OpenedMail({
     >
       {refused && <p role="alert">{t(`error.${refused}`)}</p>}
       {data.in_short && <InShort>{data.in_short}</InShort>}
+      <SheetQuestions cards={data.questions} sheet={questions} mail={id} />
+      {(data.asks_kind || answered) && (
+        <Section icon="question" label={t("side.question")} data-mail-question>
+          {answered ? (
+            <DoneLine stamp="noted" text={t(`mail.kind.line.${answered}`)} />
+          ) : (
+            <div className={styles.question}>
+              <p className={styles.questionText}>{t("mail.kind.question")}</p>
+              <p className={styles.questionWhy}>{t("mail.kind.why")}</p>
+              <div className={styles.answers}>
+                {KINDS.map((kind) => (
+                  <Button key={kind} kind="act" onClick={() => void answer(kind)}>
+                    {t(`mail.kind.${kind}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </Section>
+      )}
       <SheetCards
         cards={data.todos}
         sheet={todos}
         icon="check-circle"
         label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
         data-mail-todos
-      />
-      <SheetCards
-        cards={data.questions}
-        sheet={questions}
-        icon="question"
-        label={t("side.question")}
-        data-mail-area-question
       />
       {made && (
         <DoneLine
@@ -309,25 +322,6 @@ export function OpenedMail({
                 {t("mail.make")}
               </button>
             </p>
-          )}
-        </Section>
-      )}
-      {(data.asks_kind || answered) && (
-        <Section icon="question" label={t("side.question")} data-mail-question>
-          {answered ? (
-            <DoneLine stamp="noted" text={t(`mail.kind.line.${answered}`)} />
-          ) : (
-            <div className={styles.question}>
-              <p className={styles.questionText}>{t("mail.kind.question")}</p>
-              <p className={styles.questionWhy}>{t("mail.kind.why")}</p>
-              <div className={styles.answers}>
-                {KINDS.map((kind) => (
-                  <Button key={kind} kind="act" onClick={() => void answer(kind)}>
-                    {t(`mail.kind.${kind}`)}
-                  </Button>
-                ))}
-              </div>
-            </div>
           )}
         </Section>
       )}

@@ -371,7 +371,7 @@ Papers SHALL show the files of ARC-026 under `From your Inbox folder`, below `Ad
 - **THEN** the summary line SHALL first say that 3 files from the Inbox folder need a look, the file SHALL have offered `Yes, Household`, and after the move a done line SHALL name `Business` with `Undo` and the summary line SHALL say 2
 
 ### Requirement: ARC-030 A paper's sheet
-The Papers API SHALL return with an opened paper the cards of the open todos that follow it up, put off or not, as Today shows them. An opened paper SHALL show, in this order: In short, drawn as the paper itself with its kind, who it is from, its date and its amount, and `Open the original` under it; its todos, each done or put off right there; Related, the items it is linked to; and where it was put and why. Pressing a value in In short SHALL let the user correct it (ARC-021).
+The Papers API SHALL return with an opened paper the cards of the open todos that follow it up, put off or not. An opened paper SHALL show, in this order: In short, drawn as the paper itself with its kind, who it is from, its date and its amount, and `Open the original` under it; its question from Today (BRF-025); its todos, each done or put off right there; Related, the items it is linked to; and where it was put and why. Pressing a value in In short SHALL let the user correct it (ARC-021).
 
 #### Scenario: ARC-030.a A paper's todos come with it
 - **GIVEN** the paper `Dentist, bill 2026-1187` followed up by the open todo `Pay the dentist` and the done todo `File the dentist bill`

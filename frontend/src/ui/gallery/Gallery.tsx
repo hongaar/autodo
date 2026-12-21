@@ -11,6 +11,8 @@ import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
 import { fineLink, Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
+import { CardView, type Presses } from "../../screens/today/CardView";
+import type { Card as TodayCard } from "../../screens/today/contract";
 import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
@@ -212,6 +214,16 @@ function Pieces({ theme }: { theme: string }) {
       <Label>Side sheet parts</Label>
       <div className={styles.side}>
         <InShort>De Kleine Beer renews for 2027. Two days a week, same hours.</InShort>
+        <Section icon="question" label={t("side.question")}>
+          <CardView
+            card={SHEET_QUESTION}
+            today="2026-12-09"
+            current={false}
+            leaving={undefined}
+            stillFails={false}
+            presses={NO_PRESSES}
+          />
+        </Section>
         <SheetEvents events={SHEET_EVENTS} onChange={() => {}} />
         <GalleryStory />
         <Section icon="envelope-simple" label={t("side.mail_from")}>
@@ -565,6 +577,33 @@ const sheetEvent = (id: string, title: string, day: string, place: string): Even
   area: null,
   link: null,
 });
+const NO_PRESSES: Presses = { open: () => {}, done: () => {}, answer: () => {}, later: () => {} };
+/** Today's question on the item it is about, right under In short (BRF-025). */
+const SHEET_QUESTION: TodayCard = {
+  id: "gallery-question",
+  area: 1,
+  kind: "question",
+  problem: false,
+  title: "",
+  why: "They have free slots in January.",
+  due: null,
+  since: null,
+  open_label: null,
+  done_label: null,
+  answers: [
+    { id: "yes", label: null },
+    { id: "no", label: null },
+  ],
+  stamp: "noted",
+  can_later: true,
+  can_drop: true,
+  goes_to: null,
+  fix: null,
+  cause: null,
+  proposal: { code: "make_card", facts: { title: "Book the car inspection" } },
+  asks: null,
+  later: null,
+};
 const SHEET_EVENTS: EventLine[] = [
   {
     ...sheetEvent("tree", "Decorating the tree", "2026-12-08", "De Regenboog"),

@@ -3,10 +3,10 @@ the cards and when a put-off card comes back. Pure: no store, no clock, no langu
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Literal
+from typing import Literal, cast
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
 Kind = Literal["do", "question"]
@@ -105,6 +105,11 @@ class Card:
     """What the opened card shows (BRF-012), as the service found it."""
     later: date | None = None
     """For a todo not on Today yet: the day it comes (MTR-045)."""
+    about: frozenset[int] = frozenset()
+    """For a question: the items it is about, whose sheets show it too (BRF-025)."""
+
+    def asks_about(self, item_id: int) -> bool:
+        return self.kind == "question" and item_id in self.about
 
 
 def _plain(cards: Sequence[Card], today: date, dues: Iterable[date]) -> Weather:
@@ -148,6 +153,20 @@ def order(cards: Iterable[Card]) -> list[Card]:
         reverse=True,
     )
     return [*problems, *dated, *undated]
+
+
+ITEM_INPUTS = ("item_id", "event_id", "document_id", "subscription_id", "follows_up")
+"""The inputs of an action that name an item it changes or follows up (BRF-025)."""
+
+
+def items_named(inputs: Mapping[str, object]) -> frozenset[int]:
+    """The items an action's inputs name (BRF-025)."""
+    found: set[int] = set()
+    for key in ITEM_INPUTS:
+        value = inputs.get(key)
+        many = cast("list[object]", value) if isinstance(value, list) else [value]
+        found.update(v for v in many if isinstance(v, int))
+    return frozenset(found)
 
 
 def back_at(now: datetime, until: Until) -> datetime:

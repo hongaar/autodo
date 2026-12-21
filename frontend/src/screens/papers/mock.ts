@@ -2,7 +2,7 @@ import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
 import { eventsFollowing } from "../calendar/mock";
-import { worldCard } from "../today/mock";
+import { worldCard, worldQuestions } from "../today/mock";
 import type {
   Added,
   Endpoints,
@@ -99,6 +99,7 @@ function detail(p: Paper): PaperDetail {
     read,
     corrected: [],
     linked: p.links,
+    questions: worldQuestions("papers", p.id),
     todos: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
     events: eventsFollowing("papers", p.id),
     where: { where: p.where, why: p.why, labels: [], moved_to: null },
