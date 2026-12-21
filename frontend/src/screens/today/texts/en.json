@@ -106,7 +106,7 @@
   "today.how.failed": "I couldn't write down how to do this. See where it came from, below.",
   "today.change.mode": "Todos from mail in {area}",
   "today.change.mode.clear": "Only clear requests",
-  "today.change.mode.every": "Every action mail",
+  "today.change.mode.every": "Every mail that needs you",
   "today.change.mode.never": "Never",
   "today.change.sender": "Mail from {sender}",
   "today.change.mute": "No more todos from {sender}",

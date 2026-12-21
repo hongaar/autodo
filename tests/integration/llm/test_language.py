@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -10,8 +11,10 @@ import pytest
 
 from autodo.core.assistant.chat import CHAT_RESPOND
 from autodo.core.llm.evals import packaged_eval_set
-from autodo.core.llm.workloads import LANGUAGE_SENTENCES
+from autodo.core.llm.workloads import LANGUAGE_SENTENCES, MAIL_NAMES, instructions_for
 from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, MAIL_TRIAGE
+from autodo.core.memory.update import MEMORY_UPDATE
+from autodo.core.scopes.workloads import SCOPE_ASSIGN
 from tests.fixtures.llm import Rig, by_workload, make_rig
 from tests.fixtures.scopes import assigned
 
@@ -40,6 +43,18 @@ def _chat_answer() -> dict[str, object]:
 
 def _triage_answer() -> dict[str, object]:
     return {"category": "fyi", "reason": "Alleen ter info.", "confidence": 0.9}
+
+
+@pytest.mark.spec("LNG-013.b")
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_the_assistant_uses_the_names_of_the_mail_page(language: str) -> None:
+    said = MAIL_NAMES[language]
+    texts = json.loads(Path(f"frontend/src/screens/mail/texts/{language}.json").read_text("utf-8"))
+    for folder in ("needs_you", "for_reading", "put_away"):
+        assert texts[f"mail.folder.{folder}"].casefold() in said.casefold()
+    for workload in (CHAT_RESPOND, MAIL_TRIAGE, MAIL_EXTRACT_ACTIONS, MEMORY_UPDATE):
+        assert said in instructions_for(workload, language)
+    assert said not in instructions_for(SCOPE_ASSIGN, language)
 
 
 @pytest.mark.spec("LNG-003.a")

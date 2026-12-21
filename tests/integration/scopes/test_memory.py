@@ -65,7 +65,7 @@ def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
 def _with_proposal(rig: Rig) -> tuple[int, Any]:
     s = svc(rig)
     bv = s.add_scope("alex", "Example BV")
-    first = episode(rig, bv.id)
+    seen = [episode(rig, bv.id), episode(rig, bv.id)]
     local = rig.model(
         "local-a",
         proposals(
@@ -73,7 +73,7 @@ def _with_proposal(rig: Rig) -> tuple[int, Any]:
                 "op": "add_rule",
                 "text": RULE,
                 "reason": "alex moved invoices here",
-                "episode_ids": [first],
+                "episode_ids": seen,
             }
         ),
     )
@@ -90,10 +90,35 @@ def test_proposals_wait_for_a_user(rig: Rig) -> None:
     [row] = view.proposals
     assert (row.proposal.op, row.proposal.text) == ("add_rule", RULE)
     assert row.proposal.reason == "alex moved invoices here"
-    assert row.proposal.episode_ids == (1,)
+    assert row.proposal.episode_ids == (1, 2)
     assert view.rules == []
     sent = json.loads(local.received[0].input_json)
-    assert [e["id"] for e in sent["episodes"]] == [1]
+    assert [e["id"] for e in sent["episodes"]] == [1, 2]
+
+
+@pytest.mark.spec("MEM-016.a")
+@pytest.mark.parametrize("op", ["add_rule", "change_rule"])
+def test_one_correction_is_no_rule(rig: Rig, op: str) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    rule = s.add_rule("alex", bv.id, "Invoices belong here")
+    first = episode(rig, bv.id)
+    rig.model(
+        "local-a",
+        proposals(
+            {
+                "op": op,
+                "target_id": rule if op == "change_rule" else None,
+                "text": RULE,
+                "reason": "You moved one invoice",
+                "episode_ids": [first, first],
+            }
+        ),
+    )
+    rig.add("local-a", "local")
+    rig.instance.run_job("memory-update")
+    assert s.memory(bv.id).proposals == []
+    assert not [c for c in rig.instance.today.report().cards if c.proposal]
 
 
 @pytest.mark.spec("MEM-005.b")

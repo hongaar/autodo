@@ -8,8 +8,10 @@ from typing import Any
 import pytest
 
 from autodo.adapters.web.api.contracts.today import CardDetail, Pressed, Today
+from autodo.core.memory import update as mu
 from autodo.ports.todos import TodoState
 from tests.fixtures.site import ORIGIN, Site
+from tests.unit.test_llm_redaction import make_iban
 
 
 def home(site: Site) -> int:
@@ -99,6 +101,40 @@ def test_a_proposal_card_sends_a_code_and_facts(site: Site, app: Any) -> None:
     card = next(c for c in today.cards if c.id == f"action:{done.action_id}")
     assert card.proposal is not None
     assert (card.proposal.code, card.proposal.facts) == ("make_card", {"title": "Pay the rent"})
+
+
+@pytest.mark.spec("BRF-018.c")
+def test_changing_or_dropping_a_rule_shows_the_rule(site: Site, app: Any) -> None:
+    now, then = "I file invoices under Home.", "I file invoices under Business."
+    rule = site.instance.scopes.add_rule("alex", home(site), now)
+    ids: list[int] = []
+    for op, text in ((mu.CHANGE_RULE, then), (mu.REMOVE_RULE, "")):
+        with site.instance.store.session() as session:
+            pid = session.add_proposal(
+                home(site), op, rule, text, "You moved two invoices.", (), 900, "call-1", 0,
+                site.instance.attribution("assistant"),
+            )  # fmt: skip
+        done = site.instance.assistant.request(
+            "memory.change", home(site), {"proposal_id": pid}, "You moved two invoices."
+        )
+        assert done.action_id is not None
+        ids.append(done.action_id)
+    today = Today.model_validate(app.get("/api/today").json())
+    facts = {c.id: c.proposal.facts for c in today.cards if c.proposal}
+    assert facts[f"action:{ids[0]}"] == {"case": "change_rule", "text": then, "old": now}
+    assert facts[f"action:{ids[1]}"] == {"case": "remove_rule", "text": now}
+
+
+def test_a_sensitive_fact_stays_off_the_card(site: Site, app: Any) -> None:
+    secret = f"The savings account is {make_iban('FAKE', '0123456789')}"
+    fact = site.instance.scopes.add_fact("alex", home(site), secret)
+    with site.instance.store.session() as session:
+        pid = session.add_proposal(
+            home(site), mu.REMOVE_FACT, fact, "", "It is old.", (), 900, "call-1", 0,
+            site.instance.attribution("assistant"),
+        )  # fmt: skip
+    site.instance.assistant.request("memory.change", home(site), {"proposal_id": pid}, "It is old.")
+    assert "savings account" not in app.get("/api/today").text
 
 
 def test_steps_and_choices_through_the_api(site: Site, app: Any) -> None:

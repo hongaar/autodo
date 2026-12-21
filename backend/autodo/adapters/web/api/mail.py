@@ -70,13 +70,15 @@ def _shelved(instance: Instance, mail: str) -> Shelved:
     return found
 
 
-def _where(view: MailView) -> WhereAndWhy:
+def _where(view: MailView, language: str) -> WhereAndWhy:
     """Where it was put: its scope, the labels and folder the mailbox tools applied (MTR-022)."""
     applied = [a for a in view.actions if a.state is State.APPLIED]
     labels = [str(a.inputs["label"]) for a in applied if a.tool == tr.LABEL and "label" in a.inputs]
     moved = [str(a.inputs["to"]) for a in applied if a.tool == tr.MOVE and "to" in a.inputs]
     triage = view.triage
-    why = (triage.reason or triage.review) if triage else None
+    why = triage.reason if triage else None
+    if triage and triage.review and not why:
+        why = tr.reason("unsure", language)
     return WhereAndWhy(
         where=view.scope, why=why or "", labels=labels, moved_to=moved[-1] if moved else None
     )
@@ -125,7 +127,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
             for a in view.attachments
             if a.filename and not a.inline
         ],
-        where=_where(view),
+        where=_where(view, instance.language()),
         can_put_away=found.folder == "for_reading",
         can_make_todo=found.card is None
         and not found.sent

@@ -12,6 +12,9 @@ import type { IdPaper, KnownItem, Subject, Summary, Warranty } from "./contract"
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
+/** How a mail can be sorted: each has its own line, in the Mail page's names (LNG-013). */
+const SORTS = new Set(["noise", "fyi", "action", "document"]);
+
 type List = "subjects" | "rules" | "facts";
 type Sheet = { item: KnownItem } | { subject: Subject } | { summary: Summary };
 /** A person or thing put together with another one here, until Undo (CFG-036). */
@@ -117,7 +120,8 @@ export function Know({ onChange }: { onChange: () => void }) {
     const e = item.example;
     if (!e) return item.text;
     const said = { subject: e.subject, sender: e.sender, value: e.value };
-    return e.value === "None" ? t("know.example.none", said) : t("know.example.value", said);
+    if (e.value === "None") return t("know.example.none", said);
+    return t(SORTS.has(e.value) ? `know.example.${e.value}` : "know.example.value", said);
   };
 
   const data = answer.data;

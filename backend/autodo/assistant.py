@@ -909,12 +909,15 @@ class AssistantService:
         outcome: Outcome,
         at: Attribution,
     ) -> None:
-        """An episode for a decision on the assistant's action (ACT-014)."""
+        """An episode for a decision on the assistant's action (ACT-014), on the item it made or was
+        asked for, so decisions about one mail count as one thing (MEM-016)."""
         if action.actor != ASSISTANT:
             return
+        about = action.context_items
+        item_id = about[0] if action.item_id is None and len(about) == 1 else action.item_id
         session.add_episode(
             action.scope_id,
-            action.item_id,
+            item_id,
             f"action {action.id}: {self._code(action.tool)} "
             f"{json.dumps(self.describe(action), ensure_ascii=False, sort_keys=True)}",
             action.reason,

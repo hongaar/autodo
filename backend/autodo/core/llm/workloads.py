@@ -51,13 +51,30 @@ LANGUAGE_SENTENCES: dict[str, str] = {
 }
 """The one fixed sentence that tells a workload the instance language (LNG-003)."""
 
+MAIL_NAMES: dict[str, str] = {
+    "en": (
+        "In texts meant for the user, name mail the way their Mail page does. Mail of the "
+        "category action is in “Needs you”, fyi and document are in “For reading”, and noise is "
+        "“put away”. Never write noise, fyi, action, document, triage or review as the name of a "
+        "kind of mail in such a text."
+    ),
+    "nl": (
+        "In texts meant for the user, name mail the way their Mail page does. Mail of the "
+        "category action is in “Heeft jou nodig”, fyi and document are in “Om te lezen”, and "
+        "noise is “opgeborgen”. Never write noise, ruis, fyi, informatief, action, document, "
+        "triage or review as the name of a kind of mail in such a text."
+    ),
+}
+"""The names the Mail page gives its folders, in the instance language (LNG-013)."""
+
 
 def instructions_for(workload: Workload, language: str) -> str:
-    """The workload's instructions, with the language sentence when it writes for people."""
+    """The workload's instructions, with how to write when it writes for people."""
     if not workload.writes_for_people:
         return workload.instructions
     sentence = LANGUAGE_SENTENCES.get(language, LANGUAGE_SENTENCES["en"])
-    return f"{workload.instructions.rstrip()}\n\n{sentence}"
+    names = MAIL_NAMES.get(language, MAIL_NAMES["en"])
+    return f"{workload.instructions.rstrip()}\n\n{names}\n\n{sentence}"
 
 
 EMBED_INPUT_SCHEMA: dict[str, Any] = {

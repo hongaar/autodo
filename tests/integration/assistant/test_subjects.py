@@ -429,13 +429,11 @@ RULE = "Invoices from example.com belong to Example BV"
 
 def _proposing(rig: Rig) -> int:
     bv = scope(rig, "Example BV")
-    first = episode(rig, bv.id)
+    seen = [episode(rig, bv.id), episode(rig, bv.id)]
     rig.model(
         "local-a",
         {
-            "proposals": [
-                {"op": "add_rule", "text": RULE, "reason": "Seen", "episode_ids": [first]}
-            ],
+            "proposals": [{"op": "add_rule", "text": RULE, "reason": "Seen", "episode_ids": seen}],
             "confidence": 0.9,
         },
     )

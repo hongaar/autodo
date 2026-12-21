@@ -12,7 +12,15 @@ export function who(t: T, actor: string): string {
   return t(actor === "recovery" ? "change.who.recovery" : "change.who.autodo");
 }
 
+/** How a mail was sorted, before and after, in the Mail page's names (LNG-013). */
+function sorts(t: T, change: Change): Vars {
+  const { old, category } = change.facts;
+  if (change.code !== "mail.category" || !old || !category) return {};
+  const name = (sort: string) => t(`sort.${sort === "needs review" ? "review" : sort}`);
+  return { old: name(old), category: name(category) };
+}
+
 export function changeText(t: T, day: (iso: string) => string, change: Change): string {
-  const vars = { ...factVars(t, day, change.facts), who: who(t, change.actor) };
+  const vars = { ...factVars(t, day, change.facts), ...sorts(t, change), who: who(t, change.actor) };
   return said(t, `change.${change.code}`, vars, () => t("change.other", vars));
 }
