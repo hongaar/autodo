@@ -63,14 +63,15 @@ echo "smoke: OCR present (ocrmypdf, tesseract nld and eng)"
 # Many a NAS has a processor without AVX. QEMU's Nehalem has none either, and kills a program that uses it.
 # It gets the image's own C library: the host's may itself need AVX (Ubuntu's amd64v3 packages do).
 if command -v qemu-x86_64 >/dev/null; then
-  mkdir -p "$WORK/proton" "$WORK/root/lib64" "$WORK/root/lib/x86_64-linux-gnu"
+  mkdir -p "$WORK/proton" "$WORK/root/lib64" "$WORK/root/lib"
   "$RUNTIME" cp "$NAME:/usr/local/bin/proton-drive" "$WORK/proton-drive"
   "$RUNTIME" cp -L "$NAME:/lib64/ld-linux-x86-64.so.2" "$WORK/root/lib64/"
   for lib in libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2; do
-    "$RUNTIME" cp -L "$NAME:/lib/x86_64-linux-gnu/$lib" "$WORK/root/lib/x86_64-linux-gnu/"
+    "$RUNTIME" cp -L "$NAME:/lib/x86_64-linux-gnu/$lib" "$WORK/root/lib/"
   done
   version=$(HOME="$WORK/proton" PROTON_DRIVE_CACHE_DIR="$WORK/proton" PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file \
-    timeout 120 qemu-x86_64 -L "$WORK/root" -cpu Nehalem "$WORK/proton-drive" version 2>&1) \
+    timeout 120 qemu-x86_64 -L "$WORK/root" -E "LD_LIBRARY_PATH=$WORK/root/lib" -cpu Nehalem \
+    "$WORK/proton-drive" version 2>&1) \
     || fail "the Proton Drive CLI does not run without AVX: $version"
   echo "smoke: the Proton Drive CLI runs without AVX (${version%%$'\n'*})"
 else
