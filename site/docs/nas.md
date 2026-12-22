@@ -161,9 +161,9 @@ controls**. This works the same on a laptop as on a NAS.
 - **Ollama:** to update it, put the new version in its `image:` line and **Build**. The model stays, because its
   volume stays.
 
-An update can't be undone: once a new version has opened my data, an older one refuses it. A recent copy in your
-[online storage](/docs/cloud-storage/) is your safety net if you ever want to go back, or if a disk breaks. Never delete
-the `state` volume: that does delete my data on the NAS.
+An update can't be undone: once a new version has opened my data, an older one refuses it. Never delete the
+`state` volume: that does delete my data on the NAS. Keep a copy in your [online storage](/docs/cloud-storage/) in
+case the NAS or its disk breaks.
 
 ## Keep it safe {#safety}
 
