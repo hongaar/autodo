@@ -11,15 +11,10 @@ from starlette.responses import PlainTextResponse, Response
 from autodo.adapters.net.tailnet import CALLERS
 from autodo.core.clients import client_allowed
 
-POLICY = (
+CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
-    "form-action 'self'; frame-ancestors {frames}; base-uri 'none'; object-src 'none'"
+    "form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 )
-CONTENT_SECURITY_POLICY = POLICY.format(frames="'none'")
-SAME_ORIGIN_FRAMES = POLICY.format(frames="'self'")
-"""For a paper's own file only, which the opened paper shows in a frame (WEB-003.c)."""
-FRAMED_BY_SELF = "x-autodo-framed-by-self"
-"""Set by an endpoint whose answer the app itself shows in a frame; never sent to the browser."""
 DOWNLOAD_ONLY = "x-autodo-download-only"
 """Set by an endpoint whose answer is a file to save, never a page: it runs nothing and nobody may
 frame it (WEB-003.d); never sent to the browser."""
@@ -40,17 +35,11 @@ def _same_origin(request: Request) -> bool:
 
 def _secure_headers(request: Request, response: Response) -> Response:
     headers = response.headers
-    framed = FRAMED_BY_SELF in headers
-    if framed:
-        del headers[FRAMED_BY_SELF]
     download = DOWNLOAD_ONLY in headers
     if download:
         del headers[DOWNLOAD_ONLY]
-        framed = False
-    headers["Content-Security-Policy"] = (
-        DOWNLOAD_POLICY if download else SAME_ORIGIN_FRAMES if framed else CONTENT_SECURITY_POLICY
-    )
-    headers["X-Frame-Options"] = "SAMEORIGIN" if framed else "DENY"
+    headers["Content-Security-Policy"] = DOWNLOAD_POLICY if download else CONTENT_SECURITY_POLICY
+    headers["X-Frame-Options"] = "DENY"
     headers["Referrer-Policy"] = "same-origin"
     headers["X-Content-Type-Options"] = "nosniff"
     if not request.url.path.startswith("/assets/"):

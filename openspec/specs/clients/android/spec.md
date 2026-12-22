@@ -68,16 +68,22 @@ passkey provider supports it), through the phone's own passkey sheet.
 - **THEN** web authentication support SHALL be on for the app in that WebView
 
 ### Requirement: APP-005 Files in and out
-A file field on the page SHALL offer the phone's camera next to its files. A download from the connected origin
-SHALL be saved to the phone's Downloads under the name the instance gives, and the app SHALL say where it went.
+A file field on the page SHALL offer the phone's camera next to its files. A
+paper's own file SHALL open in the phone's own app for its type, which may only read that file, and the page SHALL
+stay. When no app opens it, and for every other download, the file SHALL be saved to Downloads under the name the
+instance gives, and the app SHALL say so. The app SHALL keep a copy of the last opened paper only.
 
 #### Scenario: APP-005.a A file field
 - **WHEN** the page asks for a file that may be an image or a PDF
 - **THEN** the app SHALL offer Take a photo and the phone's files, and hand the chosen file to the page
 
 #### Scenario: APP-005.b A download
-- **WHEN** the page downloads `2026-12-07 Parking permit.pdf` from the connected origin
+- **WHEN** the page downloads `autodo-ca.crt` from the connected origin
 - **THEN** the file SHALL be saved under that name in Downloads, with the page's session
+
+#### Scenario: APP-005.c Open the original
+- **WHEN** `Open the original` of the paper `2026-12-07 Parking permit.pdf` is pressed
+- **THEN** the phone's own PDF app SHALL open it under that name, and going back SHALL show the paper in autodo
 
 ### Requirement: APP-006 Share to autodo
 The app SHALL appear in the phone's share sheet for files (PDF and images) and text. A shared file SHALL be shown
@@ -106,3 +112,13 @@ Change, the logged-in user, Log out and the app's and the instance's versions.
 - **GIVEN** the app is connected to `https://autodo.example-tailnet.ts.net` and `alex` is logged in
 - **WHEN** This phone is opened
 - **THEN** it SHALL show that address with Change, "Logged in as alex" with Log out, and both versions
+
+### Requirement: APP-008 The phone's bars follow the page
+The areas behind the phone's status bar and navigation bar SHALL take the colours of what is next to them: the page's
+paper at the top, and at the bottom the bar with the places, or the paper where there is none. They SHALL change with
+the area in view and with night shift, and the phone's own icons SHALL stay readable on them.
+
+#### Scenario: APP-008.a Another area
+- **GIVEN** the app shows Today on `mint` paper
+- **WHEN** the user picks an area with `sky` paper
+- **THEN** the area behind the status bar SHALL become that `sky`, and the area behind the navigation bar SHALL keep the colour of the bar with the places

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- autodo's palette (docs/design): paper, ink, the sheet and the stamp. -->
+<!-- autodo's palette (docs/design): paper, ink, the sheet, the stamp, and a solid button with its words. -->
 <resources>
     <color name="paper">#FFDDE4</color>
     <color name="ink">#1F2DBA</color>
     <color name="sheet">#FFF6F7</color>
     <color name="stamp">#C2271D</color>
-    <color name="text">#121750</color>
-    <color name="white">#FFFFFF</color>
+    <color name="act">#1F2DBA</color>
+    <color name="act_text">#FFF6F7</color>
 </resources>

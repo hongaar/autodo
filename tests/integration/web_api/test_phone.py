@@ -10,8 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from autodo.adapters.web.phone import APP_PACKAGE
 from autodo.calendar_feed import Published
+from autodo.core import android_app
 from tests.fixtures.site import Site
 
 TAILNET = "autodo.example-tailnet.ts.net"
@@ -31,7 +31,7 @@ def test_app_links_without_a_login(site: Site, fresh: Site) -> None:
         assert "delegate_permission/common.get_login_creds" in statement["relation"]
         target = statement["target"]
         assert target["namespace"] == "android_app"
-        assert target["package_name"] == APP_PACKAGE == "now.autodo.app"
+        assert target["package_name"] == android_app.PACKAGE == "now.autodo.app"
         assert isinstance(target["sha256_cert_fingerprints"], list)
 
 

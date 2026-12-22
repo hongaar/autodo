@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import io
+import secrets
 from collections.abc import Callable
 from typing import Any
 
@@ -17,6 +18,7 @@ from PIL import Image
 
 from autodo.adapters.web.app import COOKIE, create_web_app
 from autodo.calendar_feed import Published
+from autodo.core import android_app
 from autodo.core.objects import PREFIX
 from autodo.core.vault import Header
 from tests.fixtures.instance import PASSWORD
@@ -150,6 +152,27 @@ def test_a_passkey_signed_for_another_page_is_refused(named: Site) -> None:
         assert answer.status_code == 422
         assert answer.json()["error"]["code"] == "refused"
     assert header(named).passkeys == ()
+
+
+@pytest.mark.spec("WEB-008.c")
+def test_a_passkey_signed_by_the_autodo_app(named: Site) -> None:
+    """Android signs for the app, not for the page: the origin is the hash of its certificate."""
+    [app] = android_app.ORIGINS
+    client = logged_in(named)
+    key = Authenticator()
+    answer = add_passkey(client, key, "Phone", origin=app)
+    assert answer.status_code == 200, answer.text
+    assert [s.host for s in header(named).passkeys_of("alex")] == [HOST]
+    restart(named)
+    _, login = passkey_login(named, key, origin=app)
+    assert login.status_code == 200, login.text
+
+    other = android_app.origin(secrets.token_hex(32))
+    refused = add_passkey(logged_in(named), Authenticator(), "Other", origin=other)
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "refused"
+    _, login = passkey_login(named, key, origin=other)
+    assert login.status_code == 401
 
 
 @pytest.mark.spec("USR-010.b")

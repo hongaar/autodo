@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night shift: the same palette after dark. -->
+<resources>
+    <color name="paper">#121750</color>
+    <color name="ink">#FFDDE4</color>
+    <color name="sheet">#1C2370</color>
+    <color name="stamp">#FF9A90</color>
+    <color name="act">#FFDDE4</color>
+    <color name="act_text">#1C2370</color>
+</resources>

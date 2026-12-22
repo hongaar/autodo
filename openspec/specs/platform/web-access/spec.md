@@ -41,12 +41,12 @@ listener (CAL-006) is a separate server and the one exception.
 
 ### Requirement: WEB-003 Browser security and no external resources
 Every response SHALL carry a content security policy that allows resources only from the instance itself and no
-inline scripts or styles, SHALL forbid framing except a paper's own file by the instance itself, SHALL show a paper's own file only
+inline scripts or styles, SHALL forbid framing, SHALL show a paper's own file only
 when its type cannot run code, SHALL send no referrer to other sites, and SHALL disable content sniffing. The entry page and every API answer SHALL not be
 cached. Nothing the app loads SHALL come from another host.
 
 #### Scenario: WEB-003.a Security headers
-- **WHEN** the entry page, a built file of the app or an API answer other than a paper's own file is requested
+- **WHEN** the entry page, a built file of the app or an API answer is requested
 - **THEN** the response SHALL include `Content-Security-Policy` with `default-src 'self'` and
   `frame-ancestors 'none'`, `Referrer-Policy: same-origin` and `X-Content-Type-Options: nosniff`, and the
   entry page and every API answer SHALL include `Cache-Control: no-store`
@@ -56,12 +56,11 @@ cached. Nothing the app loads SHALL come from another host.
   section of the Back office
 - **THEN** every resource the browser requests SHALL be served by the instance itself
 
-#### Scenario: WEB-003.c A paper is framed by autodo only
-- **GIVEN** a filed PDF paper
-- **WHEN** its own file is requested
-- **THEN** the response SHALL include `Content-Security-Policy` with `default-src 'self'` and
-  `frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and no caching,
-  and the opened paper in Papers SHALL show the file in its frame
+#### Scenario: WEB-003.c A paper opens on its own
+- **GIVEN** a filed PDF paper that came as `bill-november.pdf`
+- **WHEN** `Open the original` is pressed on the opened paper
+- **THEN** its own file SHALL open in a new tab under that name, with `Content-Disposition: inline`,
+  `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and no caching, and autodo SHALL stay on the paper
 
 #### Scenario: WEB-003.d A paper that could run code is only downloaded
 - **GIVEN** a filed paper whose type is not a PDF, plain text or a PNG, JPEG, GIF or WebP picture, such as a
@@ -69,7 +68,7 @@ cached. Nothing the app loads SHALL come from another host.
 - **WHEN** its own file is requested
 - **THEN** the response SHALL be `application/octet-stream` with `Content-Disposition: attachment`, a
   `Content-Security-Policy` with `sandbox` and `frame-ancestors 'none'` and `X-Frame-Options: DENY`, and the
-  opened paper SHALL not show it in a frame or as a picture
+  browser SHALL save it instead of showing it
 
 ### Requirement: WEB-004 Cross-site requests are refused
 Every request that changes state (every method other than `GET`, `HEAD` and `OPTIONS`, including logging in and
@@ -142,8 +141,8 @@ A health check `tailnet` SHALL warn while "Open on your tailnet" is on but the a
 ### Requirement: WEB-008 The app may use passkeys here
 The instance SHALL serve `/.well-known/assetlinks.json` without a login, also before setup, naming the Android app
 `now.autodo.app` with the SHA-256 fingerprints of its release signing certificates and the relation
-`delegate_permission/common.get_login_creds`, so that the app can use passkeys for the instance's host names. The
-file SHALL carry no instance data.
+`delegate_permission/common.get_login_creds`. The file SHALL carry no instance data. A passkey that the phone signed
+for that app, by its certificate's hash, SHALL count as signed on the page; one signed for another app SHALL not.
 
 #### Scenario: WEB-008.a Served without a login
 - **WHEN** `/.well-known/assetlinks.json` is requested without a session, on a set-up and on an unclaimed instance
@@ -152,3 +151,8 @@ file SHALL carry no instance data.
 #### Scenario: WEB-008.b The same on every instance
 - **WHEN** it is requested from two instances with different names and users
 - **THEN** both answers SHALL be identical
+
+#### Scenario: WEB-008.c Signed by the app
+- **GIVEN** `alex` is logged in in the app on `https://autodo.example.com`
+- **WHEN** `alex` adds a passkey that the phone signed for `now.autodo.app` with a certificate the file names, and later logs in with it
+- **THEN** both SHALL work, and the same signed for an app with any other certificate SHALL be refused

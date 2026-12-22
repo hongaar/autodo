@@ -13,7 +13,7 @@ build for it, and spec tracing (ADR 0001) only reads pytest tests.
 - **Code** in `android/`: one Gradle project, Kotlin, minSdk 29 (Android 10), targetSdk 36, package
   `now.autodo.app`. The Gradle wrapper is pinned by checksum. Dependencies are AndroidX (core, appcompat, activity,
   webkit), ZXing (`zxing-android-embedded`), which scans the Add a phone code on the phone itself, and for tests
-  JUnit 4. Not ML Kit or Google Play services' scanner, which may send usage metrics to Google. No analytics, crash
+  JUnit 4 and Robolectric, which draws the app's own screens on the JVM. Not ML Kit or Google Play services' scanner, which may send usage metrics to Google. No analytics, crash
   reporting or ads SDK (P1).
 - **Two modules.** `core` is plain Kotlin with everything the app decides (reading the Add a phone code, checking
   an address, pinning, which links stay in the app, the bridge, sharing, download names) and its unit tests, run on
@@ -23,10 +23,10 @@ build for it, and spec tracing (ADR 0001) only reads pytest tests.
   from `android/*/src/test/**/*.kt` next to the pytest tags. They run in the `android` job, not in the gate, so
   the gate counts a Kotlin test with no result as run (SPT-002.d).
 - **CI.** A separate `android` job (GitHub's Ubuntu runner, which has the Android SDK) runs
-  `./gradlew :core:test :app:lintDebug :app:assembleDebug` and uploads the test results, the lint report and the
-  debug APK. Release signing, the AAB and Play upload are a later change.
+  `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` and uploads the test results,
+  pictures of the app's own screens, the lint report and the debug APK. Release signing, the AAB and Play upload are a later change.
 - **Passkeys** use AndroidX WebKit's web authentication support for the app; the instance serves
-  `/.well-known/assetlinks.json` naming the app (WEB-008).
+  `/.well-known/assetlinks.json` naming the app and accepts the app's own origin (WEB-008).
 
 ## Consequences
 - A second toolchain in CI, with its own lint and tests. The Python gate stays the gate for everything else.

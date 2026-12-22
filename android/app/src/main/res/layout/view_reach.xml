@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Out of reach (APP-003) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:fillViewport="true">
+
+    <LinearLayout
+        style="@style/Autodo.Page">
+
+        <TextView
+            style="@style/Autodo.Text.Strong"
+            android:letterSpacing="-0.02"
+            android:lineHeight="26sp"
+            android:text="@string/app_name"
+            android:textSize="22sp" />
+
+        <TextView
+            style="@style/Autodo.Text.Title"
+            android:layout_marginTop="40dp"
+            android:text="@string/reach_title" />
+
+        <TextView
+            android:id="@+id/reach_body"
+            style="@style/Autodo.Text"
+            android:layout_marginTop="18dp" />
+
+        <Button
+            android:id="@+id/reach_again"
+            style="@style/Autodo.Act"
+            android:layout_marginTop="18dp"
+            android:text="@string/reach_again" />
+
+        <Button
+            android:id="@+id/reach_change"
+            style="@style/Autodo.Quiet"
+            android:layout_marginTop="12dp"
+            android:text="@string/reach_change" />
+    </LinearLayout>
+</ScrollView>

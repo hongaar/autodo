@@ -78,8 +78,6 @@
   "papers.short.paper": "A paper",
   "papers.short.label": "The paper, in short",
   "papers.open_original": "Open the original",
-  "papers.close_original": "Close the original",
-  "papers.new_tab": "Open it in a new tab",
   "papers.kind.manual": "Manual",
   "papers.warranty.until": "Under warranty until {date}.",
   "papers.warranty.by_law": "Under warranty until {date}: 2 years by law, as it names no other.",
