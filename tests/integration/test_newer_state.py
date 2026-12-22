@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +17,7 @@ from autodo.runtime import EXIT_NEWER_STATE
 from tests.fixtures import site as sites
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import PASSWORD, claim
+from tests.fixtures.ports import spare_port
 from tests.fixtures.site import Site
 
 site = sites.site
@@ -60,14 +60,8 @@ def _snapshot(state: Path) -> dict[str, str]:
     }
 
 
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
 def _popen(container: FakeContainer) -> subprocess.Popen[str]:
-    port = str(_free_port())
+    port = str(spare_port())
     return subprocess.Popen(
         [sys.executable, "-c", ENTRY.format(version=RUNNING), "run", "--port", port],
         env={**os.environ, **container.env()},

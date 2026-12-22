@@ -244,9 +244,6 @@ def test_your_menu_opens_inside_a_phone_screen(app: App, browser: Browser, sever
         assert box is not None
         assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"]
         assert box["x"] + box["width"] > PHONE["width"] - 40, "your menu sits at the top right"
-    # The page may still fetch /api/shell through the route; that fetch would fail once the context
-    # closes, and the error would surface in whichever test runs next.
-    context.unroute_all(behavior="ignoreErrors")
     context.close()
 
 

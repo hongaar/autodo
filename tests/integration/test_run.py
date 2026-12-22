@@ -27,10 +27,9 @@ from autodo.adapters.web.server import build_server
 from autodo.runtime import healthcheck
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import Clock, claim, new_instance
-from tests.fixtures.ports import closed_port, released_port, serving
+from tests.fixtures.ports import closed_port, serving, spare_port
 
 START_TIMEOUT = 30
-START_ATTEMPTS = 5
 STOP_BUDGET = 10
 ENTRY = "from autodo.cli import main; raise SystemExit(main())"
 
@@ -84,19 +83,8 @@ class Running:
 
 
 def _start(container: FakeContainer) -> Running:
-    """Start `autodo run` on a free port, and pick another one if a parallel test took it first.
-
-    The port can only be passed as a number, so another worker can bind it between the pick and the
-    start. A TLS handshake against this instance's CA tells our server apart from anyone else's.
-    """
-    for _ in range(START_ATTEMPTS):
-        running = _launch(container, released_port())
-        if running is not None:
-            return running
-    raise AssertionError(f"no free port after {START_ATTEMPTS} tries")
-
-
-def _launch(container: FakeContainer, port: int) -> Running | None:
+    """Start `autodo run` on a port of this test's own."""
+    port = spare_port()
     env = {**os.environ, **container.env()}
     proc = subprocess.Popen(
         [sys.executable, "-c", ENTRY, "run", "--port", str(port)],
@@ -123,8 +111,6 @@ def _launch(container: FakeContainer, port: int) -> Running | None:
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             reader.join(timeout=5)  # the reason it stopped is the last thing it wrote
-            if "address already in use" in running.output.lower():
-                return None
             raise AssertionError(running.output)
         try:
             with (
