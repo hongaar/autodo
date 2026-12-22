@@ -19,9 +19,24 @@ android {
         versionName = "0.1.0"
     }
 
+    // The upload key signs release builds, only where CI hands it over (android-test-build.yml). Its
+    // fingerprint is in the instance's assetlinks.json, so passkeys work in a build signed with it.
+    val uploadKeystore = System.getenv("ANDROID_UPLOAD_KEYSTORE_FILE")
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (uploadKeystore != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
 
