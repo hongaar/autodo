@@ -1,25 +1,44 @@
 # On a Synology NAS
 
-Run me for the whole household on an always-on Synology NAS, with Proton Bridge in its own container next to me,
-and open me from every device at home, and [from anywhere](#tailnet) over your own tailnet.
+Run me for the whole household on an always-on Synology NAS, and open me from every device at home, and
+from anywhere over your own tailnet.
+
+## Choose your services {#services}
+
+Tick what you need. This guide then shows only the steps for that.
+
+::: choose Services on the NAS
+- [always] **autodo**: that's me.
+- [x] ollama: **Ollama**: search by meaning, so I find a mail or paper by what it's about. Runs on the NAS itself.
+- [ ] bridge: **Proton Bridge**: only for Proton Mail. Gmail and other mailboxes don't need it.
+:::
+
+Each service runs in a container of its own. You can [add or remove one later](#change).
 
 ## What you need {#needs}
 
 - A Synology "+" model, such as the DS224+ or DS923+, with **Container Manager** from Package Center. I run on
   Intel and AMD processors only, so the ARM "value" and "j" models can't run me.
-- At least 4 GB of memory. I use about 200 MB when idle and more while I read papers; Bridge needs more while it
-  fetches a large mailbox for the first time.
-- For Proton Mail: a paid Proton plan, which Bridge needs.
+- At least 4 GB of memory. I use about 200 MB when idle and more while I read papers.
+
+::: with ollama
+- About 1 GB of that memory for Ollama while it works, and 620 MB of disk for its search model.
+:::
+
+::: with bridge
+- A paid Proton plan, which Bridge needs. Bridge also takes more memory while it fetches a large mailbox for the
+  first time.
+:::
+
 - For a backup in Proton Drive: a processor with AVX, such as the one in the DS923+. Proton's Drive tool can't run
   on one without it, such as the Celeron J4125 in the DS224+, so I can't use Proton Drive there.
 
-Not using Proton Mail? Leave out the `bridge` part in step 1, and step 3.
-
-## 1. Create the project {#project}
+## Create the project {#project}
 
 1. In **File Station**, create the folder `docker/autodo` on a volume.
 2. In **Container Manager**, go to **Project**, then **Create**. Name it `autodo`, choose the folder
-   `docker/autodo`, choose **Create docker-compose.yml**, and paste:
+   `docker/autodo`, choose **Create docker-compose.yml**, and paste this file. It holds the services you
+   [ticked](#services):
 
 ```
 services:
@@ -31,6 +50,16 @@ services:
       - "8443:8443"
     volumes:
       - state:/state
+::: with ollama
+  ollama:
+    image: ollama/ollama:0.40.25
+    container_name: autodo-ollama
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5; ollama pull embeddinggemma; wait"]
+    volumes:
+      - ollama:/root/.ollama
+:::
+::: with bridge
   bridge:
     image: ghcr.io/excavador/proton-bridge:3.27.0@sha256:25e46a991926be1d0617bcec9328a09caf671db2554776002c45e8b27eed28b1
     container_name: autodo-bridge
@@ -38,18 +67,31 @@ services:
     entrypoint: ["/bin/sh", "-c", "[ -d /root/.password-store ] && exec entrypoint.sh || exec sleep infinity"]
     volumes:
       - protonmail:/root
+:::
 volumes:
   state:
+::: with ollama
+  ollama:
+:::
+::: with bridge
   protonmail:
+:::
 ```
 
-3. Skip the Web Station step and finish. Container Manager fetches both and starts them. Until you log in to
-   Bridge in [step 3](#mail), it waits for you and does nothing else.
+3. Skip the Web Station step and finish. Container Manager fetches everything in the file and starts it.
 
-Bridge gets no port of its own on purpose. Only I can reach it, inside the project. A published Bridge port would
-put your decrypted mail on the network.
+::: with ollama
+On its first start, Ollama also fetches the search model EmbeddingGemma. That goes on in the background while you
+set me up. Ollama gets no port of its own: only I can reach it, inside the project.
+:::
 
-## 2. Set me up {#setup}
+::: with bridge
+Until you [log in to Bridge](#mail), it waits for you and does nothing else. Bridge gets no port of its own on
+purpose. Only I can reach it, inside the project. A published Bridge port would put your decrypted mail on the
+network.
+:::
+
+## Set me up {#setup}
 
 1. In **Container Manager**, open **Container**, then `autodo`, then **Log**. Copy the setup code and the
    fingerprint at the top.
@@ -62,7 +104,29 @@ put your decrypted mail on the network.
 
 On a NAS, the `autodo lan` command isn't needed: the project already lets the home network in.
 
-## 3. Connect Proton Mail {#mail}
+Gmail and most other mailboxes need nothing more on the NAS: [connect them](/docs/mail/#connect) in the Back office.
+
+::: with ollama
+## Search by meaning {#search}
+
+Searching by meaning finds a mail or paper by what it's about, not only by its words. Ollama runs the model for it
+on the NAS itself, so nothing leaves your home.
+
+1. In **Container Manager**, open **Container**, then `autodo-ollama`, then **Log**, and wait for `success`. The
+   search model is then in.
+2. In the Back office, go to **Connections**, **AI**, press **Add an AI service** and choose **Ollama**, then
+   **Look for it**. I find Ollama next to me as `ollama`.
+3. Under **Searching by meaning**, choose `embeddinggemma`.
+
+I then read through your mail and papers once to make them searchable. On a NAS that can take a few hours, in
+the background.
+
+EmbeddingGemma understands Dutch, English and over 100 other languages. A NAS is fast enough for searching, but
+too slow for a model that reads and sorts your mail: for that, [choose another model](/docs/ai-models/).
+:::
+
+::: with bridge
+## Connect Proton Mail {#mail}
 
 Bridge asks for your Proton password and a 2FA code once, in its own terminal. You log in to the Bridge that
 already runs in the project, so nothing else needs installing.
@@ -97,39 +161,7 @@ change underneath you.
 
 If I say that **no host named bridge was found**, the Bridge container isn't running in this project. Open
 **Project**, then `autodo`, and check that `autodo-bridge` runs next to `autodo`.
-
-## Search by meaning {#search}
-
-Searching by meaning finds a mail or paper by what it's about, not only by its words. It needs a model made for
-searching. Ollama runs one on the NAS itself, so nothing leaves your home.
-
-1. In **Container Manager**, open **Project**, then `autodo`, then **Action**, then **Stop**. Under **YAML
-   Configurations**, add this under `services:`, next to `autodo`:
-
-   ```
-     ollama:
-       image: ollama/ollama:0.40.25
-       container_name: autodo-ollama
-       restart: unless-stopped
-       entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5; ollama pull embeddinggemma; wait"]
-       volumes:
-         - ollama:/root/.ollama
-   ```
-
-   And add `ollama:` under `volumes:` at the bottom, next to `state:`. Then **Action**, then **Build**.
-2. On its first start, Ollama fetches the search model EmbeddingGemma, about 620 MB. Under **Container**,
-   `autodo-ollama`, **Log**, wait for `success`.
-3. In the Back office, go to **Connections**, **AI**, press **Add an AI service** and choose **Ollama**, then
-   **Look for it**. I find Ollama next to me as `ollama`.
-4. Under **Searching by meaning**, choose `embeddinggemma`.
-
-I then read through your mail and papers once to make them searchable. On a NAS that can take a few hours, in
-the background. Ollama uses about 1 GB of memory while it works.
-
-EmbeddingGemma understands Dutch, English and over 100 other languages. A NAS is fast enough for searching, but
-too slow for a model that reads and sorts your mail: for that, [choose another model](/docs/ai-models/).
-
-Like Bridge, Ollama gets no port of its own: only I can reach it, inside the project.
+:::
 
 ## Open me from anywhere {#tailnet}
 
@@ -148,6 +180,15 @@ tailnet. Only your own devices on it reach me, and they still log in. Nothing of
 To decide which of your devices may reach me, limit `tag:autodo` in your tailnet policy under **Access
 controls**. This works the same on a laptop as on a NAS.
 
+## Add or remove a service {#change}
+
+1. Change the ticks under [Choose your services](#services), and copy the [project file](#project) again.
+2. In **Container Manager**, open **Project**, then `autodo`, then **Action**, then **Stop**. Under **YAML
+   Configurations**, replace everything with the new file. Then **Action**, then **Build**.
+3. Follow the steps for the service you added.
+
+My data and your settings stay: they live on the `state` volume, which is in every version of the file.
+
 ## Keep me up to date {#updates}
 
 **Updating keeps my data.** Everything I know, your settings and your logins live on a volume of their own,
@@ -156,10 +197,15 @@ controls**. This works the same on a laptop as on a NAS.
 
 - **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Under **Image**, update
   `ghcr.io/hongaar/autodo`. Then **Action**, then **Build**.
+
+::: with ollama
+- **Ollama:** put the new version in its `image:` line and **Build**. The model stays, because its volume stays.
+:::
+
+::: with bridge
 - **Bridge:** Proton stops accepting Bridge versions that fall too far behind. When a new version comes out,
   put its tag and digest in the project file and **Build**. Bridge stays logged in, because its volume stays.
-- **Ollama:** to update it, put the new version in its `image:` line and **Build**. The model stays, because its
-  volume stays.
+:::
 
 An update can't be undone: once a new version has opened my data, an older one refuses it. Never delete the
 `state` volume: that does delete my data on the NAS. Keep a copy in your [online storage](/docs/cloud-storage/) in
@@ -167,9 +213,12 @@ case the NAS or its disk breaks.
 
 ## Keep it safe {#safety}
 
-- Anyone with administrator rights on the NAS can read Bridge's session and the mail it keeps. Keep DSM
-  administrator accounts and SSH to the people who look after the NAS, and turn SSH off when you're done.
+- Keep DSM administrator accounts and SSH to the people who look after the NAS, and turn SSH off when you're done.
 - My own data is encrypted. After the NAS or the container restarts, I stay locked until someone
   [logs in](/docs/getting-started/#after-restart).
 - Never open port 8443 on your router, and don't put me behind DSM's reverse proxy or QuickConnect. I only ever
   answer devices on your own network, and, once you [turn it on](#tailnet), on your own tailnet.
+
+::: with bridge
+- Anyone with administrator rights on the NAS can read Bridge's session and the mail it keeps.
+:::

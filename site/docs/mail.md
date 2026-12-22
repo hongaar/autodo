@@ -41,7 +41,8 @@ runs on your computer.
 
 When Bridge isn't running, I can't read your mail. I catch up once it runs again.
 
-Running me on a Synology NAS? Bridge runs in its own container there: see [On a Synology NAS](/docs/nas/).
+Running me on a Synology NAS? Bridge runs in its own container there: tick **Proton Bridge** in
+[On a Synology NAS](/docs/nas/#services).
 
 ## Trust the Bridge certificate {#bridge-certificate}
 

@@ -416,6 +416,16 @@ mark, .tale em {
 .doc h3 { scroll-margin-top: 16px; }
 .doc ol, .doc ul { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
 .doc li > ul, .doc li > ol { padding-top: 8px; }
+.doc > div[data-with] { display: flex; flex-direction: column; gap: 16px; }
+/* An article that follows the reader's choices (WWW-014): no script, one rule per choice. */
+.choices { margin: 0; padding: 0; min-width: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
+.choices label { display: flex; align-items: flex-start; gap: 14px; border: 2px solid var(--ink); border-radius: 18px; padding: 14px 18px; font-size: 18px; line-height: 1.45; cursor: pointer; }
+.choices label:has(:disabled) { border-style: dashed; cursor: default; }
+.choices input { flex: none; appearance: none; width: 24px; height: 24px; margin: 1px 0 0; border: 2px solid var(--ink); border-radius: 7px; cursor: inherit; }
+.choices input:checked { background: var(--ink); }
+.choices input:checked::before { content: ""; display: block; width: 6px; height: 12px; margin: 1px auto 0; border: solid var(--sheet); border-width: 0 3px 3px 0; rotate: 45deg; }
+.columns:has(#with-ollama:not(:checked)) [data-with="ollama"],
+.columns:has(#with-bridge:not(:checked)) [data-with="bridge"] { display: none; }
 .doc table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.4; }
 .doc th { text-align: left; font-family: var(--mono); font-size: 12px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 12px 8px 0; border-bottom: 2px solid var(--ink); }
 .doc td { vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }

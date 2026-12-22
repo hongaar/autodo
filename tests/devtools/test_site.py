@@ -637,6 +637,65 @@ def test_an_article_loads_nothing(tmp_path: Path) -> None:
     assert not parse(page).find_all(["script", "img"])
 
 
+# ── WWW-014 docs that follow your choices ─────────────────────────────────────
+CHOICES = (
+    "# First\n\nIn short.\n\n::: choose Services\n- [always] **Me**: always.\n"
+    "- [x] ollama: **Ollama**: search.\n- [ ] bridge: **Bridge**: mail.\n:::\n\n"
+)
+TIED = (
+    "::: with bridge\n## Log in {#login}\n\nSteps.\n:::\n\n"
+    "```\na: 1\n::: with bridge\nb: <2>\n:::\n```\n"
+)
+
+
+@pytest.mark.spec("WWW-014.b")
+def test_choices_are_plain_checkboxes(tmp_path: Path) -> None:
+    sources = _docs(tmp_path, {"first": CHOICES + TIED})
+    page = _page(
+        render(_inputs(tmp_path, record("1.0.0", "stable"), sources=sources)),
+        "docs/first/index.html",
+    )
+    boxes = select(one(page, "[data-choices]"), "label input[type=checkbox]")
+    state = [(b.get("id"), b.has_attr("checked"), b.has_attr("disabled")) for b in boxes]
+    assert state == [
+        (None, True, True),
+        ("with-ollama", True, False),
+        ("with-bridge", False, False),
+    ]
+    link, section, lines = select(page, "[data-with=bridge]")
+    assert attr(one(link, "a"), "href") == "#login"
+    assert text(one(section, "h2")) == "Log in"
+    assert lines.get_text() == "b: <2>\n"
+    assert ":::" not in page
+    assert not parse(page).find_all("script")
+
+
+@pytest.mark.spec("WWW-014.c")
+@pytest.mark.parametrize(
+    ("body", "named"),
+    [
+        ("::: with cloud\nText.\n:::\n", "docs/first.md: '::: with cloud' names no choice"),
+        ("::: with bridge\nText.\n", "docs/first.md: '::: with bridge' is never closed"),
+        ("```\n::: with bridge\nb\n```\n", "docs/first.md: '::: with bridge' is never closed"),
+        ("Text.\n\n:::\n", "docs/first.md: ':::' opens or closes nothing"),
+        ("::: choose More\n- [y] cloud\n:::\n", "docs/first.md: '- [y] cloud' is not a choice"),
+        ("::: choose More\n- [x] bridge: **B**: b\n:::\n", "two choices are called 'bridge'"),
+        (
+            "::: choose More\n- [x] cloud: **C**: c\n:::\n",
+            "site.css: no rule hides [data-with=cloud]",
+        ),
+    ],
+)
+def test_choices_that_dont_add_up(tmp_path: Path, body: str, named: str) -> None:
+    from tools.site import build
+
+    sources = _docs(tmp_path, {"first": CHOICES + body})
+    out = tmp_path / "out"
+    with pytest.raises(BuildError, match=re.escape(named)):
+        build(out, _inputs(tmp_path, record("1.0.0", "stable"), sources=sources))
+    assert not out.exists()
+
+
 @pytest.mark.spec("WWW-013.a")
 def test_links_from_the_app_are_checked(tmp_path: Path) -> None:
     sources = _docs(tmp_path, {"first": FIRST, "second": SECOND})
