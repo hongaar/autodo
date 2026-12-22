@@ -202,7 +202,7 @@ While Tailscale runs, autodo SHALL check every loopback client of the app or of 
 - **THEN** the first SHALL get the login page and the second `403 Forbidden`
 
 ### Requirement: CAL-015 The feed-only listener stays narrow
-The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Links in the public feed SHALL lead to the app's address on the tailnet while it is open there (WEB-006), else to the feed's own `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
+The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Its links SHALL lead to the app on the tailnet while it is open there, else to the feed's `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
 
 #### Scenario: CAL-015.a Made-up links leave nothing behind
 - **GIVEN** `alex`'s public feed is on
