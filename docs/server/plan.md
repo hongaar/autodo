@@ -98,9 +98,10 @@ What the recommended option changes in autodo:
 - **Public names.** A `ts.net` certificate is issued by Let's Encrypt, so the NAS's machine name and the tailnet
   name appear in the public Certificate Transparency logs. The runbook gives the NAS a neutral machine name and
   uses Tailscale's generated tailnet name, so no household name ends up there (P2).
-- **One Tailscale, two jobs.** The calendar feed's Funnel and the tailnet-only app share one `tailscaled` and
-  one machine. The app is served to the tailnet on port 443, at `https://autodo.<tailnet>.ts.net`; Funnel
-  publishes only the feed listener, on public port 8443 (Funnel allows 443, 8443 and 10000).
+- **Two devices, one key.** The tailnet-only app and the calendar feed's Funnel each have a `tailscaled` and a
+  machine of their own: `https://autodo.<tailnet>.ts.net` for the tailnet, and `https://autodo-feed.<tailnet>.ts.net`
+  for the feed listener only. Both need port 443, which Tailscale makes either public or tailnet-only: Proton
+  Calendar refuses a link that names a port. The auth key is reusable, as both machines join with it.
 
 ### 3. Proton Bridge on DSM
 **Short answer: yes, in a container, on an x86_64 NAS, unsupported by Proton but widely done.**
@@ -258,7 +259,7 @@ documentation, not a live check.
 |---|---|---|---|
 | **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S4 Android WebView with a `ts.net` certificate and with the instance CA (moved to stage 5) | spikes | Findings in this file and `docs/integrations.md` |
 | **1. autodo on the NAS, on the LAN** | The user guide [On a Synology NAS](https://autodo.now/docs/nas/) (`site/docs/nas.md`) with a Container Manager project file for autodo and the community Bridge image pinned by digest; later the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
-| **2. From anywhere** | Change `tailnet-access` (P1 v1.15, WEB-006, WEB-007): "Open on your tailnet" next to LAN access; autodo's own Tailscale serves the app to the tailnet on 443 and the feed on Funnel 8443; passkeys on the tailnet name; the guide's [Open me from anywhere](https://autodo.now/docs/nas/#tailnet) | full spec | The phone's browser and any desktop browser use autodo from anywhere |
+| **2. From anywhere** | Change `tailnet-access` (P1 v1.15, WEB-006, WEB-007): "Open on your tailnet" next to LAN access; autodo's own Tailscale serves the app to the tailnet, and the feed on the internet as a machine of its own; passkeys on the tailnet name; the guide's [Open me from anywhere](https://autodo.now/docs/nas/#tailnet) | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
 | **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing (organisation account), internal test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |

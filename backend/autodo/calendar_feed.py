@@ -41,36 +41,27 @@ class KeyNeeded(FeedRefused):
     """The public feed needs a Tailscale auth key first (CAL-010)."""
 
 
-FEED_PORT = 8443
-"""The public port Funnel publishes the feed-only listener on (CAL-009)."""
-TAILNET_PORT = 443
-"""The port the app is served on to the tailnet, never through Funnel (WEB-006)."""
-
-
 @dataclass(frozen=True, slots=True)
 class Published:
     """What Tailscale publishes: the public feed (CAL-009, CAL-011) and the app on the tailnet
     (WEB-006, WEB-007)."""
 
-    host: str | None = None
-    """The device's ``ts.net`` name once it is up, e.g. ``autodo.example-tailnet.ts.net``."""
-    problem: str | None = None
-    """Why it is not up: ``no_key``, ``key_refused``, ``funnel_not_allowed``, ``offline``,
+    feed_host: str | None = None
+    """The ``ts.net`` name the public feed is on the internet at, once it is, e.g.
+    ``autodo-feed.example-tailnet.ts.net``."""
+    feed_problem: str | None = None
+    """Why it is not: ``no_key``, ``key_refused``, ``funnel_not_allowed``, ``offline``,
     ``starting``."""
-    feed: bool = False
-    """Funnel publishes the feed-only listener."""
-    tailnet: bool = False
-    """The app is served to the tailnet."""
-
-    @property
-    def feed_host(self) -> str | None:
-        """Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009)."""
-        return f"{self.host}:{FEED_PORT}" if self.host and self.feed else None
+    tailnet_host: str | None = None
+    """The ``ts.net`` name the app is served to the tailnet at, once it is, e.g.
+    ``autodo.example-tailnet.ts.net``."""
+    tailnet_problem: str | None = None
+    """Why it is not, as for the feed."""
 
     @property
     def tailnet_url(self) -> str | None:
         """The app's address on the tailnet (WEB-006)."""
-        return f"https://{self.host}" if self.host and self.tailnet else None
+        return f"https://{self.tailnet_host}" if self.tailnet_host else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +86,9 @@ class CalendarService:
         self.instance = instance
         self.sink: CalendarSink = sink or IcsFeed()
         self._changed: list[Callable[[], None]] = []
-        self.published: Callable[[], Published] = lambda: Published(problem="offline")
+        self.published: Callable[[], Published] = lambda: Published(
+            feed_problem="offline", tailnet_problem="offline"
+        )
         """Set by the runtime to the Tailscale publisher's state (CAL-009)."""
 
     def on_public_change(self, listener: Callable[[], None]) -> None:

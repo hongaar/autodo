@@ -919,7 +919,7 @@ export interface TailnetSwitch {
 export interface Tailscale {
   /** When the key was stored; none without a key. */
   set_at: string | null;
-  /** Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009). */
+  /** Where the public feed is on the internet, its own ``ts.net`` name (CAL-009). */
   host: string | null;
   /** The public feed's state. */
   state: "fine" | "needs_you";

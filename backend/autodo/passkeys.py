@@ -118,7 +118,7 @@ class PasskeyService:
         """The host names autodo is opened at: ``computer.hostnames``, and its tailnet name while
         it is open on the tailnet (USR-010.h)."""
         settings = self.instance.settings
-        tailnet = self.instance.calendar.published().host if settings.tailnet else None
+        tailnet = self.instance.calendar.published().tailnet_host if settings.tailnet else None
         return (*settings.hostnames, *((tailnet,) if tailnet else ()))
 
     def any_for(self, rp_id: str) -> bool:

@@ -550,7 +550,7 @@ class Tailscale(Model):
     set_at: datetime | None
     """When the key was stored; none without a key."""
     host: str | None
-    """Where the public feed is on the internet, ``<ts.net name>:8443`` (CAL-009)."""
+    """Where the public feed is on the internet, its own ``ts.net`` name (CAL-009)."""
     state: State
     """The public feed's state."""
     paused: bool

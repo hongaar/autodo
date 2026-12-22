@@ -136,7 +136,7 @@ class Feed(Model):
     has_key: bool
     """Whether a Tailscale auth key is stored; without one, turning it on asks for it (CAL-010)."""
     public_host: str | None
-    """The ``ts.net`` name and port 8443 the public feed is on, once Funnel is up (CAL-009)."""
+    """The ``ts.net`` name the public feed is on, once Funnel is up (CAL-009)."""
     public_problem: (
         Literal["no_key", "key_refused", "funnel_not_allowed", "offline", "starting", "paused"]
         | None

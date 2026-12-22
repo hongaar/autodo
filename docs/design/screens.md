@@ -301,7 +301,7 @@ sections are a plain menu on the left.
   folder on Proton Drive, or in the folder on your computer.
 - A "Tailscale" group, always there: "Open from anywhere" (Off with "Turn on", which asks for the Tailscale key
   first when none is kept; On with the `ts.net` address your devices open on your tailnet, and "Turn off"), the
-  "Calendar feed" row while a public feed is on (its address on port 8443, with Pause), and "Tailscale key"
+  "Calendar feed" row while a public feed is on (its own address, `autodo-feed.….ts.net`, with Pause), and "Tailscale key"
   ("Add a key" or "Change the key"; the key is never shown).
 - Once another computer uses the same data, a row below the backup says who makes the changes, with one action:
   "Changes are made here" (or "Hand over" when someone asks), "Read-only here" with "Ask to take over" and then

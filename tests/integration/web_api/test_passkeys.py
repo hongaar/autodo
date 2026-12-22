@@ -261,7 +261,7 @@ def test_a_passkey_on_the_tailnet_name(site: Site) -> None:
     tailnet = "autodo.example-tailnet.ts.net"
     logged_in(site, address="https://localhost").close()
     site.instance.calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
-    site.instance.calendar.published = lambda: Published(host=tailnet, tailnet=True)
+    site.instance.calendar.published = lambda: Published(tailnet_host=tailnet)
     site.instance.setting_store.set("alex", "computer.tailnet", True)
     client = logged_in(site, address=f"https://{tailnet}")
     answer = add_passkey(client, Authenticator(), "Phone", origin=f"https://{tailnet}")

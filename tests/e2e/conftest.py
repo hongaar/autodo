@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext
@@ -37,6 +38,35 @@ def live(fresh: Site, tmp_path: Path) -> Iterator[Live]:  # noqa: F811
     )
     with serving(server) as port:
         yield Live(f"https://127.0.0.1:{port}", fresh, token)
+
+
+_close = BrowserContext.close
+
+
+def _close_quietly(context: BrowserContext, **options: Any) -> None:
+    """Close ``context`` without the requests its routes still handle.
+
+    Playwright raises the error of such a request in whatever runs next: another test.
+    """
+    context.unroute_all(behavior="ignoreErrors")
+    for page in context.pages:
+        page.unroute_all(behavior="ignoreErrors")
+    _close(context, **options)
+
+
+@pytest.fixture(autouse=True)
+def _no_page_outlives_its_test(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    """A page left open goes on asking its server, also after a failed test. So close them all."""
+    if "browser" not in request.fixturenames:
+        yield
+        return
+    browser: Browser = request.getfixturevalue("browser")
+    monkeypatch.setattr(BrowserContext, "close", _close_quietly)
+    yield
+    for context in browser.contexts:
+        context.close()
 
 
 CHROMIUM_ENV = "AUTODO_PLAYWRIGHT_CHROMIUM"

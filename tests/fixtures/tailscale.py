@@ -5,7 +5,8 @@ it and answers ``404``, except ``/fake/forward``, which plays a tailnet device: 
 userspace networking mode, it dials the loopback port from its own process, sends the bytes it was
 given, and answers with the start of the reply (CAL-014); and ``/fake/egress``, which plays its own
 connections out: it dials the proxy in ``HTTPS_PROXY`` from the same process (CAL-014.f).
-``tailscale`` answers ``status --json`` with the device name ``autodo.example-tailnet.ts.net``. A
+``tailscale`` answers ``status --json`` with the name it was brought up with, such as
+``autodo.example-tailnet.ts.net``; each call is recorded with that device. A
 file ``refuse`` in the folder makes ``up`` refuse the key, echoing it; a file ``no_funnel`` makes
 ``funnel`` say it is not allowed.
 """
@@ -21,6 +22,9 @@ from pathlib import Path
 from typing import Any
 
 HOST = "autodo.example-tailnet.ts.net"
+"""The device that opens the app on the tailnet (WEB-006)."""
+FEED_HOST = "autodo-feed.example-tailnet.ts.net"
+"""The device that publishes the calendar feed (CAL-009)."""
 
 _DAEMON = """#!{python}
 import http.server, json, os, pathlib, signal, socket, socketserver, sys, urllib.parse
@@ -85,8 +89,12 @@ _CLI = """#!{python}
 import json, pathlib, sys
 here = pathlib.Path(__file__).parent
 args = [a for a in sys.argv[1:] if not a.startswith("--socket=")]
+sock = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--socket="))
+name = pathlib.Path(sock).with_name("name")
+if args[0] == "up":
+    name.write_text(next(a.split("=", 1)[1] for a in args if a.startswith("--hostname=")))
 with (here / "calls.jsonl").open("a") as f:
-    f.write(json.dumps({{"prog": "tailscale", "args": args}}) + "\\n")
+    f.write(json.dumps({{"prog": "tailscale", "args": args, "device": name.read_text()}}) + "\\n")
 if args[0] == "up":
     key_file = next(a for a in args if a.startswith("--auth-key=file:")).split(":", 1)[1]
     key = pathlib.Path(key_file).read_text()
@@ -100,7 +108,7 @@ if args[0] == "funnel" and "off" not in args and (here / "no_funnel").exists():
           file=sys.stderr)
     sys.exit(1)
 if args[0] == "status":
-    print(json.dumps({{"Self": {{"DNSName": "{host}."}}}}))
+    print(json.dumps({{"Self": {{"DNSName": name.read_text() + ".example-tailnet.ts.net."}}}}))
 """
 
 
@@ -108,10 +116,10 @@ class FakeTailscale:
     def __init__(self, folder: Path) -> None:
         self.bin = folder / "fake-tailscale"
         self.bin.mkdir(parents=True)
-        self.state = folder / "tailscale-state"
+        self.root = folder / "tailscale-root"
         for name, text in (("tailscaled", _DAEMON), ("tailscale", _CLI)):
             script = self.bin / name
-            script.write_text(text.format(python=sys.executable, host=HOST))
+            script.write_text(text.format(python=sys.executable))
             script.chmod(0o755)
 
     def calls(self, prog: str = "tailscale") -> list[dict[str, Any]]:
@@ -121,8 +129,9 @@ class FakeTailscale:
         found = [json.loads(line) for line in log.read_text().splitlines()]
         return [c for c in found if c["prog"] == prog]
 
-    def commands(self) -> list[list[str]]:
-        return [c["args"] for c in self.calls()]
+    def commands(self, device: str | None = None) -> list[list[str]]:
+        """What ``tailscale`` was asked, for one device or all."""
+        return [c["args"] for c in self.calls() if device in (None, c["device"])]
 
     def keys(self) -> list[str]:
         file = self.bin / "keys"
@@ -134,24 +143,34 @@ class FakeTailscale:
     def no_funnel(self) -> None:
         (self.bin / "no_funnel").write_text("")
 
-    def forward(self, port: int, send: bytes) -> bytes:
-        """What a tailnet device gets back when it sends ``send`` to the loopback ``port``."""
-        return self._ask("/fake/forward", port=port, send=send.decode("latin-1"))
+    def forward(self, port: int, send: bytes, device: str | None = None) -> bytes:
+        """What a tailnet device gets back when it sends ``send`` to the loopback ``port`` through
+        this device, or through the only one that ran."""
+        return self._ask("/fake/forward", device, port=port, send=send.decode("latin-1"))
 
     def egress(self, send: bytes) -> bytes:
         """What ``tailscaled`` gets back when it sends ``send`` to its own proxy."""
-        return self._ask("/fake/egress", send=send.decode("latin-1"))
+        return self._ask("/fake/egress", None, send=send.decode("latin-1"))
 
-    def _ask(self, path: str, **query: object) -> bytes:
-        api = _LocalApi(self.api_socket())
+    def _ask(self, path: str, device: str | None, **query: object) -> bytes:
+        api = _LocalApi(self.api_socket(device))
         try:
             api.request("GET", f"{path}?{urllib.parse.urlencode(query)}")
             return api.getresponse().read()
         finally:
             api.close()
 
-    def api_socket(self) -> Path:
-        (daemon,) = self.calls("tailscaled")
+    def daemons(self, device: str | None = None) -> list[dict[str, Any]]:
+        """Each start of ``tailscaled``, for one device or all."""
+        folder = {None: "", "autodo": "tailscale", "autodo-feed": "tailscale-feed"}[device]
+        return [
+            d
+            for d in self.calls("tailscaled")
+            if not folder or f"--statedir={self.root / folder}" in d["args"]
+        ]
+
+    def api_socket(self, device: str | None = None) -> Path:
+        (daemon,) = self.daemons(device)
         return Path(next(a.split("=", 1)[1] for a in daemon["args"] if a.startswith("--socket=")))
 
     def asked(self) -> list[dict[str, str]]:

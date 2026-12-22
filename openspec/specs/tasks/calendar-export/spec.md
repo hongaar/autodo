@@ -100,12 +100,12 @@ The public feed SHALL have a switch "Show only 'autodo' as the title", off by de
 - **THEN** the public feed SHALL hold an event `autodo` at the same times with no location, and the home feed `Parents' evening`
 
 ### Requirement: CAL-009 Tailscale publishes the listener
-While a Tailscale key is stored and any user has the public feed on or the instance is open on the tailnet (WEB-006), autodo SHALL run Tailscale in the container as the device `autodo` in userspace networking mode. While a public feed is on, Funnel SHALL forward public port 8443 to the feed-only listener, which binds `127.0.0.1` only. The public URL SHALL be the device's `ts.net` name, port 8443 and `/feed/<token>.ics`. Funnel going up or down SHALL be audited.
+While a Tailscale key is stored and any user has the public feed on, autodo SHALL run Tailscale in the container, in userspace networking mode, as the device `autodo-feed` (the app's own is WEB-006). Its Funnel SHALL forward public port 443 to the feed-only listener, which binds `127.0.0.1` only. The public URL SHALL be that device's `ts.net` name and `/feed/<token>.ics` with no port, which Proton Calendar refuses. Funnel going up or down SHALL be audited.
 
 #### Scenario: CAL-009.a Up with the switch
 - **GIVEN** a stored key and a fake Tailscale that records its commands
 - **WHEN** `alex` turns on the public feed
-- **THEN** Tailscale SHALL be started with that key and the hostname `autodo`, Funnel SHALL be turned on for 8443 to the listener's port, and the public URL SHALL be `https://autodo.example-tailnet.ts.net:8443/feed/<token>.ics`
+- **THEN** Tailscale SHALL be started with that key and the hostname `autodo-feed`, Funnel SHALL be turned on for 443 to the listener's port, and the public URL SHALL be `https://autodo-feed.example-tailnet.ts.net/feed/<token>.ics`
 
 #### Scenario: CAL-009.b Down with the switch
 - **GIVEN** `alex`'s public feed is on and Tailscale is running
@@ -146,7 +146,7 @@ The article `https://autodo.now/docs/calendar-feed` on the docs site (#385) SHAL
 - **THEN** it SHALL show the public URL and say where to paste it in Proton Calendar and Google Calendar, and it SHALL show no command to run
 
 ### Requirement: CAL-013 Pause from Connections
-The "Calendar feed" row of the Tailscale group in Connections SHALL pause the public feed for everyone, keeping the key and every user's switch and link. While paused, autodo SHALL turn Funnel off and stop the feed-only listener, and stop Tailscale unless the instance is open on the tailnet; the row and the Calendar SHALL say the feed is paused, and `calendar-feed` SHALL pass. Turning it on again SHALL publish the same links. Both SHALL be audited.
+The "Calendar feed" row of the Tailscale group in Connections SHALL pause the public feed for everyone, keeping the key and every user's switch and link. While paused, autodo SHALL turn Funnel off and stop the feed-only listener and the feed's Tailscale, leaving the app on the tailnet as it is; the row and the Calendar SHALL say the feed is paused, and `calendar-feed` SHALL pass. Turning it on again SHALL publish the same links. Both SHALL be audited.
 
 #### Scenario: CAL-013.a Paused
 - **GIVEN** `alex`'s public feed is on and Funnel is up
@@ -164,7 +164,7 @@ The "Calendar feed" row of the Tailscale group in Connections SHALL pause the pu
 - **THEN** `calendar-feed` SHALL pass and say the feed is paused
 
 ### Requirement: CAL-014 Tailnet devices stay out
-While Tailscale runs, autodo SHALL check every loopback client of the app or of a helper program's proxy for whether Tailscale holds its end, without asking Tailscale. Unless the instance is open on the tailnet (WEB-006), the app SHALL refuse one that Tailscale holds or cannot be checked; a proxy SHALL always refuse them. Tailscale's own proxy SHALL listen where Tailscale never hands a tailnet device, and pass on Tailscale's own connections.
+While Tailscale runs, autodo SHALL check every loopback client of the app or of a helper program's proxy for whether Tailscale holds its end, without asking Tailscale. The app SHALL refuse one that Tailscale holds or that cannot be checked, except one held by the Tailscale that opens the app on the tailnet (WEB-006); a proxy SHALL always refuse them. Tailscale's own proxy SHALL listen where Tailscale never hands a tailnet device, and pass on Tailscale's own connections.
 
 #### Scenario: CAL-014.a A tailnet device is refused
 - **GIVEN** `alex`'s public feed is on, Funnel is up, "Open on your tailnet" is off, and the fake Tailscale forwards the tailnet device `laptop` to the app's loopback port
@@ -196,8 +196,13 @@ While Tailscale runs, autodo SHALL check every loopback client of the app or of 
 - **WHEN** Tailscale, from its own process, asks its proxy for `controlplane.tailscale.com:443` and then for `example.com:443`
 - **THEN** the first SHALL be connected and the second refused with `403 Forbidden`
 
+#### Scenario: CAL-014.g The feed's device never leads to the app
+- **GIVEN** "Open on your tailnet" and `alex`'s public feed are both on
+- **WHEN** the tailnet device `laptop` asks for the login page through the device `autodo`, and then through the device `autodo-feed`
+- **THEN** the first SHALL get the login page and the second `403 Forbidden`
+
 ### Requirement: CAL-015 The feed-only listener stays narrow
-The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Links in the public feed SHALL lead to the device's `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
+The feed-only listener SHALL keep nothing for a token that is not a public feed's, and SHALL never redirect. Its links SHALL lead to the app on the tailnet while it is open there, else to the feed's `ts.net` name, never to a name the client sent, and every answer SHALL tell the browser not to sniff, store, refer or run it. A connection that has not sent a whole request within 10 seconds SHALL be closed, and beyond 16 open connections the listener SHALL answer `503`.
 
 #### Scenario: CAL-015.a Made-up links leave nothing behind
 - **GIVEN** `alex`'s public feed is on
@@ -205,7 +210,7 @@ The feed-only listener SHALL keep nothing for a token that is not a public feed'
 - **THEN** each made-up link SHALL get `404` and the listener SHALL keep nothing for it, and `alex`'s SHALL be served 60 times and then get `429`
 
 #### Scenario: CAL-015.b No redirect and no name from the client
-- **GIVEN** `alex`'s public feed is on and Funnel is up as `autodo.example-tailnet.ts.net`, with a todo due in it
+- **GIVEN** `alex`'s public feed is on, Funnel is up as `autodo-feed.example-tailnet.ts.net` and the app is open on the tailnet as `autodo.example-tailnet.ts.net`, with a todo due in the feed
 - **WHEN** a client asks for `alex`'s public URL with a trailing `/`, and for the URL itself with the `Host` `evil.example`
 - **THEN** the first SHALL get `404` with no `Location`, the second's links SHALL lead to `https://autodo.example-tailnet.ts.net` and never name `evil.example`, and both SHALL carry `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'`
 
@@ -215,14 +220,14 @@ The feed-only listener SHALL keep nothing for a token that is not a public feed'
 - **THEN** the half request's connection SHALL be closed after 10 seconds, and the one more SHALL get `503`
 
 ### Requirement: CAL-016 Funnel forwards to the listener only
-Tailscale SHALL serve nothing but Funnel on 8443 to the feed-only listener and, while the instance is open on the tailnet, port 443 to the app for the tailnet only: other serve settings kept in its state SHALL be cleared first, and Funnel SHALL be turned on only once the listener listens.
+The device `autodo-feed` SHALL serve nothing but Funnel on 443 to the feed-only listener, and the device `autodo` nothing but the app on 443 for the tailnet only: other serve settings kept in their state SHALL be cleared first, and Funnel SHALL be turned on only once the listener listens.
 
 #### Scenario: CAL-016.a Only the listener, once it listens
 - **GIVEN** a stored key and a fake Tailscale that records its commands
 - **WHEN** `alex` turns on the public feed while another program holds the listener's port, and then that program lets go of it
-- **THEN** Funnel SHALL not be turned on while the port is held, and once the listener has the port Tailscale's serve settings SHALL be reset before Funnel is turned on for 8443 to it
+- **THEN** Funnel SHALL not be turned on while the port is held, and once the listener has the port Tailscale's serve settings SHALL be reset before Funnel is turned on for 443 to it
 
 #### Scenario: CAL-016.b Feed and tailnet together
-- **GIVEN** "Open on your tailnet" is on and Tailscale serves the app on 443
+- **GIVEN** "Open on your tailnet" is on and the device `autodo` serves the app on 443
 - **WHEN** `alex` turns on the public feed, and later turns it off
-- **THEN** the app SHALL stay served on 443 to the tailnet throughout, Funnel SHALL be on 8443 only while the feed is on, and Tailscale SHALL keep running
+- **THEN** the device `autodo` SHALL get no command and keep serving the app throughout, and the device `autodo-feed` SHALL run, with Funnel on 443, only while the feed is on

@@ -56,17 +56,13 @@ async def security_middleware(request: Request, call_next: CallNext) -> Response
     client = request.client.host if request.client else None
     if not client_allowed(client):
         return forbidden(request)
-    # A tailnet device Tailscale forwarded to the loopback stays out, unless the instance is open on
-    # the tailnet (CAL-014, WEB-006).
+    # A tailnet device Tailscale forwarded to the loopback stays out, unless it came through the
+    # device that opens the app on the tailnet (CAL-014, WEB-006).
     port = request.client.port if request.client else None
     server = request.scope.get("server")
     # The port it connected to, when served on a socket (an in-process client names no address).
     to = server[1] if server and client_allowed(server[0]) else None
-    if (
-        CALLERS.watching
-        and not CALLERS.app_open
-        and await run_in_threadpool(CALLERS.forwarded, client, port, to)
-    ):
+    if CALLERS.guards_app and await run_in_threadpool(CALLERS.kept_from_app, client, port, to):
         return forbidden(request)
     if request.method not in SAFE_METHODS and not _same_origin(request):
         return forbidden(request)

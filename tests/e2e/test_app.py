@@ -244,9 +244,6 @@ def test_your_menu_opens_inside_a_phone_screen(app: App, browser: Browser, sever
         assert box is not None
         assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"]
         assert box["x"] + box["width"] > PHONE["width"] - 40, "your menu sits at the top right"
-    # The page may still fetch /api/shell through the route; that fetch would fail once the context
-    # closes, and the error would surface in whichever test runs next.
-    context.unroute_all(behavior="ignoreErrors")
     context.close()
 
 
@@ -349,6 +346,34 @@ def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
         page.evaluate("() => document.documentElement.removeAttribute('data-theme')")
     assert seen["dark"] != seen["light"]
     context.close()
+
+
+@pytest.mark.parametrize("theme", [None, "dark"])
+def test_an_areas_night_edge_adds_no_scrollbar(
+    app: App, browser: Browser, theme: str | None
+) -> None:
+    """An area's tinted top edge at night takes no room: a screen that fits does not scroll."""
+    page = log_in(
+        new_context(browser, viewport={"width": 1200, "height": 3000}, color_scheme="dark"), app.url
+    )
+    page.get_by_role("button", name="Area").click()
+    page.get_by_role("menuitemradio", name="Business").click()
+    expect(page.locator("html")).to_have_attribute("data-stock", "sky")
+    over = "() => document.scrollingElement.scrollHeight - window.innerHeight"
+    for at in ("/", "/calendar"):
+        page.goto(f"{app.url}{at}")
+        expect(page.locator("[data-screen]").first).to_be_visible()
+        if theme:
+            page.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme)
+        edge = page.evaluate(
+            "() => { const s = getComputedStyle(document.body, '::before');"
+            " return [s.height, s.backgroundColor]; }"
+        )
+        assert edge == ["6px", "rgb(74, 157, 255)"]
+        for size in ("normal", "large"):
+            page.evaluate("s => document.documentElement.setAttribute('data-text', s)", size)
+            assert page.evaluate(over) <= 0, (at, size)
+    page.context.close()
 
 
 def test_duotone_icons_keep_their_line_clear_of_the_light_layer(app: App, browser: Browser) -> None:

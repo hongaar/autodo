@@ -16,9 +16,16 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Night shift: an area's stock is a tinted top edge, not the background (guidelines §4). */
-[data-theme="dark"][data-stock]:not([data-stock="pink"]) body {
-  border-top: 6px solid var(--edge-of-stock);
+/* Night shift: an area's stock is a tinted top edge, not the background (guidelines §4). It lies over the page
+   and takes no room: a border would make every screen that fills the window 6px too tall. */
+[data-theme="dark"][data-stock]:not([data-stock="pink"]) body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 6px;
+  background: var(--edge-of-stock);
+  pointer-events: none;
 }
 
 body {
@@ -109,8 +116,14 @@ button:active:not(:disabled) {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme])[data-stock]:not([data-stock="pink"]) body {
-    border-top: 6px solid var(--edge-of-stock);
+  :root:not([data-theme])[data-stock]:not([data-stock="pink"]) body::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 6px;
+    background: var(--edge-of-stock);
+    pointer-events: none;
   }
 }
 

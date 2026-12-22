@@ -143,7 +143,9 @@ def _feed(instance: Instance, user: str) -> Feed:
     live = instance.calendar.any_public() and not paused
     problem = None
     if status.public:
-        problem = "no_key" if not has_key else (None if published.feed_host else published.problem)
+        problem = (
+            "no_key" if not has_key else (None if published.feed_host else published.feed_problem)
+        )
         if paused and has_key:
             problem = "paused"
     return Feed(

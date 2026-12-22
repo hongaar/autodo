@@ -1630,13 +1630,13 @@
     },
     "CAL-009.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_up_with_the_switch": "f1c10009166988ae"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_up_with_the_switch": "9956a8e22efdd34a"
       },
-      "text": "585e4f52cc63fe1d"
+      "text": "f436133d0240fa61"
     },
     "CAL-009.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "d53bbf97e68e0037"
+        "tests/integration/web_api/test_public_feed.py::test_tailscale_down_with_the_switch": "22671e700e683f8c"
       },
       "text": "d8dcc6316d40eb52"
     },
@@ -1668,14 +1668,14 @@
     },
     "CAL-012.a": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "73f80dcd79e645ee"
+        "tests/e2e/whole/test_calendar.py::test_the_public_feed_and_where_to_paste_it": "809ccdc292ea51a0"
       },
       "text": "d55284e9e9ce6f9b"
     },
     "CAL-013.a": {
       "tests": {
         "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
-        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "2938f4080a07da2e"
+        "tests/integration/web_api/test_public_feed.py::test_paused_from_connections": "258a00455877956f"
       },
       "text": "c5606e0a9db7ee98"
     },
@@ -1683,7 +1683,7 @@
       "tests": {
         "tests/e2e/whole/test_calendar.py::test_paused_from_connections": "3a5ba68ea488654c",
         "tests/integration/web_api/test_public_feed.py::test_a_new_key_keeps_the_pause": "0f8d9e51669a69ce",
-        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "f56d3df227b839d9"
+        "tests/integration/web_api/test_public_feed.py::test_on_again_with_the_same_link": "c08f4600131e3ed1"
       },
       "text": "1f83dcc2be27676c"
     },
@@ -1707,7 +1707,7 @@
     },
     "CAL-014.c": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "00a49b0cb3dc3149"
+        "tests/integration/web_api/test_public_feed.py::test_the_proxy_refuses_a_tailnet_device": "9c5231a586e8752c"
       },
       "text": "ca1f9dd11254b7cd"
     },
@@ -1729,6 +1729,12 @@
       },
       "text": "305ef1504c90ef23"
     },
+    "CAL-014.g": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_the_feeds_device_never_leads_to_the_app": "e62feb7b75e83fc4"
+      },
+      "text": "80e9b481481b2479"
+    },
     "CAL-015.a": {
       "tests": {
         "tests/integration/web_api/test_public_feed.py::test_made_up_links_leave_nothing_behind": "ea84fab939bf602d"
@@ -1737,9 +1743,10 @@
     },
     "CAL-015.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_no_redirect_and_no_name_from_the_client": "b122852501768f15"
+        "tests/integration/web_api/test_public_feed.py::test_no_redirect_and_no_name_from_the_client": "3c2d840c9c74e5da",
+        "tests/integration/web_api/test_tailnet.py::test_links_in_the_feed_lead_to_the_app_on_the_tailnet": "f3efd75833d3e385"
       },
-      "text": "b31a5b1ffe73013c"
+      "text": "2b52185a177e755f"
     },
     "CAL-015.c": {
       "tests": {
@@ -1749,15 +1756,15 @@
     },
     "CAL-016.a": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_funnel_only_to_the_listener_once_it_listens": "846e1480344e874b"
+        "tests/integration/web_api/test_public_feed.py::test_funnel_only_to_the_listener_once_it_listens": "3ea5ad8d839e4bf3"
       },
-      "text": "50393a6f86c58126"
+      "text": "8e892629f1daf2f2"
     },
     "CAL-016.b": {
       "tests": {
-        "tests/integration/web_api/test_tailnet.py::test_feed_and_tailnet_together": "ea544baffb96a994"
+        "tests/integration/web_api/test_tailnet.py::test_feed_and_tailnet_together": "df6752fcfcd36959"
       },
-      "text": "1a100df1d89996cb"
+      "text": "f3fdf8aa78f54339"
     },
     "CAT-001.a": {
       "tests": {
@@ -10012,7 +10019,7 @@
     },
     "USR-010.h": {
       "tests": {
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_on_the_tailnet_name": "4680fcfc4e03f658"
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_on_the_tailnet_name": "bd7c39079e50aabc"
       },
       "text": "399f2615b7e63e26"
     },
@@ -10039,7 +10046,7 @@
     "USR-012.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Add a phone in Your profile shows the code for the autodo app": "d13eef1822a5dba9",
-        "tests/integration/web_api/test_phone.py::test_add_a_phone_on_the_tailnet": "141c0da85b2cfb08"
+        "tests/integration/web_api/test_phone.py::test_add_a_phone_on_the_tailnet": "9bb688293213f592"
       },
       "text": "c9d9c88129982636"
     },
@@ -10426,7 +10433,7 @@
     "WEB-006.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::open from anywhere asks for the Tailscale key first": "6b6074af067f3bd8",
-        "tests/integration/web_api/test_tailnet.py::test_on_with_a_key": "98a20863fe9ada4d"
+        "tests/integration/web_api/test_tailnet.py::test_on_with_a_key": "d103bda6affe702b"
       },
       "text": "552afb45863014de"
     },
@@ -10439,9 +10446,9 @@
     },
     "WEB-006.c": {
       "tests": {
-        "tests/integration/web_api/test_tailnet.py::test_off_again": "47941d07fdfa0394"
+        "tests/integration/web_api/test_tailnet.py::test_off_again": "0c8897dcfd1632c7"
       },
-      "text": "a0dfaa8b9529a39d"
+      "text": "199246d2d98a4320"
     },
     "WEB-006.d": {
       "tests": {
@@ -10451,13 +10458,13 @@
     },
     "WEB-006.e": {
       "tests": {
-        "tests/integration/web_api/test_tailnet.py::test_never_public": "324cff24868e6119"
+        "tests/integration/web_api/test_tailnet.py::test_never_public": "a14acfe9198c5ff0"
       },
-      "text": "89de4d2aee76213c"
+      "text": "faf620e2af056ba0"
     },
     "WEB-007.a": {
       "tests": {
-        "tests/integration/web_api/test_tailnet.py::test_health_says_the_key_was_refused": "6ed8d84fb59333d3"
+        "tests/integration/web_api/test_tailnet.py::test_health_says_the_key_was_refused": "4bf47c63dab56c91"
       },
       "text": "b0864e55ba88519a"
     },
