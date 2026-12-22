@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.net.Uri
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -52,7 +53,8 @@ class ScreensTest {
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0))
             .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, 96))
             .build()
-        ViewCompat.dispatchApplyWindowInsets(decor, insets)
+        val screen = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        ViewCompat.dispatchApplyWindowInsets(screen, insets)
         shadowOf(Looper.getMainLooper()).idle()
         val width = View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY)
         val height = View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY)
