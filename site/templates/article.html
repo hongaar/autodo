@@ -11,7 +11,7 @@
           <li><a href="{{ other.url }}" aria-current="page">{{ other.title }}</a>
             <ul class="steps-toc">
 {% for heading in article.headings if heading.level == 2 %}
-              <li><a href="#{{ heading.id }}">{{ heading.text }}</a></li>
+              <li{% if heading.needs %} data-with="{{ heading.needs }}"{% endif %}><a href="#{{ heading.id }}">{{ heading.text }}</a></li>
 {% endfor %}
             </ul>
           </li>

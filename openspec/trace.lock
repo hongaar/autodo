@@ -1474,7 +1474,7 @@
     "BRF-025.f": {
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a payment opened in place shows Today's question and is answered there": "adfbc5a20afd62df",
-        "tests/integration/search/test_find.py::test_opened_in_place_with_its_question": "90e125afcf8bd7ce"
+        "tests/integration/search/test_find.py::test_opened_in_place_with_its_question": "15564509e7214720"
       },
       "text": "bb1f82ab12f79984"
     },
@@ -8659,7 +8659,7 @@
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a mail opens in place like every side sheet: where it was found, its gist, then its facts": "3692977f2319b697",
         "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "46b42026bc92283c",
-        "tests/integration/search/test_find.py::test_opened_in_place": "215bc5f023ddd34d"
+        "tests/integration/search/test_find.py::test_opened_in_place": "3ce414aff3a7d333"
       },
       "text": "a2c2075cdea31dd2"
     },
@@ -10687,6 +10687,24 @@
         "tests/devtools/test_site.py::test_the_apps_own_links_are_fine": "815ed083c5396b1b"
       },
       "text": "d3fa1bd5024bbcc4"
+    },
+    "WWW-014.a": {
+      "tests": {
+        "tests/e2e/test_site_browser.py::test_the_nas_guide_shows_only_what_you_ticked": "ab26b668be851c75"
+      },
+      "text": "986d29a93f313854"
+    },
+    "WWW-014.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_choices_are_plain_checkboxes": "a7271b3395983fc5"
+      },
+      "text": "94a0d11681122977"
+    },
+    "WWW-014.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_choices_that_dont_add_up": "9e72d124ce17dcc2"
+      },
+      "text": "5df8a81cf2b14a31"
     }
   },
   "version": 1

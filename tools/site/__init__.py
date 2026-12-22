@@ -26,7 +26,14 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markdown_it import MarkdownIt
 
 from tools.site.check import CSP, check_css, check_policy, check_structure
-from tools.site.docs import APP_SOURCES, app_links, check_links, load_docs, site_links
+from tools.site.docs import (
+    APP_SOURCES,
+    app_links,
+    check_choices,
+    check_links,
+    load_docs,
+    site_links,
+)
 from tools.site.inputs import (
     InputError,
     Release,
@@ -171,7 +178,7 @@ def render(inputs: Inputs) -> dict[str, bytes]:
     files["CNAME"] = f"{DOMAIN}\n".encode()
     files[".nojekyll"] = b""
 
-    problems = check_css("site.css", css)
+    problems = check_css("site.css", css) + check_choices(articles, css)
     for page in sorted(n for n in files if n.endswith(".html")):
         html = files[page].decode()
         problems += check_policy(page, html) + check_structure(page, html)

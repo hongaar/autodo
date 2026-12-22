@@ -176,3 +176,24 @@ site, names an article or a heading id that doesn't exist.
 - **WHEN** the site is built
 - **THEN** the build SHALL fail, naming each file and line and the link that has no article or no anchor
 - **AND** a build with the repository's own app source SHALL succeed
+
+### Requirement: WWW-014 Docs that follow your choices
+An article SHALL be able to offer choices as labelled checkboxes, each ticked or not when the page opens, and to
+tie parts of the article to a choice: text, whole sections and lines inside a code block. A tied part, and the
+link to a tied section beside the article, SHALL show only while its choice is ticked, without a script. In a
+browser that can't do this, every part SHALL show.
+
+#### Scenario: WWW-014.a The NAS guide shows only what you ticked
+- **WHEN** the article "On a Synology NAS" opens in a browser
+- **THEN** Ollama SHALL be ticked and Proton Bridge SHALL NOT be, the project file SHALL be valid YAML with the services `autodo` and `ollama` and the volumes they use, and the section "Connect Proton Mail" and the link to it SHALL NOT show
+- **AND** after ticking Proton Bridge, that section and its link SHALL show, and the project file SHALL also hold the service `bridge` and its volume
+- **AND** after unticking both, the project file SHALL hold only `autodo` and its volume, and neither service's section SHALL show
+
+#### Scenario: WWW-014.b Choices are plain checkboxes
+- **GIVEN** an article with one fixed choice, one ticked and one not ticked, and a section and code lines tied to the last
+- **WHEN** the site is built
+- **THEN** its page SHALL have a checkbox with a label for each, the fixed one ticked and disabled, and SHALL contain the tied parts, marked with their choice, and no script
+
+#### Scenario: WWW-014.c Choices that don't add up
+- **WHEN** an article ties a part to a choice it doesn't offer, leaves a tied part open, writes a choice in another form, or offers a choice the stylesheet has no rule for
+- **THEN** the build SHALL fail, naming the file and the problem, and write nothing
