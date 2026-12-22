@@ -150,14 +150,20 @@ controls**. This works the same on a laptop as on a NAS.
 
 ## Keep me up to date {#updates}
 
+**Updating keeps my data.** Everything I know, your settings and your logins live on a volume of their own,
+`state`, and an update replaces only the program around it. Afterwards you
+[log in](/docs/getting-started/#after-restart) and carry on where you were.
+
 - **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Under **Image**, update
-  `ghcr.io/hongaar/autodo`. Then **Action**, then **Build**. Unlike the `autodo` command, this keeps no copy of
-  my data from before the update, so first check under **Connections** that your
-  [online storage](/docs/cloud-storage/) has a recent copy.
+  `ghcr.io/hongaar/autodo`. Then **Action**, then **Build**.
 - **Bridge:** Proton stops accepting Bridge versions that fall too far behind. When a new version comes out,
   put its tag and digest in the project file and **Build**. Bridge stays logged in, because its volume stays.
 - **Ollama:** to update it, put the new version in its `image:` line and **Build**. The model stays, because its
   volume stays.
+
+An update can't be undone: once a new version has opened my data, an older one refuses it. Never delete the
+`state` volume: that does delete my data on the NAS. Keep a copy in your [online storage](/docs/cloud-storage/) in
+case the NAS or its disk breaks.
 
 ## Keep it safe {#safety}
 
