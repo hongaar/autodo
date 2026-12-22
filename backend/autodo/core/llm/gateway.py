@@ -260,6 +260,8 @@ class _Call:
     thoughts: Thoughts | None = None
     language: str = "en"
     """The language the answer's texts for people are written in (LNG-003)."""
+    output_schema: dict[str, Any] = field(default_factory=dict[str, Any])
+    """The schema the model is asked to answer in."""
 
 
 class Gateway:
@@ -339,13 +341,16 @@ class Gateway:
         progress: Progress | None = None,
         thoughts: Thoughts | None = None,
         language: str | None = None,
+        output_schema: dict[str, Any] | None = None,
     ) -> Outcome:
         """Send one call to the chosen model (LLM-001, LLM-006, LLM-020, RED-005).
 
         ``known`` lists values to hide for an online model. ``progress`` is told ``hiding names``
         and the model's name (LLM-014); ``thoughts`` the model's thinking (LLM-022).
         ``language`` overrides the instance language (an eval
-        case's own language, LNG-011).
+        case's own language, LNG-011). ``output_schema`` is a narrower schema to ask this call's
+        answer in, such as chat's offered tools (CHT-026). Not every service enforces it, so the
+        answer is still checked against the workload's own.
         """
         workload = self.registry.get(workload_name)
         if workload is None:
@@ -363,6 +368,7 @@ class Gateway:
             progress=progress,
             thoughts=thoughts,
             language=language or self.language(),
+            output_schema=output_schema or workload.output_schema,
         )
         try:
             return self._run(call)
@@ -464,7 +470,7 @@ class Gateway:
             call.workload.name,
             instructions,
             json.dumps(data, ensure_ascii=False, sort_keys=True),
-            call.workload.output_schema,
+            call.output_schema,
             max_output_tokens=THINKING_OUTPUT_TOKENS if thinking else 1024,
             thinking=thinking,
         )

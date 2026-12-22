@@ -36,7 +36,7 @@ The `chat.respond` workload (with tools; sent to the chosen model, LLM-020) SHAL
 - **THEN** the request SHALL offer `example.search` and SHALL NOT offer `example.tag`
 
 ### Requirement: CHT-003 Tools in chat
-Tool calls in an answer SHALL run in order. Read tool results SHALL go back to the model in a next request, at most 4 requests per user message; at the limit, the last reply SHALL end with a note that the assistant stopped. Acting tool calls SHALL go through autonomy (AUT-004, AUT-005) with the reply as reason, and the conversation SHALL keep what became of each with a link to its action. An unknown tool or invalid input SHALL be returned to the model as an error, with no effect.
+Tool calls in an answer SHALL run in order. Read tool results SHALL go back to the model in a next request, at most 4 requests per user message; at the limit, the last reply SHALL end with a note that the assistant stopped. Acting tool calls SHALL go through autonomy (AUT-004, AUT-005) with the reply as reason, and the conversation SHALL keep what became of each with a link to its action. Invalid input SHALL be returned to the model as an error, with no effect.
 
 #### Scenario: CHT-003.a A read tool's result goes back to the model
 - **GIVEN** a fake model that first calls `example.search` and then replies `Found 2 items`
@@ -214,3 +214,18 @@ first question.
 - **GIVEN** a question answered in Find
 - **WHEN** the user types `And last year?` in the box under it and asks
 - **THEN** Find SHALL show both questions, each with its own reply, in the order they were asked
+
+### Requirement: CHT-026 Only tools that exist
+The answer's schema in each `chat.respond` request SHALL allow only the names of the tools the request offers. A
+call to any other tool SHALL have no effect, SHALL be returned to the model as an error that names the offered
+tools, and SHALL NOT be shown or kept as a step.
+
+#### Scenario: CHT-026.a Only the offered tools can be named
+- **GIVEN** `example.tag` at `off` in `Household` and `example.search` registered as a read tool
+- **WHEN** a message is sent in a `Household` conversation
+- **THEN** the answer's schema in the request SHALL allow exactly the names of the offered tools, `example.search` among them and `example.tag` not
+
+#### Scenario: CHT-026.b An invented tool
+- **GIVEN** a fake model that ignores the schema and calls `mail.search`, which does not exist, then calls `example.search`, and then replies `Found 2 items`
+- **WHEN** a user asks a question
+- **THEN** the second request SHALL carry an error that names `example.search` as a tool it can use, the reply SHALL be `Found 2 items`, and the only step shown and kept SHALL be that of `example.search`

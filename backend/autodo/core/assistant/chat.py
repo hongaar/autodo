@@ -7,6 +7,8 @@ calls. Core runs them, so every provider the gateway supports can chat.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from copy import deepcopy
 from typing import Any, cast
 
 from autodo.core.llm.workloads import (
@@ -29,7 +31,8 @@ CHAT_RESPOND = Workload(
     ),
     instructions=(
         "You are a personal admin assistant. Answer the user's last message using the scope's "
-        "context and the conversation. You may call the listed tools: give each call as "
+        "context and the conversation. You may call the listed tools; no other tools exist. "
+        "Give each call as "
         '{"tool": name, "input": {...}} in tool_calls. Results of read tools come back in '
         "tool_results in the next request. Acting tools follow the user's autonomy settings and "
         "may only be proposed. Give a short reply in reply. Leave tool_calls empty when done. "
@@ -81,6 +84,19 @@ CHAT_RESPOND = Workload(
     eval_fields=("tool_calls",),
     writes_for_people=True,
 )
+
+
+def answer_schema(offered: Iterable[str]) -> dict[str, Any]:
+    """The answer's schema with only the offered tools as tool names (CHT-026)."""
+    schema = deepcopy(CHAT_RESPOND.output_schema)
+    call = schema["properties"]["tool_calls"]["items"]
+    call["properties"]["tool"]["enum"] = sorted(offered)
+    return schema
+
+
+def not_offered(name: str, offered: Iterable[str]) -> str:
+    """What the model is told when it calls a tool it was not offered (CHT-026)."""
+    return f"there is no tool {name}; the only tools are {', '.join(sorted(offered))}"
 
 
 def seen_ids(context: str, results: list[dict[str, Any]]) -> set[int]:
