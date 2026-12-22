@@ -4,7 +4,7 @@
 
 [[bundled]]
 name = "Proton Drive CLI"
-version = "0.8.0"
+version = "0.9.0"
 version_from = ["Containerfile", "ARG PROTON_DRIVE_CLI_VERSION="]
 licence = "MIT"
 where = "the runtime image, /usr/local/bin/proton-drive"

@@ -193,8 +193,8 @@ def test_bundled_version_bump_without_a_notice_fails(tmp_path: Path) -> None:
     containerfile = root / "Containerfile"
     containerfile.write_text(
         containerfile.read_text(encoding="utf-8").replace(
-            "ARG PROTON_DRIVE_CLI_VERSION=0.8.0", "ARG PROTON_DRIVE_CLI_VERSION=0.9.0"
+            "ARG PROTON_DRIVE_CLI_VERSION=0.9.0", "ARG PROTON_DRIVE_CLI_VERSION=0.9.1"
         )
     )
 
-    assert any("Proton Drive CLI" in p and "0.9.0" in p for p in check_notices(root))
+    assert any("Proton Drive CLI" in p and "0.9.1" in p for p in check_notices(root))
