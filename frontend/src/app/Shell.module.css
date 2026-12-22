@@ -200,7 +200,7 @@
 
 /* A screen that fills the window (the Calendar's week): the page does not scroll (EVT-007.a). */
 .page[data-fill] {
-  height: 100dvh;
+  height: var(--screen);
 }
 
 .page[data-fill] .main {
