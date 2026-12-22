@@ -93,9 +93,11 @@ def feed_app(instance: Instance) -> Starlette:
     limit = RateLimit(instance.clock)
 
     def base() -> str:
-        # Links lead to the app on the device's ts.net name, never a name the client sent (CAL-015).
-        host = instance.calendar.published().host
-        return f"https://{host}" if host else ""
+        # Links lead to the app on the tailnet, never a name the client sent (CAL-015).
+        published = instance.calendar.published()
+        if published.tailnet_url:
+            return published.tailnet_url
+        return f"https://{published.feed_host}" if published.feed_host else ""
 
     async def feed(request: Request) -> Response:
         if request.method != "GET":
@@ -183,8 +185,8 @@ class PublicFeedListener:
         self.host = host
         self.app_port = app_port
         """The app's own port, which Tailscale serves to the tailnet when asked (WEB-006)."""
-        self.publisher = publisher or TailscalePublisher(instance.paths.root / "tailscale")
-        self.publisher.on_change = self._audit
+        self.publisher = publisher or TailscalePublisher(instance.paths.root)
+        self.publisher.feed.on_change = self._audit
         instance.calendar.published = self.publisher.state
         self._server: uvicorn.Server | None = None
         self._thread: threading.Thread | None = None

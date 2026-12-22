@@ -40,7 +40,7 @@ from tests.fixtures.followups import events
 from tests.fixtures.ics import events as events_of
 from tests.fixtures.ports import serving, spare_port
 from tests.fixtures.site import ORIGIN, Site
-from tests.fixtures.tailscale import HOST, FakeTailscale
+from tests.fixtures.tailscale import FEED_HOST, FakeTailscale
 from tests.integration.web_api.conftest import log_in
 from tests.integration.web_api.test_calendar_api import WED, flight, home
 
@@ -128,7 +128,7 @@ def listener(
         threading.Thread(target=lambda: (time.sleep(0.5), theirs.close()), daemon=True).start()
         return ours
 
-    publisher = TailscalePublisher(fake.state, bin_dir=fake.bin, connect=connect)
+    publisher = TailscalePublisher(fake.root, bin_dir=fake.bin, connect=connect)
     found = PublicFeedListener(s.instance, "127.0.0.1", publisher)
     s.instance.calendar.on_public_change(found.sync)
     found.sync()
@@ -281,17 +281,17 @@ def test_tailscale_up_with_the_switch(
     listener.wait()
     commands = fake.commands()
     (up,) = [c for c in commands if c[0] == "up"]
-    assert "--hostname=autodo" in up
+    assert "--hostname=autodo-feed" in up
     (key_arg,) = [a for a in up if a.startswith("--auth-key=file:")]
     assert not Path(key_arg.removeprefix("--auth-key=file:")).exists()
     assert fake.keys() == [KEY]
-    assert ["funnel", "--bg", "--https=8443", f"http://127.0.0.1:{port}"] in commands
+    assert ["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"] in commands
     shown = feed(app)
-    assert shown["public_host"] == f"{HOST}:8443" and shown["public_problem"] is None
+    assert shown["public_host"] == FEED_HOST and shown["public_problem"] is None
     url = f"https://{shown['public_host']}{body['public_path']}"
-    assert url == f"https://autodo.example-tailnet.ts.net:8443/feed/{token_of(body['url'])}.ics"
+    assert url == f"https://autodo-feed.example-tailnet.ts.net/feed/{token_of(body['url'])}.ics"
     (up_event,) = [e for e in events(s.instance, "calendar") if e.code == "calendar.funnel_up"]
-    assert up_event.facts["host"] == HOST
+    assert up_event.facts["host"] == FEED_HOST
 
 
 @pytest.mark.spec("CAL-009.b")
@@ -309,10 +309,10 @@ def test_tailscale_down_with_the_switch(
     listener.wait()
     assert listener.publisher.running
     post(app, "/api/calendar/feed/public", {"public": False})
-    assert listener.publisher.running and ["funnel", "--https=8443", "off"] not in fake.commands()
+    assert listener.publisher.running and feed(app)["public_host"] == FEED_HOST
     post(sam, "/api/calendar/feed/off")
     assert not listener.publisher.running
-    assert ["funnel", "--https=8443", "off"] in fake.commands()
+    assert fake.commands()[-1] == ["serve", "reset"]
     assert feed(app)["public_host"] is None
     codes = [e.code for e in events(s.instance, "calendar")]
     assert "calendar.funnel_down" in codes
@@ -446,7 +446,7 @@ def test_paused_from_connections(
     pause(app, True)
     wait(port, False)
     assert not listener.publisher.running
-    assert ["funnel", "--https=8443", "off"] in fake.commands()
+    assert fake.commands()[-1] == ["serve", "reset"]
     shown = feed(app)
     assert shown["public"] is True and shown["public_host"] is None
     assert shown["public_problem"] == "paused"
@@ -469,11 +469,11 @@ def test_on_again_with_the_same_link(
     listener.wait()
     assert len([c for c in fake.commands() if c[0] == "up"]) == 2
     assert fake.keys()[-1] == KEY
-    assert ["funnel", "--bg", "--https=8443", f"http://127.0.0.1:{port}"] in fake.commands()
+    assert ["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"] in fake.commands()
     fetched = httpx.get(f"http://127.0.0.1:{port}{body['public_path']}")
     assert fetched.status_code == 200 and "VCALENDAR" in fetched.text
     shown = feed(app)
-    assert shown["public_host"] == f"{HOST}:8443" and shown["public_problem"] is None
+    assert shown["public_host"] == FEED_HOST and shown["public_problem"] is None
     assert tailscale_row(app)["paused"] is False
     assert "calendar.resumed" in [e.code for e in events(s.instance, "calendar")]
 
@@ -603,7 +603,7 @@ def test_the_proxy_refuses_a_tailnet_device(
     assert locally(helper_proxy, CONNECT).startswith(b"HTTP/1.1 200")
     assert fake.forward(helper_proxy, CONNECT) == b""
     assert fake.forward(proxy_of(fake), CONNECT) == b""
-    listener.publisher.proc = tmp_path / "no-proc"
+    listener.publisher.feed.proc = tmp_path / "no-proc"
     assert locally(helper_proxy, CONNECT) == b""
     assert fake.asked() == []
 
@@ -683,7 +683,8 @@ def test_no_redirect_and_no_name_from_the_client(
     assert slash.status_code == 404 and "location" not in slash.headers
     served = feed.get(f"/feed/{token}.ics", headers={"Host": "evil.example"})
     assert served.status_code == 200
-    assert f"https://{HOST}/card/todo:" in served.text and "evil.example" not in served.text
+    # Not open on the tailnet, the app has no address there: only the feed's own name is left.
+    assert f"https://{FEED_HOST}/card/todo:" in served.text and "evil.example" not in served.text
     for answer in (slash, served):
         assert {k: answer.headers.get(k) for k in SAFE} == SAFE
 
@@ -731,5 +732,5 @@ def test_funnel_only_to_the_listener_once_it_listens(
     listener.wait()
     commands = fake.commands()
     reset = commands.index(["serve", "reset"])
-    assert commands.index(["funnel", "--bg", "--https=8443", f"http://127.0.0.1:{port}"]) > reset
+    assert commands.index(["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]) > reset
     assert listener.running
