@@ -23,7 +23,9 @@ from autodo.core.assistant.chat import (
     MAX_REQUESTS,
     STOPPED,
     SUBJECTS_HEADING,
+    answer_schema,
     checked_sources,
+    not_offered,
     seen_ids,
 )
 from autodo.core.assistant.tools import InvalidInput, Level
@@ -283,6 +285,7 @@ class ChatService:
         history = self._history([m for m in messages if m.state != WAITING or m is pending], budget)
         tools = self.offered(scope_id)
         offered = {t["name"] for t in tools}
+        schema = answer_schema(offered)
         results: list[dict[str, Any]] = []
         tool_events: list[dict[str, Any]] = []
         reply, call_id, note = "", None, ""
@@ -319,6 +322,7 @@ class ChatService:
                     actor,
                     progress=progress,
                     thoughts=thought,
+                    output_schema=schema,
                 )
             except GatewayError as exc:
                 reply = f"The assistant could not answer: {exc}"
@@ -356,6 +360,8 @@ class ChatService:
                     break
                 event = self._run_tool(call, scope_id, offered, reply, outcome.call_id, found)
                 results.append(event)
+                if event["tool"] not in offered:
+                    continue  # An invented tool did nothing, so it is no step (CHT-026).
                 seen |= seen_ids("", [{"result": event.get("result")}])
                 shown = {k: v for k, v in event.items() if k != "result"}
                 tool_events.append(shown)
@@ -412,7 +418,7 @@ class ChatService:
         tool = assistant.tools.get(name)
         try:
             if tool is None or name not in offered:
-                raise ActionRefused(f"there is no tool {name}")
+                raise ActionRefused(not_offered(name, offered))
             event["description"] = tool.description
             if not tool.acting:
                 context = {"user": found.user, "conversation": found.item_id}

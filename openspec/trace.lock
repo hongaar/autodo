@@ -2722,6 +2722,18 @@
       },
       "text": "cb2341d1f3a36522"
     },
+    "CHT-026.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_only_the_offered_tools_can_be_named": "81d0f8c1d3bfcf0e"
+      },
+      "text": "faba75505ee99caa"
+    },
+    "CHT-026.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_an_invented_tool_is_corrected_and_not_shown": "780389cc01a76a45"
+      },
+      "text": "604d451f9bc613cd"
+    },
     "CON-001.a": {
       "tests": {
         "tests/integration/web_api/test_connections.py::test_adding_a_cloud_service": "56f40f8ef1434752"
@@ -3958,7 +3970,7 @@
     },
     "GRD-011.b": {
       "tests": {
-        "tests/devtools/test_publishing_guardrails.py::test_bundled_version_bump_without_a_notice_fails": "ab28bfaf7b34100b",
+        "tests/devtools/test_publishing_guardrails.py::test_bundled_version_bump_without_a_notice_fails": "bbb71b795838f9c3",
         "tests/devtools/test_publishing_guardrails.py::test_new_dependency_without_a_notice_fails": "fe751ae92a2e2904"
       },
       "text": "4c67ab7f7f1d674b"

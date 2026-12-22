@@ -1,6 +1,7 @@
 """Chat: conversations, the tool loop, waiting, questions and the events of an answer.
 
-CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b. Find's live steps, thinking, Stop and follow-ups
+CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b,
+CHT-026.a/b. Find's live steps, thinking, Stop and follow-ups
 (CHT-021 to CHT-025) are tested through its API in tests/integration/search/test_find.py.
 """
 
@@ -144,6 +145,34 @@ def test_the_request_limit(rig: Rig) -> None:
     assert len(local.received) == 4
     reply = next(e for e in events if e.kind == "reply")
     assert reply.data["text"] == f"Still looking\n{STOPPED}"
+
+
+@pytest.mark.spec("CHT-026.a")
+def test_only_the_offered_tools_can_be_named(rig: Rig) -> None:
+    household = scope(rig)
+    level(rig, household.id, "example.tag", "off")
+    local = rig.model("local-a", answer("Hello"))
+    rig.add("local-a", "local")
+    say(rig, household.id, "Hello")
+    calls = local.received[0].output_schema["properties"]["tool_calls"]
+    allowed = calls["items"]["properties"]["tool"]["enum"]
+    assert sorted(allowed) == sorted(t["name"] for t in sent(local)["tools"])
+    assert "example.search" in allowed and "example.tag" not in allowed
+
+
+@pytest.mark.spec("CHT-026.b")
+def test_an_invented_tool_is_corrected_and_not_shown(rig: Rig) -> None:
+    household = scope(rig)
+    invented = ("mail.search", {"text": "GitHub"})
+    local = rig.model("local-a", answer("", invented), answer("", SEARCH), answer("Found 2 items"))
+    rig.add("local-a", "local")
+    conversation, events = say(rig, household.id, "Any warnings from GitHub?")
+    [result] = sent(local, 1)["tool_results"]
+    assert result["tool"] == "mail.search" and "example.search" in result["error"]
+    assert next(e for e in events if e.kind == "reply").data["text"] == "Found 2 items"
+    assert [e.data["tool"] for e in events if e.kind == "tool"] == ["example.search"]
+    kept = chat(rig).view(conversation).messages[-1].tool_events
+    assert [e["tool"] for e in kept] == ["example.search"]
 
 
 def test_a_waiting_answer(rig: Rig) -> None:
