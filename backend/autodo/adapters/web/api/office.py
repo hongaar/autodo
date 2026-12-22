@@ -980,9 +980,11 @@ def tailscale_row(instance: Instance) -> Tailscale:
     paused = instance.calendar.paused()
     feed = instance.calendar.any_public()
     public = feed and not paused
-    failed = public and published.feed_host is None and published.problem not in (None, "starting")
+    failed = (
+        public and published.feed_host is None and published.feed_problem not in (None, "starting")
+    )
     tailnet = instance.settings.tailnet
-    lost = tailnet and published.tailnet_url is None and published.problem != "starting"
+    lost = tailnet and published.tailnet_url is None and published.tailnet_problem != "starting"
     return Tailscale(
         set_at=set_at,
         host=published.feed_host if public else None,

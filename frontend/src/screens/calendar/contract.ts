@@ -169,7 +169,7 @@ export interface Feed {
   plain_titles: boolean;
   /** Whether a Tailscale auth key is stored; without one, turning it on asks for it (CAL-010). */
   has_key: boolean;
-  /** The ``ts.net`` name and port 8443 the public feed is on, once Funnel is up (CAL-009). */
+  /** The ``ts.net`` name the public feed is on, once Funnel is up (CAL-009). */
   public_host: string | null;
   /** Why the public feed is not on the internet (CAL-011), or ``paused`` from Connections (CAL-013); ``None`` when it is, or is off. */
   public_problem: "no_key" | "key_refused" | "funnel_not_allowed" | "offline" | "starting" | "paused" | null;

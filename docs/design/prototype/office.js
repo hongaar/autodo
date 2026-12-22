@@ -620,7 +620,7 @@ class Component extends DCLogic {
                 ...(net ? { line: 'Your devices on your tailnet open me at https://autodo.example-tailnet.ts.net, from anywhere, with your login. Nobody else can.', status: 'On', links: [B('Turn off', () => setF('ts:net', false))] }
                   : { line: 'Off. Only devices on your home network open me. Turn it on to open me from your phone, wherever you are, over your own tailnet.', status: 'Off', actLabel: 'Turn on', act: on }) }),
               R({ id: 'ts-feed', title: 'Calendar feed', ...saved('ts-feed'),
-                line: feedPaused ? 'Paused: your public calendar feed is off the internet. Everyone\'s links stay the same.' : 'Your public calendar feed is at autodo.example-tailnet.ts.net:8443, for Proton or Google Calendar.',
+                line: feedPaused ? 'Paused: your public calendar feed is off the internet. Everyone\'s links stay the same.' : 'Your public calendar feed is at autodo-feed.example-tailnet.ts.net, for Proton or Google Calendar.',
                 status: feedPaused ? 'Paused' : 'Fine', links: [B(feedPaused ? 'Turn on again' : 'Pause', () => setF('ts:feedPaused', !feedPaused))] }),
               R({ id: 'ts-key', title: 'Tailscale key', ...saved('ts-key'), line: key ? (F('ts:key') === true ? 'Key added just now. I never show it.' : 'Key added 12 December. I never show it.') : 'No key yet.', links: [B(key ? 'Change the key' : 'Add a key', open('tskey'))] })
             ];

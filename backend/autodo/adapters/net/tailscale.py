@@ -1,20 +1,20 @@
 """Tailscale inside the container: the public calendar feed (CAL-009) and the app on the
 household's tailnet (WEB-006; constitution P1).
 
-While a public feed is on or the instance is open on the tailnet, ``tailscaled`` runs in userspace
-networking mode (no TUN device, no added privilege) as the tailnet device ``autodo``. Funnel
-publishes public port 8443 to the feed-only listener on the container's loopback; ``serve`` gives
-the tailnet, and only the tailnet, port 443 to the app. Its TCP goes only through autodo's
-host-checking ``CONNECT`` proxy, to Tailscale's coordination server and relays; peers are reached
-through relays only (``TS_DEBUG_ALWAYS_USE_DERP``), and nothing is logged to Tailscale
-(``--no-logs-no-support``). The auth key goes to ``tailscale up`` in a file that is deleted at once,
-never on a command line.
+Each has a tailnet device of its own, as a port of one is either public or tailnet-only, and both
+need 443: ``autodo-feed``, whose Funnel publishes the feed-only listener on the container's
+loopback, and ``autodo``, which ``serve`` gives the tailnet, and only the tailnet, the app on. A
+device is a ``tailscaled`` in userspace networking mode (no TUN device, no added privilege) that
+runs only while it is asked for. Its TCP goes only through autodo's host-checking ``CONNECT`` proxy,
+to Tailscale's coordination server and relays; peers are reached through relays only
+(``TS_DEBUG_ALWAYS_USE_DERP``), and nothing is logged to Tailscale (``--no-logs-no-support``). The
+auth key goes to ``tailscale up`` in a file that is deleted at once, never on a command line.
 
 In that mode ``tailscaled`` hands a tailnet device's connection to the container's loopback by
-dialling it from its own process, so while it runs the proxies, and the app unless it is open on
-the tailnet, refuse a loopback client whose end of the connection ``tailscaled`` holds (CAL-014).
-They find that end in the kernel's socket table and look for it among ``tailscaled``'s open files,
-without asking it.
+dialling it from its own process, so while it runs the proxies refuse a loopback client whose end of
+the connection ``tailscaled`` holds, and so does the app, unless it is the app's own device
+(CAL-014). They find that end in the kernel's socket table and look for it among ``tailscaled``'s
+open files, without asking it.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from typing import Any
 
 from autodo.adapters.net.egress import Allowlist, ConnectProxy
 from autodo.adapters.net.tailnet import CALLERS, EGRESS_HOST
-from autodo.calendar_feed import FEED_PORT, TAILNET_PORT, Published
+from autodo.calendar_feed import Published
 
 log = logging.getLogger(__name__)
 
@@ -48,7 +48,10 @@ HOSTS = (
 )
 """Tailscale's coordination server, by suffix its relays, and Let's Encrypt for the ``ts.net``
 name's certificate: the only hosts it may reach."""
-HOSTNAME = "autodo"
+APP_NAME = "autodo"
+FEED_NAME = "autodo-feed"
+HTTPS = "--https=443"
+"""The port each device publishes on: a link needs no port, which Proton Calendar refuses."""
 STARTUP_SECONDS = 20.0
 COMMAND_SECONDS = 90.0
 PROC = Path("/proc")
@@ -65,115 +68,135 @@ def _problem(output: str, default: str) -> str:
 
 
 class TailscalePublisher:
-    """Starts and stops Tailscale, with Funnel for the feed-only listener's port and ``serve`` for
-    the app's."""
+    """The two devices: ``feed`` with Funnel for the feed-only listener's port, and ``app`` with
+    ``serve`` for the app's."""
+
+    def __init__(
+        self,
+        root: Path,
+        bin_dir: Path | None = None,
+        connect: Callable[[str, int], socket.socket] | None = None,
+    ) -> None:
+        self.feed = FeedDevice(root / "tailscale-feed", bin_dir, connect)
+        self.app = AppDevice(root / "tailscale", bin_dir, connect)
+
+    # ── what the Calendar and health show ───────────────────────────────────
+    def state(self) -> Published:
+        return Published(
+            tailnet_host=self.app.host,
+            tailnet_problem=self.app.problem,
+            feed_host=self.feed.host,
+            feed_problem=self.feed.problem,
+        )
+
+    @property
+    def running(self) -> bool:
+        return self.feed.running or self.app.running
+
+    def serves(self, feed: int | None, app: int | None) -> bool:
+        """Whether exactly these ports are published."""
+        return self.feed.publishes(feed) and self.app.publishes(app)
+
+    # ── start and stop ──────────────────────────────────────────────────────
+    def start(self, key: str, feed: int | None, app: int | None = None) -> None:
+        """Publish the feed-only listener's port ``feed`` and the app's port ``app``, either or
+        both; blocks until done or failed (run it in a thread).
+
+        A device that already publishes its port with this key is left alone (CAL-016.b), and
+        neither waits for the other.
+        """
+        other = threading.Thread(
+            target=self.app.follow, args=(key, app), name="tailscale-app", daemon=True
+        )
+        other.start()
+        self.feed.follow(key, feed)
+        other.join()
+
+    def stop(self) -> None:
+        self.feed.stop()
+        self.app.stop()
+
+
+class Device:
+    """One tailnet device: a ``tailscaled`` that publishes one loopback port."""
+
+    name: str
+    """The host name it asks for in the tailnet."""
+    label: str
+    """What its proxy's refusals are logged as."""
 
     def __init__(
         self,
         state_dir: Path,
         bin_dir: Path | None = None,
         connect: Callable[[str, int], socket.socket] | None = None,
-        on_change: Callable[[str, str | None], None] | None = None,
     ) -> None:
         self.state_dir = state_dir
         self.tailscale = str(bin_dir / "tailscale") if bin_dir else "tailscale"
         self.tailscaled = str(bin_dir / "tailscaled") if bin_dir else "tailscaled"
         self.connect = connect
-        self.on_change: Callable[[str, str | None], None] = on_change or _nothing
+        self.host: str | None = None
+        """Its ``ts.net`` name while it publishes its port."""
+        self.problem: str | None = "offline"
+        self.proc = PROC
         self._lock = threading.Lock()
         self._daemon: subprocess.Popen[bytes] | None = None
         self._proxy: ConnectProxy | None = None
         self._run: Path | None = None
         self._key: str | None = None
-        self._feed: int | None = None
-        """The feed-only listener's port while Funnel publishes it."""
-        self._app: int | None = None
-        """The app's port while the tailnet is served."""
-        self._state = Published(problem="offline")
-        self.proc = PROC
+        self._port: int | None = None
 
-    # ── what the Calendar and health show ───────────────────────────────────
-    def state(self) -> Published:
-        return self._state
+    # ── what each device does with its port ─────────────────────────────────
+    def _publish(self, port: int) -> None:
+        raise NotImplementedError
 
+    def _up_as(self, host: str) -> None:
+        """It publishes its port now, as ``host``."""
+
+    def _down(self) -> None:
+        """It no longer publishes its port."""
+
+    # ── start and stop ──────────────────────────────────────────────────────
     @property
     def running(self) -> bool:
         return self._daemon is not None
 
-    def serves(self, feed: int | None, app: int | None) -> bool:
-        """Whether it is up and publishes exactly these ports."""
-        return self._state.host is not None and (self._feed, self._app) == (feed, app)
+    def publishes(self, port: int | None) -> bool:
+        """Whether it publishes this port; for ``None``, whether it is off."""
+        if port is None:
+            return not self.running
+        return self.host is not None and self._port == port
 
-    # ── start and stop ──────────────────────────────────────────────────────
-    def start(self, key: str, feed: int | None, app: int | None = None) -> None:
-        """Publish the feed-only listener's port ``feed`` with Funnel and serve the app's port
-        ``app`` to the tailnet, either or both; blocks until done or failed (run it in a thread).
-
-        A running Tailscale with the same key only changes what it serves (CAL-016.b).
-        """
+    def follow(self, key: str, port: int | None) -> None:
+        """Publish ``port`` with this key, or stop without a port."""
+        if port is None:
+            self.stop()
+            return
         with self._lock:
-            running = self._daemon is not None and self._daemon.poll() is None
-            if running and key == self._key and self._state.host is not None:
-                self._change(feed, app)
+            alive = self._daemon is not None and self._daemon.poll() is None
+            if alive and key == self._key and self.publishes(port):
                 return
-            was_feed = self._state.feed
             self._stop()
-            self._state = Published(problem="starting")
+            self.problem = "starting"
             try:
                 self._start_daemon()
-                self._key = key
-                self._up(key)
+                self._join(key)
                 # Only what is asked for: drop the serve settings its state kept (CAL-016).
                 self._cli("serve", "reset", fail="offline")
-                host = self._host()
+                host = self._name()
+                self._publish(port)
             except _Failed as failed:
-                self._state = Published(problem=failed.problem)
-                log.warning("Tailscale did not come up: %s", failed.problem)
-                if was_feed:
-                    self.on_change("calendar.funnel_down", None)
+                self.problem = failed.problem
+                log.warning("Tailscale (%s) did not come up: %s", self.name, failed.problem)
                 return
-            self._state = Published(host=host)
-            self._change(feed, app)
-
-    def _change(self, feed: int | None, app: int | None) -> None:
-        """Serve the app to the tailnet and publish the feed as asked; change only what differs."""
-        host = self._state.host
-        problem: str | None = None
-        if app != self._app:
-            try:
-                if self._app is not None:
-                    self._cli("serve", f"--https={TAILNET_PORT}", "off", fail="offline")
-                    self._app = None
-                if app is not None:
-                    self._serve(app)
-                    self._app = app
-            except _Failed as failed:
-                problem = failed.problem
-        if feed != self._feed:
-            try:
-                if self._feed is not None:
-                    self._cli("funnel", f"--https={FEED_PORT}", "off", fail="offline")
-                    self._feed = None
-                    self.on_change("calendar.funnel_down", None)
-                if feed is not None:
-                    self._funnel(feed)
-                    self._feed = feed
-                    self.on_change("calendar.funnel_up", host)
-                    log.info("the public calendar feed is on the internet at %s", host)
-            except _Failed as failed:
-                problem = problem or failed.problem
-        CALLERS.app_open = self._app is not None
-        self._state = Published(
-            host=host, problem=problem, feed=self._feed is not None, tailnet=self._app is not None
-        )
+            self._key, self._port = key, port
+            self.host, self.problem = host, None
+            self._up_as(host)
 
     def stop(self) -> None:
         with self._lock:
-            was = self._state.feed
             self._stop()
-            self._state = Published(problem="offline")
-            if was:
-                self.on_change("calendar.funnel_down", None)
+            self.problem = "offline"
 
     # ── the steps ───────────────────────────────────────────────────────────
     def _start_daemon(self) -> None:
@@ -181,9 +204,7 @@ class TailscalePublisher:
         self._run = Path(tempfile.mkdtemp(prefix="autodo-tailscale-"))
         # Its own connections out come from its own process, like a tailnet device it forwards, so
         # the proxy listens where it never forwards one (CAL-014.f).
-        proxy = ConnectProxy(
-            Allowlist(HOSTS, "calendar feed (Tailscale)"), self.connect, host=EGRESS_HOST
-        )
+        proxy = ConnectProxy(Allowlist(HOSTS, self.label), self.connect, host=EGRESS_HOST)
         self._proxy = proxy.__enter__()
         env = {
             **{k: v for k, v in os.environ.items() if not k.upper().endswith("_PROXY")},
@@ -214,33 +235,19 @@ class TailscalePublisher:
             time.sleep(0.05)
         CALLERS.add(self.forwarded)
 
-    def _up(self, key: str) -> None:
+    def _join(self, key: str) -> None:
         run = self._running_dir()
         key_file = run / "auth-key"
         key_file.touch(mode=0o600)
         key_file.write_text(key, encoding="utf-8")
         try:
-            self._cli("up", f"--auth-key=file:{key_file}", f"--hostname={HOSTNAME}", fail="offline")
+            self._cli(
+                "up", f"--auth-key=file:{key_file}", f"--hostname={self.name}", fail="offline"
+            )
         finally:
             key_file.unlink(missing_ok=True)
 
-    def _funnel(self, port: int) -> None:
-        """Public port 8443 to the feed-only listener, and nothing else public (CAL-016)."""
-        self._cli(
-            "funnel", "--bg", f"--https={FEED_PORT}", f"http://127.0.0.1:{port}", fail="offline"
-        )
-
-    def _serve(self, port: int) -> None:
-        """Port 443 to the app, for the tailnet only: never Funnel (WEB-006)."""
-        self._cli(
-            "serve",
-            "--bg",
-            f"--https={TAILNET_PORT}",
-            f"https+insecure://127.0.0.1:{port}",
-            fail="offline",
-        )
-
-    def _host(self) -> str:
+    def _name(self) -> str:
         found: dict[str, Any] = json.loads(self._cli("status", "--json", fail="offline"))
         own: dict[str, Any] = found.get("Self") or {}
         name = str(own.get("DNSName") or "").rstrip(".")
@@ -296,14 +303,11 @@ class TailscalePublisher:
 
     def _stop(self) -> None:
         CALLERS.discard(self.forwarded)
-        CALLERS.app_open = False
-        feed = self._feed
-        self._key, self._feed, self._app = None, None, None
+        published = self.host is not None
+        self.host, self._key, self._port = None, None, None
         if self._daemon is not None:
             if self._daemon.poll() is None:
                 with contextlib.suppress(_Failed):
-                    if feed is not None:
-                        self._cli("funnel", f"--https={FEED_PORT}", "off", fail="offline")
                     self._cli("serve", "reset", fail="offline")
                 self._daemon.terminate()
                 try:
@@ -318,6 +322,45 @@ class TailscalePublisher:
         if self._run is not None:
             shutil.rmtree(self._run, ignore_errors=True)
             self._run = None
+        if published:
+            self._down()
+
+
+class FeedDevice(Device):
+    """The internet's way to the feed-only listener, and to nothing else (CAL-009, CAL-016)."""
+
+    name = FEED_NAME
+    label = "calendar feed (Tailscale)"
+    on_change: Callable[[str, str | None], None] | None = None
+    """Told when Funnel goes up, with its name, and down."""
+
+    def _publish(self, port: int) -> None:
+        self._cli("funnel", "--bg", HTTPS, f"http://127.0.0.1:{port}", fail="offline")
+
+    def _up_as(self, host: str) -> None:
+        log.info("the public calendar feed is on the internet at %s", host)
+        if self.on_change is not None:
+            self.on_change("calendar.funnel_up", host)
+
+    def _down(self) -> None:
+        if self.on_change is not None:
+            self.on_change("calendar.funnel_down", None)
+
+
+class AppDevice(Device):
+    """The app for the household's tailnet only, never through Funnel (WEB-006)."""
+
+    name = APP_NAME
+    label = "app on the tailnet (Tailscale)"
+
+    def _publish(self, port: int) -> None:
+        self._cli("serve", "--bg", HTTPS, f"https+insecure://127.0.0.1:{port}", fail="offline")
+
+    def _up_as(self, host: str) -> None:
+        CALLERS.app = self.forwarded
+
+    def _down(self) -> None:
+        CALLERS.app = None
 
 
 def _ip(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -362,10 +405,6 @@ def _held(proc: Path, pid: int) -> set[int]:
         if target.startswith("socket:["):
             held.add(int(target[8:-1]))
     return held
-
-
-def _nothing(_code: str, _host: str | None) -> None:
-    return None
 
 
 class _Failed(Exception):

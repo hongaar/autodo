@@ -53,7 +53,7 @@ def test_add_a_phone_on_the_tailnet(site: Site) -> None:
     client = site.logged_in()
     site.instance.set_web("alex", True, LAN)
     site.instance.calendar.set_tailscale_key("alex", "tskey-" + "auth-test-0123456789")
-    site.instance.calendar.published = lambda: Published(host=TAILNET, tailnet=True)
+    site.instance.calendar.published = lambda: Published(tailnet_host=TAILNET)
     site.instance.setting_store.set("alex", "computer.tailnet", True)
     answer = client.get("/api/office/profile/phone").json()
     assert answer == {

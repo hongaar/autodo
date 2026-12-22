@@ -20,7 +20,7 @@ times and areas of these events.
 1. [Make a Tailscale key](#tailscale-key), once.
 2. Turn on **Also for Proton or Google Calendar**, and paste the key.
 3. Wait up to a minute while I put the link on the internet.
-4. Add the link, which ends in `.ts.net:8443/feed/…`, to your calendar:
+4. Add the link, which looks like `https://autodo-feed.your-tailnet.ts.net/feed/…`, to your calendar:
    - In Proton Calendar: **Add calendar**, then **From URL**.
    - In Google Calendar: **Other calendars**, then **From URL**.
 
@@ -43,7 +43,9 @@ You need a free Tailscale account. In the Tailscale admin console:
    ```
 
 3. Under **DNS**, make sure **MagicDNS** and **HTTPS Certificates** are on. Funnel needs both.
-4. Under **Settings**, **Keys**, generate an auth key. Make it **Reusable**, and under **Tags** pick `tag:autodo`.
+4. Under **Settings**, **Keys**, generate an auth key. Make it **Reusable**, as I join your tailnet once for this link
+   (`autodo-feed`) and once for [opening me from anywhere](/docs/nas/#tailnet) (`autodo`). Under **Tags** pick
+   `tag:autodo`.
 5. Copy the key and paste it in autodo the first time you turn on **Also for Proton or Google Calendar**.
 
 I keep the key locked and never show it again. Change or remove it in the Back office under **Connections**,

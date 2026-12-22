@@ -3,8 +3,9 @@
 
 WEB-006.a/b/c/d/e: "Open on your tailnet" serves the app to the tailnet through autodo's own
 Tailscale, here a fake ``tailscale`` that records what it is asked and plays a tailnet device.
-WEB-007.a/b: its health check. CAL-014.e: tailnet devices reach the app, never the proxy, while it
-is on. CAL-016.b: the feed and the tailnet together. The app runs for real on a loopback port.
+WEB-007.a/b: its health check. CAL-014.e/g: tailnet devices reach the app, never the proxy, while it
+is on, and never through the feed's device. CAL-015.b, CAL-016.b: the feed and the tailnet
+together. The app runs for real on a loopback port.
 Synthetic only.
 """
 
@@ -25,7 +26,8 @@ from autodo.core.health import Status
 from autodo.health import HealthService
 from tests.fixtures.followups import events
 from tests.fixtures.site import ORIGIN, Site
-from tests.fixtures.tailscale import HOST, FakeTailscale
+from tests.fixtures.tailscale import FEED_HOST, HOST, FakeTailscale
+from tests.integration.web_api.test_calendar_api import home
 from tests.integration.web_api.test_public_feed import (  # noqa: F401 (fixtures)
     CONNECT,
     KEY,
@@ -34,6 +36,7 @@ from tests.integration.web_api.test_public_feed import (  # noqa: F401 (fixtures
     get,
     go_public,
     held,
+    internet,
     locally,
     port,
     post,
@@ -41,6 +44,7 @@ from tests.integration.web_api.test_public_feed import (  # noqa: F401 (fixtures
     s,
     served,
     status,
+    token_of,
     until,
 )
 
@@ -62,7 +66,7 @@ def listener(
         threading.Thread(target=lambda: (time.sleep(0.5), theirs.close()), daemon=True).start()
         return ours
 
-    publisher = TailscalePublisher(fake.state, bin_dir=fake.bin, connect=connect)
+    publisher = TailscalePublisher(fake.root, bin_dir=fake.bin, connect=connect)
     found = PublicFeedListener(s.instance, "127.0.0.1", publisher, app_port=served)
     s.instance.calendar.on_public_change(found.sync)
     found.sync()
@@ -80,15 +84,15 @@ def tailnet(app: Any, on: bool) -> Any:
 
 def up(listener: PublicFeedListener) -> None:
     listener.wait()
-    until(lambda: listener.publisher.state().host is not None, "Tailscale never came up")
+    until(lambda: listener.publisher.state().tailnet_host is not None, "Tailscale never came up")
 
 
 def serves_app(served: int) -> list[str]:
     return [*SERVE, f"https+insecure://127.0.0.1:{served}"]
 
 
-def public_443(commands: list[list[str]]) -> list[list[str]]:
-    return [c for c in commands if c[0] == "funnel" and "--https=443" in c]
+def funnels(commands: list[list[str]]) -> list[list[str]]:
+    return [c for c in commands if c[0] == "funnel"]
 
 
 @pytest.mark.spec("WEB-006.a")
@@ -107,8 +111,7 @@ def test_on_with_a_key(
     (started,) = [c for c in commands if c[0] == "up"]
     assert "--hostname=autodo" in started
     assert serves_app(served) in commands
-    assert public_443(commands) == []
-    assert not [c for c in commands if c[0] == "funnel" and "off" not in c]
+    assert funnels(commands) == []
     assert app.get("/api/office/installation").json()["tailnet"] == TAILNET
     changed = [e for e in events(s.instance, "setting") if e.code == "setting.changed"]
     assert any(e.facts.get("key") == "computer.tailnet" and e.actor == "user:alex" for e in changed)
@@ -154,11 +157,12 @@ def test_off_again(
     tailnet(app, True)
     up(listener)
     go_public(app)
-    until(lambda: listener.publisher.state().feed, "Funnel never came up")
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
     tailnet(app, False)
-    until(lambda: not listener.publisher.state().tailnet, "the app stayed on the tailnet")
-    assert listener.publisher.running and listener.publisher.state().feed
-    assert ["serve", "--https=443", "off"] in fake.commands()
+    until(lambda: not listener.publisher.app.running, "the app stayed on the tailnet")
+    assert listener.publisher.state().tailnet_host is None
+    assert listener.publisher.state().feed_host == FEED_HOST
+    assert len(fake.daemons("autodo-feed")) == 1
 
 
 @pytest.mark.spec("WEB-006.d")
@@ -202,13 +206,12 @@ def test_never_public(
     tailnet(app, True)
     up(listener)
     go_public(app)
-    until(lambda: listener.publisher.state().feed, "Funnel never came up")
-    commands = fake.commands()
-    assert ["funnel", "--bg", "--https=8443", f"http://127.0.0.1:{port}"] in commands
-    assert serves_app(served) in commands
-    assert public_443(commands) == []
-    funnels = [c for c in commands if c[0] == "funnel" and "off" not in c]
-    assert all(c[-1] == f"http://127.0.0.1:{port}" for c in funnels)
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
+    assert serves_app(served) in fake.commands("autodo")
+    assert funnels(fake.commands("autodo")) == []
+    public = fake.commands("autodo-feed")
+    assert funnels(public) == [["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]]
+    assert [c for c in public if c[0] == "serve"] == [["serve", "reset"]]
 
 
 def tailnet_check(s: Site) -> Any:
@@ -227,7 +230,10 @@ def test_health_says_the_key_was_refused(
     store_key(s)
     tailnet(app, True)
     listener.wait()
-    until(lambda: listener.publisher.state().problem == "key_refused", "the key was not refused")
+    until(
+        lambda: listener.publisher.state().tailnet_problem == "key_refused",
+        "the key was not refused",
+    )
     check = tailnet_check(s)
     assert check.status is Status.WARN
     assert [said.code for said in check.says] == ["tailnet.key_refused"]
@@ -272,15 +278,51 @@ def test_feed_and_tailnet_together(
     store_key(s)
     tailnet(app, True)
     up(listener)
-    before = len(fake.commands())
+    before = fake.commands("autodo")
     go_public(app)
-    until(lambda: listener.publisher.state().feed, "Funnel never came up")
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
     post(app, "/api/calendar/feed/public", {"public": False})
-    until(lambda: not listener.publisher.state().feed, "Funnel stayed up")
-    later = fake.commands()[before:]
-    assert later == [
-        ["funnel", "--bg", "--https=8443", f"http://127.0.0.1:{port}"],
-        ["funnel", "--https=8443", "off"],
+    until(lambda: not listener.publisher.feed.running, "the feed's Tailscale stayed up")
+    assert funnels(fake.commands("autodo-feed")) == [
+        ["funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]
     ]
-    assert listener.publisher.running and listener.publisher.state().tailnet
-    assert len(fake.calls("tailscaled")) == 1
+    assert fake.commands("autodo") == before
+    assert listener.publisher.state().tailnet_host == HOST
+    assert len(fake.daemons("autodo")) == 1
+
+
+@pytest.mark.spec("CAL-014.g")
+def test_the_feeds_device_never_leads_to_the_app(
+    s: Site,
+    app: Any,
+    served: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+) -> None:
+    store_key(s)
+    tailnet(app, True)
+    up(listener)
+    go_public(app)
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
+    assert status(fake.forward(served, get("/login"), "autodo")) == 200
+    assert status(fake.forward(served, get("/login"), "autodo-feed")) == 403
+    assert status(locally(served, get("/login"))) == 200
+
+
+@pytest.mark.spec("CAL-015.b")
+def test_links_in_the_feed_lead_to_the_app_on_the_tailnet(
+    s: Site,
+    app: Any,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+) -> None:
+    s.instance.todos.add("alex", home(s), "Sign the daycare renewal", "2026-12-11")
+    store_key(s)
+    tailnet(app, True)
+    up(listener)
+    token = token_of(go_public(app)["url"])
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
+    answer = internet(s).get(f"/feed/{token}.ics", headers={"Host": "evil.example"})
+    assert answer.status_code == 200
+    assert f"{TAILNET}/card/todo:" in answer.text and FEED_HOST not in answer.text
+    assert "evil.example" not in answer.text

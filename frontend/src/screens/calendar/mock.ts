@@ -21,7 +21,7 @@ const FEED: Feed = {
 };
 
 /** The made-up name Tailscale gives autodo once the public feed is up (CAL-009). */
-const HOST = "autodo.example-tailnet.ts.net:8443";
+const HOST = "autodo-feed.example-tailnet.ts.net";
 /** The app on the tailnet, while "Open on your tailnet" is on (WEB-006). */
 export const TAILNET = "https://autodo.example-tailnet.ts.net";
 
