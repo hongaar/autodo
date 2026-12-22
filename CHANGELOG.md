@@ -2,6 +2,14 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.3.1 (2026-12-22)
+
+### Better
+- The guide for a Synology NAS starts with the services you want. Ollama, for searching by meaning, is part of the default setup, Proton Bridge is optional, and the steps and the project file follow your choice.
+
+### Fixed
+- Proton Drive now works on a NAS with a processor without AVX, such as the Synology DS224+.
+
 ## 1.3.0 (2026-12-21)
 
 ### New
