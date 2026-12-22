@@ -18,7 +18,7 @@ FROM docker.io/library/python@{DIGEST} AS base
 FROM base AS runtime
 RUN apt-get update \\
  && apt-get install -y --no-install-recommends tini ca-certificates
-ARG PROTON_DRIVE_CLI_VERSION=0.8.0
+ARG PROTON_DRIVE_CLI_VERSION=0.9.0
 ARG PROTON_DRIVE_CLI_SHA256={SUM}
 RUN python -c "fetch('https://example.com/${{PROTON_DRIVE_CLI_VERSION}}/proton-drive')" \\
  && echo "${{PROTON_DRIVE_CLI_SHA256}}  /tmp/proton-drive" | sha256sum -c -
@@ -75,7 +75,7 @@ def test_missing_runtime_stage() -> None:
     ("old", "new", "named"),
     [
         (
-            "ARG PROTON_DRIVE_CLI_VERSION=0.8.0",
+            "ARG PROTON_DRIVE_CLI_VERSION=0.9.0",
             "ARG PROTON_DRIVE_CLI_VERSION=latest",
             "no exact version",
         ),

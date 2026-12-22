@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-test the runtime image (container-runtime design 10): it starts on a named volume, turns
-# healthy, answers /healthz over its own CA, logs a setup token, has local OCR, and stops cleanly
-# within 10 s.
+# healthy, answers /healthz over its own CA, logs a setup token, has local OCR, runs the Proton Drive
+# CLI on a processor without AVX (needs qemu-user; skipped without it), and stops cleanly within 10 s.
 #
 #   scripts/smoke [image]          default image: autodo:local
 #
@@ -59,6 +59,18 @@ if ! grep -qx nld <<<"$langs" || ! grep -qx eng <<<"$langs"; then
   fail "Tesseract lacks nld or eng: $langs"
 fi
 echo "smoke: OCR present (ocrmypdf, tesseract nld and eng)"
+
+# Many a NAS has a processor without AVX. QEMU's Nehalem has none either, and kills a program that uses it.
+if command -v qemu-x86_64 >/dev/null; then
+  "$RUNTIME" cp "$NAME:/usr/local/bin/proton-drive" "$WORK/proton-drive"
+  mkdir "$WORK/proton"
+  version=$(HOME="$WORK/proton" PROTON_DRIVE_CACHE_DIR="$WORK/proton" PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file \
+    timeout 120 qemu-x86_64 -cpu Nehalem "$WORK/proton-drive" version 2>&1) \
+    || fail "the Proton Drive CLI does not run without AVX: $version"
+  echo "smoke: the Proton Drive CLI runs without AVX (${version%%$'\n'*})"
+else
+  echo "smoke: SKIPPED the Proton Drive CLI without AVX: qemu-x86_64 is not installed"
+fi
 
 started=$(date +%s)
 "$RUNTIME" stop -t 10 "$NAME" >/dev/null

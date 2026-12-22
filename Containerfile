@@ -156,9 +156,10 @@ RUN apt-get update \
  && tesseract --list-langs | grep -qx eng
 
 # The official Proton Drive CLI (cloud storage driver proton_drive, change storage-drivers-sync D3),
-# pinned by version and verified against its checksum. It is a standalone binary with Bun embedded.
-ARG PROTON_DRIVE_CLI_VERSION=0.8.0
-ARG PROTON_DRIVE_CLI_SHA256=9443d771719c892790db17e6f02ecd99ad7c53593329f3a67c77677dce577735
+# pinned by version and verified against its checksum. It is a standalone binary with Bun embedded, which
+# must run without AVX too: a NAS's Celeron has none (scripts/smoke checks it).
+ARG PROTON_DRIVE_CLI_VERSION=0.9.0
+ARG PROTON_DRIVE_CLI_SHA256=4f66f984b6361084d46567b8f4fd4851f4271eb9f77e5d181e1eff3c8a332501
 RUN python -c "import urllib.request as u; u.urlretrieve('https://proton.me/download/drive/cli/${PROTON_DRIVE_CLI_VERSION}/linux-x64/proton-drive', '/tmp/proton-drive')" \
  && echo "${PROTON_DRIVE_CLI_SHA256}  /tmp/proton-drive" | sha256sum -c - \
  && install -m 0755 /tmp/proton-drive /usr/local/bin/proton-drive \

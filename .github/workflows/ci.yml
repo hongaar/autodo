@@ -81,6 +81,9 @@ jobs:
           cache-from: type=gha,scope=runtime-image
           cache-to: type=gha,scope=runtime-image,mode=max
 
+      # For the smoke test's check on a processor without AVX.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+
       - run: scripts/smoke autodo:local
 
       # The launcher end to end on this image (spec platform/launcher, design D11): install, upgrade, a failed

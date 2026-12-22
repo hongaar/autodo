@@ -111,6 +111,9 @@ jobs:
           push: false
           cache-from: type=gha,scope=runtime-image
 
+      # For the smoke test's check on a processor without AVX.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+
       - run: scripts/smoke autodo:candidate
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0

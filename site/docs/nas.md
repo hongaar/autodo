@@ -30,9 +30,6 @@ Each service runs in a container of its own. You can [add or remove one later](#
   first time.
 :::
 
-- For a backup in Proton Drive: a processor with AVX, such as the one in the DS923+. Proton's Drive tool can't run
-  on one without it, such as the Celeron J4125 in the DS224+, so I can't use Proton Drive there.
-
 ## Create the project {#project}
 
 1. In **File Station**, create the folder `docker/autodo` on a volume.
