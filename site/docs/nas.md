@@ -41,6 +41,7 @@ Each service runs in a container of its own. You can [add or remove one later](#
 services:
   autodo:
     image: ghcr.io/hongaar/autodo:stable
+    pull_policy: always
     container_name: autodo
     restart: unless-stopped
     ports:
@@ -192,8 +193,10 @@ My data and your settings stay: they live on the `state` volume, which is in eve
 `state`, and an update replaces only the program around it. Afterwards you
 [log in](/docs/getting-started/#after-restart) and carry on where you were.
 
-- **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Under **Image**, update
-  `ghcr.io/hongaar/autodo`. Then **Action**, then **Build**.
+- **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Then **Action**, then **Build**,
+  which fetches my newest version. That works because of the line `pull_policy: always` under my `image:` line in
+  the project file. If yours doesn't have it, add it under **YAML Configurations** before you build. Container
+  Manager shows no update button for me under **Image**.
 
 ::: with ollama
 - **Ollama:** put the new version in its `image:` line and **Build**. The model stays, because its volume stays.
