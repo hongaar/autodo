@@ -255,9 +255,9 @@ function Get-Url { return "https://localhost:$($S.port)/" }
 function Start-Container([string]$Ref) {
     if ($S.lan -eq '1') { $publish = "$($S.port):8443" } else { $publish = "127.0.0.1:$($S.port):8443" }
     # AUTODO_RUNTIME tells the app that wslc delivers this computer's connections from a link-local
-    # address (CTR-005.c).
+    # address (CTR-005.c). wslc has no --security-opt to turn new privileges off with (LCH-017).
     $runArgs = @('run', '-d', '--name', $Instance, '--label', "$Label=$Instance", '--restart', 'always',
-        '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
+        '--cap-drop', 'ALL', '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
     if ($S.papers) {
         # The one host folder (LCH-022, P14): the readable copy of the papers.
         $runArgs += @('-v', "$($S.papers):/papers", '-e', "AUTODO_PAPERS_HOST_PATH=$($S.papers)")

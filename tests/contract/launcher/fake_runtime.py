@@ -75,6 +75,8 @@ VALUE_FLAGS = {
     "--user",
     "--network",
     "--add-host",
+    "--cap-drop",
+    "--security-opt",
     "-e",
 }
 
@@ -104,9 +106,10 @@ def run(world: dict[str, Any], args: list[str], name: str = "docker") -> int:
             i += 1
     image, command = args[i], args[i + 1 :]
     if name == "wslc":
-        if "--add-host" in flags:
+        unknown = [f for f in ("--add-host", "--security-opt") if f in flags]
+        if unknown:
             print(
-                "Option name was not recognized for the current command: '--add-host'",
+                f"Option name was not recognized for the current command: '{unknown[0]}'",
                 file=sys.stderr,
             )
             return 1

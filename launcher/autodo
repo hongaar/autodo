@@ -216,16 +216,20 @@ compare() {
 url() { say "https://localhost:$S_PORT/"; }
 
 run_container() { # image reference
+  image=$1
   if [ "$S_LAN" = 1 ]; then publish=$S_PORT:8443; else publish=127.0.0.1:$S_PORT:8443; fi
+  set -- --cap-drop ALL
+  # AppArmor stops every program in a container of Docker's snap once new privileges are off (LCH-024.b).
+  case $(command -v "$RUNTIME") in
+    */snap/bin/*) ;;
+    *) set -- "$@" --security-opt no-new-privileges ;;
+  esac
+  set -- "$@" -p "$publish" -v "$STATE:/state"
   if [ -n "$S_PAPERS" ]; then
     # The one host folder (LCH-022, P14): the readable copy of the papers.
-    rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
-      -p "$publish" -v "$STATE:/state" -v "$S_PAPERS:/papers" \
-      -e "AUTODO_PAPERS_HOST_PATH=$S_PAPERS" "$1" >/dev/null
-  else
-    rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
-      -p "$publish" -v "$STATE:/state" "$1" >/dev/null
+    set -- "$@" -v "$S_PAPERS:/papers" -e "AUTODO_PAPERS_HOST_PATH=$S_PAPERS"
   fi
+  rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped "$@" "$image" >/dev/null
 }
 
 papers_folder() { # dir: its absolute path, or stop when it is not a folder

@@ -445,8 +445,10 @@ FORBIDDEN = (
     "--device",
     "docker.sock",
     "podman.sock",
-    "--security-opt",
 )
+
+
+NO_NEW_PRIVILEGES = ["--security-opt", "no-new-privileges"]
 
 
 def _check_call(call: list[str], instance: str, allowed_paths: set[str]) -> list[str]:
@@ -460,6 +462,8 @@ def _check_call(call: list[str], instance: str, allowed_paths: set[str]) -> list
         if bad in joined:
             problems.append(f"forbidden {bad}: {call}")
     for i, arg in enumerate(call):
+        if arg.startswith("--security-opt") and call[i : i + 2] != NO_NEW_PRIVILEGES:
+            problems.append(f"undeclared security option: {call}")
         if arg in ("-v", "--volume", "--mount"):
             source = call[i + 1].split(":")[0]
             if source.startswith((".", "/", "~")) and source not in allowed_paths:
@@ -507,6 +511,8 @@ def test_only_declared_runtime_calls(host: Host) -> None:
         ["run", "--network", "host", "x"],
         ["run", "-v", "/var/run/docker.sock:/s", "x"],
         ["run", "-v", "/home/user:/h", "x"],
+        ["run", "--cap-add", "SYS_ADMIN", "x"],
+        ["run", "--security-opt", "seccomp=unconfined", "x"],
         ["exec", "autodo", "sh"],
         ["system", "prune"],
         ["volume", "prune"],
@@ -514,6 +520,38 @@ def test_only_declared_runtime_calls(host: Host) -> None:
 )
 def test_the_contract_check_catches_violations(call: list[str]) -> None:
     assert _check_call(call, "autodo", set())
+
+
+# ── LCH-024 the container gets no privileges it does not need ───────────────────
+@pytest.mark.spec("LCH-024.a")
+@pytest.mark.parametrize("runtime", ["docker", "podman"])
+def test_every_container_runs_without_privileges(host: Host, runtime: str) -> None:
+    host.runtime(runtime).releases(("1.0.0", "stable"))
+    assert host.run("install").returncode == 0
+    host.releases(("1.0.0", "stable"), ("1.1.0", "stable"))
+    assert host.run("upgrade").returncode == 0
+    assert host.run("rollback").returncode == 0
+    assert host.run("lan", "on").returncode == 0
+    runs = _runs(host)
+    assert len(runs) == 4
+    for run in runs:
+        assert run[run.index("--cap-drop") + 1] == "ALL"
+        # wslc has no such option (LCH-017)
+        assert (NO_NEW_PRIVILEGES[0] in run) is not host.ps
+
+
+@pytest.mark.spec("LCH-024.b")
+@pytest.mark.skipif(WINDOWS, reason="snaps exist on Linux only")
+def test_docker_from_a_snap_starts(sh_host: Host) -> None:
+    host = sh_host
+    host.bin = host.tmp / "snap" / "bin"
+    host.bin.mkdir(parents=True)
+    host.runtime("docker").releases(("1.0.0", "stable"))
+    result = host.run("install")
+    assert result.returncode == 0, result.stderr
+    (run,) = _runs(host)
+    assert run[run.index("--cap-drop") + 1] == "ALL"
+    assert "--security-opt" not in run
 
 
 # ── LCH-022 a papers folder on this computer ────────────────────────────────────

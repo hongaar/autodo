@@ -117,6 +117,8 @@ grep -q "setup token: " <<<"$out" || fail "install did not print the setup token
 [ "$("$RUNTIME" inspect --format "{{index .Config.Labels \"now.autodo.launcher\"}}" "$INSTANCE")" = "$INSTANCE" ] ||
   fail "container is not labelled"
 grep -q "running, healthy" <<<"$(launcher status)" || fail "status after install"
+[ "$("$RUNTIME" inspect --type container --format '{{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}' "$INSTANCE")" = \
+  "[ALL] [no-new-privileges]" ] || fail "the container keeps privileges"
 
 # ── upgrade ──
 publish 1.0.1
