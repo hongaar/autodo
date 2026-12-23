@@ -16,7 +16,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from autodo.adapters.web.app import COOKIE, create_web_app
+from autodo.adapters.web import cookies
+from autodo.adapters.web.app import create_web_app
 from autodo.calendar_feed import Published
 from autodo.core import android_app
 from autodo.core.objects import PREFIX
@@ -284,7 +285,7 @@ def test_a_passkey_logs_in_after_a_restart(named: Site) -> None:
     client, answer = passkey_login(named, key)
     assert answer.status_code == 200, answer.text
     assert answer.json()["to"] == "/"
-    assert COOKIE in client.cookies
+    assert f"{cookies.SESSION}_443" in client.cookies
     assert named.instance.unlocked
     assert client.get("/api/office/profile").json()["user"] == "alex"
     assert header(named).passkeys_of("alex")[0].last_used is not None

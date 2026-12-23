@@ -17,6 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.tls import load_cert
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done, Money
@@ -2159,11 +2160,9 @@ def add_login(body: NewLogin, user: _deps.User, instance: Inst) -> Done:
 
 @router.put("/installation/logins/{name}", response_model=Done)
 def password(name: str, body: Password, request: Request, user: _deps.User, instance: Inst) -> Done:
-    from autodo.adapters.web.app import COOKIE
-
     try:
         instance.set_password(
-            user, name, body.password, body.password2, keep=request.cookies.get(COOKIE)
+            user, name, body.password, body.password2, keep=cookies.read(request, cookies.SESSION)
         )
     except ActionRefused:
         raise ApiError(422, "refused") from None
@@ -2172,10 +2171,8 @@ def password(name: str, body: Password, request: Request, user: _deps.User, inst
 
 @router.delete("/installation/logins/{name}", response_model=Done)
 def remove_login(name: str, request: Request, user: _deps.User, instance: Inst) -> Done:
-    from autodo.adapters.web.app import COOKIE
-
     try:
-        instance.remove_user(user, name, keep=request.cookies.get(COOKIE))
+        instance.remove_user(user, name, keep=cookies.read(request, cookies.SESSION))
     except ActionRefused:
         raise ApiError(422, "refused") from None
     return Done()
@@ -2312,11 +2309,9 @@ def call_me(body: Name, user: _deps.User, instance: Inst) -> Done:
 @router.put("/profile/password", response_model=Done)
 def own_password(body: Password, request: Request, user: _deps.User, instance: Inst) -> Done:
     """A new password for yourself (USR-002); other sessions end, this one stays."""
-    from autodo.adapters.web.app import COOKIE
-
     try:
         instance.set_password(
-            user, user, body.password, body.password2, keep=request.cookies.get(COOKIE)
+            user, user, body.password, body.password2, keep=cookies.read(request, cookies.SESSION)
         )
     except ActionRefused:
         raise ApiError(422, "invalid", {"password": "invalid"}) from None

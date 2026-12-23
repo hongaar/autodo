@@ -54,6 +54,9 @@ docker logs autodo-test   # the setup token and the CA fingerprint
   user and changes no services.
 - `AUTODO_INSTANCE=<name>` runs a separate instance (container `<name>`, volume `<name>-state`). The dev stack
   (`scripts/dev up`) uses port 8444 and `autodo-dev-*` names.
+- Instances on `localhost` at different ports keep separate sessions (USR-013.a), but a browser still sends the
+  cookies of one to the other. Open the dev stack in its own browser profile, so code under development never
+  receives the session of an instance with real data.
 
 ## Known limits
 

@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _deps, _setup
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done
@@ -82,8 +83,6 @@ def safe_next(target: str) -> str | None:
 @router.post("/firstrun/login", response_model=Where)
 def login(body: Login, request: Request, instance: Inst) -> Response:
     """The login of USR-004 and USR-005: a session cookie, then back where the user was."""
-    from autodo.adapters.web.app import COOKIE
-
     try:
         token = instance.login(body.user.strip(), body.password)
     except LoginLocked:
@@ -95,7 +94,7 @@ def login(body: Login, request: Request, instance: Inst) -> Response:
     run = first_run(request)
     to = FIRST_RUN if run.for_user(body.user.strip()) else safe_next(body.next) or HOME
     response = JSONResponse(Where(to=to).model_dump())
-    response.set_cookie(COOKIE, token, path="/", secure=True, httponly=True, samesite="strict")
+    cookies.put(request, response, cookies.SESSION, token)
     return response
 
 
@@ -120,8 +119,6 @@ def passkey_options(request: Request, instance: Inst) -> LoginOptions:
 @router.post("/firstrun/passkey", response_model=Where)
 def passkey_login(body: PasskeyLogin, request: Request, instance: Inst) -> Response:
     """A login with a passkey (USR-004.d): every failure gets the answer of a wrong password."""
-    from autodo.adapters.web.app import COOKIE
-
     try:
         user, token, note_use = instance.login_passkey(
             _deps.page(request)[1], body.credential, body.prf
@@ -136,7 +133,7 @@ def passkey_login(body: PasskeyLogin, request: Request, instance: Inst) -> Respo
     run = first_run(request)
     to = FIRST_RUN if run.for_user(user) else safe_next(body.next) or HOME
     response = JSONResponse(Where(to=to).model_dump())
-    response.set_cookie(COOKIE, token, path="/", secure=True, httponly=True, samesite="strict")
+    cookies.put(request, response, cookies.SESSION, token)
     return response
 
 

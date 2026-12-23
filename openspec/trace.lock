@@ -189,7 +189,7 @@
     },
     "API-002.a": {
       "tests": {
-        "tests/integration/web_api/test_web_api.py::test_no_session": "fca3c8bfc748c2f8"
+        "tests/integration/web_api/test_web_api.py::test_no_session": "e26e5e403ef24128"
       },
       "text": "37884e20a1aed0f4"
     },
@@ -10177,13 +10177,13 @@
     },
     "USR-004.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_successful_login": "2b4cf28d54eafaf0"
+        "tests/integration/web_api/test_access.py::test_successful_login": "460dd1878cd182b4"
       },
       "text": "895188493097952b"
     },
     "USR-004.b": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_failed_login": "37fa8d4f2553b24e"
+        "tests/integration/web_api/test_access.py::test_failed_login": "bc2050397a7e5c6d"
       },
       "text": "6a7018551dc7a144"
     },
@@ -10197,7 +10197,7 @@
     "USR-004.d": {
       "tests": {
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_login_answers_before_noting_the_use": "c5de1cc69340afb8",
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "277d03248415bc0d",
         "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey_through_a_proxy": "f612b0ce7ec24cfd"
       },
       "text": "e808d34d5a73eef9"
@@ -10223,7 +10223,7 @@
     },
     "USR-005.c": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_expiry_and_restart": "872e7cce0234cf4a"
+        "tests/integration/web_api/test_access.py::test_expiry_and_restart": "9b4789073c635af8"
       },
       "text": "1b4403bb94e269a3"
     },
@@ -10350,6 +10350,12 @@
         "tests/integration/web_api/test_phone.py::test_add_a_phone_on_this_computer_only": "c1d4c656e7a7966b"
       },
       "text": "cf8380ee9f41fce6"
+    },
+    "USR-013.a": {
+      "tests": {
+        "tests/integration/web_api/test_access.py::test_two_instances_on_one_host_name": "abb4afcebd05df6c"
+      },
+      "text": "6c9a3aa036a9a02a"
     },
     "VAT-002.a": {
       "tests": {
@@ -10558,7 +10564,7 @@
     "VLT-002.d": {
       "tests": {
         "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "630bb172e5985ea4",
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "277d03248415bc0d",
         "tests/unit/test_vault_passkeys.py::test_a_passkey_unlocks": "1f79deee2fd6d70d"
       },
       "text": "17d25460caa396dd"

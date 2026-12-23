@@ -125,7 +125,7 @@ def test_setting_up_follows_the_browser(fresh: Site, built: Path) -> None:
 @pytest.mark.spec("API-002.a")
 def test_no_session(site: Site, built: Path) -> None:
     client = app_client(site, built)
-    for cookies in ({}, {"__Host-autodo_session": "expired"}):
+    for cookies in ({}, {"__Host-autodo_session_443": "expired"}):
         client.cookies.clear()
         for name, value in cookies.items():
             client.cookies.set(name, value)

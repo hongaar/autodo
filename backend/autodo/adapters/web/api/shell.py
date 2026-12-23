@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done
@@ -54,11 +55,9 @@ def choose_area(choice: AreaChoice, user: _deps.User, instance: Inst) -> Done:
 @router.post("/shell/logout", response_model=Done)
 def logout(request: Request, user: _deps.User, instance: Inst) -> Response:
     """Ends the session and forgets its cookie (USR-005.b, UIX-027.b)."""
-    from autodo.adapters.web.app import COOKIE
-
-    instance.logout(request.cookies.get(COOKIE, ""), user)
+    instance.logout(cookies.read(request, cookies.SESSION) or "", user)
     response = JSONResponse(Done().model_dump())
-    response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    cookies.forget(request, response, cookies.SESSION)
     return response
 
 
@@ -66,11 +65,9 @@ def logout(request: Request, user: _deps.User, instance: Inst) -> Response:
 async def events(request: Request, user: _deps.User, tab: str = "") -> StreamingResponse:
     """Server-sent events ``stale`` naming the topics to fetch again, a keep-alive while nothing
     happens; it ends when the session ends (API-008)."""
-    from autodo.adapters.web.app import COOKIE
-
     web = _deps.web(request)
     notices = web.instance.notices
-    session = request.cookies.get(COOKIE, "")
+    session = cookies.read(request, cookies.SESSION) or ""
     wait_s = web.context.keep_alive_s
 
     async def stream() -> AsyncIterator[str]:
