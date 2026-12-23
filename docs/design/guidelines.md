@@ -21,7 +21,7 @@ There are five places. Nothing else is in the main navigation.
 |---|---|
 | **Today** | The report: how things stand, what needs you, the outlook, what was put away |
 | **Mail** | Everything that came in by mail, already sorted. For looking things up |
-| **Papers** | Every document, filed. For looking things up |
+| **Papers** | Every document, put away. For looking things up |
 | **Money** | Where your money stands, in sentences first, then the transactions |
 | **Find or ask** | One field: type a word to find, or a question to ask |
 
@@ -35,7 +35,7 @@ The filter is small, because most people stay in "All areas": one switch that sh
 colour dot (top left on the phone, above your name in the rail on desktop) and opens a list of three. In All
 areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
 `#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
-lines of the receipt, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
+lines of Put away, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
 belongs to no area (the nightly backup) has no edge. Inside one area the page takes that area's paper and
 the edges go.
 
@@ -55,7 +55,7 @@ the edges go.
 3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
    €1,284 set aside"). The named things are links.
 4. **Put away.** One short paragraph about what autodo did since you last looked. The counts are links to
-   the receipt (section 5).
+   Put away (section 5).
 
 ### What a card's buttons do
 Colour says what a button does, so you can tell before you press:
@@ -143,7 +143,7 @@ no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
 - A payment's possible papers come after its question, under "Could it be?" (paper file icon): each in its own
   box with its title, its date, amount and area in small mono, then Confirm (solid ink) and Not this. A row in
   Money with exactly one possible paper carries the same two buttons; a press leaves the stamped line with
-  Undo. "Link a paper" (paperclip) opens the open bills and receipts as boxes, the same amount first and
+  Undo. "Match a paper" (paperclip) opens the open bills and receipts as boxes, the same amount first and
   marked, with a field to narrow by name.
 - A paper's In short is drawn as the paper itself, slightly turned on a panel: who it is from, one sentence,
   and its amount in yellow. Each value read from it is pressable, to correct it. "Open the original" under it
@@ -179,7 +179,7 @@ good at paperwork and does not make a fuss about it.
 - One voice everywhere, also in settings and choices: autodo is always "I" and the person is always "you".
   Never "me" or "my" for the person ("Ask me first", "Call me Alex"), and never autodo in the third person
   ("Asks first"). So: "I always ask first", "I call you Alex".
-- Say what happened and what comes next. "I filed 23 mails." "Sign it before Friday."
+- Say what happened and what comes next. "I put away 23 mails." "Sign it before Friday."
 - Exact numbers, dates and names. Never "some", "a few", "soon".
 - Sentences, not labels, wherever something is being reported. Labels are for navigation and buttons.
 - Buttons say what happens: "Open the contract", "Put it back", "Home", "Business".
@@ -272,7 +272,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
   strike-through, a margin arrow, an asterisk, a paperclip. Navigation uses words. An icon never stands
   alone without a label, except search and close.
 - **Stamps** are the reward. A rotated, outlined, uppercase mono word in `stamp` red ("PUT AWAY", "PAID",
-  "FILED") appears when something is finished, briefly, and on the receipt. Never as decoration.
+  "PUT BACK") appears when something is finished, briefly, and in Put away. Never as decoration.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.
 - **A row that opens something** (the whole card is one press: a mail, a paper, a payment, a match in Find)
   always shows a small caret on its right, in the words' colour, so it reads as pressable before any hover.
@@ -330,7 +330,7 @@ Hover never changes size or position, so nothing under the pointer moves.
 - Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then
   Mail, Papers, Money; the current one is a filled pill) and the find-or-ask field, with the same padding above
   the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
-  (the receipt) has one.
+  ("Put away") has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Calendar, Mail, Papers, Money, and at the bottom the area
   switch and your picture with your name (your menu: Your profile, Back office, Log out). Find-or-ask sits at the top of the content. Today is
@@ -339,7 +339,7 @@ Hover never changes size or position, so nothing under the pointer moves.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
 
 ## 5. The receipt
-"Put away" opens the receipt: everything autodo did, newest first, grouped by day, in sentences ("Filed the
+"Put away" lists everything autodo did, newest first, grouped by day, in sentences ("Put away the
 Eneco invoice under Papers, Household, Energy"). Each line has **Put it back**. Lines that cannot be undone
 say so. A line that covers several things ("Put 14 newsletters under For reading") can be unfolded to see
 them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.

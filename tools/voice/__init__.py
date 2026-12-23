@@ -58,6 +58,24 @@ MACHINE_WORDS = {
     ),
 }
 MAIL_SORTS = re.compile(r"\b(noise|fyi|ruis|action mails?|actiemails?)\b", re.IGNORECASE)
+KEY_TERMS = {
+    "en": (
+        (r"filed", "put away"),
+        (r"(?<!ID )cards?", "todo"),
+        (r"dropped", "removed"),
+        (r"online storage", "cloud storage"),
+        (r"masked", "hidden"),
+    ),
+    "nl": (
+        (r"weggelegd", "opgeborgen"),
+        (r"bonnetjes?", "Opgeborgen, the page"),
+        (r"(?<!ID-)kaart(en)?", "todo"),
+        (r"laten vallen", "verwijderd"),
+        (r"online opslag", "cloudopslag"),
+        (r"gemaskeerd", "verborgen"),
+    ),
+}
+"""Other words for a thing that has one name in the app, and that name (LNG-014)."""
 SCOPE = re.compile(r"\bscopes?\b", re.IGNORECASE)
 VAGUE = {
     "en": re.compile(r"\b(some|a few|soon)\b", re.IGNORECASE),
@@ -143,6 +161,9 @@ def text_problems(
         found.append('the word "scope"; say "area"')
     if match := MAIL_SORTS.search(plain):
         found.append(f'"{match.group(0)}" for mail; say "Needs you", "For reading" or "put away"')
+    for other, name in KEY_TERMS[language]:
+        if match := re.search(rf"\b{other}\b", plain, re.IGNORECASE):
+            found.append(f'"{match.group(0)}" is another word for "{name}"; use that')
     if daily and (match := VAGUE[language].search(plain)):
         found.append(f'vague amount "{match.group(0)}"; give the number, date or name')
     if not (shared and key in WEATHER) and (match := WEATHER_WORDS.search(plain)):

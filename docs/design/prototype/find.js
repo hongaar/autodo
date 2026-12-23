@@ -35,7 +35,7 @@ class Component extends DCLogic {
       'And last year?': { figure: '€ 1.648,90', text: 'in 2025, over 12 Eneco bills. December was the highest, € 171,20.', sources: [['Papers', 'Eneco, contract 2026'], ['Papers', 'Eneco, bill for October']],
         steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2025”: 12 found', 'Added up the 12 bills'],
         thinking: 'This follows the question about energy, so “last year” means energy in 2025. All 12 bills are there.' },
-      "When does Noor's passport run out?": { figure: '2 April 2027.', text: 'Renewing takes a few weeks at the municipality, and you need a new photo. There is a card for it on Today.', sources: [['Papers', 'Passport Noor']],
+      "When does Noor's passport run out?": { figure: '2 April 2027.', text: 'Renewing takes a few weeks at the municipality, and you need a new photo. There is a todo for it on Today.', sources: [['Papers', 'Passport Noor']],
         steps: ['Hid names before asking your AI', 'Searched papers for “passport”: 1 found', 'Read Passport Noor'],
         thinking: '' },
       'Is the dishwasher still under warranty?': { figure: 'Yes, until 2 November 2028.', text: 'You bought the Bosch dishwasher at Coolblue on 2 November 2026 for € 649,00. The receipt names no warranty of its own, so it is 2 years by law. Show the receipt when you report a fault.', sources: [['Papers', 'Coolblue, receipt 7712045'], ['Papers', 'Bosch dishwasher, manual']],

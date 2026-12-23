@@ -41,7 +41,7 @@ works the same.
 
 ## Renew every 180 days {#renew}
 
-Your bank lets me look for 180 days at a time. Two weeks before that ends, I put a card on Today. Press
+Your bank lets me look for 180 days at a time. Two weeks before that ends, I put a todo on Today. Press
 **Renew**, sign in at your bank once more, and nothing else changes. When the permission has ended, I stop
 fetching until you renew it.
 
