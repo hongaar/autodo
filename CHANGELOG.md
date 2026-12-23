@@ -2,6 +2,21 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.3.2 (2026-12-23)
+
+### Better
+- "Open the original" on a paper now opens it in a new tab, under its own name. Passkeys work in the autodo app for Android, which is still being tested.
+
+### Fixed
+- The Calendar's header is calmer on smaller desktop windows: the title and the buttons share one row, the week has its own, and nothing jumps when you look at another week.
+- When you ask me something, I no longer try to use tools that don't exist and then give up. I look with the ones I have.
+- In the dark theme, a page that fits the window no longer gets a scrollbar when you look at one area. The Calendar's week also fits the window again with large text.
+- The Back office on a phone no longer shows a second line right under its header.
+- Small fixes to the look: on a phone with one area your picture no longer takes a row of its own, "Add a paper" keeps its words together, "Back to Today" is on the left like every other way back, and "On Today from" and the buttons that add something look the same everywhere.
+
+### Heads-up
+- The calendar link for Proton or Google Calendar works in Proton Calendar now: it has its own address, without a port number. Make a new link in the Calendar and use it in place of the old one. Your Tailscale key must be a reusable one.
+
 ## 1.3.1 (2026-12-22)
 
 ### Better
