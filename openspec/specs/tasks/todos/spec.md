@@ -204,9 +204,9 @@ Every address and value of a step's action SHALL come from the mail the todo fol
 A step that names a site SHALL open that site when the mail's text, one of its links or its sender's address names the site too, and SHALL open a link instead only when that link goes to the named site itself. This SHALL also hold for a stored todo when its card is opened. A link whose words name one site while its address goes to another SHALL NOT become an action.
 
 #### Scenario: TDO-015.a The named site wins
-- **GIVEN** a mail from `news@alpha.example.com` with a link to `https://click.example.net/x`
-- **WHEN** an answer gives the step `Go to alpha.example.com and log in` that link's number
-- **THEN** the step SHALL open `https://alpha.example.com` and not the link
+- **GIVEN** a mail from `news@example.com` with a link to `https://click.example.net/x`
+- **WHEN** an answer gives the step `Go to example.com and log in` that link's number
+- **THEN** the step SHALL open `https://example.com` and not the link
 
 #### Scenario: TDO-015.b A site the mail does not name
 - **WHEN** an answer gives the step `Log in at other.example.org`, and the mail names that site nowhere
@@ -218,6 +218,6 @@ A step that names a site SHALL open that site when the mail's text, one of its l
 - **THEN** the step SHALL have no action
 
 #### Scenario: TDO-015.d An older todo that names a site
-- **GIVEN** a stored todo without actions whose step names `alpha.example.com`, following up a mail from that site
+- **GIVEN** a stored todo without actions whose step names `example.com`, following up a mail from that site
 - **WHEN** its card is opened
-- **THEN** that step SHALL offer to open `https://alpha.example.com`
+- **THEN** that step SHALL offer to open `https://example.com`

@@ -374,9 +374,9 @@ An opened card SHALL show each step's actions (TDO-013) as buttons under its wor
 - **THEN** the first step SHALL have the link `Open portal.example.com` to that address in a new tab, and the second a button `Copy 48-2210` that copies it and then says `Copied`
 
 #### Scenario: BRF-026.b Another site than the sender's
-- **GIVEN** a mail from `info@club.example.com` and its todo with a step that opens `https://stem.example.net/v`
+- **GIVEN** a mail from `info@example.com` and its todo with a step that opens `https://stem.example.net/v`
 - **WHEN** a user opens its card
-- **THEN** the step SHALL have the link `Open stem.example.net` and the line `The mail came from club.example.com.`
+- **THEN** the step SHALL have the link `Open stem.example.net` and the line `The mail came from example.com.`
 
 #### Scenario: BRF-026.c Not shown twice
 - **GIVEN** a todo with the link `https://portal.example.com/a`, the copyable detail `Code 48-2210`, and steps that offer both

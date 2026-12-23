@@ -1500,10 +1500,10 @@
     },
     "BRF-026.b": {
       "tests": {
-        "frontend/src/ui/HowSteps.test.tsx::a link to another site says where the mail came from": "430f7441ec1af418",
+        "frontend/src/ui/HowSteps.test.tsx::a link to another site says where the mail came from": "412f683518a6557c",
         "tests/integration/test_step_actions.py::test_a_link_to_another_site_says_where_the_mail_came_from": "9a62596f93d49f84"
       },
-      "text": "c122b23e745cb49a"
+      "text": "77a16b204d9aa328"
     },
     "BRF-026.c": {
       "tests": {
@@ -9594,9 +9594,9 @@
     },
     "TDO-015.a": {
       "tests": {
-        "tests/integration/test_step_actions.py::test_the_site_a_step_names_wins_from_a_link": "dbe550bbf54c0bd9"
+        "tests/integration/test_step_actions.py::test_the_site_a_step_names_wins_from_a_link": "a5bd56363aa7ab82"
       },
-      "text": "fd0e7a034b3137d1"
+      "text": "73351bc1afea7ec9"
     },
     "TDO-015.b": {
       "tests": {
@@ -9612,9 +9612,9 @@
     },
     "TDO-015.d": {
       "tests": {
-        "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "d065d3c04c364643"
+        "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "612d3245b067a640"
       },
-      "text": "c86eb12f3ee9bbda"
+      "text": "0bf9e199f3a53542"
     },
     "TSK-001.a": {
       "tests": {

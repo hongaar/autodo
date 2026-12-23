@@ -36,11 +36,11 @@ spec(["BRF-026.b"], "a link to another site says where the mail came from", () =
   const [step] = show(
     action("open", "https://stem.example.net/v", {
       label: "stem.example.net",
-      came_from: "club.example.com",
+      came_from: "example.com",
     }),
   ) as [HTMLElement];
   expect(within(step).getByRole("link", { name: "Open stem.example.net" })).toBeInTheDocument();
-  expect(within(step).getByText("The mail came from club.example.com.")).toBeInTheDocument();
+  expect(within(step).getByText("The mail came from example.com.")).toBeInTheDocument();
 });
 
 test("a step calls, writes and opens a paper", () => {

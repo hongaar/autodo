@@ -14,8 +14,8 @@ from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import Triaged, triaged
 
 SUBJECT = "Vote on the members' meeting"
-CLUB = "Example Club <info@club.example.com>"
-CLUB_SITE = "club.example.com"
+CLUB = "Example Club <info@example.com>"
+CLUB_SITE = "example.com"
 VOTE = "https://stem.example.com/v"
 SIGN_IN = "https://portal.example.com/login?token=abc123"
 OPEN, COPY, CALL, WRITE, PAPER = ActionKind
@@ -173,12 +173,12 @@ def test_an_action_from_a_chat_comes_from_the_mail_too(t: Triaged) -> None:
 def test_the_site_a_step_names_wins_from_a_link(t: Triaged) -> None:
     todo = todo_from(
         t,
-        ["Go to alpha.example.com and log in"],
+        ["Go to example.com and log in"],
         [{"step": 1, "open": 1}],
         "<p><a href='https://click.example.net/x'>Log in</a></p>",
-        sender="Alpha <news@alpha.example.com>",
+        sender="Alpha <news@example.com>",
     )
-    assert todo.details.actions == ((StepAction(OPEN, "https://alpha.example.com"),),)
+    assert todo.details.actions == ((StepAction(OPEN, "https://example.com"),),)
 
 
 def test_a_link_to_the_named_site_itself_is_opened(t: Triaged) -> None:
@@ -215,11 +215,11 @@ def test_words_that_hide_another_site(t: Triaged) -> None:
 
 @pytest.mark.spec("TDO-015.d")
 def test_an_older_todo_that_names_a_site(t: Triaged) -> None:
-    todo_from(t, ["Read it."], [], "<p>Log in to vote.</p>", sender="A <news@alpha.example.com>")
-    todo = by_hand(t, steps=["Go to alpha.example.com and log in."])
+    todo_from(t, ["Read it."], [], "<p>Log in to vote.</p>", sender="A <news@example.com>")
+    todo = by_hand(t, steps=["Go to example.com and log in."])
     assert t.instance.todos.todo(todo).details.actions == ()
     ((offer,),) = [s.offers for s in opened(t, todo).steps]
-    assert (offer.value, offer.label) == ("https://alpha.example.com", "alpha.example.com")
+    assert (offer.value, offer.label) == ("https://example.com", "example.com")
     assert offer.came_from is None
 
 

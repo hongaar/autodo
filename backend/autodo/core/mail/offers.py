@@ -87,7 +87,7 @@ def same_site(a: str, b: str) -> bool:
 
 
 def sender_site(sender: str) -> str:
-    """The site of a sender's address: ``club.example.com`` of ``Club <info@club.example.com>``."""
+    """The site of a sender's address: ``example.com`` of ``Club <info@example.com>``."""
     return parseaddr(sender)[1].rpartition("@")[2].lower()
 
 
