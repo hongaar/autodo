@@ -274,7 +274,8 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
     assert opened["kind"] == "pdf"
     shown = p.client.get(opened["file"])
     assert shown.status_code == 200 and shown.content == data
-    assert shown.headers["content-type"] == PDF and shown.headers["content-disposition"] == "inline"
+    assert shown.headers["content-type"] == PDF
+    assert shown.headers["content-disposition"] == "inline; filename*=UTF-8''bill-november.pdf"
 
     fixed = p.client.put(
         f"/api/papers/{doc.item_id}/read/amount",
@@ -401,20 +402,18 @@ def test_a_papers_events_come_with_it(p: P) -> None:
 
 
 @pytest.mark.spec("WEB-003.c")
-def test_only_autodo_may_frame_a_paper(p: P) -> None:
+def test_a_paper_opens_on_its_own_page_under_its_name(p: P) -> None:
     paper = p.paper(p.i.household, "Example Energy bill", "Bills", "2026-11-01")
     answer = p.client.get(f"/api/papers/{paper}/file")
     assert answer.status_code == 200
     assert answer.headers["content-type"] == PDF
     csp = answer.headers["content-security-policy"]
-    assert "default-src 'self'" in csp and "frame-ancestors 'self'" in csp
-    assert answer.headers["x-frame-options"] == "SAMEORIGIN"
+    assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
+    assert answer.headers["x-frame-options"] == "DENY"
+    disposition = answer.headers["content-disposition"]
+    assert disposition.startswith("inline; filename*=UTF-8''") and disposition.endswith(".pdf")
     assert answer.headers["x-content-type-options"] == "nosniff"
     assert "no-store" in answer.headers["cache-control"]
-    assert "x-autodo-framed-by-self" not in answer.headers
-    other = p.client.get(f"/api/papers/{paper}")
-    assert "frame-ancestors 'none'" in other.headers["content-security-policy"]
-    assert other.headers["x-frame-options"] == "DENY"
 
 
 @pytest.mark.spec("WEB-003.d")
@@ -462,9 +461,9 @@ def test_a_photo_and_a_text_paper_are_still_shown(p: P) -> None:
         instance.archive.file("alex", p.i.household, source, "it came with the mail")
     for doc in instance.archive.documents_from(mail):
         answer = p.client.get(f"/api/papers/{doc.item_id}/file")
-        assert answer.headers["content-disposition"] == "inline"
+        assert answer.headers["content-disposition"].startswith("inline; filename*=UTF-8''")
         assert answer.headers["content-type"].split(";")[0] in ("text/plain", "image/png")
-        assert "frame-ancestors 'self'" in answer.headers["content-security-policy"]
+        assert "frame-ancestors 'none'" in answer.headers["content-security-policy"]
 
 
 # ── ARC-025 moving and removing a paper ──────────────────────────────────────────

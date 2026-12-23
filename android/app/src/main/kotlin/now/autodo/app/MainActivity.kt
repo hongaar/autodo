@@ -1,13 +1,11 @@
 package now.autodo.app
 
 import android.annotation.SuppressLint
-import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
-import android.provider.MediaStore
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
@@ -42,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var reach: View
     private lateinit var target: Target
+    private lateinit var screen: Screen
+    private var pageColors: Bridge.Message.Colors? = null
     private var mainFailed = false
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var photo: Uri? = null
@@ -67,12 +67,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         target = connected
-        setContentView(R.layout.activity_main)
+        screen = Screen(this, R.layout.activity_main)
         web = findViewById(R.id.web)
         reach = findViewById(R.id.reach)
         findViewById<Button>(R.id.reach_again).setOnClickListener { web.reload() }
         findViewById<Button>(R.id.reach_change).setOnClickListener {
-            startActivity(Intent(this, ConnectActivity::class.java))
+            startActivity(ConnectActivity.toType(this))
         }
         setUp()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
                 if (web.canGoBack()) web.goBack() else finish()
             }
         })
+        if (savedInstanceState == null) Papers.forget(this)
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(startAddress(intent))
         }
@@ -132,10 +133,11 @@ class MainActivity : AppCompatActivity() {
             // The one bridge, for the connected origin only (APP-002.b).
             WebViewCompat.addWebMessageListener(
                 this.web, Bridge.NAME, Origins.bridgeRules(target.origin),
-            ) { _, message, origin, isMainFrame, _ ->
+            ) { _, data, origin, isMainFrame, _ ->
                 if (isMainFrame && Origins.of(origin.toString()) == target.origin) {
-                    when (Bridge.parse(message.data.orEmpty())) {
+                    when (val message = Bridge.parse(data.data.orEmpty())) {
                         Bridge.Message.Phone -> startActivity(Intent(this, PhoneActivity::class.java))
+                        is Bridge.Message.Colors -> follow(message)
                         null -> Unit
                     }
                 }
@@ -143,12 +145,22 @@ class MainActivity : AppCompatActivity() {
         }
         this.web.webViewClient = Client()
         this.web.webChromeClient = Chrome()
-        this.web.setDownloadListener { url, _, disposition, mime, _ -> download(url, disposition, mime) }
+        this.web.setDownloadListener { url, _, _, _, _ -> fetch(url) }
+    }
+
+    /** The page's colours behind the phone's own bars; Out of reach has the app's own paper (APP-008). */
+    private fun follow(colors: Bridge.Message.Colors) {
+        pageColors = colors
+        if (reach.visibility != View.VISIBLE) screen.paint(colors)
     }
 
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
+            if (Pages.isPaper(target.origin, url)) {
+                fetch(url)
+                return true
+            }
             if (Origins.staysInApp(target.origin, url)) return false
             // Any other site opens in the phone's browser (APP-002.a).
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
@@ -160,7 +172,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (!mainFailed) reach.visibility = View.GONE
+            if (!mainFailed) {
+                reach.visibility = View.GONE
+                pageColors?.let { screen.paint(it) }
+            }
             ShareActivity.resumeAfterLogin(this@MainActivity, url, target.origin)
         }
 
@@ -194,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.reach_body).text =
             getString(R.string.reach_body, Uri.parse(target.origin).host ?: target.origin)
         reach.visibility = View.VISIBLE
+        screen.paint()
     }
 
     private inner class Chrome : WebChromeClient() {
@@ -235,38 +251,40 @@ class MainActivity : AppCompatActivity() {
         runCatching { takePhoto.launch(uri) }.onFailure { cancelChoosing() }
     }
 
-    /** Saves a download of the connected autodo in Downloads, with the page's session (APP-005.b). */
-    private fun download(url: String, disposition: String?, mime: String?) {
+    /** Opens a paper in the phone's own app for it, and saves anything else in Downloads, with the page's session
+     * (APP-005.b, c). */
+    private fun fetch(url: String) {
         if (!Origins.staysInApp(target.origin, url)) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             return
         }
-        val name = Pages.downloadName(disposition, url)
         val saved = Phone.saved(this)
+        toast(getString(R.string.opening), Toast.LENGTH_SHORT)
         background.execute {
-            val done = runCatching {
-                val connection = Net.open(saved, url)
-                if (connection.responseCode != 200) error("HTTP ${connection.responseCode}")
-                val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, name)
-                    put(MediaStore.Downloads.MIME_TYPE, mime ?: connection.contentType ?: "application/octet-stream")
-                    put(MediaStore.Downloads.IS_PENDING, 1)
-                }
-                val item = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: error("no Downloads")
-                contentResolver.openOutputStream(item).use { out ->
-                    connection.inputStream.use { it.copyTo(requireNotNull(out)) }
-                }
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                contentResolver.update(item, values, null, null)
-            }.isSuccess
+            val fetched = runCatching { Papers.fetch(this, saved, url) }.getOrNull()
             runOnUiThread {
-                val text = if (done) getString(R.string.downloaded, name) else getString(R.string.share_failed, name)
-                Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+                when (fetched) {
+                    is Papers.Fetched.Copy -> if (!Papers.open(this, fetched)) keepInDownloads(fetched)
+                    is Papers.Fetched.Downloaded -> toast(getString(R.string.downloaded, fetched.name))
+                    null -> toast(getString(R.string.open_failed, Pages.downloadName(null, url)))
+                }
             }
         }
     }
+
+    /** No app on this phone opens it: it goes to Downloads instead. */
+    private fun keepInDownloads(copy: Papers.Fetched.Copy) {
+        background.execute {
+            val done = runCatching {
+                copy.file.inputStream().use { Papers.save(this, copy.file.name, copy.mime, it) }
+            }.isSuccess
+            runOnUiThread {
+                toast(getString(if (done) R.string.downloaded else R.string.open_failed, copy.file.name))
+            }
+        }
+    }
+
+    private fun toast(text: String, length: Int = Toast.LENGTH_LONG) = Toast.makeText(this, text, length).show()
 
     companion object {
         /** A page of the connected autodo to open, from the share sheet (APP-006). */

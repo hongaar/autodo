@@ -289,21 +289,6 @@
   font-size: 15px;
 }
 
-.originalView {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.pageView {
-  width: 100%;
-  min-height: 360px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: #ffffff;
-}
-
 /* Nothing filed yet: what fills this place, without setting anything up. */
 .empty {
   display: flex;

@@ -30,6 +30,28 @@ object Pages {
         return safe.ifEmpty { "download" }
     }
 
+    private val PAPER = Regex("/api/papers/[^/?#]+/file")
+
+    /** Whether [url] is a paper's own file, which the app fetches itself instead of leaving the page (APP-005.c). */
+    fun isPaper(origin: String, url: String): Boolean =
+        Origins.staysInApp(origin, url) && PAPER.matches(java.net.URI(url).path.orEmpty())
+
+    /** Whether a file opens in the phone's own app for it: the instance says to show it, not to save it. A type
+     * that could run code always comes as an attachment (WEB-003.d), so it is only ever saved. */
+    fun opens(contentDisposition: String?): Boolean =
+        contentDisposition.orEmpty().trim().startsWith("inline", ignoreCase = true)
+
+    private val EXTENSIONS = mapOf(
+        "application/pdf" to "pdf", "image/jpeg" to "jpg", "image/png" to "png",
+        "image/gif" to "gif", "image/webp" to "webp", "text/plain" to "txt",
+    )
+
+    /** [name] with the extension of [mime] when it has none, so that the other app knows what it opens. */
+    fun withExtension(name: String, mime: String): String {
+        val extension = EXTENSIONS[mime] ?: return name
+        return if (Regex(".+\\.[A-Za-z0-9]{1,5}").matches(name)) name else "$name.$extension"
+    }
+
     /** The WebView's settings: scripts for the frontend, passkeys for the app (APP-004), nothing from files. */
     data class WebSettings(
         val javaScript: Boolean = true,

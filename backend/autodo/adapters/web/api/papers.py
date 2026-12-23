@@ -32,7 +32,7 @@ from autodo.adapters.web.api.contracts.papers import (
     Removed,
 )
 from autodo.adapters.web.api.today import asking_about, todos_following
-from autodo.adapters.web.security import DOWNLOAD_ONLY, FRAMED_BY_SELF
+from autodo.adapters.web.security import DOWNLOAD_ONLY
 from autodo.archive import ActionRefused
 from autodo.core.archive import papers as rules
 from autodo.inbox import MAX_SIZE, InboxRefused
@@ -276,13 +276,13 @@ def get(paper: str, _user: _deps.User, papers: Papers) -> PaperDetail:
 
 @router.get("/papers/{paper}/file")
 def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
-    """The paper's own file, shown in the browser, never rendered by autodo (design D4); only
-    autodo itself may frame it (WEB-003.c). A type that could run code on the app's own address,
+    """The paper's own file under its own name, shown by the browser in a tab of its own and never
+    rendered by autodo (design D4, WEB-003.c). A type that could run code on the app's own address,
     such as a web page or a drawing, is only ever downloaded (WEB-003.d)."""
     doc, data = papers.instance.archive.content(_paper(papers, paper))
     kind = _base_type(doc.mime)
+    name = quote(doc.filename or "paper", safe="")
     if kind not in SHOWN_TYPES:
-        name = quote(doc.filename or "paper", safe="")
         return Response(
             data,
             media_type="application/octet-stream",
@@ -296,10 +296,9 @@ def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
         data,
         media_type=kind,
         headers={
-            "Content-Disposition": "inline",
+            "Content-Disposition": f"inline; filename*=UTF-8''{name}",
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
-            FRAMED_BY_SELF: "1",
         },
     )
 

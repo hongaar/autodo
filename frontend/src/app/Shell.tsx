@@ -206,7 +206,7 @@ function Frame() {
           <Outlet />
         </Moving>
       </main>
-      <footer className={styles.bar}>
+      <footer className={styles.bar} data-phone-bar>
         <Places current={place} wide={false} />
         <FindField place={findIn} finding={finding} />
       </footer>
