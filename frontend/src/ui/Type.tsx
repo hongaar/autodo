@@ -10,9 +10,13 @@ export function Headline({ children, sweep = false }: { children: ReactNode; swe
   );
 }
 
-/** A page title, 38px on a phone and 56px wide. */
-export function Title({ children }: { children: ReactNode }) {
-  return <h1 className={styles.title}>{children}</h1>;
+/** A page title, 38px on a phone and 56px wide. `first`: it is the page's first line, beside your picture (Shell). */
+export function Title({ children, first = false }: { children: ReactNode; first?: boolean }) {
+  return (
+    <h1 className={styles.title} data-first-line={first || undefined}>
+      {children}
+    </h1>
+  );
 }
 
 /** An uppercase mono section label, 12px. */

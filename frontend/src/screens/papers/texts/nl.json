@@ -78,8 +78,6 @@
   "papers.short.paper": "Een papier",
   "papers.short.label": "Het papier, in het kort",
   "papers.open_original": "Open het origineel",
-  "papers.close_original": "Sluit het origineel",
-  "papers.new_tab": "Open het in een nieuw tabblad",
   "papers.kind.manual": "Handleiding",
   "papers.warranty.until": "Garantie tot {date}.",
   "papers.warranty.by_law": "Garantie tot {date}: 2 jaar volgens de wet, want er staat geen andere op.",

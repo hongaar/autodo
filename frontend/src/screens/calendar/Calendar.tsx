@@ -316,12 +316,10 @@ export function Calendar() {
   const current = openEvent ?? changing;
   return (
     <div className={`${styles.calendar} ${wide ? styles.wide : styles.phone}`} data-screen="calendar">
-      <div className={styles.top}>
-        <div className={styles.titleRow}>
-          <Title>{t("place.calendar")}</Title>
-          {wide && <WeekHead week={week} wide onWeek={(key) => go(null, key)} />}
-        </div>
-        <div className={styles.topActions}>
+      <div className={styles.top} data-first-line>
+        <Title>{t("place.calendar")}</Title>
+        {wide && <WeekHead week={week} wide onWeek={(key) => go(null, key)} />}
+        <div className={styles.topActions} data-top-actions>
           {wide ? (
             <button
               type="button"

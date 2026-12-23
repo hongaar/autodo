@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Photos taken for a file field, before the page gets them (APP-005.a). -->
+<!-- Photos taken for a file field, before the page gets them (APP-005.a), and the paper that is open in another
+     app (APP-005.c). -->
 <paths>
     <cache-path name="photos" path="photos/" />
+    <cache-path name="papers" path="papers/" />
 </paths>

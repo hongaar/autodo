@@ -317,7 +317,9 @@ export function Today() {
     <div className={styles.today} data-screen="today" data-weather={data.weather}>
       <div className={styles.lead}>
         <TopNote>
-          <p className={styles.date}>{t("today.date", { date })}</p>
+          <p className={styles.date} data-first-line>
+            {t("today.date", { date })}
+          </p>
         </TopNote>
         <Headline sweep={sweep}>{t(`weather.${data.weather}`)}</Headline>
         <p

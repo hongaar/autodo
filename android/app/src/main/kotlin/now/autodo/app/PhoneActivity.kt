@@ -15,9 +15,9 @@ class PhoneActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_phone)
+        Screen(this, R.layout.activity_phone)
         findViewById<Button>(R.id.phone_change).setOnClickListener {
-            startActivity(Intent(this, ConnectActivity::class.java))
+            startActivity(ConnectActivity.toType(this))
         }
         findViewById<Button>(R.id.phone_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.phone_log_out).setOnClickListener { logOut() }
@@ -58,10 +58,9 @@ class PhoneActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.phone_user).text =
             phone.user?.let { getString(R.string.phone_logged_in, it) } ?: getString(R.string.phone_logged_out)
         findViewById<Button>(R.id.phone_log_out).isEnabled = phone.loggedIn
-        findViewById<TextView>(R.id.phone_app_version).text = getString(R.string.phone_app_version, phone.appVersion)
-        findViewById<TextView>(R.id.phone_autodo_version).text =
-            phone.autodoVersion?.let { getString(R.string.phone_autodo_version, it) }
-                ?: getString(R.string.phone_autodo_unknown)
+        findViewById<TextView>(R.id.phone_versions).text =
+            phone.autodoVersion?.let { getString(R.string.phone_versions, phone.appVersion, it) }
+                ?: getString(R.string.phone_version, phone.appVersion)
     }
 
     private fun logOut() {
@@ -75,6 +74,7 @@ class PhoneActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 Phone.forgetSession()
+                Papers.forget(this)
                 startActivity(
                     Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),

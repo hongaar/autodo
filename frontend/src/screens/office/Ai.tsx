@@ -114,7 +114,7 @@ export function AiGroups({
             state="needs_you"
             stateText={t("connections.needs_you")}
             act={
-              <Button kind="act" onClick={() => open({ ai: services.length ? "model" : "add" })}>
+              <Button kind="open" onClick={() => open({ ai: services.length ? "model" : "add" })}>
                 {t(services.length ? "ai.choose" : "ai.add")}
               </Button>
             }

@@ -205,7 +205,7 @@ function Logins({ logins, changed }: { logins: Login[]; changed: () => void }) {
         title={t("installation.logins.add")}
         line={t("installation.logins.add_line")}
         act={
-          <Button kind="act" onClick={() => setSheet({ kind: "new" })}>
+          <Button kind="open" onClick={() => setSheet({ kind: "new" })}>
             {t("installation.logins.add")}
           </Button>
         }

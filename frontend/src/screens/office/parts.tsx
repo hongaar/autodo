@@ -60,7 +60,7 @@ export function Row({
       {line && <span className={styles.rowLine}>{line}</span>}
       {meta && <span className={styles.meta}>{meta}</span>}
       {(act || links) && (
-        <div className={styles.links}>
+        <div className={`${styles.links} ${act ? styles.withAct : ""}`}>
           {act}
           {links}
         </div>

@@ -143,7 +143,7 @@ no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
   marked, with a field to narrow by name.
 - A paper's In short is drawn as the paper itself, slightly turned on a panel: who it is from, one sentence,
   and its amount in yellow. Each value read from it is pressable, to correct it. "Open the original" under it
-  shows the file in the sheet.
+  opens the file in a new tab.
 
 A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
 

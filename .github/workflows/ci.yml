@@ -138,7 +138,7 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
+      - run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -147,6 +147,8 @@ jobs:
           path: |
             android/core/build/test-results/test/*.xml
             android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/tests/testDebugUnitTest/**
+            android/app/build/screens/*.png
             android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: ignore
 

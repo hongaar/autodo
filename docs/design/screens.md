@@ -37,8 +37,8 @@ These came out of the owner's feedback and apply everywhere.
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
   cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
-- **Your menu.** The avatar (top right on the phone, bottom of the rail next to your name) shows your picture,
-  or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out"; inside the
+- **Your menu.** The avatar (top right on the phone, beside the page's first line when there is one area; bottom
+  of the rail next to your name) shows your picture, or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out"; inside the
   autodo app for Android also "This phone", after Your profile. Nothing else leads to the Back office, and
   Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
@@ -157,7 +157,7 @@ It is a child of Today, not a place.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
-  "Open the original" under it shows the file in the sheet. Then its question from Today, its todos, each a todo card done right there,
+  "Open the original" under it opens the file in a new tab. Then its question from Today, its todos, each a todo card done right there,
   its events under "In Calendar" as on a mail, Related (the mail, the payments) and What happened.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
@@ -246,7 +246,8 @@ It is a child of Today, not a place.
 ![Back office on a phone](screens/backoffice-phone.png)
 
 Plain off-white, thin ink
-rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
+rules, no coloured paper, no rail: you can see you left the daily app. "‹ Back to Today" top left, the page's
+name right.
 
 On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
@@ -285,8 +286,9 @@ sections are a plain menu on the left.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
-  you, On, Off) and at most one solid ink action ("Sign in again", "Check the certificate", "Make one now", "Try again",
-  "Add cloud storage", "Choose where"). Passwords and keys are never shown.
+  you, On, Off) and at most one button: solid ink when it acts right there ("Sign in again", "Make one now", "Try
+  again"), ink-edged with an arrow when it opens a sheet ("Add cloud storage →", "Choose where →"). Every button that
+  adds something looks the same and has the same space around it, in a row or under a group. Passwords and keys are never shown.
 - Cloud storage works like AI services: each connected service (Proton Drive, Google Drive) with its account and
   "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
   backup row is always there: "Backup, to your Google Drive" with "Make one now" and "Change" (any connected
@@ -448,6 +450,8 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
 - The header: "Calendar", then previous week, the week as a button ("Week 50 · 7–13 December") that opens a
   small month calendar with week numbers, next week, and "This week" when another week is shown. The week is in
   the address. At the right a plain link "Calendar app link" (an icon on a phone) and "New event".
+  From 900px wide the title and those two share the first row and the week has the second; from 1500px wide all
+  of it is one row. Nothing moves when "This week" appears.
 - Wide: the week fills the window without a page scroll. Seven day columns, today's marked; on top a band
   with what is due (yellow, a clock, no tick box) and all-day events; under it the hours, 08:00 to 20:00, wider
   when an event needs it. Overlapping events sit side by side, each further one indented. A stay over several
@@ -480,6 +484,9 @@ board "The Android app":
   Change the address.
 - **Put this in Papers?** A file shared to autodo from another app, with Put it in and Cancel; then "In the
   Inbox". Shared text opens Find or ask with that text.
+- **Opening a paper.** "Open the original" opens the file in the phone's own app for it; Back returns to autodo.
+- **The phone's bars.** The status bar has the page's paper behind it, the navigation bar the colour of the bar
+  with the places.
 - **This phone.** The address with Change, who is logged in with Log out, and the versions. Opened from your
   menu, only inside the app.
 - **Notifications** say only how many things need you, or that autodo is locked after a restart: never names,

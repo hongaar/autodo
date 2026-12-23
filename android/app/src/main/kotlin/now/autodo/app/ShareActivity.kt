@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.text.format.Formatter
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -41,10 +42,14 @@ class ShareActivity : AppCompatActivity() {
                 finish()
             }
             Share.Kind.PAPER -> {
-                setContentView(R.layout.activity_share)
+                Screen(this, R.layout.activity_share)
                 mime = type ?: mime
                 findViewById<Button>(R.id.share_cancel).setOnClickListener { finish() }
                 findViewById<Button>(R.id.share_put).setOnClickListener { put() }
+                findViewById<Button>(R.id.share_open).setOnClickListener {
+                    open("${target.origin}/papers")
+                    finish()
+                }
                 if (pendingPath != null) {
                     ready(File(pendingPath))
                 } else {
@@ -108,6 +113,7 @@ class ShareActivity : AppCompatActivity() {
     private fun ready(shared: File) {
         file = shared
         findViewById<TextView>(R.id.share_name).text = shared.name
+        findViewById<TextView>(R.id.share_size).text = Formatter.formatShortFileSize(this, shared.length())
         enable(true)
     }
 
@@ -142,8 +148,9 @@ class ShareActivity : AppCompatActivity() {
                 when (code) {
                     200 -> {
                         shared.delete()
-                        Toast.makeText(this, getString(R.string.share_done, shared.name), Toast.LENGTH_LONG).show()
-                        finish()
+                        findViewById<View>(R.id.share_ask).visibility = View.GONE
+                        findViewById<View>(R.id.share_status).visibility = View.GONE
+                        findViewById<View>(R.id.share_done).visibility = View.VISIBLE
                     }
                     401 -> {
                         // Log in first, then come back to the same file (APP-006.b).

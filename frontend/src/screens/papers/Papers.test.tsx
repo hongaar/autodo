@@ -50,8 +50,9 @@ spec(["ARC-030.b"], "the paper in short, a value corrected by pressing it, and i
   await user.click(within(todos).getByRole("button", { name: /I've paid it/ }));
   expect(await within(todos).findByText(/Done: /)).toBeInTheDocument();
   expect(within(todos).getByRole("button", { name: "Undo" })).toBeInTheDocument();
-  await user.click(within(opened).getByRole("button", { name: "Open the original" }));
-  expect(within(opened).getByTitle("Tandartspraktijk Linde, bill 2026-1187")).toBeInTheDocument();
+  const original = within(opened).getByRole("link", { name: "Open the original" });
+  expect(original).toHaveAttribute("href", expect.stringMatching(/\/papers\/linde\/file$/));
+  expect(original).toHaveAttribute("target", "_blank");
 });
 
 test("a field is corrected in place", async () => {
