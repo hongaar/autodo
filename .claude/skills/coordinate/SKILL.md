@@ -70,7 +70,10 @@ scratch each time.
    loop"). Add Backlog issues missing from the ranking. Check each worker's open PR for being behind `main`
    (`mergeable_state` is `behind`, or `behind_by` > 0 in `…/compare/main...<head>`) and `message_thread` that
    worker: `main moved: <PR link> is behind; merge it in if the move matters for your PR.` Do this also as soon as a `merged:` message
-   arrives. Workers update their own branches; you never push to them.
+   arrives. Workers update their own branches; you never push to them. Check the open release PR (head branch
+   `release/*`): while its auto-merge is on, `message_thread` each worker with a PR about to merge: `release
+   <PR link> is auto-merging: hold your merge until it has merged.` If its checks fail, tell the project chat
+   with `message_coordinator`.
 4. **Schedule**: rewrite the next-up list (see "The next-up list"). Also do this at once whenever the Todo
    queue changes between wakes.
 5. **Report**: write the digest if the owner is here or something new needs them. Otherwise end the turn

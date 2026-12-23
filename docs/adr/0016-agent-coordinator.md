@@ -29,7 +29,8 @@ Facts about the platform that shape the design:
   it stays awake. Scheduled tasks fire at most hourly.
 - A PR's GitHub events go to one subscribed session at a time.
 - A worker merges its own PR once its checks pass and it has no conflicts, then deletes its temporary prototype
-  fork and its plan file in the project files. Approval of full-lane proposals
+  fork and its plan file in the project files. While the release PR (head branch `release/*`) has auto-merge
+  on, no PR merges into `main`: each merge rebuilds the release PR and restarts its approval and auto-merge. Approval of full-lane proposals
   (CLAUDE.md) and the constitution's approval rules stay with the owner.
 
 ## Decision
@@ -61,7 +62,8 @@ Facts about the platform that shape the design:
    for review, CI that stays red after the worker gave up.
 3. **Clean up**: tick checklist items on issues as CLAUDE.md "Close the loop" describes, if the worker didn't.
    Nudge each worker whose open PR is behind `main`, also as soon as a worker reports `merged:`, since a worker
-   isn't told when `main` moves. The worker decides whether it needs it.
+   isn't told when `main` moves. The worker decides whether it needs it. Check the release PR: while its
+   auto-merge is on, remind each worker about to merge to hold off; if its checks fail, tell the project chat.
 4. **Schedule**: rewrite the next-up list in project memory, so the project chat can fill each free slot from
    its top. The Coordinator doesn't ask for workers itself.
 5. **Report**: if the owner is present, or something now needs them, write the digest in the Coordinator thread.
