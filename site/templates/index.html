@@ -344,7 +344,8 @@ curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre
 {% endif %}
 {% set release = stable or next %}
           <p>Every image is signed in the open by the release workflow with <a href="https://docs.sigstore.dev/cosign/">cosign</a>.
-            With cosign installed, <code>autodo install</code> and <code>autodo upgrade</code> check it themselves. To check by hand:</p>
+            With cosign installed, <code>autodo install</code> and <code>autodo upgrade</code> check it themselves.
+            Without it, you trust the digest in <a href="/releases.json">releases.json</a> and the registry. To check by hand:</p>
           <pre><code>cosign verify {{ image }}@{{ release.digest if release else "sha256:&lt;digest from releases.json&gt;" }} \
   --certificate-identity {{ signer }} \
   --certificate-oidc-issuer {{ issuer }}</code></pre>

@@ -21,6 +21,7 @@ The image holds no data and no secrets. `scripts/smoke` checks a fresh build end
 
 ```bash
 docker run -d --name autodo-test --restart unless-stopped \
+  --cap-drop ALL --security-opt no-new-privileges \
   -p 127.0.0.1:8445:8443 -v autodo-test-state:/state autodo:local
 docker logs autodo-test   # the setup token and the CA fingerprint
 ```
@@ -38,6 +39,11 @@ docker logs autodo-test   # the setup token and the CA fingerprint
 
 - It keeps its options in `~/.config/autodo/autodo.env` (`%APPDATA%\autodo\autodo.env` on Windows), so an
   upgrade recreates the container with the same flags.
+- It runs the container with `--cap-drop ALL` and `--security-opt no-new-privileges`: nothing in the image needs
+  a capability, and Tailscale runs in userspace mode. Two runtimes go without the second flag. `wslc` has no
+  `--security-opt`, and Docker from a snap can't start a container with it (AppArmor, Launchpad bug 1908448).
+- It checks an image's signature only when `cosign` is installed (LCH-013). Without it, trust rests on the digest
+  in autodo.now's `releases.json` and on the registry.
 - It labels its container and volumes `now.autodo.launcher=<instance>` and refuses to touch anything without
   that label. It doesn't take over an `autodo-state` volume it didn't create.
 - `autodo upgrade` copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept)

@@ -29,7 +29,9 @@ fail() {
   exit 1
 }
 
-"$RUNTIME" run -d --name "$NAME" -p "127.0.0.1:${PORT}:8443" -v "${VOLUME}:/state" "$IMAGE" >/dev/null
+# Without privileges, as the launcher runs it (LCH-024).
+"$RUNTIME" run -d --name "$NAME" --cap-drop ALL --security-opt no-new-privileges \
+  -p "127.0.0.1:${PORT}:8443" -v "${VOLUME}:/state" "$IMAGE" >/dev/null
 
 status=starting
 for _ in $(seq 1 90); do
@@ -40,6 +42,12 @@ for _ in $(seq 1 90); do
 done
 [ "$status" = healthy ] || fail "not healthy after 180 s (status: $status)"
 echo "smoke: healthy"
+
+# tini, and with it every program it starts, holds no capability and cannot gain one.
+privileges=$("$RUNTIME" exec "$NAME" grep -E '^(CapBnd|NoNewPrivs):' /proc/1/status)
+[ "$(tr -d '[:space:]' <<<"$privileges")" = "CapBnd:0000000000000000NoNewPrivs:1" ] \
+  || fail "the app runs with privileges: $privileges"
+echo "smoke: no capabilities, no new privileges"
 
 "$RUNTIME" cp "$NAME:/state/tls/ca.pem" "$WORK/ca.pem"
 body=$(curl --silent --show-error --fail --cacert "$WORK/ca.pem" "https://127.0.0.1:${PORT}/healthz")

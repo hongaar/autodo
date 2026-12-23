@@ -48,7 +48,7 @@ The launcher SHALL invoke only the runtime subcommands `info`, `pull`, `image in
 #### Scenario: LCH-003.a Default install
 - **GIVEN** `releases.json` gives stable `1.0.0` with digest `sha256:<64 hex>` and a fake runtime whose container becomes healthy and logs a setup token
 - **WHEN** `autodo install` runs
-- **THEN** it SHALL pull `ghcr.io/hongaar/autodo@sha256:<64 hex>`, run container `autodo` with `-p 127.0.0.1:8443:8443`, `-v autodo-state:/state` and `--restart unless-stopped` and no other `-v`, print `https://localhost:8443/` and the setup token line, and write a settings file with channel `stable`, port `8443`, lan `0`, version `1.0.0` and that digest
+- **THEN** it SHALL pull `ghcr.io/hongaar/autodo@sha256:<64 hex>`, run container `autodo` with `-p 127.0.0.1:8443:8443`, `-v autodo-state:/state` `--restart unless-stopped`, `--cap-drop ALL` and `--security-opt no-new-privileges` and no other `-v`, print `https://localhost:8443/` and the setup token line, and write a settings file with channel `stable`, port `8443`, lan `0`, version `1.0.0` and that digest
 
 #### Scenario: LCH-003.b Options are applied and kept
 - **WHEN** `autodo install --channel next --port 9443 --lan` runs, and later `autodo install --backup /tmp/b` runs for another instance
@@ -251,12 +251,12 @@ Windows PowerShell 5.1.
 - **THEN** each SHALL pass with the expectations of LCH-017 in place of the POSIX runtime's
 
 ### Requirement: LCH-017 Driving `wslc`
-The twin SHALL use `wslc` as its only runtime and record `runtime=wslc`. It SHALL run the container with `--restart always`, since `wslc` has no `unless-stopped`, and with `-e AUTODO_RUNTIME=wslc` (CTR-005.c). It SHALL read container state, labels and volume names only from JSON (`inspect --format json`, `volume inspect`) and `volume ls --filter label=… -q`, and never pass a Go template.
+The twin SHALL use `wslc` as its only runtime and record `runtime=wslc`. It SHALL run the container with `--restart always`, since `wslc` has no `unless-stopped`, and with `-e AUTODO_RUNTIME=wslc` (CTR-005.c). It SHALL drop all capabilities (LCH-024) but pass no `--security-opt`, which `wslc` does not know. It SHALL read container state, labels and volume names only from JSON (`inspect --format json`, `volume inspect`) and `volume ls --filter label=… -q`, and never pass a Go template.
 
 #### Scenario: LCH-017.a Run flags on `wslc`
-- **GIVEN** `releases.json` gives stable `1.0.0` with digest `sha256:<64 hex>` and a fake `wslc` whose container becomes healthy
+- **GIVEN** `releases.json` gives stable `1.0.0` with digest `sha256:<64 hex>` and a fake `wslc` that rejects `--security-opt`, as `wslc` 3.0.5 does, and whose container becomes healthy
 - **WHEN** `autodo install` runs
-- **THEN** `wslc` SHALL record `run -d --name autodo --label now.autodo.launcher=autodo --restart always -p 127.0.0.1:8443:8443 -e AUTODO_RUNTIME=wslc -v autodo-state:/state` with `ghcr.io/hongaar/autodo@sha256:<64 hex>`, and the settings file SHALL hold `runtime=wslc`
+- **THEN** `wslc` SHALL record `run -d --name autodo --label now.autodo.launcher=autodo --restart always --cap-drop ALL -p 127.0.0.1:8443:8443 -e AUTODO_RUNTIME=wslc -v autodo-state:/state` with `ghcr.io/hongaar/autodo@sha256:<64 hex>`, and the settings file SHALL hold `runtime=wslc`
 
 #### Scenario: LCH-017.b Inspection through JSON only
 - **GIVEN** a fake `wslc` that rejects any `--format` value other than `json` and `table`, as `wslc` 3.0.5 does
@@ -342,3 +342,16 @@ Run as a script block in the user's PowerShell session, as `irm https://autodo.n
 #### Scenario: LCH-023.c A wrong argument
 - **WHEN** `autodo lan`, or `autodo lan maybe`, runs
 - **THEN** it SHALL exit non-zero naming `autodo lan on` and `autodo lan off`, and record no runtime call
+
+### Requirement: LCH-024 The container runs without privileges
+Every time the launcher runs the app's container (install, upgrade, automatic rollback, `rollback`, `lan` and `papers`), it SHALL drop all Linux capabilities with `--cap-drop ALL` and stop the container's programs from gaining privileges with `--security-opt no-new-privileges`. It SHALL leave out only the second flag, and only where the runtime can't start a container with it: `wslc` (LCH-017), and Docker installed as a snap.
+
+#### Scenario: LCH-024.a Every run drops privileges
+- **GIVEN** a fake runtime that records every invocation, as docker and as podman
+- **WHEN** `autodo install`, `autodo upgrade`, `autodo rollback` and `autodo lan on` run
+- **THEN** each recorded `run` of the app's container SHALL contain `--cap-drop ALL` and `--security-opt no-new-privileges`
+
+#### Scenario: LCH-024.b Docker from a snap
+- **GIVEN** a `docker` on `PATH` in a folder that ends in `snap/bin`
+- **WHEN** `autodo install` runs
+- **THEN** the recorded `run` SHALL contain `--cap-drop ALL` and no `--security-opt`, and the install SHALL complete

@@ -109,9 +109,11 @@ def test_default_install(host: Host) -> None:
     assert ["pull", ref("1.0.0")] in calls
     assert ["volume", "create", "--label", "now.autodo.launcher=autodo", "autodo-state"] in calls
     run = next(c for c in calls if c[0] == "run")
+    no_new_privileges = [] if host.ps else ["--security-opt", "no-new-privileges"]  # LCH-017
     assert run == [
         "run", "-d", "--name", "autodo", "--label", "now.autodo.launcher=autodo",
-        "--restart", "unless-stopped", "-p", "127.0.0.1:8443:8443",
+        "--restart", "unless-stopped", "--cap-drop", "ALL", *no_new_privileges,
+        "-p", "127.0.0.1:8443:8443",
         "-v", "autodo-state:/state", ref("1.0.0"),
     ]  # fmt: skip
     assert "https://localhost:8443/" in result.stdout
