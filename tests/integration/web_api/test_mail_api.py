@@ -1,6 +1,6 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
+MTR-020.a/b, MTR-021.a/b/c, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
 MTR-033.a/b/c, MTR-042.a, MTR-045.a/b, BRF-019.a.
 Synthetic only: example.com senders.
 """
@@ -16,6 +16,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from autodo.core.assistant.links import CONFIRMED
+from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import invoice_pdf
 from tests.fixtures.sheet_events import follow_up
@@ -110,6 +112,39 @@ def test_each_mail_in_its_folder(m: Mail) -> None:
     assert listed["counts"] == {"needs_you": 1, "for_reading": 1, "waiting": 0, "put_away": 2}
     assert listed["noise"] == 1
     assert listed["rows"][0]["on_today"] is True
+
+
+def _todo_for(m: Mail, subject: str, title: str) -> int:
+    instance, mail = m.t.instance, m.t.mail(subject)
+    todo = instance.todos.add("alex", mail.scope_id, title)
+    with instance.store.session() as session:
+        at = instance.attribution("alex")
+        session.add_link(todo, mail.item_id, FOLLOWS_UP, 1000, CONFIRMED, at)
+    return todo
+
+
+@pytest.mark.spec("MTR-021.c")
+def test_put_away_once_its_todos_are_done(m: Mail) -> None:
+    t, todos = m.t, m.t.instance.todos
+    for subject in (LETTER, "Contract"):
+        t.deliver(subject)
+    t.sweep()
+    first = _todo_for(m, LETTER, "Sign the form")
+    second = _todo_for(m, LETTER, "Pack a lunch")
+    unwanted = _todo_for(m, "Contract", "Read the contract")
+    assert sorted(m.subjects("needs_you")) == ["Contract", LETTER]
+    before = len(t.server.commands)
+
+    todos.set_state("alex", first, TodoState.DONE)
+    assert LETTER in m.subjects("needs_you")
+    todos.set_state("alex", second, TodoState.DONE)
+    assert m.subjects("put_away") == [LETTER]
+    todos.set_state("alex", second, TodoState.OPEN)
+    assert LETTER in m.subjects("needs_you")
+
+    todos.set_state("alex", unwanted, TodoState.DISMISSED)
+    assert m.subjects("for_reading") == ["Contract"]
+    assert len(t.server.commands) == before
 
 
 @pytest.mark.spec("MTR-021.b")

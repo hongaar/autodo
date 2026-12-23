@@ -3630,7 +3630,8 @@
     },
     "EVT-012.a": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f"
+        "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f",
+        "tests/e2e/whole/test_calendar.py::test_the_header_keeps_its_place_in_another_week": "6d6f0449f00e02a7"
       },
       "text": "27bd83d30b655091"
     },
@@ -6376,6 +6377,12 @@
         "tests/integration/web_api/test_mail_api.py::test_narrowed_to_an_area": "81de4d4eabd56d3b"
       },
       "text": "2a70c6691a7a5bfe"
+    },
+    "MTR-021.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_put_away_once_its_todos_are_done": "39d54f2a07c64aec"
+      },
+      "text": "b53a47c47f84d119"
     },
     "MTR-022.a": {
       "tests": {
@@ -9772,7 +9779,7 @@
       "tests": {
         "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e",
         "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8",
-        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "9c9064c871232f0d"
+        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "d064b1581eac783d"
       },
       "text": "c0ab0da8102ed38b"
     },
