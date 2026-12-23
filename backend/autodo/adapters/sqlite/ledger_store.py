@@ -36,6 +36,8 @@ class AccountRow:
 class KnownEntry:
     item_id: int
     deleted: bool
+    source_gone: bool
+    """Whether the import it came from was undone while another source kept it (LED-028)."""
 
 
 def _transaction(m: Any) -> Transaction:
@@ -215,14 +217,20 @@ class LedgerStoreMixin:
 
     def known_entries(self, account_id: int, keys: list[str]) -> dict[str, KnownEntry]:
         rows = self.c.execute(
-            select(t.bank_transaction.c.entry_key, t.item.c.id, t.item.c.deleted_at)
+            select(
+                t.bank_transaction.c.entry_key,
+                t.item.c.id,
+                t.item.c.deleted_at,
+                t.bank_statement.c.deleted_at,
+            )
             .join(t.item, t.item.c.id == t.bank_transaction.c.item_id)
+            .join(t.bank_statement, t.bank_statement.c.id == t.bank_transaction.c.statement_row)
             .where(
                 t.bank_transaction.c.account_id == account_id,
                 t.bank_transaction.c.entry_key.in_(keys),
             )
         )
-        return {str(r[0]): KnownEntry(int(r[1]), r[2] is not None) for r in rows}
+        return {str(r[0]): KnownEntry(int(r[1]), r[2] is not None, r[3] is not None) for r in rows}
 
     def add_bank_transaction(
         self, item_id: int, account_id: int, statement_row: int, key: str, e: Entry

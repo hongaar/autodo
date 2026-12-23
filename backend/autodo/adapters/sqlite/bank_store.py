@@ -24,6 +24,11 @@ def _at(value: str | None) -> datetime | None:
     return None if value is None else datetime.fromisoformat(value)
 
 
+def _kind(source: str) -> str:
+    """The kind of source a batch came from: every bank fetch is one, each file format its own."""
+    return "bank" if source.startswith("bank:") else source
+
+
 def _link(m: Any) -> BankLink:
     return BankLink(
         int(m["id"]),
@@ -252,10 +257,11 @@ class BankStoreMixin:
         booked: date,
         amount_minor: int,
         counterparty_iban: str | None,
-        fetched: bool,
+        source: str,
     ) -> list[int]:
-        """Live transactions of the account from the other kind of source (a fetch for a file,
-        a file for a fetch) on that day with that amount and counterparty IBAN, oldest first."""
+        """Live transactions of the account from another kind of source than ``source`` on that
+        day with that amount and counterparty IBAN, oldest first. All bank fetches are one kind,
+        and each statement file format is its own."""
         tx, s, b = t.bank_transaction, t.bank_statement, t.import_batch
         query = (
             select(tx.c.item_id, b.c.source)
@@ -274,6 +280,27 @@ class BankStoreMixin:
             query = query.where(tx.c.counterparty_iban == counterparty_iban)
         else:
             query = query.where(tx.c.counterparty_iban.is_(None))
-        return [
-            int(r[0]) for r in self.c.execute(query) if str(r[1]).startswith("bank:") != fetched
-        ]
+        kind = _kind(source)
+        return [int(r[0]) for r in self.c.execute(query) if _kind(str(r[1])) != kind]
+
+    def entries_of(self, statement_rows: list[int]) -> list[int]:
+        """The transactions these statements hold, whichever source came first."""
+        tx, e = t.bank_transaction.c, t.bank_entry_source.c
+        first = select(tx.item_id).where(tx.statement_row.in_(statement_rows))
+        also = select(e.item_id).where(e.statement_row.in_(statement_rows))
+        return [int(r[0]) for r in self.c.execute(first.union(also))]
+
+    def sourced_entries(self, item_ids: set[int]) -> set[int]:
+        """Which of these transactions a statement or fetch that was not undone still holds."""
+        tx, e, s = t.bank_transaction, t.bank_entry_source, t.bank_statement
+        first = (
+            select(tx.c.item_id)
+            .join(s, s.c.id == tx.c.statement_row)
+            .where(tx.c.item_id.in_(item_ids), s.c.deleted_at.is_(None))
+        )
+        also = (
+            select(e.c.item_id)
+            .join(s, s.c.id == e.c.statement_row)
+            .where(e.c.item_id.in_(item_ids), s.c.deleted_at.is_(None))
+        )
+        return {int(r[0]) for r in self.c.execute(first.union(also))}

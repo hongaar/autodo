@@ -249,3 +249,65 @@ def test_undo_removes_an_account_the_import_created(ledger: Ledger) -> None:
     assert ledger.instance.ledger.accounts() == []
     (again,) = ledger.upload(camt053(january()), ledger.household).accounts
     assert (again.scope_id, again.new) == (ledger.household, 5)
+
+
+# ── one account in two file formats (LED-028) ───────────────────────────────
+@pytest.mark.spec("LED-028.c")
+@pytest.mark.parametrize("camt_first", [True, False])
+def test_the_same_payments_in_another_format(ledger: Ledger, camt_first: bool) -> None:
+    shop = fake_iban()
+    held = [
+        Entry("-10.00", "2027-01-10", "Example Shop", shop, "Order 1", ref="R1"),
+        Entry("-20.00", "2027-01-11", "Example Shop", shop, "Order 2", ref="R2"),
+        Entry("-20.00", "2027-01-11", "Example Shop", shop, "Order 3", ref="R3"),
+    ]
+    more = [*held, Entry("-5.00", "2027-01-12", "Example Cafe", ref="R4")]
+    write = [camt053, mt940] if camt_first else [mt940, camt053]
+    first = write[0](Statement(id="1", entries=held))
+    second = write[1](Statement(id="2", entries=more))
+    ledger.upload(first, name="first")
+    (done,) = ledger.upload(second, name="second").accounts
+    assert (done.new, done.known) == (1, 3)
+    (again,) = ledger.upload(second, name="second").accounts
+    assert (again.new, again.known) == (0, 4)
+    found = ledger.instance.ledger.transactions(ledger.account())
+    assert sorted(t.amount_minor for t in found) == [-2000, -2000, -1000, -500]
+    both = next(t for t in found if t.amount_minor == -1000)
+    opened = ledger.instance.ledger.transaction(both.item_id)
+    assert opened is not None
+    assert opened[1].filename == "first" and "second" in opened[1].also
+
+
+@pytest.mark.spec("LED-028.d")
+def test_undoing_one_of_two_formats(ledger: Ledger) -> None:
+    camt, mt = camt053(january()), mt940(january(refs=False))
+    first = ledger.upload(camt)
+    second = ledger.upload(mt, name="statement.sta")
+    assert first.action_id is not None and second.action_id is not None
+    undo = ledger.instance.assistant.undo
+    undo("alex", first.action_id)
+    assert len(ledger.descriptions()) == 5  # the MT940 file still holds them
+    for data in (mt, camt):
+        (again,) = ledger.upload(data).accounts
+        assert (again.new, again.known) == (0, 5)
+    undo("alex", second.action_id)
+    assert len(ledger.descriptions()) == 5  # the later imports still hold them
+
+
+def test_undoing_both_formats_leaves_nothing(ledger: Ledger) -> None:
+    first = ledger.upload(camt053(january()))
+    second = ledger.upload(mt940(january(refs=False)), name="statement.sta")
+    assert first.action_id is not None and second.action_id is not None
+    ledger.instance.assistant.undo("alex", first.action_id)
+    ledger.instance.assistant.undo("alex", second.action_id)
+    assert all(a.transactions == 0 for a in ledger.instance.ledger.accounts())
+    (again,) = ledger.upload(mt940(january(refs=False)), name="statement.sta").accounts
+    assert again.new == 5
+
+
+def test_payments_the_other_format_tells_apart_stay_apart(ledger: Ledger) -> None:
+    """Another counterparty IBAN on the same day and amount is another payment (P4)."""
+    one, other = (Entry("-10.00", "2027-01-10", "Shop", fake_iban()) for _ in range(2))
+    ledger.upload(camt053(Statement(id="1", entries=[one])))
+    (done,) = ledger.upload(mt940(Statement(id="2", entries=[other]))).accounts
+    assert (done.new, done.known) == (1, 0)
