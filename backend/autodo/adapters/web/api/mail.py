@@ -74,7 +74,7 @@ def _where(view: MailView, language: str) -> WhereAndWhy:
     """Where it was put: its scope, the labels and folder the mailbox tools applied (MTR-022)."""
     applied = [a for a in view.actions if a.state is State.APPLIED]
     labels = [str(a.inputs["label"]) for a in applied if a.tool == tr.LABEL and "label" in a.inputs]
-    moved = [str(a.inputs["to"]) for a in applied if a.tool == tr.MOVE and "to" in a.inputs]
+    moved = [str(a.result["to"]) for a in applied if a.tool == tr.MOVE and a.result]
     triage = view.triage
     why = triage.reason if triage else None
     if triage and triage.review and not why:

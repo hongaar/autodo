@@ -69,6 +69,6 @@
   "mail.wait.by": "Geen antwoord op {by}, dan zet ik een todo op Vandaag.",
   "mail.wait.answered": "Ze hebben geantwoord",
   "mail.wait.not_needed": "Geen antwoord nodig",
-  "mail.wait.line.answered": "Weggelegd. Ik wacht niet meer.",
-  "mail.wait.line.not_needed": "Weggelegd. Mail zoals deze wacht volgende keer niet."
+  "mail.wait.line.answered": "Opgeborgen. Ik wacht niet meer.",
+  "mail.wait.line.not_needed": "Opgeborgen. Mail zoals deze wacht volgende keer niet."
 }

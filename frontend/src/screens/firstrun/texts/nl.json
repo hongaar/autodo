@@ -179,7 +179,7 @@
   "firstrun.ai.key_page.openai": "Maak een sleutel op de sleutelpagina van OpenAI",
   "firstrun.ai.key_limit": "Stel daar ook een maandlimiet in, zodat een vergissing nooit veel kan kosten.",
   "firstrun.ai.sign_in": "Log in",
-  "firstrun.ai.waiting": "Wachten tot je inlogt…",
+  "firstrun.ai.waiting": "Ik wacht tot je inlogt…",
   "firstrun.ai.waiting_line": "De pagina van OpenRouter opende in een nieuw tabblad. Log daar in en geef autodo toestemming. Laat die een code zien, plak hem dan hier.",
   "firstrun.ai.code": "De code die OpenRouter laat zien",
   "firstrun.ai.use_code": "Gebruik deze code",

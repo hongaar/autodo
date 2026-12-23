@@ -151,6 +151,8 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 | How it earns trust | Hoe hij vertrouwen verdient |
 | Never / Ask me first / Do it, I can undo / Just do it | Nooit / Eerst vragen / Doe het, ik kan het terugdraaien / Doe het gewoon |
 | Waiting for you / Done / Out of date (proposals) | Wacht op jou / Gedaan / Verouderd |
+| Put away, filed (a mail, a paper) | Opgeborgen, opbergen (never *weggelegd*) |
+| Dropped (a card, a question) | Laten vallen |
 | Approve / Reject / Undo | Goedkeuren / Afwijzen / Ongedaan maken |
 | Can't be undone | Kan niet ongedaan worden |
 | Sent to AI services | Verstuurd naar AI-diensten |
@@ -171,6 +173,7 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 | Advanced | Geavanceerd |
 | Filter | Filter |
 | Save / Cancel / Continue / Back / Remove / Add | Opslaan / Annuleren / Doorgaan / Terug / Verwijderen / Toevoegen |
+| Change / Put it back / Not now | Wijzigen / Terugzetten / Nu niet |
 | Saved. | Opgeslagen. |
 | Light / Dark / Auto (Match my device) | Licht / Donker / Automatisch (Zoals mijn apparaat) |
 | Getting started | Aan de slag |
