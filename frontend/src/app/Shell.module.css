@@ -1,5 +1,6 @@
 /* The phone: area switch and avatar on top, the bottom bar with four tabs and the find field. */
 .phone {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: var(--screen);
@@ -20,6 +21,28 @@
 .main {
   flex: 1;
   padding: 12px var(--gutter) 24px;
+}
+
+/* With one area your picture shares the page's first line instead of taking a row of its own. The page says which
+   line that is with `data-first-line`; it keeps clear of the picture. */
+.oneArea .top {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  right: 0;
+}
+
+.oneArea .main {
+  padding-top: 12px;
+}
+
+.oneArea [data-first-line] {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--control);
+  margin-top: 0;
+  padding-right: calc(var(--control) + 12px);
 }
 
 .bar {

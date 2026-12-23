@@ -74,12 +74,6 @@
   gap: 8px;
 }
 
-.meta > span:first-child:not(.area) {
-  background: var(--highlighter);
-  color: var(--highlighter-ink);
-  border-color: transparent;
-}
-
 /* Put all away (MTR-042): one press for the whole For reading list. */
 .putAll {
   display: flex;

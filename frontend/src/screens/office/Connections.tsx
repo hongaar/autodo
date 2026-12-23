@@ -252,11 +252,11 @@ export function Connections({ onChange }: { onChange: () => void }) {
               stamp={made ? "made" : undefined}
               act={
                 c.storage.action === "connect" ? (
-                  <Button kind="act" onClick={() => setSheet({ cloud: true })}>
+                  <Button kind="open" onClick={() => setSheet({ cloud: true })}>
                     {t("connections.drives.add")}
                   </Button>
                 ) : c.storage.action === "choose" ? (
-                  <Button kind="act" onClick={() => setSheet({ backup: true })}>
+                  <Button kind="open" onClick={() => setSheet({ backup: true })}>
                     {t("connections.storage.choose")}
                   </Button>
                 ) : (

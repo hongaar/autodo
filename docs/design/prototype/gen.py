@@ -1126,7 +1126,7 @@ def yearswitch():
 def papershome(px, cols):
     return f"""<sc-if value="{{{{isHome}}}}" hint-placeholder-val="{{{{true}}}}">
       <div class="{{{{viewCls}}}}" style="display: flex; flex-direction: column; gap: 22px">
-        <button onClick="{{{{add}}}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; background: transparent; color: {{{{ink}}}}; border: 2px dashed {{{{ink}}}}; border-radius: 18px; padding: 16px; min-height: 60px; font-weight: 600; font-size: 16px">{PLUS}<span>{{{{addLabel}}}}</span><span style="font-weight: 400">a photo, a scan or a PDF</span></button>
+        <button onClick="{{{{add}}}}" style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 10px; width: 100%; box-sizing: border-box; background: transparent; color: {{{{ink}}}}; border: 2px dashed {{{{ink}}}}; border-radius: 18px; padding: 16px; min-height: 60px; font-weight: 600; font-size: 16px"><span style="display: inline-flex; align-items: center; gap: 10px; white-space: nowrap">{PLUS}{{{{addLabel}}}}</span><span style="font-weight: 400">a photo, a scan or a PDF</span></button>
         <sc-if value="{{{{hasRemoved}}}}" hint-placeholder-val="{{{{false}}}}">
           {doneline("Removed", "removedNote", "undoRemove")}
         </sc-if>
@@ -2136,12 +2136,10 @@ cwide=f"""<div style="height: 100vh; min-height: 640px; overflow: hidden; box-si
       <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
       <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap">
-      <div style="display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap">
-        <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
-        {weekhead(True)}
-      </div>
-      <div style="display: flex; gap: 8px; align-items: center">
+    <div style="display: grid; grid-template: 'title actions' 'week week' / 1fr auto; align-items: center; gap: 8px 20px">
+      <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
+      <div style="grid-area: week; margin-left: -13px">{weekhead(True)}</div>
+      <div style="grid-area: actions; display: flex; gap: 16px; align-items: center">
         {feedlink()}
         <button class="h-ink" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 44px; font-weight: 600; font-size: 15px">New event</button>
       </div>
@@ -2496,7 +2494,7 @@ def rowsview(px):
                 </span></sc-if>
                 <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
                 <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
-                <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
+                <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><sc-if value="{{{{r.actsNow}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{r.act}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if><sc-if value="{{{{r.opens}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="display: inline-flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 10px; padding: 5px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}{ARROW}</button></sc-if></sc-if>
               </div>
             </div>
           </sc-for></div>
@@ -2576,8 +2574,8 @@ def section(px, receipt, settings):
     </sc-if>"""
 ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <a href="Today.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; font-size: 16px">{BACK}Back to Today</a>
     <span style="{M}">autodo · Back office</span>
-    <a href="Today.dc.html" style="padding: 8px 0; font-size: 16px">Back to Today</a>
   </div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 18px 20px 32px">
     <sc-if value="{{{{isHome}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -2622,8 +2620,8 @@ ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
 </div>"""
 owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <a href="TodayWide.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 16px">{BACK}Back to Today</a>
     <span style="{M}">autodo · Back office</span>
-    <a href="TodayWide.dc.html" style="padding: 6px 0; font-size: 16px">Back to Today</a>
   </div>
   <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap">
     <nav aria-label="Back office" style="flex: 1 1 250px; max-width: 320px; box-sizing: border-box; padding: 22px 16px 22px 32px; display: flex; flex-direction: column; gap: 2px">
@@ -2687,8 +2685,8 @@ def profile_page(wide):
     flex = 'flex: 1 1 auto' if wide else 'flex: 1 1 0; min-height: 0; overflow-y: auto'
     return f"""<div style="{root} background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: {pad}; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <a href="{'TodayWide' if wide else 'Today'}.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 16px">{BACK}Back to Today</a>
     <span style="{M}">autodo · Your profile</span>
-    <a href="{'TodayWide' if wide else 'Today'}.dc.html" style="padding: 6px 0; font-size: 16px">Back to Today</a>
   </div>
   <main {scroll}style="{flex}; box-sizing: border-box; padding: {body}">
     <div class="{{{{viewCls}}}}" style="max-width: 760px; {'margin: 0 auto; ' if wide else ''}display: flex; flex-direction: column; gap: 18px">
@@ -2814,8 +2812,8 @@ def setbody(px, title):
       </div>"""
 sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <a href="Today.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; font-size: 16px">{BACK}Back to Today</a>
     <span style="{M}">autodo · Back office</span>
-    <a href="Today.dc.html" style="padding: 8px 0; font-size: 16px">Back to Today</a>
   </div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 20px 32px">
     <a href="BackOffice.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; min-height: 40px; box-sizing: border-box; font-size: 16px; text-decoration: none; margin-bottom: 10px">{BACK}Back office</a>
@@ -2825,8 +2823,8 @@ sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
 SECS=["What I did","What I may do","What I know","Connections","Areas","Regional settings","Privacy","This installation"]
 swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <a href="TodayWide.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 16px">{BACK}Back to Today</a>
     <span style="{M}">autodo · Back office</span>
-    <a href="TodayWide.dc.html" style="padding: 6px 0; font-size: 16px">Back to Today</a>
   </div>
   <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap">
     <nav aria-label="Back office" style="flex: 1 1 250px; max-width: 320px; box-sizing: border-box; padding: 22px 16px 22px 32px; display: flex; flex-direction: column; gap: 2px">

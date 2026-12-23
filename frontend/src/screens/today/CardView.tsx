@@ -186,7 +186,7 @@ export function CardView({
       <div className={styles.head}>
         <h2 className={styles.cardTitle}>{title}</h2>
         {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
-        {card.later && <Tag>{t("today.later_from", { date: shortDay(card.later, language) })}</Tag>}
+        {card.later && <Tag marked>{t("today.later_from", { date: shortDay(card.later, language) })}</Tag>}
       </div>
       {stillFails && (
         <p className={styles.late} role="status">

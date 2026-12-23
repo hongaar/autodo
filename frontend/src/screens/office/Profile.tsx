@@ -7,7 +7,7 @@ import { createPasskey, deviceLabel, passkeysWork } from "../../app/passkeys";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
-import { Button } from "../../ui/Button";
+import { BackMark, Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
 import { useSettings } from "../settings/useSettings";
@@ -26,13 +26,14 @@ export function ProfilePage() {
   return (
     <div className={styles.office} data-profile data-plain>
       <header className={styles.top}>
+        <Link to="/" className={styles.back}>
+          <BackMark />
+          {t("office.back_today")}
+        </Link>
         <h1 className={styles.title}>
           <span aria-hidden="true">{t("app.name")} · </span>
           {t("office.section.profile")}
         </h1>
-        <Link to="/" className={styles.back}>
-          {t("office.back_today")}
-        </Link>
       </header>
       <main className={styles.page}>
         <Profile />
@@ -188,7 +189,7 @@ export function Profile() {
               title={t("profile.phone.add")}
               line={t("profile.phone.add_line")}
               act={
-                <Button kind="act" onClick={() => setSheet("phone")}>
+                <Button kind="open" onClick={() => setSheet("phone")}>
                   {t("profile.phone.add")}
                 </Button>
               }

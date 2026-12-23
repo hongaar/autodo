@@ -220,8 +220,10 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
         onClick={() => input.current?.click()}
         disabled={reading}
       >
-        <span aria-hidden="true">+ </span>
-        <strong>{reading ? t("papers.reading") : t("papers.add")}</strong>
+        <span className={styles.addWhat}>
+          <span aria-hidden="true">+ </span>
+          <strong>{reading ? t("papers.reading") : t("papers.add")}</strong>
+        </span>
         {!reading && <span className={styles.hint}>{t("papers.add_hint")}</span>}
       </button>
       <div role="status" className={styles.result} data-added={state?.state}>
@@ -404,7 +406,7 @@ function Home({ changes }: { changes: Changes }) {
   };
   return (
     <>
-      <Title>{t("place.papers")}</Title>
+      <Title first>{t("place.papers")}</Title>
       <p className={styles.summary} data-summary>
         {empty
           ? t("papers.no_papers")
@@ -459,7 +461,7 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
   const back = view?.parent ? `/papers/folders/${view.parent.id}` : "/papers";
   return (
     <>
-      <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back>
+      <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back data-first-line>
         <BackMark />
         {view?.parent?.name ?? t("papers.all_folders")}
       </Link>

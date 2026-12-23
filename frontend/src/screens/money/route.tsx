@@ -718,7 +718,7 @@ function Row({
             {row.category?.spending && ` · ${categoryName(row.category, t)}`} · {rowWhat(row, t)}
             {row.every && ` · ${t(`money.every.${row.every}`)}`}
           </span>
-          {row.on_today && <Tag>{t("money.on_today")}</Tag>}
+          {row.on_today && <Tag marked>{t("money.on_today")}</Tag>}
         </button>
         {one && row.maybe.length === 1 && (
           <div className={styles.rowEnd} data-match-row>
@@ -1655,7 +1655,7 @@ function Money() {
     <div className={styles.money}>
       <div className={styles.list}>
         <div className={styles.top}>
-          <Title>{t("money.title")}</Title>
+          <Title first>{t("money.title")}</Title>
           <p className={styles.look} data-only-look>
             {t("money.only_look")}
           </p>
