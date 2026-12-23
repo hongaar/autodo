@@ -16,6 +16,11 @@ from typing import Any
 
 import pytest
 
+from tests.fixtures import spare_ports
+
+# No server of a test listens where another test's server was a moment ago.
+spare_ports.install()
+
 # Tests read and write local times, so they run in UTC on
 # every machine and in every xdist worker, whatever the host's timezone is.
 os.environ["TZ"] = "UTC"
