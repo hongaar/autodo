@@ -8,9 +8,11 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from autodo.adapters.state import save_settings
-from autodo.adapters.web.app import COOKIE
+from autodo.adapters.web import cookies
+from autodo.adapters.web.app import create_web_app
 from autodo.instance import Instance
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
@@ -48,7 +50,7 @@ def test_successful_login(site: Site) -> None:
     assert response.status_code == 200
     assert response.json() == {"to": "/"}
     cookie = response.headers["set-cookie"]
-    assert cookie.startswith(f"{COOKIE}=")
+    assert cookie.startswith(f"{cookies.SESSION}_443=")
     for flag in ("HttpOnly", "Secure", "SameSite=strict"):
         assert flag.lower() in cookie.lower()
     assert client.get("/api/shell").json()["user"] == "alex"
@@ -63,7 +65,7 @@ def test_failed_login(site: Site) -> None:
         client = site.client()
         response = site.login(client, name, password)
         assert response.status_code == 401
-        assert COOKIE not in response.headers.get("set-cookie", "")
+        assert cookies.SESSION not in response.headers.get("set-cookie", "")
         assert _shell(client) == 401
         answers.append(response.json())
     assert answers[0] == answers[1] == {"error": {"code": "wrong_login"}}
@@ -128,11 +130,81 @@ def test_expiry_and_restart(site: Site) -> None:
         client.get("/api/shell")
     assert _shell(client) == 401
     client = site.logged_in()
-    cookies = dict(client.cookies)
+    kept = dict(client.cookies)
     _restart(site)
     after = site.client()
-    after.cookies.update(cookies)
+    after.cookies.update(kept)
     assert _shell(after) == 401
+
+
+class Browser:
+    """One browser: every address it opens shares its cookies, whatever the port."""
+
+    def __init__(self) -> None:
+        self.tabs: list[TestClient] = []
+
+    def open(self, site: Site, address: str) -> TestClient:
+        tab = TestClient(
+            create_web_app(site.context()),
+            base_url=address,
+            client=("127.0.0.1", 50000),
+            follow_redirects=False,
+            headers={"Origin": address},
+        )
+        if self.tabs:
+            tab.cookies.jar = self.tabs[0].cookies.jar
+        self.tabs.append(tab)
+        return tab
+
+    def cookie_names(self) -> set[str]:
+        return {cookie.name for cookie in self.tabs[0].cookies.jar}
+
+
+def _log_in(tab: TestClient) -> None:
+    login = {"user": "alex", "password": PASSWORD, "next": ""}
+    assert tab.post("/api/firstrun/login", json=login).status_code == 200
+
+
+@pytest.mark.spec("USR-013.a")
+def test_two_instances_on_one_host_name(site: Site, fresh: Site) -> None:
+    browser = Browser()
+    first = browser.open(site, "https://localhost:8443")
+    second = browser.open(fresh, "https://localhost:8444")
+    _log_in(first)
+
+    def step(method: str, path: str, body: dict[str, object]) -> None:
+        answer = second.request(method, f"/api/firstrun/setup{path}", json=body)
+        assert answer.status_code == 200, answer.text
+
+    step("POST", "/token", {"token": fresh.setup.issue()})
+    step("POST", "/start", {"existing": False})
+    step("PUT", "/machine", {"computer": "alex-laptop", "language": "en"})
+    step("PUT", "/user", {"user": "alex", "password": PASSWORD, "password2": PASSWORD})
+    sheet = second.get("/api/firstrun/setup").json()["sheet"]
+    step("POST", "/confirm", {"last_group": sheet["groups"][-1]})
+    assert (_shell(first), _shell(second)) == (200, 200)
+
+    assert second.post("/api/shell/logout").status_code == 200
+    assert (_shell(first), _shell(second)) == (200, 401)
+    _log_in(second)
+    assert (_shell(first), _shell(second)) == (200, 200)
+    assert browser.cookie_names() == {f"{cookies.SESSION}_8443", f"{cookies.SESSION}_8444"}
+
+
+@pytest.mark.parametrize(
+    ("host", "port"),
+    [
+        ("localhost:8443", "8443"),
+        ("autodo.example.com", "443"),
+        ("[::1]:8443", "8443"),
+        ("[::1]", "443"),
+        ("localhost:8443; Path=/", "443"),
+        ("", "443"),
+    ],
+)
+def test_the_port_in_a_cookie_name(host: str, port: str) -> None:
+    request = Request({"type": "http", "headers": [(b"host", host.encode())]})
+    assert cookies.name(request, cookies.SESSION) == f"{cookies.SESSION}_{port}"
 
 
 # ── logins in This installation (USR-001 to USR-003, USR-009) ───────────────────────

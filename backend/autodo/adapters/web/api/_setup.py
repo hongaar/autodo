@@ -23,6 +23,7 @@ from fastapi.responses import JSONResponse, Response
 
 from autodo import setup
 from autodo.adapters.setup_token import SetupToken, Verdict
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done
@@ -49,7 +50,6 @@ from autodo.restore import RestoreFailed, Source
 
 log = logging.getLogger(__name__)
 router = APIRouter()
-COOKIE = "__Host-autodo_next_setup"
 FIRST_RUN = "/firstrun"
 TODAY = "/"
 BACK = {
@@ -101,7 +101,7 @@ Inst = Annotated[Instance, Depends(unclaimed)]
 
 
 def _current(request: Request) -> tuple[str, Progress] | None:
-    key = request.cookies.get(COOKIE)
+    key = cookies.read(request, cookies.SETUP)
     found = _open.get(key) if key else None
     return None if key is None or found is None else (key, found)
 
@@ -136,16 +136,16 @@ def _poll(progress: Progress) -> None:
         progress.step = "folder"
 
 
-def _logged_in(instance: Instance, key: str, user: str, to: str, token: SetupToken) -> Response:
-    from autodo.adapters.web.app import COOKIE as SESSION
-
+def _logged_in(
+    request: Request, instance: Instance, key: str, user: str, to: str, token: SetupToken
+) -> Response:
     with _lock:
         _open.pop(key, None)
     token.clear()
     session = instance.sessions.start(user)
     response = JSONResponse(Where(to=to).model_dump())
-    response.set_cookie(SESSION, session, path="/", secure=True, httponly=True, samesite="strict")
-    response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    cookies.put(request, response, cookies.SESSION, session)
+    cookies.forget(request, response, cookies.SETUP)
     return response
 
 
@@ -206,7 +206,7 @@ def token(body: Token, request: Request, _instance: Inst) -> Response:
         _open.clear()  # one setup at a time
         _open[key] = Progress(language=browser_language(request.headers.get("accept-language")))
     response = JSONResponse(Done().model_dump())
-    response.set_cookie(COOKIE, key, path="/", secure=True, httponly=True, samesite="strict")
+    cookies.put(request, response, cookies.SETUP, key)
     return response
 
 
@@ -286,7 +286,7 @@ def confirm(body: LastGroup, request: Request, instance: Inst) -> Response:
         with contextlib.suppress(CloudRefused):
             instance.cloud.connect_signed(progress.driver, progress.signed, progress.user)
     FirstRun(instance, _deps.web(request).context.start_job).begin(progress.user)
-    return _logged_in(instance, key, progress.user, FIRST_RUN, _token(request))
+    return _logged_in(request, instance, key, progress.user, FIRST_RUN, _token(request))
 
 
 @router.post("/firstrun/setup/cloud", response_model=Done)
@@ -356,4 +356,4 @@ def unlock(body: Unlock, request: Request, instance: Inst) -> Response:
         source.commit_fresh(unlocked, staging, progress.computer, progress.language)
     except (RestoreFailed, CloudRefused):
         raise ApiError(401, "wrong_login") from None
-    return _logged_in(instance, key, progress.user, TODAY, _token(request))
+    return _logged_in(request, instance, key, progress.user, TODAY, _token(request))
