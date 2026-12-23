@@ -22,7 +22,7 @@
   "calendar.back_to_this_week": "Back to this week",
   "calendar.due.vat": "VAT return · {title}",
   "calendar.due.deadline": "{what} · {title}",
-  "calendar.due.kind.todo": "To do",
+  "calendar.due.kind.todo": "Todo",
   "calendar.due.kind.deadline": "Deadline",
   "calendar.due.kind.vat": "VAT return",
   "calendar.due.vat_open": "VAT this period",

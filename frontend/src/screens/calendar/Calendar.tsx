@@ -301,7 +301,7 @@ export function Calendar() {
     void todo(
       card,
       () => todayApi.call("today.not_for_me", { params: { card: card.id }, query: { area } }),
-      "done",
+      "removed",
       t("calendar.line.dropped", { title: card.title }),
     );
 

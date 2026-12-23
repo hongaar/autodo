@@ -146,14 +146,14 @@ spec(["LED-025.b"], "Not this in the sheet turns the paper down", async () => {
 
 spec(
   ["LED-026.a", "LED-026.b"],
-  "Link a paper lists likely papers, narrows by name and links one",
+  "Match a paper lists likely papers, narrows by name and links one",
   async () => {
     const user = userEvent.setup();
     setWide(true);
     render(<TestApp at="/money/groen" />);
     const opened = await screen.findByRole("region", { name: "Supermarkt Groen" });
-    await user.click(await within(opened).findByRole("button", { name: "Link a paper" }));
-    const picker = within(opened).getByRole("region", { name: "Link a paper" });
+    await user.click(await within(opened).findByRole("button", { name: "Match a paper" }));
+    const picker = within(opened).getByRole("region", { name: "Match a paper" });
     expect(
       within(picker)
         .getAllByRole("button")
@@ -162,10 +162,10 @@ spec(
     await user.type(within(picker).getByLabelText("Narrow by name"), "linde");
     await user.click(await within(picker).findByRole("button", { name: /Tandartspraktijk Linde/ }));
     expect(
-      await within(opened).findByText("Linked to Tandartspraktijk Linde, bill 2026-1187."),
+      await within(opened).findByText("Matched with Tandartspraktijk Linde, bill 2026-1187."),
     ).toBeInTheDocument();
     await user.click(within(opened).getByRole("button", { name: "Undo" }));
-    expect(await within(opened).findByRole("button", { name: "Link a paper" })).toBeInTheDocument();
+    expect(await within(opened).findByRole("button", { name: "Match a paper" })).toBeInTheDocument();
   },
 );
 

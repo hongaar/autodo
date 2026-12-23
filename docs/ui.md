@@ -62,12 +62,12 @@ Technical details.
 | scope | Area; "All areas" when none is picked |
 | proposal that can be undone | Done, and a line under Put away with Put it back |
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
-| todo, deadline | A card on Today: a thing to do, with when and where |
+| todo, deadline | A todo on Today: a thing to do, with when and where |
 | snooze | Tomorrow; holding it gives In three days and Next week |
 | dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
-| undo | Undo right after; Put it back on the receipt |
-| action log, audit | The receipt (from Put away), What I did (Back office) |
+| undo | Undo right after; Put it back under Put away |
+| action log, audit | Put away, What I did (Back office) |
 | trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |
 | level of one kind of action | I ask first / I do it, then tell you; By hand when set apart from the dial |
 | irreversible effect | I always ask, with the reason |
@@ -112,13 +112,15 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 - Keep English loanwords Dutch people use for these things: *e-mail*, *mailbox*, *chat*, *cloud*, *app*.
 
 ### Dutch glossary
+One thing has one word, in each language: the table names it, and `tools.voice` refuses the other words that were
+in use for it (LNG-014). A receipt (*bon*) is only ever the paper from a shop.
+
 | English on screen | Dutch on screen |
 |---|---|
 | Home | Overzicht |
 | Waiting for you | Wacht op jou |
 | Your things | Jouw zaken |
 | Mail | Mail |
-| Todos | Taken |
 | Documents | Documenten |
 | People and things | Personen en dingen |
 | Area / Areas / New area | Gebied / Gebieden / Nieuw gebied |
@@ -151,8 +153,12 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 | How it earns trust | Hoe hij vertrouwen verdient |
 | Never / Ask me first / Do it, I can undo / Just do it | Nooit / Eerst vragen / Doe het, ik kan het terugdraaien / Doe het gewoon |
 | Waiting for you / Done / Out of date (proposals) | Wacht op jou / Gedaan / Verouderd |
-| Put away, filed (a mail, a paper) | Opgeborgen, opbergen (never *weggelegd*) |
-| Dropped (a card, a question) | Laten vallen |
+| Put away (a mail, a paper; the page) | Opgeborgen, opbergen |
+| Todo | Todo |
+| Match (a payment and a paper) | Koppelen |
+| Connect / Disconnect (a service) | Verbinden / Verbreken |
+| Bill / Account | Factuur / Rekening |
+| Hidden (names and numbers) | Verborgen |
 | Approve / Reject / Undo | Goedkeuren / Afwijzen / Ongedaan maken |
 | Can't be undone | Kan niet ongedaan worden |
 | Sent to AI services | Verstuurd naar AI-diensten |

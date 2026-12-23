@@ -2,12 +2,12 @@ class Component extends DCLogic {
   kinds() {
     // sure: false = a kind where autodo is more often unsure, so "Mostly" still asks
     return [
-      { g: 'Mail', id: 'mail.file', name: 'File a mail in a folder', help: 'Moves it out of your inbox. Put it back from the receipt.' },
+      { g: 'Mail', id: 'mail.file', name: 'Put a mail away in a folder', help: 'Moves it out of your inbox. Put it back from Put away.' },
       { g: 'Mail', id: 'mail.read', name: 'Mark a mail as read', help: 'Only for mail that is put away.' },
-      { g: 'Mail', id: 'mail.card', name: 'Make a card on Today from a mail', help: 'When a mail asks something of you.', sure: false },
+      { g: 'Mail', id: 'mail.card', name: 'Make a todo on Today from a mail', help: 'When a mail asks something of you.', sure: false },
       { g: 'Mail', id: 'mail.unsub', name: 'Unsubscribe from a newsletter', lock: 'I always ask', why: 'It tells the sender something, and that cannot be taken back.' },
       { g: 'Mail', id: 'mail.send', name: 'Send a reply', lock: 'I always ask', why: 'I write the draft. You send it.' },
-      { g: 'Papers', id: 'paper.file', name: 'File a paper in a folder', help: 'Put it back from the receipt.' },
+      { g: 'Papers', id: 'paper.file', name: 'Put a paper away in a folder', help: 'Put it back from Put away.' },
       { g: 'Papers', id: 'paper.read', name: 'Read the facts from a paper', help: 'Amount, date, who. You can fix what I read.' },
       { g: 'Papers', id: 'paper.name', name: 'Give a paper a clear name', help: 'The original name is kept.', sure: false },
       { g: 'Papers', id: 'paper.dup', name: 'Throw away a double', lock: 'I always ask', why: 'A paper that is gone is gone.' },
@@ -25,7 +25,7 @@ class Component extends DCLogic {
       { id: 'conn', name: 'Connections', state: '3 mailboxes, 2 AI services, backup made at 03:00. Two mailboxes need you.' },
       { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
       { id: 'reg', name: 'Regional settings', state: 'English, 24-hour time. For everyone on this computer.' },
-      { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
+      { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are hidden first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
@@ -48,10 +48,10 @@ class Component extends DCLogic {
     const sec = s.sec;
     if (sec === 'did') {
       const all = [
-        { id: 'd1', day: 'Today', t: '08:12', place: 'Mail', own: true, text: 'Filed "Your bill for November" from Eneco under Bills, Energy.', why: 'A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.' },
+        { id: 'd1', day: 'Today', t: '08:12', place: 'Mail', own: true, text: 'Put away "Your bill for November" from Eneco under Bills, Energy.', why: 'A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.' },
         { id: 'd2', day: 'Today', t: '08:12', place: 'Papers', own: true, text: 'Read the bill: € 142,10, to be paid by 22 December.', why: 'I read the amount and the dates from every paper I file. You can correct them on the paper.' },
         { id: 'd3', day: 'Today', t: '08:13', place: 'Money', own: true, text: 'Matched the payment of € 142,10 to that bill.', why: 'The amount is the same and the reference on the payment is on the bill.' },
-        { id: 'd4', day: 'Today', t: '07:52', place: 'Mail', own: false, text: 'Made a card on Today from "School trip: reply by Friday".', why: 'The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.' },
+        { id: 'd4', day: 'Today', t: '07:52', place: 'Mail', own: false, text: 'Made a todo on Today from "School trip: reply by Friday".', why: 'The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.' },
         { id: 'd5', day: 'Today', t: '07:31', place: 'Mail', own: true, text: 'Put 14 newsletters in Newsletters.', why: 'They ask nothing of you, and you have not opened mail from these senders in three months.' },
         { id: 'd6', day: 'Yesterday', t: '16:05', place: 'Papers', own: false, text: 'Renamed "scan_0042.pdf" to "2026-12-07 Parking permit".', why: 'I was not sure about the name, so I asked. The original name is kept.' },
         { id: 'd7', day: 'Yesterday', t: '11:20', place: 'Money', own: false, text: 'Marked the payment from Studio Vos as Business.', why: 'It changes your VAT, so I always ask at this level. You said yes.' },
@@ -60,13 +60,13 @@ class Component extends DCLogic {
       const place = s.dp || 'Everything', how = s.dh || 'Either';
       const rows = all.filter((d) => (place === 'Everything' || d.place === place) && (how === 'Either' || (how === 'On my own') === d.own));
       return {
-        intro: 'Everything I did, newest first, with the reason. The receipt is the short version of this.',
+        intro: 'Everything I did, newest first, with the reason. Put away is the short version of this.',
         filters: [
           { label: 'Where', opts: ['Everything', 'Mail', 'Papers', 'Money'].map((l) => P(l, place === l, () => this.put({ dp: l }))) },
           { label: 'How', opts: ['Either', 'On my own', 'After asking'].map((l) => P(l, how === l, () => this.put({ dh: l }))) }
         ],
         groups: [...new Set(rows.map((d) => d.day))].map((day) => ({ name: day, rows: rows.filter((d) => d.day === day).map((d) => { const g = gone(d.id, 'Put it back', 'Put back'); return R({ id: d.id, title: d.text, meta: d.t + ' · ' + d.place + ' · ' + (d.own ? 'on my own' : 'after asking'), detail: [d.why], ...g, links: [more(d.id, 'Why?'), ...g.links] }); }) })),
-        none: 'Nothing like that since yesterday.', foot: [{ pre: 'Only want what was put away?', label: 'Open the receipt', href: '__REC__' }]
+        none: 'Nothing like that since yesterday.', foot: [{ pre: 'Only want what was put away?', label: 'Open Put away', href: '__REC__' }]
       };
     }
     if (sec === 'know') {
@@ -84,7 +84,7 @@ class Component extends DCLogic {
         { id: 'k15', title: 'Lenovo laptop', type: 'thing', kind: 'Computer', area: 'Business', meta: '1 paper · 1 payment', detail: [] }
       ];
       const into = (p) => F('m:' + p.id), areaOf = (p) => F('a:' + p.id) || p.area;
-      // ID papers on a person (#16): the date each runs out, and its number, masked. A card comes on Today 4 months ahead.
+      // ID papers on a person (#16): the date each runs out, and its number, hidden. A todo comes on Today 4 months ahead.
       const SAME = 'Two names for one person or thing? Put them together: everything I know about both stays, and both names keep working. You can undo it in the list.';
       const DOCS = [['passport', 'Passport'], ['id_card', 'ID card'], ['licence', 'Driving licence']];
       const ids0 = { k2: { passport: { date: '2027-04-02', end: '14' }, id_card: { date: '2031-06-09', end: '' } } };
@@ -92,7 +92,7 @@ class Component extends DCLogic {
       const longDate = (iso) => { const [y, m, d] = iso.split('-'); return +d + ' ' + MONTHS[+m - 1] + ' ' + y; };
       const idOf = (p, doc) => F('id:' + p.id + ':' + doc) || (ids0[p.id] || {})[doc] || null;
       // Warranties (#15): a receipt for something that lasts makes a thing, with the day it was bought and the day its
-      // warranty ends; 2 years by law when the receipt names none. No card on Today: it shows here and in Find.
+      // warranty ends; 2 years by law when the receipt names none. No todo on Today: it shows here and in Find.
       const TODAY = '2026-12-09';
       const war0 = { k14: { bought: '2026-11-02', until: '2028-11-02', law: true, from: 'Coolblue, € 649,00' }, k15: { bought: '2024-09-12', until: '2026-09-12', law: true, from: 'Laptopshop, € 1.149,00' } };
       const warOf = (p) => F('w:' + p.id) || war0[p.id] || null;
@@ -113,9 +113,9 @@ class Component extends DCLogic {
       // Rules: your own, learned ones, and the examples I learned from what you did (TUN-006, now listed here).
       const rules0 = [
         { id: 'k4', title: 'Mail from Eneco with a bill goes to Bills, Energy.', from: 'You confirmed this on 3 November' },
-        { id: 'k5', title: 'Mail from the school gets a card on Today when it asks for a reply.', from: 'I learned this after you did it 4 times' },
+        { id: 'k5', title: 'Mail from the school gets a todo on Today when it asks for a reply.', from: 'I learned this after you did it 4 times' },
         { id: 'k6', title: 'Payments from Studio Vos are Business.', from: 'You told me on 12 October', area: 'Business' },
-        { id: 'k7', title: 'Mail from news@shop.example needs no todo.', from: 'You said so on a card on 5 December' },
+        { id: 'k7', title: 'Mail from news@shop.example needs no todo.', from: 'You said so on a todo on 5 December' },
         { id: 'k11', title: 'No todo for mail like “Sale ends tonight” from news@shop.example.', from: 'Learned when you said “This isn’t for me” on 3 December', example: true },
         { id: 'k12', title: 'No todo for mail like “Your parcel is on its way” from track@parcel.example.', from: 'Learned when you said “This isn’t for me” on 28 November', example: true }
       ];
@@ -160,7 +160,7 @@ class Component extends DCLogic {
           const back = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, 'd:iddate': undefined, 'd:idnum': undefined } });
           const save = () => this.put({ sheet: 'p:' + pid, f: { ...this.cur().f, ['id:' + pid + ':' + doc]: { date, end: num ? num.slice(-2) : was.end }, ['idsaved:' + pid + ':' + doc]: true, 'd:iddate': undefined, 'd:idnum': undefined } });
           return { title: name + ' of ' + p.title,
-            lines: ['I put a card on Today 4 months before it runs out. Renewing can take weeks' + (doc === 'licence' ? '.' : ', and many countries want ID that is still valid for months after you travel.')],
+            lines: ['I put a todo on Today 4 months before it runs out. Renewing can take weeks' + (doc === 'licence' ? '.' : ', and many countries want ID that is still valid for months after you travel.')],
             fields: [
               { label: 'Runs out on', hint: '', type: 'date', value: date, edit: (e) => setF('d:iddate', e.target.value) },
               { label: 'Number (you can leave this empty)', hint: was.end ? '•••••• ' + was.end : '', type: 'text', value: draft('idnum') ?? '', edit: (e) => setF('d:idnum', e.target.value) }
@@ -202,7 +202,7 @@ class Component extends DCLogic {
               { name: 'The same as', rows: [R({ id: 'same-line', line: SAME }), ...others.map((q) => R({ id: 'sa-' + q.id, title: q.title, line: q.kind, actLabel: 'Same as ' + q.title, act: merge(p, q.id) }))] },
               { name: 'Area', rows: AREAS.map((a) => R({ id: 'ar-' + a, title: a, ...(a === here ? { status: 'Here' } : { actLabel: 'Move here', act: () => this.put({ sheet: null, f: { ...this.cur().f, ['a:' + p.id]: a } }) }) })) },
               ...(w ? [] : [{ name: 'Warranty', rows: [R({ id: 'w-add', line: 'Bought it? Add the day you bought it and I keep the warranty with the receipt.', links: [B('Add one', open('w:' + p.id))] })] }]),
-              ...(hasIds ? [] : [{ name: 'ID papers', rows: [R({ id: 'id-add', line: 'Passport, ID card or driving licence: I put a card on Today before one runs out.', links: [B('Add one', () => setF('addid:' + p.id, true))] })] }])
+              ...(hasIds ? [] : [{ name: 'ID papers', rows: [R({ id: 'id-add', line: 'Passport, ID card or driving licence: I put a todo on Today before one runs out.', links: [B('Add one', () => setF('addid:' + p.id, true))] })] }])
             ],
             foot: 'Moving takes what I know about ' + p.title + ' along. Papers and mail about them stay where they are.', buttons: [] };
         }
@@ -370,7 +370,7 @@ class Component extends DCLogic {
           buttons: [{ label: 'Sign in at Fakebank', primary: true, go: () => setF('bsign', 'busy') }, { label: 'Not now', go: shut }] };
         if (k.startsWith('bankc:')) {
           const b = k.slice(6), v = BK[b];
-          return { title: v.title, lines: [b !== 'rev' ? 'You allowed me to look until ' + (F('renewed') ? '14 June 2027' : v.until) + '. Your bank asks for that again every 180 days; two weeks before, I put a card on Today.' : 'Connected with a read-only key. It can see your accounts and payments, and nothing else.'],
+          return { title: v.title, lines: [b !== 'rev' ? 'You allowed me to look until ' + (F('renewed') ? '14 June 2027' : v.until) + '. Your bank asks for that again every 180 days; two weeks before, I put a todo on Today.' : 'Connected with a read-only key. It can see your accounts and payments, and nothing else.'],
             groups: [{ name: 'Accounts', rows: v.accts.map((a) => acctRow(a, false)) }],
             buttons: [...(b !== 'rev' ? [{ label: 'Renew now', go: open('bank:renew') }] : [{ label: 'Change the key', go: open('bank:rev') }]), { label: 'Done', primary: true, go: save('bk-' + b) }] };
         }
@@ -390,9 +390,9 @@ class Component extends DCLogic {
           const id = b.id, tidy = F('tidy:' + id), older = F('back:' + id), trusted = b.self && F('cert:' + id) === 'done';
           const fp = '4F:9A:31:C2:7E:05:D8:B6';
           const tidyRow = R({ id: 't-' + id, title: 'Tidy this mailbox',
-            ...(tidy === 'busy' ? { line: 'Looking on ' + b.server + ' for the folder done mail goes to…', status: 'Checking…', busy: true }
-              : tidy === 'on' ? { line: 'When a mail is done I move it to ' + (b.done || 'Done') + ', and I label it in your mailbox too. You can put anything back from the receipt.', status: 'On', ...(F('tidyNew:' + id) ? { stampText: 'Turned on' } : {}), links: [B('Its settings', open('tidy:' + id)), B('Turn off', () => setF('tidy:' + id, null))] }
-              : tidy === 'no' ? { line: b.server + ' has no folder marked for done mail. Name the folder to use in its settings, then turn it on.', status: 'Off', warn: true, links: [B('Its settings', open('tidy:' + id))] }
+            ...(tidy === 'busy' ? { line: 'Looking on ' + b.server + ' for the folder for mail that does not need you…', status: 'Checking…', busy: true }
+              : tidy === 'on' ? { line: 'Mail that doesn\'t need you moves to ' + (b.done || 'Done') + ', with a label. You can put it back from Put away.', status: 'On', ...(F('tidyNew:' + id) ? { stampText: 'Turned on' } : {}), links: [B('Its settings', open('tidy:' + id)), B('Turn off', () => setF('tidy:' + id, null))] }
+              : tidy === 'no' ? { line: b.server + ' has no folder marked for mail that does not need you. Name the folder to use in its settings, then turn it on.', status: 'Off', warn: true, links: [B('Its settings', open('tidy:' + id))] }
               : { line: 'Off. I sort your mail here in autodo, and leave your mailbox as it is.', status: 'Off', links: [B('Turn on', () => { setF('tidy:' + id, 'busy'); setTimeout(() => this.put({ f: { ...this.cur().f, ['tidy:' + id]: b.done ? 'on' : 'no', ['tidyNew:' + id]: true } }), 1400); }), B('Its settings', open('tidy:' + id))] }) });
           const olderRow = R({ id: 'b-' + id, title: 'Older mail',
             ...(older === 'done' ? { line: 'Bringing in 312 mails from the last 30 days. They show up in Mail within the hour.', stampText: 'Started' }
@@ -425,7 +425,7 @@ class Component extends DCLogic {
           return { title: 'Tidying ' + tb.title, lines: ['How I tidy your mailbox when Tidy this mailbox is on. The presets fill this in; change it only if your server differs.'],
             groups: [{ name: 'Labels', rows: [['labels', 'As label folders', 'Gmail and Proton Mail show labels as folders.'], ['keywords', 'As keywords', 'Most other mail servers.'], ['off', 'No labels', 'I only move done mail.']]
               .map(([v, t, l]) => R({ id: 'lm-' + id + v, title: t, line: l, ...(mode === v ? { status: 'In use' } : { actLabel: 'Use this', act: () => setF('lm:' + id, v) }) })) }],
-            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Done mail goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail you don\'t need goes to', 'Noise')],
+            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Mail that doesn\'t need you goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail you don\'t need goes to', 'Noise')],
             buttons: [{ label: 'Save', go: saveTo(id, 'tidySaved:' + id), primary: true }], back: back(id) };
         }
         const ob = box(k, 'back:');
@@ -493,7 +493,7 @@ class Component extends DCLogic {
             buttons: [{ label: 'Add it', primary: true, go: k === 'addmail:proton' ? open('cert:cp') : save('new') }, { label: 'Back', go: open('addmail') }] };
         }
         if (k === 'cloud') {
-          return { title: 'Add cloud storage', lines: ['Online storage of yours where I can keep the backup and your papers. You sign in there yourself, and I only use folders of my own there.'],
+          return { title: 'Add cloud storage', lines: ['Cloud storage of yours where I can keep the backup and your papers. You sign in there yourself, and I only use folders of my own there.'],
             groups: [{ name: '', rows: Object.keys(DV).map((d) => R({ id: 'add-' + d, title: DV[d].name, line: DV[d].inbox ? 'If your papers are kept there, it has an Inbox folder: put a file in it and I take it in.' : 'No Inbox folder: Google lets me see only the files I made.',
               ...(drives.includes(d) ? { status: 'Connected' } : { actLabel: 'Sign in', act: open('cloud:' + d) }) })) }], buttons: [] };
         }
@@ -752,7 +752,7 @@ class Component extends DCLogic {
         filters: [],
         groups: [
           { name: 'Language', rows: [R({ id: 'rl', title: 'Language', line: lang === 'English' ? 'Every screen, the morning report, and what I write and ask the AI in. A Dutch mail is still read as Dutch.' : 'Elk scherm, het ochtendverslag, en waarin ik schrijf en de AI vraag. Een Engelse mail lees ik nog steeds als Engels.', pills: [P2('lang', 'English'), P2('lang', 'Nederlands')] })] },
-          { name: 'Time', rows: [R({ id: 'rt', title: 'Time format', line: 'A card that comes back tomorrow at ' + at + '. Used on every screen.', pills: [P2('clock', '24-hour', '24-hour, 13:30'), P2('clock', '12-hour', '12-hour, 1:30 PM')] })] }
+          { name: 'Time', rows: [R({ id: 'rt', title: 'Time format', line: 'A todo that comes back tomorrow at ' + at + '. Used on every screen.', pills: [P2('clock', '24-hour', '24-hour, 13:30'), P2('clock', '12-hour', '12-hour, 1:30 PM')] })] }
         ],
         none: '', foot: []
       };
@@ -883,7 +883,7 @@ class Component extends DCLogic {
     const free = kinds.filter((k) => !k.lock);
     const nDo = free.filter((k) => level(k) === 'do').length, nLock = kinds.filter((k) => k.lock).length;
     const nChanged = free.filter((k) => s.ov[k.id] && s.ov[k.id] !== base(k)).length;
-    const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do on my own, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
+    const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do without asking, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
     const A = this.ai(s.f);
     const aiState = { conn: '3 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. Two mailboxes need you.',
       reg: (s.f.lang || 'English') + ', ' + (s.f.clock || '24-hour') + ' time. For everyone on this computer.',

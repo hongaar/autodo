@@ -30,7 +30,7 @@ test("adding a paper shows reading, then where it was filed", async () => {
   if (!input) throw new Error("no file field");
   await user.upload(input, new File(["%PDF-1.4"], "bill.pdf", { type: "application/pdf" }));
   expect(await screen.findByText("Reading it…")).toBeInTheDocument();
-  expect(await screen.findByText(/Filed in Bills \/ Energy/, {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText(/Put away in Bills \/ Energy/, {}, { timeout: 3000 })).toBeInTheDocument();
 });
 
 spec(["ARC-030.b"], "the paper in short, a value corrected by pressing it, and its todo done", async () => {
@@ -72,7 +72,7 @@ test("with nothing filed, Papers says what fills it", async () => {
   try {
     render(<TestApp at="/papers" />);
     expect(await screen.findByText("No papers yet.")).toBeInTheDocument();
-    const empty = screen.getByText("Nothing is filed yet.").closest("[data-nothing-filed]") as HTMLElement;
+    const empty = screen.getByText("Nothing is put away yet.").closest("[data-nothing-filed]") as HTMLElement;
     expect(within(empty).getByText(/I make the folders as the papers come/)).toBeInTheDocument();
     expect(screen.getByText("Add a paper")).toBeInTheDocument();
     expect(screen.queryByText("Folders")).toBeNull();

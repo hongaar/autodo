@@ -305,7 +305,7 @@ spec(["BRF-011.d"], "this isn't for me sits beside improve this", async () => {
   expect(within(improve).getByRole("button", { name: "Improve this" })).toBeInTheDocument();
   expect(within(opened).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "This isn't for me" }));
-  expect(await screen.findByText("Dropped. I won't bring this one up again.")).toBeInTheDocument();
+  expect(await screen.findByText("Removed. I won't bring this one up again.")).toBeInTheDocument();
 });
 
 spec(["BRF-011.e", "BRF-021.d"], "don't make todos like this, beside improve this", async () => {
@@ -319,7 +319,7 @@ spec(["BRF-011.e", "BRF-021.d"], "don't make todos like this, beside improve thi
   const change = opened.querySelector("[data-change]") as HTMLElement;
   expect(within(change).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "Don't make todos like this" }));
-  expect(await screen.findByText("Dropped. Mail like this gets no todo next time.")).toBeInTheDocument();
+  expect(await screen.findByText("Removed. Mail like this gets no todo next time.")).toBeInTheDocument();
 });
 
 spec(["BRF-021.a"], "improve this: never for this area, and back", async () => {

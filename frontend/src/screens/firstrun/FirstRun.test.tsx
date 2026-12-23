@@ -274,7 +274,7 @@ spec(["CFG-030.c"], "without a backup, the drive is only a way back to the backu
   await answerYou(user);
   await notNow(user);
   await notNow(user);
-  await user.click(await screen.findByRole("radio", { name: /In online storage/ }));
+  await user.click(await screen.findByRole("radio", { name: /In cloud storage/ }));
   expect(await screen.findByRole("heading", { name: "Where shall I keep a backup?" })).toBeInTheDocument();
   await notNow(user);
   await notNow(user);

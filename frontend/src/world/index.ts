@@ -421,7 +421,7 @@ export const world: World = {
       address: "orders@kantoorhal.example",
       at: "2026-12-08T14:30:00",
       subject: "Order 48213",
-      short: "Order confirmation, € 64,90. The receipt is filed under Costs.",
+      short: "Order confirmation, € 64,90. The receipt is put away under Costs.",
       card: null,
       attachments: [{ name: "Receipt-48213.pdf", paper: "kantoor" }],
       where: "Business, Costs",
@@ -513,7 +513,7 @@ export const world: World = {
       links: [{ place: "mail", id: "linde", title: "Mail from Tandartspraktijk Linde, 8 Dec" }],
       card: "dentist",
       where: "Household, Bills, Health",
-      why: "It is not paid yet, so it has a card on Today.",
+      why: "It is not paid yet, so it has a todo on Today.",
     },
     {
       id: "beer",
@@ -1016,7 +1016,7 @@ export const world: World = {
       count: 5,
       code: "mail_move",
       titles: [],
-      reason: "Order confirmations need nothing from you once the receipt is filed.",
+      reason: "Order confirmations need nothing from you once the receipt is put away.",
       how: "own",
       members: [
         "Kantoorhal: Order 48213",
