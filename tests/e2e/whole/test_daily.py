@@ -257,6 +257,10 @@ def test_folders_in_a_row_line_up(world: World, viewport: dict[str, int]) -> Non
     page = world.open("/papers", viewport=viewport)
     tiles = page.locator("[data-folder]")
     expect(tiles.first).to_be_visible()
+    # A name that takes more lines than its neighbours'.
+    tiles.first.locator("span").first.evaluate(
+        "(name) => { name.textContent = 'Verzekeringen en garanties'; }"
+    )
     rows: dict[int, set[int]] = {}
     for tile in tiles.all():
         box = tile.bounding_box()
