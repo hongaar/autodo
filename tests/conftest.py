@@ -17,7 +17,6 @@ from typing import Any
 
 import pytest
 
-from autodo.core import redaction
 from tests.fixtures import spare_ports
 
 # No server of a test listens where another test's server was a moment ago.
@@ -99,6 +98,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 def _secrets_stay_in_their_test() -> Iterator[None]:
     """The registry of secrets is one per process: without this, a password one test registers is
     masked in the output of every later test."""
+    try:
+        from autodo.core import redaction
+    except ImportError:  # the launcher twin's CI job runs without autodo installed
+        yield
+        return
     before = set(redaction._secrets)  # pyright: ignore[reportPrivateUsage]
     yield
     redaction.forget_all()
