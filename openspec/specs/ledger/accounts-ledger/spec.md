@@ -77,7 +77,7 @@ For each statement the opening booked balance plus the sum of its booked entries
 - **THEN** the import SHALL be refused with a message naming the statement and a difference of `0.05` `EUR`, and no account, transaction or import batch SHALL be added
 
 ### Requirement: LED-014 The ledger.import_statement tool
-The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove the transactions the import added that no other kind of source holds (LED-028), and the account if it added that and it is empty; the raw file SHALL stay (P13).
+The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove what the import added, except transactions another kind of source holds (LED-028) and an account still in use; the raw file SHALL stay (P13).
 
 #### Scenario: LED-014.a Undoing an import
 - **GIVEN** a statement file with 3 new entries imported by `ledger.import_statement`, for an account that existed before
