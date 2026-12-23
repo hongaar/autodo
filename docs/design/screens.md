@@ -115,7 +115,8 @@ It is a child of Today, not a place.
   cancelled one struck through, each opening in Calendar in its week; "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
   web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
-  todos are done." while it has todos.
+  todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
+  leaves the mail in For reading.
 - With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
   papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
   at once and leaves a "Moved" line with Undo.

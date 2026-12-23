@@ -6384,6 +6384,12 @@
       },
       "text": "2a70c6691a7a5bfe"
     },
+    "MTR-021.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_put_away_once_its_todos_are_done": "39d54f2a07c64aec"
+      },
+      "text": "b53a47c47f84d119"
+    },
     "MTR-022.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
