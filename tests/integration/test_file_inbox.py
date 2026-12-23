@@ -1,6 +1,6 @@
 """The file inbox: uploads, the folder, placement, routing and archiving (ingestion/file-inbox).
 
-INB-001.a/b, INB-002.a/b/c, INB-003.a/b/c/d, INB-004.a/b/c, INB-005.a/b/c/d, INB-007.a/b/c/d,
+INB-001.a/b, INB-002.a/b/c, INB-003.a/b/c/f/g, INB-004.a/b/c, INB-005.a/b/c/d, INB-007.a/b/c/d,
 CTR-006.g. Every file, statement and name is synthetic.
 """
 
@@ -175,16 +175,18 @@ def test_no_folder_on_google_drive(i: Inboxed) -> None:
     assert "Google Drive shows autodo only the files it created" in message
 
 
-@pytest.mark.spec("INB-003.d")
-def test_no_sweep_without_a_default_scope(i: Inboxed) -> None:
+@pytest.mark.spec("INB-003.g")
+def test_the_default_area_is_used_when_none_is_chosen(i: Inboxed) -> None:
     i.connect_proton(default=False)
-    i.drop("letter.pdf", pdf("Example Municipality"))
-    before = len(i.proton.calls())
+    assert not i.inbox_dir.exists()
+    assert INBOX_JOB in i.instance.job_intervals()
     status, message = i.sweep()
-    assert status is JobStatus.SKIPPED
-    assert "choose a default area on the File inbox page" in message
-    assert len(i.proton.calls()) == before
-    assert i.files() == []
+    assert status is JobStatus.SUCCEEDED, message
+    assert i.inbox_dir.is_dir()
+    i.drop("letter.pdf", pdf("Example Municipality"))
+    status, message = i.sweep()
+    assert status is JobStatus.SUCCEEDED, message
+    assert i.row("letter.pdf").scope_id == i.household
 
 
 @pytest.mark.spec("INB-003.f")
