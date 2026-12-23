@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef } from "react";
 import styles from "./Pill.module.css";
 
 export interface Choice<T extends string> {
@@ -37,6 +37,27 @@ export function FilterRow<T extends string>({
   look = "pills",
 }: Props<T>) {
   const row = useRef<HTMLDivElement>(null);
+  const tabs = look === "tabs";
+  /** On which side the tabs go on beyond the row, for its fade. */
+  const measure = useCallback(() => {
+    const at = row.current;
+    if (!at || !tabs) return;
+    const left = at.scrollLeft > 1;
+    const right = at.scrollLeft + at.clientWidth < at.scrollWidth - 1;
+    if (left || right) at.dataset.more = [left && "left", right && "right"].filter(Boolean).join(" ");
+    else delete at.dataset.more;
+  }, [tabs]);
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, choices]);
+  useEffect(() => {
+    const at = row.current;
+    const chosen = at?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!at || !tabs || !chosen) return;
+    at.scrollLeft = chosen.offsetLeft - at.offsetLeft - (at.clientWidth - chosen.offsetWidth) / 2;
+  }, [tabs, value]);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
@@ -52,8 +73,9 @@ export function FilterRow<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={look === "tabs" ? styles.tabs : styles.row}
+      className={tabs ? styles.tabs : styles.row}
       ref={row}
+      onScroll={tabs ? measure : undefined}
     >
       {choices.map((choice, index) => {
         const chosen = choice.value === value;
@@ -64,7 +86,7 @@ export function FilterRow<T extends string>({
             role="radio"
             aria-checked={chosen}
             tabIndex={choice.value === focusable ? 0 : -1}
-            className={`${look === "tabs" ? styles.tab : styles.pill} ${look === "small" ? styles.small : ""} ${chosen ? styles.chosen : ""}`}
+            className={`${tabs ? styles.tab : styles.pill} ${look === "small" ? styles.small : ""} ${chosen ? styles.chosen : ""}`}
             onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
             onKeyDown={(event) => move(event, index)}
             data-tint={choice.tint}

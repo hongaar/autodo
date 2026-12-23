@@ -100,7 +100,7 @@ export function OpenedCard({
   presses: Presses;
   /** Drops the card (BRF-011); ``fromMail`` names it `Don't make todos like this`. */
   onDrop: (card: Card, fromMail: boolean) => void;
-  /** The way back to where it was opened from (the mail's subject in Mail). */
+  /** The way back to where it was opened from ("Back to the mail"). */
   back?: { label: string; onBack: () => void };
 }) {
   const t = useT();
@@ -112,7 +112,7 @@ export function OpenedCard({
   const [changing, setChanging] = useState(false);
   if (!detail) {
     return (
-      <Opened title={found.error ? t("today.opened.gone") : t("loading")} onClose={onClose}>
+      <Opened title={found.error ? t("today.opened.gone") : t("loading")} onClose={onClose} back={back}>
         {found.error ? null : <Waiting />}
       </Opened>
     );
@@ -140,14 +140,8 @@ export function OpenedCard({
   const date = (at: string) =>
     new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(at));
   return (
-    <Opened title={title} meta={meta} onClose={onClose} actions={actions} reading={mail !== null}>
+    <Opened title={title} meta={meta} onClose={onClose} back={back} actions={actions} reading={mail !== null}>
       <div data-opened-card={card.id}>
-        {back && (
-          <button type="button" className={styles.backLink} onClick={back.onBack} data-back>
-            <Icon name="caret-left" size={16} />
-            {back.label}
-          </button>
-        )}
         {detail.body && <InShort>{detail.body}</InShort>}
         {how && (
           <Section icon="signpost" label={t("side.how")} data-how>

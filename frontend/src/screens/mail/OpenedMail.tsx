@@ -154,7 +154,7 @@ export function OpenedMail({
     );
   }
   const subject = data.subject.replace(/^Re: /, "");
-  const opened = todos.openedCard(subject, onClose);
+  const opened = todos.openedCard("mail", onClose);
   if (opened) return opened;
   const area = shell.several ? shell.areaById(data.row.area)?.name : undefined;
   const meta = [data.row.sender, day(data.row.at, language), area].filter(Boolean).join(" · ");

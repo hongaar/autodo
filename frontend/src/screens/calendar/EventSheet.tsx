@@ -102,7 +102,7 @@ export function EventSheet({
     );
   }
   const event = opened.event;
-  const openedTodo = todos.openedCard(event.title, onClose);
+  const openedTodo = todos.openedCard("event", onClose);
   if (openedTodo) return openedTodo;
   const area = areaById(event.area);
   const meta = [when(event), several && area ? area.name : null].filter(Boolean).join(" · ");

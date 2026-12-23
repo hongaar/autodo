@@ -74,7 +74,7 @@ def test_from_a_mail_to_its_todo(world: World) -> None:
     expect(opened.locator("[data-opened-card]")).to_be_visible()
     expect(opened.get_by_role("region", name="How to do it")).to_be_visible()
     expect(page).to_have_url(re.compile(r"/mail/\d+$"))
-    opened.get_by_role("button", name="Renewal 2027").click()
+    opened.get_by_role("button", name="Back to the mail").click()
     mail = page.get_by_role("region", name="Renewal 2027")
     mail.get_by_role("region", name="To do").get_by_role("button", name="I've signed it").click()
     expect(mail.get_by_role("status").filter(has_text="Sign the daycare renewal")).to_be_visible()
@@ -249,6 +249,25 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     expect(opened).to_contain_text("Business, Receipts, Costs.")
     opened.get_by_role("button", name="Undo").click()
     expect(opened).to_contain_text("Household, Bills, Health.")
+
+
+@pytest.mark.spec("ARC-022.a")
+@pytest.mark.parametrize("viewport", [WIDE, PHONE], ids=["wide", "phone"])
+def test_folders_in_a_row_line_up(world: World, viewport: dict[str, int]) -> None:
+    page = world.open("/papers", viewport=viewport)
+    tiles = page.locator("[data-folder]")
+    expect(tiles.first).to_be_visible()
+    # A name that takes more lines than its neighbours'.
+    tiles.first.locator("span").first.evaluate(
+        "(name) => { name.textContent = 'Verzekeringen en garanties'; }"
+    )
+    rows: dict[int, set[int]] = {}
+    for tile in tiles.all():
+        box = tile.bounding_box()
+        assert box
+        rows.setdefault(round(box["y"]), set()).add(round(box["height"]))
+    assert len(rows) < tiles.count()
+    assert all(len(heights) == 1 for heights in rows.values()), rows
 
 
 @pytest.mark.spec("ARC-029.a")

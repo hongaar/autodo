@@ -28,6 +28,7 @@
 
 .back {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   min-height: var(--control);
@@ -226,7 +227,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
+  font-size: 15px;
 }
 
 /* A button keeps the same space above it in a row as under a group's last row (.add). */
@@ -234,14 +236,17 @@
   margin-top: 8px;
 }
 
+/* A finger needs more room than the words take: the press area reaches around them, and the margin takes it back. */
 .link {
   border: 0;
-  padding: 0;
+  margin: -6px -7px;
+  padding: 6px 7px;
   background: none;
   color: var(--ink);
   font: inherit;
   font-size: 15px;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -262,8 +267,13 @@
 
 .tell {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 16px;
+}
+
+.tell .field {
+  flex-basis: 240px;
 }
 
 .field {
@@ -295,6 +305,16 @@
   gap: 12px;
 }
 
+/* The gap is the space between its parts; a paragraph adds little of its own. */
+.form > p {
+  margin: 0 0 4px;
+}
+
+/* A button is as wide as its words, here as everywhere. */
+.form > button {
+  justify-self: start;
+}
+
 .phoneCode {
   justify-self: start;
   width: 240px;
@@ -307,6 +327,37 @@
   display: grid;
   gap: 4px;
   font-size: 15px;
+}
+
+.field[type="file"] {
+  padding: 7px 8px;
+}
+
+.field::file-selector-button {
+  min-height: 30px;
+  margin-right: 10px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 380px) {
+  .title {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
 }
 
 .foot {

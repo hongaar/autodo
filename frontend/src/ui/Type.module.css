@@ -38,7 +38,7 @@
 
 @media (min-width: 900px) {
   .headline {
-    font-size: 64px;
+    font-size: clamp(46px, 5vw, 64px);
     line-height: 1;
   }
 

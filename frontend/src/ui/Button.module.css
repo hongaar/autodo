@@ -55,8 +55,9 @@
 
 .plain {
   background: none;
+  border-width: 0;
   color: var(--ink);
-  padding: 0 2px;
+  padding: 0;
   font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -65,8 +66,9 @@
 /* A step back: the chevron, then its words underlined; the chevron leans back on hover. */
 .back {
   background: none;
+  border-width: 0;
   color: var(--ink);
-  padding: 0 2px;
+  padding: 0;
   gap: 4px;
   font-weight: 400;
   font-size: 16px;

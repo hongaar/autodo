@@ -13,6 +13,9 @@ import type { Card } from "./contract";
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
 
+/** What a todo was opened from, for the words of its way back. */
+type From = "mail" | "paper" | "event" | "payment" | "subscription";
+
 interface Line {
   card: Card;
   stamp: StampWord;
@@ -74,8 +77,8 @@ export function useSheetCards(reload: () => void) {
     setLines((now) => now.filter((l) => l !== line));
     reload();
   };
-  /** The opened todo, in place of the sheet, or null. ``back`` names the sheet it returns to. */
-  const openedCard = (back: string, onClose: () => void): ReactNode => {
+  /** The opened todo, in place of the sheet, or null. ``from`` is what it returns to. */
+  const openedCard = (from: From, onClose: () => void): ReactNode => {
     if (!opened) return null;
     const goBack = () => setOpened(undefined);
     const after = (act: (card: Card) => void) => (card: Card) => {
@@ -86,7 +89,7 @@ export function useSheetCards(reload: () => void) {
       <OpenedCard
         id={opened}
         onClose={onClose}
-        back={{ label: back, onBack: goBack }}
+        back={{ label: t(`today.back_to.${from}`), onBack: goBack }}
         presses={{
           ...presses,
           done: after(presses.done),

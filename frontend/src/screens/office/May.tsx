@@ -88,7 +88,7 @@ export function May({ onChange }: { onChange: () => void }) {
                       line={locked && k.reason ? t(`may.reason.${k.reason}`) : undefined}
                       links={
                         locked ? (
-                          <span data-locked>
+                          <span className={styles.locked} data-locked>
                             <Lock />
                             <span className="visually-hidden">{t("may.locked")}: </span>
                             {t(k.lock === "never" ? "level.never" : "level.always_asks")}
