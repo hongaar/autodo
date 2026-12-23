@@ -28,7 +28,7 @@ A step of a todo SHALL be able to carry up to two actions, each one of: `open` (
 - **THEN** it SHALL have the same two steps, without actions
 
 ### Requirement: TDO-014 Actions come from the mail
-Every address and value of a step's action SHALL come from the mail the todo follows up. A link SHALL be given by its number in the request (MTR-046) and its address looked up by autodo. A copied value, a phone number and a mail address SHALL be kept only when the mail holds them, white space aside. A step that names a site which the mail's text, a link of it or its sender's address also names SHALL open that site instead of a link. A link whose words name one site while its address goes to another SHALL NOT become an action. An action that fails a check SHALL be left out and the step kept. autodo SHALL NOT fetch or open a link.
+Every address and value of a step's action SHALL come from the mail the todo follows up. A link SHALL be given by its number in the request (MTR-046), and autodo SHALL look up its address. A copied value, a phone number and a mail address SHALL be kept only when the mail holds them, white space aside. An action that fails a check SHALL be left out and the step kept. autodo SHALL NOT fetch or open a link.
 
 #### Scenario: TDO-014.a A number that is not there
 - **WHEN** an answer gives a step the link number 9 of a mail with two links
@@ -38,21 +38,24 @@ Every address and value of a step's action SHALL come from the mail the todo fol
 - **WHEN** an answer gives a step the value `99-0000` to copy, and the mail does not hold it
 - **THEN** the step SHALL be kept without an action
 
-#### Scenario: TDO-014.c The named site wins
+### Requirement: TDO-015 The site a step names
+A step that names a site SHALL open that site, and not a link, when the mail's text, one of its links or its sender's address names the site too. This SHALL also hold for a stored todo when its card is opened. A link whose words name one site while its address goes to another SHALL NOT become an action.
+
+#### Scenario: TDO-015.a The named site wins
 - **GIVEN** a mail from `news@alpha.example.com` with a link to `https://click.example.net/x`
 - **WHEN** an answer gives the step `Go to alpha.example.com and log in` that link's number
 - **THEN** the step SHALL open `https://alpha.example.com` and not the link
 
-#### Scenario: TDO-014.d A site the mail does not name
+#### Scenario: TDO-015.b A site the mail does not name
 - **WHEN** an answer gives the step `Log in at other.example.org`, and the mail names that site nowhere
 - **THEN** the step SHALL have no action
 
-#### Scenario: TDO-014.e Words that hide another site
+#### Scenario: TDO-015.c Words that hide another site
 - **GIVEN** a mail with the link `www.bank.example.com` to `https://login.example.net/bank`
 - **WHEN** an answer gives a step that link's number
 - **THEN** the step SHALL have no action
 
-#### Scenario: TDO-014.f An older todo that names a site
+#### Scenario: TDO-015.d An older todo that names a site
 - **GIVEN** a stored todo without actions whose step names `alpha.example.com`, following up a mail from that site
 - **WHEN** its card is opened
 - **THEN** that step SHALL offer to open `https://alpha.example.com`

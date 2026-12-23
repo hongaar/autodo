@@ -12,7 +12,7 @@ look for the link and copy it. The step itself should offer it.
   sender's gets one with a line saying where the mail came from.
 - The requests that write steps no longer carry whole link addresses, only each link's words and site.
 
-Scenarios added: TDO-013.a to TDO-013.e, TDO-014.a to TDO-014.f, MTR-046.a, MTR-046.b, BRF-026.a to BRF-026.c.
+Scenarios added: TDO-013.a to TDO-013.e, TDO-014.a, TDO-014.b, TDO-015.a to TDO-015.d, MTR-046.a, MTR-046.b, BRF-026.a to BRF-026.c.
 Modified and removed: none.
 
 ## Impact

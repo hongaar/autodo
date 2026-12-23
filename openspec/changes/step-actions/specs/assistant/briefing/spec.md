@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: BRF-026 Buttons on a step
-An opened card SHALL show each step's actions (TDO-013) as buttons under its words: `Open` with the site, `Copy` with the value, `Call` with the number, `Write to` with the address and `Open` with the paper's name. A site SHALL open in a new tab without telling it where the person came from. When a link's site is not the site of the sender's address, a line under the button SHALL say which site the mail came from. The card's own link and copyable details (BRF-012) SHALL be left out where a step already offers the same. Nothing SHALL be opened, called or sent without a press.
+An opened card SHALL show each step's actions (TDO-013) as buttons under its words, each naming its site, value, number, address or paper. A site SHALL open in a new tab. When a link's site is not that of the sender's address, a line under the button SHALL say which site the mail came from. The card's own link and copyable details (BRF-012) SHALL be left out where a step offers the same. Nothing SHALL be opened, called or sent without a press.
 
 #### Scenario: BRF-026.a Open and copy
 - **GIVEN** an open todo with a step that opens `https://portal.example.com/a` and a step that copies `48-2210`
