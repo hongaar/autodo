@@ -16,3 +16,44 @@ export function phoneApp(): Bridge | null {
 export function openThisPhone(): void {
   phoneApp()?.postMessage(JSON.stringify({ v: BRIDGE_VERSION, type: "phone" }));
 }
+
+/** The colours next to the phone's own bars: the page's paper at the top, and at the bottom the bar with the
+ * places while the page has one. */
+function colors(): { top: string; bottom: string } {
+  const look = getComputedStyle(document.documentElement);
+  const paper = look.getPropertyValue("--paper").trim();
+  const bar = look.getPropertyValue("--bar").trim();
+  return { top: paper, bottom: document.querySelector("[data-phone-bar]") ? bar : paper };
+}
+
+/** Tells the app the page's colours (APP-008), now and whenever the paper, the theme or the page changes. In a
+ * browser it does nothing. Returns a function that stops it. */
+export function followColors(): () => void {
+  const app = phoneApp();
+  if (!app) return () => {};
+  let last = "";
+  let asked = 0;
+  const tell = () => {
+    asked = 0;
+    const message = JSON.stringify({ v: BRIDGE_VERSION, type: "colors", ...colors() });
+    if (message !== last) app.postMessage(message);
+    last = message;
+  };
+  const soon = () => {
+    if (!asked) asked = requestAnimationFrame(tell);
+  };
+  const watch = new MutationObserver(soon);
+  watch.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-stock", "data-theme"],
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  const night = window.matchMedia("(prefers-color-scheme: dark)");
+  night.addEventListener("change", soon);
+  soon();
+  return () => {
+    watch.disconnect();
+    night.removeEventListener("change", soon);
+    cancelAnimationFrame(asked);
+  };
+}

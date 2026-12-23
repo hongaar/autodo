@@ -157,7 +157,7 @@ It is a child of Today, not a place.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
-  "Open the original" under it shows the file in the sheet. Then its question from Today, its todos, each a todo card done right there,
+  "Open the original" under it opens the file in a new tab. Then its question from Today, its todos, each a todo card done right there,
   its events under "In Calendar" as on a mail, Related (the mail, the payments) and What happened.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
@@ -486,6 +486,9 @@ board "The Android app":
   Change the address.
 - **Put this in Papers?** A file shared to autodo from another app, with Put it in and Cancel; then "In the
   Inbox". Shared text opens Find or ask with that text.
+- **Opening a paper.** "Open the original" opens the file in the phone's own app for it; Back returns to autodo.
+- **The phone's bars.** The status bar has the page's paper behind it, the navigation bar the colour of the bar
+  with the places.
 - **This phone.** The address with Change, who is logged in with Log out, and the versions. Opened from your
   menu, only inside the app.
 - **Notifications** say only how many things need you, or that autodo is locked after a restart: never names,

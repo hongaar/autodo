@@ -375,7 +375,13 @@
       "tests": {
         "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a download keeps the name the instance gives": "96318151999087fe"
       },
-      "text": "50ef15aa11420341"
+      "text": "59bba4878eb97915"
+    },
+    "APP-005.c": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a paper opens in the phone's own app, anything to save is saved": "a80223183fe8b7a0"
+      },
+      "text": "79d0f80cf168ec1a"
     },
     "APP-006.a": {
       "tests": {
@@ -401,6 +407,13 @@
         "frontend/src/app/Shell.test.tsx::inside the autodo app, your menu has This phone, opened through the app's bridge": "4e407d919c2b38a9"
       },
       "text": "27ff8cff62e3dbf9"
+    },
+    "APP-008.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/OriginsTest.kt::OriginsTest::the page's colours reach the app, and the phone's icons stay readable on them": "2f3fa6377229d604",
+        "frontend/src/app/phoneApp.test.ts::the page tells the app its colours, and again when the paper changes": "2a8d4490a53c73a2"
+      },
+      "text": "06d8afcbb38a925c"
     },
     "ARC-001.a": {
       "tests": {
@@ -663,7 +676,7 @@
     "ARC-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "b4b45eb4fb4408c1",
-        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "f53c51350121a662"
+        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "1d8b7b91c6e7025e"
       },
       "text": "0401ddc62c4c4394"
     },
@@ -771,7 +784,7 @@
     },
     "ARC-030.b": {
       "tests": {
-        "frontend/src/screens/papers/Papers.test.tsx::the paper in short, a value corrected by pressing it, and its todo done": "c8351b09595af438"
+        "frontend/src/screens/papers/Papers.test.tsx::the paper in short, a value corrected by pressing it, and its todo done": "e86b4dc5999e6359"
       },
       "text": "90eb046eba56c86e"
     },
@@ -8652,7 +8665,7 @@
     },
     "SRH-013.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "46b42026bc92283c",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "6b0e9f99f58a9407",
         "tests/integration/search/test_find.py::test_a_word_finds_in_every_group": "49b02ace4733f1a2"
       },
       "text": "8d4cd7227d9987d2"
@@ -8681,7 +8694,7 @@
     "SRH-016.a": {
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a mail opens in place like every side sheet: where it was found, its gist, then its facts": "3692977f2319b697",
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "46b42026bc92283c",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "6b0e9f99f58a9407",
         "tests/integration/search/test_find.py::test_opened_in_place": "3ce414aff3a7d333"
       },
       "text": "a2c2075cdea31dd2"
@@ -10379,7 +10392,7 @@
       "tests": {
         "tests/integration/web_api/test_access.py::test_security_headers": "aeab6befb8d4f2ca"
       },
-      "text": "9e34f6410c144454"
+      "text": "a4fe83a33a94e9ff"
     },
     "WEB-003.b": {
       "tests": {
@@ -10389,17 +10402,17 @@
     },
     "WEB-003.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "46b42026bc92283c",
-        "tests/integration/web_api/test_papers.py::test_only_autodo_may_frame_a_paper": "8aa203f003f815e8"
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "6b0e9f99f58a9407",
+        "tests/integration/web_api/test_papers.py::test_a_paper_opens_on_its_own_page_under_its_name": "dbd5cf69ecab9676"
       },
-      "text": "e247372578c89f2f"
+      "text": "87a46ed6dd279958"
     },
     "WEB-003.d": {
       "tests": {
         "tests/integration/web_api/test_papers.py::test_a_paper_that_could_run_code_is_only_downloaded": "ef1c40152f6f3bf6",
-        "tests/integration/web_api/test_papers.py::test_a_photo_and_a_text_paper_are_still_shown": "37cb8e7326fd7abe"
+        "tests/integration/web_api/test_papers.py::test_a_photo_and_a_text_paper_are_still_shown": "39c1cab5a877f59c"
       },
-      "text": "e20a43def0dfa099"
+      "text": "1548809646bd976c"
     },
     "WEB-004.a": {
       "tests": {
@@ -10467,7 +10480,7 @@
     },
     "WEB-008.a": {
       "tests": {
-        "tests/integration/web_api/test_phone.py::test_app_links_without_a_login": "8c93b423c4dda6b1"
+        "tests/integration/web_api/test_phone.py::test_app_links_without_a_login": "b8fbc06ba8170c53"
       },
       "text": "3e6c33147b68401f"
     },
@@ -10476,6 +10489,12 @@
         "tests/integration/web_api/test_phone.py::test_app_links_the_same_everywhere": "99d2413d01e1cf8b"
       },
       "text": "34951a2e37bb3459"
+    },
+    "WEB-008.c": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "bf8c63ab028ce16d"
+      },
+      "text": "d16b1a2f4f0d1956"
     },
     "WRT-001.a": {
       "tests": {

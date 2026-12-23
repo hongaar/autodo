@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from autodo.adapters import webauthn
-from autodo.core import auth
+from autodo.core import android_app, auth
 from autodo.core.vault import KEY_BYTES, PasskeySlot, passkey_salt, user_handle
 
 if TYPE_CHECKING:
@@ -87,14 +87,18 @@ def page_origin(credential: dict[str, Any], rp_id: str, fallback: str) -> str:
     client data. The request's own Host header can differ: a proxy in front of autodo, such as the
     frontend's dev server, presents its own. So the signed origin counts when its host name is
     ``rp_id``, over HTTPS, or over HTTP on ``localhost`` (a secure context in every browser), on
-    any port."""
+    any port. The autodo app signs for itself instead of for the page, so its own origin counts too;
+    any other app's does not (WEB-008)."""
     try:
         response = credential["response"]
         client = json.loads(webauthn.unb64url(str(response["clientDataJSON"])))
-        found = urlsplit(str(client["origin"]))
+        signed = str(client["origin"])
+        found = urlsplit(signed)
         host = found.hostname
     except (KeyError, TypeError, ValueError):
         return fallback
+    if signed in android_app.ORIGINS:
+        return signed
     secure = found.scheme == "https" or (found.scheme == "http" and rp_id == "localhost")
     return f"{found.scheme}://{found.netloc}" if host == rp_id and secure else fallback
 

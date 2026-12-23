@@ -15,8 +15,8 @@ android {
         applicationId = "now.autodo.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // The upload key signs release builds, only where CI hands it over (android-test-build.yml). Its
@@ -45,6 +45,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The screens are drawn on the JVM (Robolectric), so that a change can be looked at without a phone.
+    testOptions { unitTests.isIncludeAndroidResources = true }
+
     lint {
         abortOnError = true
         checkDependencies = true
@@ -64,4 +67,6 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.webkit)
     implementation(libs.zxing)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

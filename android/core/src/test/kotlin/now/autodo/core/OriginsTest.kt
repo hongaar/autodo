@@ -28,4 +28,17 @@ class OriginsTest {
         assertNull(Bridge.parse("""{"type":"phone"}"""))
         assertNull(Bridge.parse("""{"v":1,"type":"steal"}"""))
     }
+
+    @Spec("APP-008.a")
+    @Test
+    fun `the page's colours reach the app, and the phone's icons stay readable on them`() {
+        assertEquals(
+            Bridge.Message.Colors("#cff3dd", "#1f2dba"),
+            Bridge.parse("""{"v":1,"type":"colors","top":"#cff3dd","bottom":"#1f2dba"}"""),
+        )
+        assertNull(Bridge.parse("""{"v":1,"type":"colors","top":"#cff3dd"}"""))
+        assertNull(Bridge.parse("""{"v":1,"type":"colors","top":"red","bottom":"#1f2dba"}"""))
+        for (paper in listOf("#ffdde4", "#cff3dd", "#cfe6ff", "#ffedb0", "#e3d6ff")) assertTrue(Bridge.isLight(paper))
+        for (dark in listOf("#1f2dba", "#121750")) assertFalse(Bridge.isLight(dark))
+    }
 }

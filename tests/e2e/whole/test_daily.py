@@ -529,21 +529,16 @@ def test_a_word_finds_in_every_group(world: World) -> None:
     expect(opened).to_contain_text("142,10")
     link = opened.get_by_role("link", name="Open in Papers")
     expect(link).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
-    refused: list[str] = []
-    page.on("console", lambda m: refused.append(m.text) if "frame-ancestors" in m.text else None)
     link.click()
     expect(page).to_have_url(re.compile(r"/papers\?paper=\d+$"))
     paper = page.get_by_role("region", name="Eneco, bill for November")
     expect(paper).to_be_visible()
-    with page.expect_response(re.compile(r"/api/papers/\d+/file$")) as shown:
-        paper.get_by_role("button", name="Open the original").click()
-    assert (
-        shown.value.ok
-        and "frame-ancestors 'self'" in shown.value.headers["content-security-policy"]
-    )
-    expect(paper.locator("iframe")).to_be_visible()
-    page.wait_for_timeout(300)
-    assert refused == []
+    original = paper.get_by_role("link", name="Open the original")
+    expect(original).to_have_attribute("href", re.compile(r"/api/papers/\d+/file$"))
+    with page.expect_popup():
+        original.click()
+    expect(page).to_have_url(re.compile(r"/papers\?paper=\d+$"))
+    expect(paper.locator("iframe")).to_have_count(0)
 
 
 @pytest.mark.spec("SRH-013.b", "SRH-014.a")

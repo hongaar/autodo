@@ -507,13 +507,12 @@ function fill(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
 
 /**
  * In short (ARC-030), drawn as the paper itself: who it is from, its kind, date and amount, read from it.
- * Pressing a value corrects it (ARC-021); `Open the original` shows the file in its frame (WEB-003.c).
+ * Pressing a value corrects it (ARC-021); `Open the original` opens the file in a new tab (WEB-003.c).
  */
 function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: PaperDetail) => void }) {
   const t = useT();
   const language = useContext(LanguageContext);
   const [editing, setEditing] = useState<ReadFact>();
-  const [original, setOriginal] = useState(false);
   const [value, setValue] = useState("");
   const read = Object.fromEntries(paper.read.map((f) => [f.key, f])) as Record<string, ReadFact | undefined>;
   // A paper's kind is a code; it is shown, and corrected, in the page's words (LNG-002.e).
@@ -606,27 +605,10 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
             </Button>
           </form>
         )}
-        <Button
-          kind="plain"
-          className={styles.original}
-          aria-expanded={original}
-          onClick={() => setOriginal(!original)}
-        >
-          {original ? t("papers.close_original") : t("papers.open_original")}
-        </Button>
-        {original && (
-          <div className={styles.originalView}>
-            {paper.kind === "image" ? (
-              <img src={paper.file} alt={paper.row.title} className={styles.pageView} />
-            ) : paper.kind === "pdf" ? (
-              <iframe src={paper.file} title={paper.row.title} className={styles.pageView} />
-            ) : null}
-            <a href={paper.file} target="_blank" rel="noreferrer">
-              {t("papers.new_tab")}
-              <span aria-hidden="true"> ↗</span>
-            </a>
-          </div>
-        )}
+        <a href={paper.file} target="_blank" rel="noreferrer" className={styles.original}>
+          {t("papers.open_original")}
+          <span aria-hidden="true"> ↗</span>
+        </a>
       </div>
     </Section>
   );
