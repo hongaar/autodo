@@ -1492,6 +1492,27 @@
       },
       "text": "bb1f82ab12f79984"
     },
+    "BRF-026.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::an opened card has the site's button on its step, once": "b9d27dbc5252a857",
+        "frontend/src/ui/HowSteps.test.tsx::a step opens its site in a new tab and copies its value": "b01f299eb70f5813"
+      },
+      "text": "f3676d8b228ef6d5"
+    },
+    "BRF-026.b": {
+      "tests": {
+        "frontend/src/ui/HowSteps.test.tsx::a link to another site says where the mail came from": "412f683518a6557c",
+        "tests/integration/test_step_actions.py::test_a_link_to_another_site_says_where_the_mail_came_from": "9a62596f93d49f84"
+      },
+      "text": "77a16b204d9aa328"
+    },
+    "BRF-026.c": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::an opened card has the site's button on its step, once": "b9d27dbc5252a857",
+        "tests/integration/test_step_actions.py::test_what_a_step_offers_is_not_listed_again": "ae3d2b4680d6cd6f"
+      },
+      "text": "b92f394cced91245"
+    },
     "BUD-001.a": {
       "tests": {
         "tests/integration/test_budgeting.py::test_per_category_largest_first": "45ec2121e4a3cb5a"
@@ -6753,6 +6774,19 @@
       },
       "text": "c97cc498b5b64149"
     },
+    "MTR-046.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_no_link_address_in_the_request": "1964ba51b1110ebd",
+        "tests/unit/test_mail_offers.py::test_addresses_in_a_text_mail_and_in_a_links_words_are_cut": "18fd051fb3f64860"
+      },
+      "text": "06a6e22234335776"
+    },
+    "MTR-046.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_steps_written_later_get_the_link_by_number": "541ac3f891fecee3"
+      },
+      "text": "c1d31b73a03859ac"
+    },
     "NW-001.a": {
       "tests": {
         "tests/integration/test_net_worth.py::test_a_holding_needs_a_name_a_kind_and_a_currency": "493e75161532d531",
@@ -9502,7 +9536,7 @@
     },
     "TDO-011.a": {
       "tests": {
-        "tests/integration/test_today.py::test_details_are_kept": "58abeb01d7e11c68"
+        "tests/integration/test_today.py::test_details_are_kept": "b9af482dbfa8bd38"
       },
       "text": "e352da718d372c55"
     },
@@ -9523,6 +9557,73 @@
         "tests/integration/test_todo_how.py::test_no_model_no_steps": "c824ca7fcdc604ba"
       },
       "text": "f0508723ae98edda"
+    },
+    "TDO-013.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_actions_are_kept_with_the_steps": "19d5bd1f1a7746e9"
+      },
+      "text": "b97bcf4b2df1074e"
+    },
+    "TDO-013.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_call_and_write": "f406878263521bd7"
+      },
+      "text": "87b718ef2fae05ac"
+    },
+    "TDO-013.c": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_the_paper_of_an_attachment": "33a08e3a302c33fb"
+      },
+      "text": "52a0bb8df1699e37"
+    },
+    "TDO-013.d": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_at_most_two_per_step": "318fc40b73493d64"
+      },
+      "text": "c711b4e28cbb74d3"
+    },
+    "TDO-013.e": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_steps_from_before_stay_as_they_are": "9e7fc3b97f2fe777"
+      },
+      "text": "3b31b1451231c6ab"
+    },
+    "TDO-014.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_what_the_mail_does_not_hold_is_left_out": "a9a7d841b297c2f5"
+      },
+      "text": "10a5f1c64a850178"
+    },
+    "TDO-014.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_part_of_a_code_is_not_the_code": "f35ea78a9e4464a6",
+        "tests/integration/test_step_actions.py::test_what_the_mail_does_not_hold_is_left_out": "a9a7d841b297c2f5"
+      },
+      "text": "b33d2a60ce410f30"
+    },
+    "TDO-015.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_the_site_a_step_names_wins_from_a_link": "a5bd56363aa7ab82"
+      },
+      "text": "73351bc1afea7ec9"
+    },
+    "TDO-015.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_a_site_the_mail_does_not_name": "49b9f548ee11aa61"
+      },
+      "text": "1f0ddf4b7a0ae313"
+    },
+    "TDO-015.c": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_words_that_hide_another_site": "0a0d07436b67e9c3"
+      },
+      "text": "defa3dced8962c48"
+    },
+    "TDO-015.d": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "612d3245b067a640"
+      },
+      "text": "0bf9e199f3a53542"
     },
     "TSK-001.a": {
       "tests": {

@@ -28,6 +28,25 @@ class Repeat:
     """Which todo of the series this is: the first is 0."""
 
 
+class ActionKind(StrEnum):
+    """What a step offers the person to press (TDO-013); autodo itself does none of them."""
+
+    OPEN = "open"
+    """An ``http`` or ``https`` address."""
+    COPY = "copy"
+    CALL = "call"
+    WRITE = "write"
+    """A new message to a mail address, in the person's own mail app."""
+    PAPER = "paper"
+    """The paper made from an attachment of the followed mail, by its place in the message."""
+
+
+@dataclass(frozen=True, slots=True)
+class StepAction:
+    kind: ActionKind
+    value: str
+
+
 @dataclass(frozen=True, slots=True)
 class CardDetails:
     """What a todo's card on Today shows besides its title (TDO-011), all optional."""
@@ -48,6 +67,8 @@ class CardDetails:
     """The words of the done button ("I've paid it")."""
     open_words: str | None = None
     """The words of the button that opens the card ("Payment details")."""
+    actions: tuple[tuple[StepAction, ...], ...] = ()
+    """What each step offers, in the order of ``steps``; empty when no step offers anything."""
 
     @property
     def empty(self) -> bool:

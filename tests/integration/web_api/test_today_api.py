@@ -86,7 +86,7 @@ def test_an_opened_card(site: Site, app: Any) -> None:
     assert detail.card.done_label == "I've paid it" and detail.card.stamp == "paid"
     assert detail.body == "I wrote a short reminder. I never send mail."
     assert [c.key for c in detail.copy_values] == ["Amount", "Account", "Reference"]
-    assert detail.steps == ["Read the draft.", "Send it from your own mail app."]
+    assert [s.text for s in detail.steps] == ["Read the draft.", "Send it from your own mail app."]
     assert detail.draft is not None and detail.draft.to == "sanne@example.com"
     with site.instance.store.session() as session:
         assert session.actions(limit=500) == before

@@ -8,6 +8,7 @@ P11) and two fixed category labels.
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -18,7 +19,8 @@ from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
 )
-from autodo.core.todos.rules import WRITTEN_DETAILS_SCHEMA
+from autodo.core.mail.offers import Offers
+from autodo.core.todos.rules import ACTION_INSTRUCTIONS, WRITTEN_DETAILS_SCHEMA
 from autodo.core.tuning import EXTRACTION, Bar, Choice, Option, Stop, Tunable, tunable_schema
 
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
@@ -240,6 +242,27 @@ TODO_CHOICES = (
 )
 """The choices of ``mail.extract_actions`` (MTR-016)."""
 
+
+def _with_links(schema: dict[str, Any]) -> dict[str, Any]:
+    """The request's schema with the mail's links as a numbered list (MTR-046)."""
+    found = deepcopy(schema)
+    mail = found["properties"]["mail"]["properties"]
+    mail["attachments"]["items"]["properties"]["n"] = {"type": "integer"}
+    mail["links"] = {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "n": {"type": "integer"},
+                "words": {"type": "string"},
+                "site": {"type": "string"},
+            },
+            "required": ["n", "words", "site"],
+        },
+    }
+    return found
+
+
 MAIL_EXTRACT_ACTIONS = Workload(
     name="mail.extract_actions",
     description=(
@@ -254,12 +277,12 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
         "using what the mail says (where to go, what to fill in, by when) and the area's facts "
         "and rules in scope_context. A todo may also carry a why line that says when and where "
-        "to do it, a web link to go there, values to copy (an amount, an account, a "
-        "reference), and the words of its done button. Follow the guidance and "
+        "to do it, values to copy (an amount, an account, a reference), and the words of its "
+        "done button. " + ACTION_INSTRUCTIONS + "Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
         "reason; with no todos, say why none is needed. " + EVENT_INSTRUCTIONS.format(source="mail")
     ),
-    input_schema=MAIL_TRIAGE.input_schema,
+    input_schema=_with_links(MAIL_TRIAGE.input_schema),
     output_schema=confidence_schema(
         {
             "todos": {
@@ -314,6 +337,16 @@ def summary(
         "date": date.isoformat() if date else "",
         "attachments": [{"name": n, "type": m} for n, m in attachments],
         "text": text[:TEXT_LIMIT],
+    }
+
+
+def with_links(told: dict[str, Any], mail: Offers) -> dict[str, Any]:
+    """The same summary with links and attachments by number, and no link's address (MTR-046)."""
+    return {
+        **told,
+        "attachments": [{"n": n, **a} for n, a in enumerate(told["attachments"], 1)],
+        "links": mail.listed(),
+        "text": mail.text[:TEXT_LIMIT],
     }
 
 

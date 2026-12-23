@@ -7,7 +7,7 @@ from datetime import date
 from typing import Any
 
 from autodo.core.llm.workloads import Workload, confidence_schema
-from autodo.core.todos.rules import STEPS_SCHEMA
+from autodo.core.todos.rules import ACTION_INSTRUCTIONS, STEPS_SCHEMA, WRITTEN_ACTIONS_SCHEMA
 
 TODO_HOW = Workload(
     name="todo.how",
@@ -18,7 +18,8 @@ TODO_HOW = Workload(
         "up says (links, dates, references, who to answer) and the area's facts and rules in "
         "scope_context; a rule about how this person does such things comes first. Never tell "
         "them to let someone else pay, sign or send on their behalf. Do not invent facts the "
-        "input does not give: where something is unknown, say where to look it up."
+        "input does not give: where something is unknown, say where to look it up. "
+        + ACTION_INSTRUCTIONS.strip()
     ),
     input_schema={
         "type": "object",
@@ -37,7 +38,9 @@ TODO_HOW = Workload(
         },
         "required": ["todo", "mail", "scope_context"],
     },
-    output_schema=confidence_schema({"steps": STEPS_SCHEMA}, ["steps"]),
+    output_schema=confidence_schema(
+        {"steps": STEPS_SCHEMA, "actions": WRITTEN_ACTIONS_SCHEMA}, ["steps"]
+    ),
     context_tokens=2000,
     writes_for_people=True,
 )
@@ -50,7 +53,8 @@ def how_input(
     mail: dict[str, Any] | None,
     scope_context: str,
 ) -> dict[str, Any]:
-    """What ``todo.how`` is told: the todo, the mail summary of MTR-002 if any, the area."""
+    """What ``todo.how`` is told: the todo, the mail with its links by number if any (MTR-046),
+    the area."""
     return {
         "todo": {
             "title": title,

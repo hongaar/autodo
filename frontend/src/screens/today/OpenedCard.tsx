@@ -4,6 +4,7 @@ import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { CopyRow, GoLink } from "../../ui/Copy";
+import { HowSteps } from "../../ui/HowSteps";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { InShort, MailText, PLACE_ICON, Related, type RelatedItem, Section } from "../../ui/Side";
@@ -156,18 +157,7 @@ export function OpenedCard({
                   {t("today.how.failed")}
                 </p>
               )}
-              {detail.steps.length > 0 && (
-                <ol className={styles.stepList}>
-                  {detail.steps.map((step, i) => (
-                    <li key={step}>
-                      <span className={styles.stepNumber} aria-hidden="true">
-                        {i + 1}.
-                      </span>
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {detail.steps.length > 0 && <HowSteps steps={detail.steps} />}
               {detail.copy_values.map((item) => (
                 <CopyRow key={item.key} item={item} wrote />
               ))}

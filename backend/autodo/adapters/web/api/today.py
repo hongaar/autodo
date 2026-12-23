@@ -179,7 +179,21 @@ def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
             "card": card_of(found),
             "body": opened.body,
             "facts": [Fact.of(k, v) for k, v in opened.facts],
-            "steps": list(opened.steps),
+            "steps": [
+                {
+                    "text": step.text,
+                    "actions": [
+                        {
+                            "kind": o.kind.value,
+                            "value": o.value,
+                            "label": o.label,
+                            "came_from": o.came_from,
+                        }
+                        for o in step.offers
+                    ],
+                }
+                for step in opened.steps
+            ],
             "go": None if opened.link is None else {"url": opened.link, "label": opened.link_label},
             "copy_values": [{"key": k, "value": v} for k, v in opened.copy],
             "draft": None

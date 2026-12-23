@@ -10,6 +10,7 @@ kit (the component page at `/gallery`) is a board too.
 
 - `logic.js`: the sample data and behaviour (states, cards, done, later, undo, animations' timing).
 - `receipt.js`: the same for the receipt (lines, put back, kind tabs).
+- `step.js`: a step of How to do it with its buttons (Today, Mail, Papers).
 - `ask.js`: the question on Today about an item, on top of its side sheet (Mail, Papers, Calendar).
 - `mail.js`: the same for Mail (folders, a mail opened, read it and put it away, undo).
 - `papers.js`: the same for Papers (folders, years, a paper opened, adding one).
