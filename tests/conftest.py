@@ -11,11 +11,13 @@ import ipaddress
 import os
 import socket
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from autodo.core import redaction
 from tests.fixtures import spare_ports
 
 # No server of a test listens where another test's server was a moment ago.
@@ -91,3 +93,14 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         where = Path(str(item.path)).relative_to(root).as_posix()
         if where.startswith(SLOW_PATHS):
             item.add_marker(pytest.mark.slow)
+
+
+@pytest.fixture(autouse=True)
+def _secrets_stay_in_their_test() -> Iterator[None]:
+    """The registry of secrets is one per process: without this, a password one test registers is
+    masked in the output of every later test."""
+    before = set(redaction._secrets)  # pyright: ignore[reportPrivateUsage]
+    yield
+    redaction.forget_all()
+    for value in before:
+        redaction.register(value)
