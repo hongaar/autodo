@@ -239,7 +239,7 @@ class Component extends DCLogic {
     });
   }
   close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, catPicking: false, closing: false })); }
-  /** The opened payment's matches: Could it be? with Confirm and Not this, and Link a paper with its picker (#246). */
+  /** The opened payment's matches: Could it be? with Confirm and Not this, and Match a paper with its picker (#246). */
   // What happened to a payment (#450): how it came in, where autodo put it and why, what it matched, what you
   // did since. A step autodo learned from you says so; one it can undo has Put it back.
   history(m, s) {
@@ -303,7 +303,7 @@ class Component extends DCLogic {
     const worth = accs.reduce((t, a) => t + a.bal, 0), change = accs.reduce((t, a) => t + a.change, 0);
     const lines = [];
     const add = (id, figure, text, rows) => lines.push({ id, figure, text, rows: rows.map(([k, v]) => ({ k, v })), isOpen: s.line === id, label: s.line === id ? 'Less' : 'How so?', toggle: () => this.put({ line: s.line === id ? null : id }) });
-    if (home) add('pay', '€ 498,40', 'still goes out this month. One bill is yours to pay, the other goes by itself.', [['Tandartspraktijk Linde, due today. It has a card on Today.', '€ 86,40'], ['De Kleine Beer, December. Direct debit on 27 Dec.', '€ 412,00']]);
+    if (home) add('pay', '€ 498,40', 'still goes out this month. One bill is yours to pay, the other goes by itself.', [['Tandartspraktijk Linde, due today. It has a todo on Today.', '€ 86,40'], ['De Kleine Beer, December. Direct debit on 27 Dec.', '€ 412,00']]);
     if (biz) add('owed', '€ 2.420,00', 'is owed to you by Studio Vos, due 31 December.', [['Invoice 2026-031, sent 1 Dec. Not late.', '€ 2.420,00']]);
     if (biz) add('vat', '€ 1.284,00', 'is set aside for the VAT return of 31 January. That covers it.', [['VAT on your invoices this quarter', '€ 1.512,00'], ['VAT on your costs this quarter', '− € 228,00'], ['To pay on 31 January', '€ 1.284,00']]);
     const sp = this.spendVals(s, eur, round);

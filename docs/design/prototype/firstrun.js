@@ -17,7 +17,7 @@ class Component extends DCLogic {
     const hasBk = s.bk === 'done', store = s.store || (hasBk ? 'drive' : 'here');
     const stores = [
       hasBk ? { id: 'drive', title: 'In your ' + s.drive, line: 'In a folder of their own, next to the backup. You can open them there yourself, on your phone too.' }
-        : { id: 'drive', title: 'In online storage', line: 'Google Drive, Dropbox or Proton Drive. Connect one at the backup question first; press here to go back to it.' },
+        : { id: 'drive', title: 'In cloud storage', line: 'Google Drive, Dropbox or Proton Drive. Connect one at the backup question first; press here to go back to it.' },
       { id: 'here', title: 'In a folder on this computer', line: 'A folder you pick. You can open them there yourself.' }
     ];
     const trusts = [
@@ -26,7 +26,7 @@ class Component extends DCLogic {
       { title: 'I act whenever I can', line: 'I do everything that can be undone and tell you after.', tag: '' }
     ];
     const reading = hasMail
-      ? ['Reading your mail. 212 mails in the last month.', 'Found 9 papers in them, and filed them.', 'Put 38 mails away. 3 things need you.']
+      ? ['Reading your mail. 212 mails in the last month.', 'Found 9 papers in them, and put them away.', 'Put 38 mails away. 3 things need you.']
       : ['Looking for mail. There is no mailbox yet.', 'Looking for papers. Nothing yet.', 'That was quick.'];
     return {
       paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
@@ -50,7 +50,7 @@ class Component extends DCLogic {
       trusts: trusts.map((x, i) => ({ ...x, hasFacts: false, hasTag: !!x.tag, ...pick('trust', i) })),
       reading: reading.slice(0, s.read).map((text) => ({ text })), isReading: s.read < 3, isReport: s.read >= 4,
       word: hasMail ? 'Mostly clear' : 'Foggy', who: name ? ', ' + name + '.' : '.',
-      reportLine: hasMail ? '3 things need you this week. The other 38 are put away, and you can see every one of them on the receipt.' : 'I cannot see your mail yet, so there is not much I can tell you. Connect a mailbox and I will look again.',
+      reportLine: hasMail ? '3 things need you this week. The other 38 are put away, and you can see every one of them in Put away.' : 'I cannot see your mail yet, so there is not much I can tell you. Connect a mailbox and I will look again.',
       hasMail, noMail: !hasMail, toMail: () => this.go(2), again: () => { this.put({ name: '', mail: 'none', bk: 'none', store: null, trust: 1 }); this.go(0); }
     };
   }

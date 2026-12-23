@@ -33,7 +33,7 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
   await user.click(screen.getByRole("radio", { name: /Put away/ }));
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
-  expect(screen.getByText("the receipt")).toHaveAttribute("href", "/receipt?place=mail");
+  expect(screen.getByText("Show them")).toHaveAttribute("href", "/receipt?place=mail");
 });
 
 spec(["MTR-045.c"], "a todo that comes later says the day it comes on Today", async () => {
@@ -183,7 +183,7 @@ spec(["MTR-044.b"], "always putting mail like this away, and Undo", async () => 
   await waitFor(() => expect(state()).toHaveTextContent("1 is for reading"));
   await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
   await user.click(screen.getByRole("radio", { name: /Put away/ }));
-  await screen.findByText("the receipt");
+  await screen.findByText("Show them");
   expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo" }));
   await user.click(screen.getByRole("radio", { name: /For reading/ }));

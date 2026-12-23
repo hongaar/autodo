@@ -17,7 +17,7 @@ These came out of the owner's feedback and apply everywhere.
   (Log in, Next). Ink-edged with an arrow opens something. Plain underlined text is secondary. A button says
   what happens.
 - **Done things get a stamp and an Undo.** The item folds away or is struck through, a small red stamp says
-  what happened ("Filed", "Put back", "Connected"), and one press undoes it.
+  what happened ("Put away", "Put back", "Connected"), and one press undoes it.
 - **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
@@ -63,8 +63,8 @@ These came out of the owner's feedback and apply everywhere.
   and Not right) and a link to the Calendar: after the cards on a phone, at the top of the right column on a wide screen. Not shown on a day
   without events.
 - Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
-  autodo did since yesterday, with counts that link to the receipt).
-- A failure shows once, as a card on Today with the fix. No status badge elsewhere.
+  autodo did since yesterday, with counts that link to Put away).
+- A failure shows once, as a todo on Today with the fix. No status badge elsewhere.
 
 ## 2. A card, opened
 ![A card opened on a phone](screens/card-opened-phone.png) ![A card opened on a wide screen](screens/card-opened-wide.png)
@@ -88,7 +88,7 @@ It is a child of Today, not a place.
 
 - Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
   card.
-- Similar lines are one line ("Filed 14 newsletters") with "Show them".
+- Similar lines are one line ("Put away 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.
 - A line with nothing to put back (the nightly backup) says "Nothing to put back."
@@ -133,13 +133,13 @@ It is a child of Today, not a place.
 - For reading has "Put all 5 away" above its list at the right, drawn like a todo card's done (a check and bold words, no edge): it puts away every mail the list
   shows (in the area picked) and leaves one "Put away" line, "5 mails for reading put away.", whose Undo brings
   them all back.
-- Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
+- Newsletters and other noise are not listed. One sentence gives the count and links to Put away.
 - The find field is scoped: "Find in mail, or ask".
 
 ## 5. Papers
 ![Papers on a phone](screens/papers-phone.png) ![Papers on a wide screen](screens/papers-wide.png)
 
-- "Add a paper" on top; the result ("Reading it…", then a "Filed" stamp and where it went) shows right under
+- "Add a paper" on top; the result ("Reading it…", then a "Put away" stamp and where it went) shows right under
   the button.
 - Under it, only when something needs a look: "From your Inbox folder", the files dropped in the Inbox folder in
   the last 7 days that I could not finish, each with a stamp. "Not added": a statement I couldn't add to Money
@@ -148,12 +148,12 @@ It is a child of Today, not a place.
   with a solid ink "Yes, Household" and an outlined "Move to another area", which opens "Move it to" with a button
   per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
   Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
-  look.") instead of "Everything is filed."
+  look.") instead of "Everything is put away."
 - Then the folders as tiles with counts, then "Just in". Every tile in a row is equally high and has its tab.
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").
-- With nothing filed yet, the summary says "No papers yet." and one sheet under "Add a paper" says that papers
+- With nothing put away yet, the summary says "No papers yet." and one sheet under "Add a paper" says that papers
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
   date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
@@ -167,7 +167,7 @@ It is a child of Today, not a place.
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
   its name, "Straight in Bills", its subfolders to pick, and "+ New folder in Bills". "Move to Bills, Water"
-  moves it and leaves a "Filed" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
+  moves it and leaves a "Put away" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
   above the list. A bill, receipt or statement shows instead until when it is kept. People never make, rename
   or remove folders: filing makes them, and one left empty goes away by itself.
 
@@ -205,10 +205,10 @@ It is a child of Today, not a place.
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
-  "What the bank says", Related (the papers it pays), "Link a paper" while it pays none, Category (its
+  "What the bank says", Related (the papers it pays), "Match a paper" while it pays none, Category (its
   category, why it is there, and "Change": a list of every category and "Or a new category"; a pick moves every
   payment to that name, with Undo), and What happened (its area and folder first).
-- "Link a paper" lists open bills and receipts in the payment's currency from every area, the same amount
+- "Match a paper" lists open bills and receipts in the payment's currency from every area, the same amount
   first (marked "Same amount") and then the closest date, with "Narrow by name". One press links it, with Undo.
   Not this means the paper is never suggested for that payment again.
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
@@ -254,7 +254,7 @@ sections are a plain menu on the left.
 
 **What I did** ![](screens/backoffice-did-wide.png)
 - The receipt with everything: every action, its time, place, and whether it was "on my own" or "after
-  asking". Filters for place and for how. "Why?" unfolds the reason; "Put it back" works as on the receipt.
+  asking". Filters for place and for how. "Why?" unfolds the reason; "Put it back" works as in Put away.
 
 **What I may do** ![](screens/backoffice-may-wide.png)
 - One setting on top, "How much I do on my own": I always ask first, I act when I am sure (the default), I act
@@ -282,7 +282,7 @@ sections are a plain menu on the left.
 - A thing bought with a receipt says on its row "Under warranty until 2 November 2028" (or "Warranty ended on …").
   Its Change sheet has a Warranty part: until when, "2 years by law" when autodo counted it, and the day it was
   bought with the shop, amount and "Open the receipt". "Change" (or "Add one") sets the day bought and the end
-  date; left empty, the end is 2 years after the day bought. No card on Today.
+  date; left empty, the end is 2 years after the day bought. No todo on Today.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
@@ -364,7 +364,7 @@ sections are a plain menu on the left.
 - The AI cost this month against the limit, as a sentence, with "Change the limit in Connections".
 - The model in use and whether it runs here or online, and whether names and numbers are hidden first; both
   change in Connections. IBANs and other ID numbers are always hidden.
-- "What was sent last": each item unfolds to show exactly what left the computer, masked.
+- "What was sent last": each item unfolds to show exactly what left the computer, with names and numbers hidden.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 
 **This installation** ![](screens/backoffice-computer-wide.png)

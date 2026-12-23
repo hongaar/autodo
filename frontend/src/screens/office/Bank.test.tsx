@@ -100,7 +100,7 @@ spec(
       within(signing).getByRole("textbox", { name: "The address you landed on" }),
       "https://autodo.example.com/api/office/connections/bank/back?state=s1&code=c1",
     );
-    await user.click(within(signing).getByRole("button", { name: "Done" }));
+    await user.click(within(signing).getByRole("button", { name: "Go on" }));
 
     const areas = await screen.findByRole("region", { name: "Which area is each account for?" });
     const joint = await findRow("bank-account:31");

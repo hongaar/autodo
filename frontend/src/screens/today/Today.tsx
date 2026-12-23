@@ -288,7 +288,7 @@ export function Today() {
   };
   const drop = (card: Card, fromMail: boolean) =>
     void press(card, () => api.call("today.not_for_me", { params: { card: card.id }, query }), {
-      stamp: "done",
+      stamp: "removed",
       text: t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
       undo: true,
     });

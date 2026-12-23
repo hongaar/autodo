@@ -75,7 +75,7 @@ spec(["CFG-008.a"], "filtering What I did by place and by how", async () => {
   await user.click(screen.getByRole("radio", { name: "Mail" }));
   await user.click(screen.getByRole("radio", { name: "After asking" }));
   await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(2));
-  expect(row("d4")).toHaveTextContent("after I asked");
+  expect(row("d4")).toHaveTextContent("after asking");
   expect(screen.queryByText(/Matched a payment/)).not.toBeInTheDocument();
 });
 
@@ -102,8 +102,8 @@ spec(["CFG-009.a"], "a kind set by hand, counted on the home and reset", async (
   const user = userEvent.setup();
   setWide(true);
   render(<TestApp at="/office/may" />);
-  await screen.findByRole("radiogroup", { name: "Level of File a mail in a folder" });
-  const level = () => screen.getByRole("radiogroup", { name: "Level of File a mail in a folder" });
+  await screen.findByRole("radiogroup", { name: "Level of Put a mail away in a folder" });
+  const level = () => screen.getByRole("radiogroup", { name: "Level of Put a mail away in a folder" });
   expect(within(level()).getByRole("radio", { name: "I do it, then tell you" })).toBeChecked();
   await user.click(within(level()).getByRole("radio", { name: "I ask first" }));
   await waitFor(() => expect(within(row("mail.file")).getByText("By hand")).toBeInTheDocument());
@@ -538,24 +538,26 @@ spec(["CFG-034.a"], "trusting a mailbox's certificate", async () => {
   expect(await within(details).findByText("Trusted")).toBeInTheDocument();
 });
 
-spec(["CFG-034.b"], "tidying refused until the folder for done mail is named", async () => {
+spec(["CFG-034.b"], "tidying refused until its folder is named", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
   await screen.findByText("studio@example.com");
   await user.click(within(row("mail:2")).getByRole("button", { name: "Change" }));
   const details = await screen.findByRole("region", { name: "studio@example.com" });
   await user.click(await within(details).findByRole("switch"));
-  expect(await within(details).findByText(/couldn't find the folder for done mail/)).toBeInTheDocument();
+  expect(
+    await within(details).findByText(/couldn't find the folder for mail that doesn't need you/),
+  ).toBeInTheDocument();
   await user.click(within(details).getByRole("button", { name: "Its settings" }));
   const settings = await screen.findByRole("region", { name: "Tidying studio@example.com" });
-  const done = within(settings).getByLabelText("Done mail goes to");
+  const done = within(settings).getByLabelText("Mail that doesn't need you goes to");
   await user.clear(done);
   await user.type(done, "Done");
   await user.click(within(settings).getByRole("button", { name: "Save" }));
   const again = await screen.findByRole("region", { name: "studio@example.com" });
   await user.click(await within(again).findByRole("switch"));
   await waitFor(() => expect(within(again).getByRole("switch")).toHaveAttribute("aria-checked", "true"));
-  expect(within(again).getByText(/move it to Done/)).toBeInTheDocument();
+  expect(within(again).getByText(/moves to Done/)).toBeInTheDocument();
 });
 
 spec(["CFG-034.c"], "counting older mail before bringing it in", async () => {
@@ -611,11 +613,11 @@ spec(
     render(<TestApp at="/office/privacy" />);
     expect(await screen.findByText("€3.12 of €10.00 spent on AI")).toBeInTheDocument();
     expect(row("p1")).toHaveTextContent("Keep what I know about an area up to date");
-    expect(row("p2")).toHaveTextContent("Work out the steps for a card on Today");
+    expect(row("p2")).toHaveTextContent("Work out the steps for a todo on Today");
     expect(row("p1")).not.toHaveTextContent("memory.update");
     await user.click(within(row("p1")).getByRole("button", { name: "Show what was sent" }));
     expect(row("p1")).toHaveTextContent(
-      "subject, body. 8 names and numbers were masked first. I keep no copy",
+      "subject, body. 8 names and numbers were hidden first. I keep no copy",
     );
   },
 );
@@ -922,7 +924,7 @@ spec(["USR-012.a"], "Add a phone in Your profile shows the code for the autodo a
   expect(code).toHaveAttribute("src", "/api/office/profile/phone.svg");
   expect(code).toHaveAttribute("data-phone-code", "autodo://connect?u=https://autodo.example-tailnet.ts.net");
   expect(sheet).toHaveTextContent("https://autodo.example-tailnet.ts.net");
-  await user.click(within(sheet).getByRole("button", { name: "Done" }));
+  await user.click(within(sheet).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Add a phone" })).not.toBeInTheDocument());
 });
 
@@ -944,7 +946,7 @@ spec(["CFG-033.b"], "adding an area and changing what it is about", async () => 
   render(<TestApp at="/office/areas" />);
   await user.click(within(await findRow("area-add")).getByRole("button", { name: "Add an area" }));
   const add = await screen.findByRole("region", { name: "Add an area" });
-  expect(add).toHaveTextContent("Its paper will be Butter.");
+  expect(add).toHaveTextContent("Its colour will be Butter.");
   await user.type(within(add).getByLabelText("Name"), "Garden");
   await user.type(within(add).getByLabelText("What this area is about"), "Allotment");
   await user.click(within(add).getByRole("button", { name: "Add it" }));
