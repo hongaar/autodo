@@ -376,6 +376,8 @@ def test_an_areas_night_edge_adds_no_scrollbar(
     for at in ("/", "/calendar"):
         page.goto(f"{app.url}{at}")
         expect(page.locator("[data-screen]").first).to_be_visible()
+        # The root's stock is set by an effect after the first render; the edge needs it.
+        expect(page.locator("html")).to_have_attribute("data-stock", "sky")
         if theme:
             page.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme)
         edge = page.evaluate(

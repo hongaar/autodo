@@ -134,9 +134,9 @@ class Component extends DCLogic {
         lanes[lane] = this.mins(e.end);
         return { e, lane };
       });
-      const n = Math.max(1, lanes.length);
+      const n = Math.max(1, lanes.length), step = Math.min(30, 60 / Math.max(1, n - 1));
       const blocks = placed.map(({ e, lane }) => ({ ...evRow(e, key), top: ((this.mins(e.start) - h0 * 60) / span * 100) + '%', height: 'calc(' + ((this.mins(e.end) - this.mins(e.start)) / span * 100) + '% - 3px)',
-        left: (lane * 30) + '%', width: (100 - lane * 30) + '%', z: lane + 1, short: (this.mins(e.end) - this.mins(e.start)) < 70, long: (this.mins(e.end) - this.mins(e.start)) >= 70 }));
+        left: (lane * step) + '%', width: (100 - lane * step) + '%', z: lane + 1, short: (this.mins(e.end) - this.mins(e.start)) < 70, long: (this.mins(e.end) - this.mins(e.start)) >= 70 }));
       const list = [...allDay, ...placed.map(({ e }) => evRow(e, key))];
       return { name: wd[i], num: d.getUTCDate(), label: wd[i] + ' ' + d.getUTCDate() + (isToday ? ' · today' : ''), isToday, headBg: isToday ? ink : 'transparent', headFg: isToday ? paper : ink,
         colBg: isToday ? sheet : 'transparent', allDay, dues: dd, top: [...allDay.filter((x) => x.multi).map((x) => ({ ...x, isDue: false, isEvent: true })), ...dd.map((x) => ({ ...x, isDue: true, isEvent: false })), ...allDay.filter((x) => !x.multi).map((x) => ({ ...x, isDue: false, isEvent: true }))],

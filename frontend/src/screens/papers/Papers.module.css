@@ -53,7 +53,11 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  min-height: 1em;
+}
+
+/* Nothing to say yet: no gap either (the list's own gap is taken back). */
+.result:empty {
+  margin-top: -8px;
 }
 
 .head {
@@ -62,6 +66,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.head h2 {
+  margin: 0;
+}
+
+.head {
+  margin-top: 16px;
 }
 
 .tiles {
@@ -73,15 +85,24 @@
   list-style: none;
 }
 
+.tiles > li {
+  display: flex;
+  padding-top: 8px;
+}
+
+/* Every tile is a folder: as high as its neighbours, the same edge whether it shows or not, so the words line up. */
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 4px;
-  margin-top: 8px;
-  padding: 14px;
+  flex-grow: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 2px solid transparent;
   border-radius: 0 var(--radius-control) var(--radius-control) var(--radius-control);
-  background: var(--sheet);
+  background: var(--sheet) border-box;
   color: var(--ink);
   text-decoration: none;
 }
@@ -89,8 +110,8 @@
 .tile::before {
   content: "";
   position: absolute;
-  top: -8px;
-  left: 0;
+  top: -10px;
+  left: -2px;
   width: 46px;
   height: 10px;
   border-radius: 8px 8px 0 0;
@@ -99,11 +120,7 @@
 
 .outlined {
   background: transparent;
-  border: 2px solid var(--ink);
-}
-
-.outlined::before {
-  display: none;
+  border-color: var(--ink);
 }
 
 .faded {
@@ -111,8 +128,11 @@
   border: 2px dashed var(--ink);
 }
 
+.outlined::before,
 .faded::before {
-  display: none;
+  box-sizing: border-box;
+  border: inherit;
+  border-bottom: 0;
 }
 
 .tileName {
@@ -179,7 +199,7 @@
   color: var(--ink);
   font-family: var(--display);
   font-size: 17px;
-  text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 /* In short, drawn as the paper itself (ARC-030, the prototype's paperbody): a slightly turned page on the
@@ -443,7 +463,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 14px;
 }
 
 /* Files from the Inbox folder that need a look (ARC-029) */
@@ -484,8 +504,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 14px;
   padding-top: 6px;
+}
+
+.lookMove h2 {
+  margin: 0;
 }
 
 .lookMove {

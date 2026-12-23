@@ -3,12 +3,22 @@
 from __future__ import annotations
 
 import calendar
+import re
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
-from autodo.ports.todos import DEFAULT_LEAD_DAYS, CardDetails, Repeat, RepeatUnit, Todo, TodoState
+from autodo.ports.todos import (
+    DEFAULT_LEAD_DAYS,
+    ActionKind,
+    CardDetails,
+    Repeat,
+    RepeatUnit,
+    StepAction,
+    Todo,
+    TodoState,
+)
 
 TODO_KIND = "todo"
 TITLE_MAX = 200
@@ -158,6 +168,9 @@ STEPS_MAX = 5
 COPY_MAX = 5
 WORDS_MAX = 40
 LINE_MAX = 200
+ACTIONS_MAX = 2
+"""At most this many actions on one step (TDO-013)."""
+_PHONE = re.compile(r"\+?[\d\s()./-]+")
 DETAIL_FIELDS = (
     "why",
     "explanation",
@@ -169,6 +182,7 @@ DETAIL_FIELDS = (
     "draft_to",
     "done_words",
     "open_words",
+    "actions",
 )
 DETAILS_SCHEMA: dict[str, Any] = {
     "why": {"type": "string", "maxLength": WHY_MAX},
@@ -197,13 +211,56 @@ DETAILS_SCHEMA: dict[str, Any] = {
     "draft_to": {"type": "string", "maxLength": LINE_MAX},
     "done_words": {"type": "string", "maxLength": WORDS_MAX},
     "open_words": {"type": "string", "maxLength": WORDS_MAX},
+    "actions": {
+        "type": "array",
+        "description": "What each step offers, a list per step. Only what the followed mail holds "
+        "is kept.",
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string", "enum": [k.value for k in ActionKind]},
+                    "value": {"type": "string", "maxLength": TEXT_MAX},
+                },
+                "required": ["kind", "value"],
+                "additionalProperties": False,
+            },
+            "maxItems": ACTIONS_MAX,
+        },
+        "maxItems": STEPS_MAX,
+    },
 }
 """The card details as properties of a JSON schema, for ``todo.create`` and the extraction."""
 STEPS_SCHEMA: dict[str, Any] = {**DETAILS_SCHEMA["steps"], "minItems": 1}
 """1 to 5 steps that say how to get a todo done (MTR-019, TDO-012)."""
+WRITTEN_ACTIONS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "step": {"type": "integer"},
+            "open": {"type": "integer"},
+            "copy": {"type": "string"},
+            "call": {"type": "string"},
+            "write": {"type": "string"},
+            "paper": {"type": "integer"},
+        },
+        "required": ["step"],
+    },
+}
+"""What the steps offer, as a model answers it: links and attachments by number (MTR-046)."""
+ACTION_INSTRUCTIONS = (
+    "Where the mail gives what a step needs, add an entry to actions with the step's number and "
+    "one of: open, the number of the link to open (the numbers stand in brackets in the text and "
+    "in links); copy, a code, reference or other value to fill in, exactly as the mail writes it; "
+    "call, a phone number from the mail; write, a mail address from the mail; paper, the number "
+    "of the attachment to open. At most two per step. Never write a link's number or a web "
+    "address you were not given in a step's words; name the site or the button instead. "
+)
 WRITTEN_DETAILS_SCHEMA: dict[str, Any] = {
     "type": "object",
-    "properties": {"steps": STEPS_SCHEMA},
+    "properties": {"steps": STEPS_SCHEMA, "actions": WRITTEN_ACTIONS_SCHEMA},
     "required": ["steps"],
 }
 """The details of a todo a model writes: steps are required; the other details are checked one
@@ -272,6 +329,43 @@ def _copy(raw: object) -> tuple[tuple[str, str], ...]:
     return tuple(found)
 
 
+def check_action(action: StepAction) -> None:
+    """One action of a step (TDO-013): the value fits its kind."""
+    value = action.value
+    if not value.strip():
+        raise TodoRejected("an action needs a value")
+    if action.kind is ActionKind.OPEN:
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or not parts.netloc or len(value) > TEXT_MAX:
+            raise TodoRejected("an action's link is not a web address (http or https)")
+        return
+    if len(value) > LINE_MAX:
+        raise TodoRejected(f"an action's value has at most {LINE_MAX} characters")
+    if action.kind is ActionKind.CALL:
+        digits = sum(c.isdigit() for c in value)
+        if not _PHONE.fullmatch(value) or not 3 <= digits <= 15:
+            raise TodoRejected("an action's value is not a phone number")
+    elif action.kind is ActionKind.WRITE:
+        check_draft_to(value)
+    elif action.kind is ActionKind.PAPER and not value.isdecimal():
+        raise TodoRejected("an action's paper is not an attachment")
+
+
+def _actions(raw: object) -> tuple[tuple[StepAction, ...], ...]:
+    found: list[tuple[StepAction, ...]] = []
+    for step in _list(raw, "the actions", STEPS_MAX):
+        actions: list[StepAction] = []
+        for entry in _list(step, "a step's actions", ACTIONS_MAX):
+            try:
+                action = StepAction(ActionKind(entry["kind"]), entry["value"])
+                check_action(action)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                raise TodoRejected("an action needs a kind and a value") from None
+            actions.append(action)
+        found.append(tuple(actions))
+    return tuple(found) if any(found) else ()
+
+
 def _texts(name: str, limit: int) -> Callable[[object], str | None]:
     return lambda raw: _text(raw, name, limit)
 
@@ -287,6 +381,7 @@ _CHECKS: dict[str, Callable[[object], Any]] = {
     "draft_to": check_draft_to,
     "done_words": _texts("the done words", WORDS_MAX),
     "open_words": _texts("the open words", WORDS_MAX),
+    "actions": _actions,
 }
 
 

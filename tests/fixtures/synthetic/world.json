@@ -151,11 +151,11 @@
         ]
       ],
       "steps": [
-        "Open the parent portal. The link is in their mail of 2 December.",
+        "Log in at portal.dekleinebeer.example, the parent portal.",
         "Go to Contracts, then Renewal 2027.",
         "Sign with the code they text to your phone."
       ],
-      "go": "https://portal.example.com/",
+      "go": null,
       "copy": [],
       "sources": [
         {
@@ -387,7 +387,7 @@
       "why": "It is from De Kleine Beer and has a contract attached.",
       "body": [
         "Dear parents,",
-        "The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.",
+        "The contract for 2027 is ready in the parent portal, portal.dekleinebeer.example. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.",
         "Kind regards, Team De Kleine Beer"
       ]
     },

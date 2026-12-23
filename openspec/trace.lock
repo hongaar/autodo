@@ -683,7 +683,8 @@
     "ARC-022.a": {
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
-        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1"
+        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1",
+        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "491aa9ae6dc6b0be"
       },
       "text": "7d3f8d26b6cdfd08"
     },
@@ -1490,6 +1491,27 @@
         "tests/integration/search/test_find.py::test_opened_in_place_with_its_question": "15564509e7214720"
       },
       "text": "bb1f82ab12f79984"
+    },
+    "BRF-026.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::an opened card has the site's button on its step, once": "b9d27dbc5252a857",
+        "frontend/src/ui/HowSteps.test.tsx::a step opens its site in a new tab and copies its value": "b01f299eb70f5813"
+      },
+      "text": "f3676d8b228ef6d5"
+    },
+    "BRF-026.b": {
+      "tests": {
+        "frontend/src/ui/HowSteps.test.tsx::a link to another site says where the mail came from": "412f683518a6557c",
+        "tests/integration/test_step_actions.py::test_a_link_to_another_site_says_where_the_mail_came_from": "9a62596f93d49f84"
+      },
+      "text": "77a16b204d9aa328"
+    },
+    "BRF-026.c": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::an opened card has the site's button on its step, once": "b9d27dbc5252a857",
+        "tests/integration/test_step_actions.py::test_what_a_step_offers_is_not_listed_again": "ae3d2b4680d6cd6f"
+      },
+      "text": "b92f394cced91245"
     },
     "BUD-001.a": {
       "tests": {
@@ -3557,6 +3579,7 @@
     },
     "EVT-007.a": {
       "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_block_shows_whole_lines": "5c635660c97e8dab",
         "tests/e2e/whole/test_calendar.py::test_the_week_fills_a_wide_window": "c945ffbb657b1269"
       },
       "text": "6789e73cde8166f4"
@@ -3605,6 +3628,7 @@
     },
     "EVT-008.d": {
       "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_todo_stands_out_on_its_sheet": "38fb31368e2d4f3b",
         "tests/e2e/whole/test_calendar.py::test_the_todo_of_an_event_done_on_it": "fd752194a1f58fe9",
         "tests/integration/web_api/test_item_questions.py::test_the_todo_that_goes_with_an_event": "7bbd9f21df0edfda"
       },
@@ -6384,6 +6408,12 @@
       },
       "text": "2a70c6691a7a5bfe"
     },
+    "MTR-021.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_put_away_once_its_todos_are_done": "39d54f2a07c64aec"
+      },
+      "text": "b53a47c47f84d119"
+    },
     "MTR-022.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
@@ -6421,10 +6451,10 @@
     },
     "MTR-024.b": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa"
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145"
       },
-      "text": "0893fd7375ff76c5"
+      "text": "a1fe90a2474e3699"
     },
     "MTR-025.a": {
       "tests": {
@@ -6476,8 +6506,8 @@
     },
     "MTR-030.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_todos_done_on_the_mail": "f0655201ecf8cc1e"
       },
       "text": "66a7c9d94946fe43"
@@ -6740,9 +6770,22 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "b71ca901601e8b2b"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "dc7d46deb8413f04"
       },
       "text": "c97cc498b5b64149"
+    },
+    "MTR-046.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_no_link_address_in_the_request": "1964ba51b1110ebd",
+        "tests/unit/test_mail_offers.py::test_addresses_in_a_text_mail_and_in_a_links_words_are_cut": "18fd051fb3f64860"
+      },
+      "text": "06a6e22234335776"
+    },
+    "MTR-046.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_steps_written_later_get_the_link_by_number": "541ac3f891fecee3"
+      },
+      "text": "c1d31b73a03859ac"
     },
     "NW-001.a": {
       "tests": {
@@ -9493,7 +9536,7 @@
     },
     "TDO-011.a": {
       "tests": {
-        "tests/integration/test_today.py::test_details_are_kept": "58abeb01d7e11c68"
+        "tests/integration/test_today.py::test_details_are_kept": "b9af482dbfa8bd38"
       },
       "text": "e352da718d372c55"
     },
@@ -9514,6 +9557,73 @@
         "tests/integration/test_todo_how.py::test_no_model_no_steps": "c824ca7fcdc604ba"
       },
       "text": "f0508723ae98edda"
+    },
+    "TDO-013.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_actions_are_kept_with_the_steps": "19d5bd1f1a7746e9"
+      },
+      "text": "b97bcf4b2df1074e"
+    },
+    "TDO-013.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_call_and_write": "f406878263521bd7"
+      },
+      "text": "87b718ef2fae05ac"
+    },
+    "TDO-013.c": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_the_paper_of_an_attachment": "33a08e3a302c33fb"
+      },
+      "text": "52a0bb8df1699e37"
+    },
+    "TDO-013.d": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_at_most_two_per_step": "318fc40b73493d64"
+      },
+      "text": "c711b4e28cbb74d3"
+    },
+    "TDO-013.e": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_steps_from_before_stay_as_they_are": "9e7fc3b97f2fe777"
+      },
+      "text": "3b31b1451231c6ab"
+    },
+    "TDO-014.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_what_the_mail_does_not_hold_is_left_out": "a9a7d841b297c2f5"
+      },
+      "text": "10a5f1c64a850178"
+    },
+    "TDO-014.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_part_of_a_code_is_not_the_code": "f35ea78a9e4464a6",
+        "tests/integration/test_step_actions.py::test_what_the_mail_does_not_hold_is_left_out": "a9a7d841b297c2f5"
+      },
+      "text": "b33d2a60ce410f30"
+    },
+    "TDO-015.a": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_the_site_a_step_names_wins_from_a_link": "a5bd56363aa7ab82"
+      },
+      "text": "73351bc1afea7ec9"
+    },
+    "TDO-015.b": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_a_site_the_mail_does_not_name": "49b9f548ee11aa61"
+      },
+      "text": "1f0ddf4b7a0ae313"
+    },
+    "TDO-015.c": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_words_that_hide_another_site": "0a0d07436b67e9c3"
+      },
+      "text": "defa3dced8962c48"
+    },
+    "TDO-015.d": {
+      "tests": {
+        "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "612d3245b067a640"
+      },
+      "text": "0bf9e199f3a53542"
     },
     "TSK-001.a": {
       "tests": {

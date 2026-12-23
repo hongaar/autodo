@@ -68,7 +68,7 @@ export interface CardDetail {
   /** autodo's explanation in prose. */
   body: string | null;
   facts: Fact[];
-  steps: string[];
+  steps: Step[];
   /** A go-there address outside the app, for the person's browser to open. */
   go: GoThere | null;
   copy_values: Copyable[];
@@ -247,6 +247,22 @@ export interface PutAway {
 export interface Run {
   text: string;
   href: string | null;
+}
+
+export interface Step {
+  text: string;
+  actions: StepAction[];
+}
+
+/** A button on a step (BRF-026): ``open`` a web address, ``copy`` a value, ``call`` a number, ``write`` to a mail address, or open a ``paper``. */
+export interface StepAction {
+  kind: "open" | "copy" | "call" | "write" | "paper";
+  /** The address, the value, the number, or the paper's id. */
+  value: string;
+  /** What the button names: the site, the value, or the paper's title. */
+  label: string;
+  /** The site of the sender's address, when a link goes to another one. */
+  came_from: string | null;
 }
 
 export interface Today {

@@ -21,6 +21,7 @@ import { CopyRow, GoLink } from "../Copy";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
 import { Fold, type FoldState } from "../Fold";
+import { type HowStep, HowSteps } from "../HowSteps";
 import { Icon } from "../Icon";
 import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
@@ -250,6 +251,7 @@ function Pieces({ theme }: { theme: string }) {
               key: "money",
               icon: "coins",
               label: "Payment of € 240,00",
+              note: "The same amount and the same name.",
               where: t("place.money"),
               to: "/gallery",
             },
@@ -297,6 +299,7 @@ function Pieces({ theme }: { theme: string }) {
               "folder-simple",
               "arrow-bend-up-left",
               "eye",
+              "warning",
               "graduation-cap",
             ] as const
           ).map((name) => (
@@ -430,6 +433,14 @@ function Pieces({ theme }: { theme: string }) {
         The Calendar: the week header with its picker, a due chip (no tick box), events and a Maybe
       </Label>
       <CalendarPieces />
+
+      <Label>
+        How to do it: a step's buttons open, copy, call, write or open a paper; a line says so when a link
+        leaves the sender's site
+      </Label>
+      <Section icon="signpost" label="How to do it">
+        <HowSteps steps={HOW_STEPS} />
+      </Section>
 
       <Label>Values to copy and a way out of the app, as an opened event and a todo show them</Label>
       <Section icon="ticket" label="To have at hand">
@@ -870,6 +881,31 @@ function useLook(size: Size): void {
  * ink on every stock, a switch that forces hover, focus or pressed on without a pointer, normal and large
  * text, and replay buttons for the motion.
  */
+const HOW_STEPS: HowStep[] = [
+  {
+    text: "Open the online vote with the button in their mail.",
+    actions: [
+      { kind: "open", value: "https://stem.example/v", label: "stem.example", came_from: "delinde.example" },
+    ],
+  },
+  {
+    text: "Fill in your voting code.",
+    actions: [{ kind: "copy", value: "48-2210", label: "48-2210", came_from: null }],
+  },
+  {
+    text: "Can't get in? Call or write to the office before 17:00.",
+    actions: [
+      { kind: "call", value: "020 555 0123", label: "020 555 0123", came_from: null },
+      { kind: "write", value: "office@delinde.example", label: "office@delinde.example", came_from: null },
+    ],
+  },
+  {
+    text: "Bring the signed form.",
+    actions: [{ kind: "paper", value: "1", label: "Trip-form.pdf", came_from: null }],
+  },
+  { text: "Tell me when it is done.", actions: [] },
+];
+
 export function Gallery() {
   const { row } = useParams();
   const navigate = useNavigate();

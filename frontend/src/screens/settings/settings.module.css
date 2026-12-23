@@ -50,7 +50,7 @@
 
 .field {
   min-height: var(--control);
-  padding: 0 10px;
+  padding: 0;
   border: none;
   border-bottom: 2px solid var(--ink);
   background: transparent;
@@ -204,6 +204,7 @@
 .editor {
   display: flex;
   background: var(--sheet);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-sheet);
   overflow: hidden;
   font-family: var(--mono);

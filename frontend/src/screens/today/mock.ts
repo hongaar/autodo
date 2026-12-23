@@ -179,6 +179,15 @@ export function worldQuestions(place: string, id: string): Card[] {
     .map(card);
 }
 
+/** A step, with a button to the site it names, as the server finds it in the mail (TDO-015). */
+function step(text: string): CardDetail["steps"][number] {
+  const site = /(?:[a-z]+\.)+example\b/.exec(text)?.[0];
+  return {
+    text,
+    actions: site ? [{ kind: "open", value: `https://${site}`, label: site, came_from: null }] : [],
+  };
+}
+
 function detail(c: WorldCard): CardDetail {
   const draft = c.copy.find(([key]) => key === "Draft");
   const mail = fromMail(c);
@@ -186,7 +195,7 @@ function detail(c: WorldCard): CardDetail {
     card: card(c),
     body: c.body,
     facts: c.facts.map(([key, value]) => fact(key, value)),
-    steps: c.steps,
+    steps: c.steps.map(step),
     go: c.go ? { url: c.go, label: null } : null,
     copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),
     draft: draft ? { to: c.draftTo ?? null, subject: c.title, body: draft[1] } : null,
@@ -204,7 +213,7 @@ export const mock: Mocks<Endpoints> = {
   "today.how": ({ params }) => {
     const c = find(String(params.card));
     const steps = c.steps.length > 0 ? c.steps : ["Open the mail from the shop.", "Press Confirm in it."];
-    return { detail: { ...detail(c), steps, writes_how: false }, written: true };
+    return { detail: { ...detail(c), steps: steps.map(step), writes_how: false }, written: true };
   },
   "today.change": ({ params, body }) => {
     const c = find(String(params.card));

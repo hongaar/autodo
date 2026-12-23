@@ -231,7 +231,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 16px 28px 20px;
+  padding: 16px 40px 20px;
 }
 
 .page[data-fill] .moving,

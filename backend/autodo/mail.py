@@ -18,7 +18,7 @@ from collections.abc import Callable, Generator, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core import redaction as secrets
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
@@ -26,6 +26,7 @@ from autodo.core.events.extract import found_events, names_date
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
+from autodo.core.mail import offers as of
 from autodo.core.mail import parse, reading
 from autodo.core.mail import shelf as sh
 from autodo.core.mail import triage as tr
@@ -85,7 +86,7 @@ from autodo.ports.mail import (
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.store import Facts
-from autodo.ports.todos import Todo
+from autodo.ports.todos import Todo, TodoState
 from autodo.scopes import LOW_CONFIDENCE, UNKNOWN_SCOPE
 from autodo.tuning import Entry, Sorted
 
@@ -896,6 +897,45 @@ class MailService:
         """What a model is told about one mail (MTR-002)."""
         return self._summary(self._record(item_id))
 
+    def offers(self, mail: MailRecord) -> of.Offers | None:
+        """What a mail offers a todo's steps (TDO-013); ``None`` when it cannot be read."""
+        try:
+            raw = self._objects().get(mail.sha256)
+        except ObjectIntegrityError:
+            log.warning("mail %s: raw message not readable for its links", mail.item_id)
+            return None
+        places = [a.index for a in parse.attachments(raw)]
+        return of.offers(parse.for_reading(raw), mail.sender, places)
+
+    def told_with_links(self, item_id: int) -> tuple[dict[str, Any], of.Offers | None]:
+        """What a model that writes steps is told about a mail, and what its numbers stand for
+        (MTR-046)."""
+        mail = self._record(item_id)
+        return self._told(mail, self._summary(mail))
+
+    def _told(
+        self, mail: MailRecord, summary: dict[str, Any]
+    ) -> tuple[dict[str, Any], of.Offers | None]:
+        found = self.offers(mail)
+        return (summary, None) if found is None else (tr.with_links(summary, found), found)
+
+    @staticmethod
+    def _details(raw: object, mail: of.Offers | None) -> dict[str, Any]:
+        """A written todo's details that pass their check, with what its steps offer looked up in
+        the mail (MTR-019, TDO-014)."""
+        if not isinstance(raw, dict):
+            return {}
+        given = cast("dict[str, Any]", raw)
+        details = clean_details({k: v for k, v in given.items() if k != "actions"})
+        steps = details.get("steps")
+        if mail is not None and steps:
+            actions = of.step_actions(steps, given.get("actions"), mail)
+            if any(actions):
+                details["actions"] = [
+                    [{"kind": a.kind.value, "value": a.value} for a in step] for step in actions
+                ]
+        return details
+
     def raw(self, item_id: int) -> bytes:
         return self._objects().get(self._record(item_id).sha256)
 
@@ -969,7 +1009,8 @@ class MailService:
     def _shelved(
         self, mail: MailRecord, triage: Triage | None, away: bool, waiting: bool = False
     ) -> Shelved:
-        todos = [t for t in self.instance.todos.following(mail.item_id) if not t.closed]
+        following = self.instance.todos.following(mail.item_id)
+        todos = [t for t in following if not t.closed]
         category = triage.category if triage else None
         review = triage is not None and triage.review is not None
         found = sh.folder(
@@ -977,6 +1018,7 @@ class MailService:
             triaged=triage is not None and triage.state == DONE,
             review=review,
             open_todo=bool(todos),
+            todo_done=any(t.state is TodoState.DONE for t in following),
             put_away=away,
             waiting=waiting,
         )
@@ -1635,10 +1677,11 @@ class MailService:
         context = self.instance.scopes.context(
             scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
         ).text
+        told, offers = self._told(mail, summary)
         data = tuning.request(
             tr.MAIL_EXTRACT_ACTIONS.name,
             scope_id,
-            {"mail": summary, "scope_context": context},
+            {"mail": told, "scope_context": context},
         )
         gateway = self.instance.llm.gateway
         try:
@@ -1669,8 +1712,7 @@ class MailService:
                 due = None
             if due is not None:
                 inputs["due"] = due.isoformat()
-            raw = entry.get("details")
-            details = clean_details(raw) if isinstance(raw, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+            details = self._details(entry.get("details"), offers)
             if details:
                 inputs["details"] = details
             done = self.instance.assistant.request(
@@ -1761,10 +1803,11 @@ class MailService:
         context = self.instance.scopes.context(
             scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
         ).text
+        told, offers = self._told(mail, self._summary(mail))
         data = tuning.request(
             tr.MAIL_EXTRACT_ACTIONS.name,
             scope_id,
-            {"mail": self._summary(mail), "scope_context": context},
+            {"mail": told, "scope_context": context},
         )
         index = 1 if self.instance.language() == "nl" else 0
         data["guidance"] = [*data.get("guidance", []), tr.WANTED[index]]
@@ -1786,8 +1829,7 @@ class MailService:
             due = None
         if due is not None:
             inputs["due"] = due.isoformat()
-        raw = entry.get("details")
-        details = clean_details(raw) if isinstance(raw, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+        details = self._details(entry.get("details"), offers)
         if details:
             inputs["details"] = details
         return title, inputs

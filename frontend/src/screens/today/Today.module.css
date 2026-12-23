@@ -15,7 +15,7 @@
     max-width: 1000px;
     flex-direction: row;
     align-items: flex-start;
-    gap: 48px;
+    gap: clamp(28px, 4vw, 48px);
   }
 
   .lead {
@@ -148,6 +148,8 @@
 
 /* A todo card's done and Tomorrow: plain words with an icon, side by side, no border (#323). */
 .cardActions {
+  /* Its words, not its press area, line up with the card's. */
+  margin-left: -6px;
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -268,7 +270,7 @@
   margin: 16px 0 18px;
   padding: 14px 16px;
   border-radius: var(--radius-sheet);
-  background: var(--paper);
+  background: var(--card, var(--sheet));
 }
 
 .where > :first-child {
@@ -290,46 +292,6 @@
   padding: 14px 16px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-sheet);
-}
-
-/* The way back to the mail a todo was opened from (MTR-030.a). */
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--control);
-  margin: -8px 0 8px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.stepList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.stepList li {
-  display: flex;
-  gap: 10px;
-}
-
-.stepNumber {
-  padding-top: 2px;
-  font-family: var(--mono);
-  font-size: 14px;
 }
 
 .draft {
@@ -528,7 +490,8 @@
 .eventKeep {
   display: flex;
   gap: 8px;
-  padding: 0 0 6px 58px;
+  flex-wrap: wrap;
+  padding: 6px 0 6px 58px;
 }
 
 .keepButton,

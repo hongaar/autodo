@@ -12,6 +12,7 @@
           "date": "2027-02-01T09:00:00+00:00",
           "attachments": [
             {
+              "n": 1,
               "name": "quote.pdf",
               "type": "application/pdf"
             }
@@ -371,7 +372,14 @@
           "subject": "Renewal 2028",
           "date": "2027-03-02T10:00:00+00:00",
           "attachments": [],
-          "text": "Your contract renewal is ready. Please sign it in the parent portal at https://portal.example.com before 12 March 2027."
+          "text": "Your contract renewal is ready. Please sign it in the parent portal at portal.example.com [1] before 12 March 2027.",
+          "links": [
+            {
+              "n": 1,
+              "words": "portal.example.com",
+              "site": "portal.example.com"
+            }
+          ]
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
@@ -701,7 +709,14 @@
           "subject": "Booking confirmed",
           "date": "2026-10-14T09:00:00+00:00",
           "attachments": [],
-          "text": "Your stay at Casa Example, Rua Example 12, Lisbon is confirmed. Check-in Saturday 19 December from 16:00, check-out Saturday 26 December by 10:00. Booking number 5531907. Manage your booking at https://stays.example.com/trips."
+          "text": "Your stay at Casa Example, Rua Example 12, Lisbon is confirmed. Check-in Saturday 19 December from 16:00, check-out Saturday 26 December by 10:00. Booking number 5531907. Manage your booking at stays.example.com [1].",
+          "links": [
+            {
+              "n": 1,
+              "words": "stays.example.com",
+              "site": "stays.example.com"
+            }
+          ]
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
@@ -726,7 +741,14 @@
           "subject": "Your e-ticket",
           "date": "2026-10-14T09:10:00+00:00",
           "attachments": [],
-          "text": "Booking reference K7QX2M. Outbound: EX 1693 Amsterdam to Lisbon, 19 December, departs 07:05, arrives 09:20. Return: EX 1694 Lisbon to Amsterdam, 26 December, departs 12:40, arrives 16:55. Check in online from 24 hours before departure at https://airline.example.com/check-in."
+          "text": "Booking reference K7QX2M. Outbound: EX 1693 Amsterdam to Lisbon, 19 December, departs 07:05, arrives 09:20. Return: EX 1694 Lisbon to Amsterdam, 26 December, departs 12:40, arrives 16:55. Check in online from 24 hours before departure at airline.example.com [1].",
+          "links": [
+            {
+              "n": 1,
+              "words": "airline.example.com",
+              "site": "airline.example.com"
+            }
+          ]
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
@@ -804,7 +826,14 @@
           "subject": "Your parcel arrives Thursday",
           "date": "2026-12-07T07:30:00+00:00",
           "attachments": [],
-          "text": "Your parcel from Example Shop will be delivered on Thursday 10 December between 14:00 and 16:00. Tracking code EX1234567890. Track it at https://parcel.example.com/track."
+          "text": "Your parcel from Example Shop will be delivered on Thursday 10 December between 14:00 and 16:00. Tracking code EX1234567890. Track it at parcel.example.com [1].",
+          "links": [
+            {
+              "n": 1,
+              "words": "parcel.example.com",
+              "site": "parcel.example.com"
+            }
+          ]
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
@@ -903,7 +932,14 @@
           "subject": "Je pakket komt morgen",
           "date": "2026-12-08T17:00:00+00:00",
           "attachments": [],
-          "text": "Je pakket wordt morgen tussen 18:00 en 21:00 bezorgd. Volg het met code VB9876543210 op https://bezorging.example.com/volg."
+          "text": "Je pakket wordt morgen tussen 18:00 en 21:00 bezorgd. Volg het met code VB9876543210 op bezorging.example.com [1].",
+          "links": [
+            {
+              "n": 1,
+              "words": "bezorging.example.com",
+              "site": "bezorging.example.com"
+            }
+          ]
         },
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },

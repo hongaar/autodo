@@ -100,6 +100,17 @@ def test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar(world: Worl
     expect(sheet).to_have_count(0)
 
 
+@pytest.mark.spec("BRF-026.a", "TDO-015.d")
+def test_a_step_opens_the_site_its_mail_names(world: World) -> None:
+    page = world.open()
+    card(page, "Sign the daycare renewal").get_by_role("button").first.click()
+    step = page.locator("[data-how] li").first
+    link = step.get_by_role("link", name="Open portal.dekleinebeer.example")
+    expect(link).to_have_attribute("href", "https://portal.dekleinebeer.example")
+    expect(link).to_have_attribute("target", "_blank")
+    expect(step.locator("[data-came-from]")).to_have_count(0)
+
+
 @pytest.mark.spec("BRF-010.c")
 def test_next_week_without_a_mouse(world: World) -> None:
     page = world.open()

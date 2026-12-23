@@ -100,6 +100,10 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    opens the portal, site or file; or the payment details or drafted text, each with Copy. A todo that came
    without steps gets them written once, the first time it is opened ("Writing how to do it…"). autodo never
    does the irreversible part itself, so this block is how the user finishes the job quickly.
+   **A step's own buttons** stand under its words, at most two, ink-edged: Open a site, Copy a code, Call a
+   number, Write to an address, Open a paper. Each names what it does ("Open portal.example.com", "Copy
+   48-2210") and takes it from the mail, never from the AI. When a link leaves the sender's own site, a line
+   under it says "The mail came from …" with a small warning icon and heavier words; no box, no red.
 3. **The mail it came from.** For a todo from a mail: the mail itself, its sender, date and subject on top,
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
@@ -116,6 +120,8 @@ itself (the mail's text, the paper), Related, "Improve this", and What happened,
 and why. A calendar event's sheet has What happened above its Change, Cancel and Remove. What happened is fine
 print: a hairline under its label, as under Related, and smaller words in the ink at 80% (4.5:1 on every stock and at night), with
 no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
+- A card or box on a sheet is always the other surface, so it stands out: in the side sheet (light) it takes the
+  paper's colour, on a phone's full screen (paper) the light one.
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
   the box.
 - One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight. Its line always
@@ -130,7 +136,7 @@ no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
   name underlined, where it lives in small mono, then › inside the app or ↗ outside it. The sources under an
   answer in Find or ask ("Where I got this") are the same rows; they open their item in place, beside the chat.
 - A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
-  "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
+  "Show me how" opens the todo in the same sheet, with "Back to the mail" above its title. A paper's todos
   sit on the paper the same way, and an event's todo on the event.
 - While Today asks something about an item, the same card is the first thing under In short on its sheet, under
   "A question for you", wherever the sheet is opened from. Answering it there answers it on Today, and leaves
@@ -274,7 +280,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
   always shows a small caret on its right, in the words' colour, so it reads as pressable before any hover.
 - **The browser icon** is the wordmark's first letter: an ink Fraunces "a" (700, `SOFT` 100, `WONK` 1) on a
   pink rounded square. The app and the site use the same file (`frontend/src/ui/favicon.svg`,
-  `site/static/favicon.svg`).
+  `site/static/favicon.svg`). The Android app's icon is the same letter on pink, by day and by night.
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a

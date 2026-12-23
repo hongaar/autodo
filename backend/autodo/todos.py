@@ -19,6 +19,7 @@ from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
 from autodo.core.assistant.today import Until, back_at
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.events.rules import EVENT_KIND
+from autodo.core.mail.offers import vouched
 from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
 from autodo.core.todos.rules import (
@@ -39,7 +40,15 @@ from autodo.core.todos.rules import (
     parse_due,
 )
 from autodo.ports.scopes import Item, Outcome
-from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
+from autodo.ports.todos import (
+    DEFAULT_LEAD_DAYS,
+    CardDetails,
+    Repeat,
+    RepeatUnit,
+    StepAction,
+    Todo,
+    TodoState,
+)
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -345,12 +354,19 @@ class TodoService:
         if changed:
             self._teach(found, at)
 
-    def set_steps(self, item_id: int, steps: tuple[str, ...], actor: str) -> None:
-        """Keep steps written for a todo, by ``actor`` (TDO-012)."""
+    def set_steps(
+        self,
+        item_id: int,
+        steps: tuple[str, ...],
+        actor: str,
+        actions: tuple[tuple[StepAction, ...], ...] = (),
+    ) -> None:
+        """Keep steps written for a todo and what they offer, by ``actor`` (TDO-012, TDO-013)."""
         found = self.todo(item_id)
         at = self._at(actor)
         with self._session() as session:
-            session.set_todo_details(item_id, replace(found.details, steps=steps), at)
+            details = replace(found.details, steps=steps, actions=actions)
+            session.set_todo_details(item_id, details, at)
             facts = {"title": found.title, "count": len(steps)}
             session.add_event(at, "todo", "todo.steps", facts, str(item_id))
 
@@ -560,6 +576,9 @@ class TodoService:
         raw: object = inputs.get("follows_up")
         many: list[object] = list(raw) if isinstance(raw, list) else [raw]  # pyright: ignore[reportUnknownArgumentType]
         targets = [t for t in many if isinstance(t, int)]
+        if details.actions:
+            details = replace(details, actions=self._vouched(session, details, targets))
+            session.set_todo_details(item_id, details, call.at)
         for target in targets:
             other = session.get_item(target)
             if other is None or other.deleted_at is not None:
@@ -572,6 +591,18 @@ class TodoService:
                 raise ActionRefused(str(exc)) from None
             session.add_link(item_id, target, FOLLOWS_UP, 1000, CONFIRMED, call.at)
         return {"item_id": item_id, "todo_id": item_id}
+
+    def _vouched(
+        self, session: SqliteSession, details: CardDetails, followed: list[int]
+    ) -> tuple[tuple[StepAction, ...], ...]:
+        """The steps' actions that come from a mail the todo follows up, whoever asks (TDO-014)."""
+        records = [session.get_mail(i) for i in followed]
+        mails = [self.instance.mail.offers(m) for m in records if m is not None]
+        kept = tuple(
+            tuple(a for a in actions if any(vouched(a, step, m) for m in mails))
+            for step, actions in zip(details.steps, details.actions, strict=False)
+        )
+        return kept if any(kept) else ()
 
     def _remove(self, call: Call, result: Mapping[str, Any]) -> None:
         session: SqliteSession = call.session

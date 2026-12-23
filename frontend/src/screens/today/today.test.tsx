@@ -152,6 +152,19 @@ spec(
   },
 );
 
+spec(["BRF-026.a", "BRF-026.c"], "an opened card has the site's button on its step, once", async () => {
+  resetTodayMock(only("daycare"));
+  render(<TestApp at="/card/daycare" />);
+  const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
+  const step = within(opened)
+    .getByText(/Log in at portal/)
+    .closest("li") as HTMLElement;
+  const open = within(step).getByRole("link", { name: "Open portal.dekleinebeer.example" });
+  expect(open).toHaveAttribute("href", "https://portal.dekleinebeer.example");
+  expect(open).toHaveAttribute("target", "_blank");
+  expect(within(opened).getAllByRole("link", { name: /^Open portal/ })).toHaveLength(1);
+});
+
 spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
   const plain: WorldCard = {
     ...fog,

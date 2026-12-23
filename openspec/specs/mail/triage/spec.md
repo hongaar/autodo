@@ -264,7 +264,7 @@ A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 chara
 - **THEN** its line SHALL be `Your bill for November`
 
 ### Requirement: MTR-021 Three folders
-The Mail API SHALL put every placed mail that is not `noise` in one folder: `needs_you` when it has a card on Today (BRF-008) or an open todo that follows it up; else `waiting` when it waits for an answer (MTR-036); else `for_reading` when it is `fyi`, `document`, waiting for triage or `needs review`, and the user has not put it away (MTR-023); else `put_away`. `noise` mail SHALL NOT be listed; the API SHALL return how many mails were `noise` in the last 7 days.
+The Mail API SHALL put every placed mail that is not `noise` in one folder: `needs_you` when it has a card on Today (BRF-008) or an open todo that follows it up; else `waiting` when it waits for an answer (MTR-036); else `for_reading` when it is `fyi`, `document`, waiting for triage or `needs review`, not put away (MTR-023) and without a done todo; else `put_away`. `noise` mail SHALL NOT be listed; the API SHALL return how many mails were `noise` in the last 7 days.
 
 #### Scenario: MTR-021.a Each mail in its folder
 - **GIVEN** an `action` mail with an open todo, an `fyi` mail, a `document` mail the user put away, an `action` mail whose todo is done, a `noise` mail, and a sent mail that waits for an answer
@@ -275,6 +275,11 @@ The Mail API SHALL put every placed mail that is not `noise` in one folder: `nee
 - **GIVEN** an `fyi` mail in `Household` and one in `Business`
 - **WHEN** the Mail API lists `for_reading` for `Business`
 - **THEN** it SHALL list only the second, and the counts SHALL count only `Business`
+
+#### Scenario: MTR-021.c Put away once its todos are done
+- **GIVEN** an `fyi` mail with two open todos, and an `fyi` mail with one open todo
+- **WHEN** `alex` completes one todo of the first mail, then its other todo, then reopens that one, and turns down the todo of the second mail
+- **THEN** the first mail SHALL be in `needs_you`, then in `put_away`, then in `needs_you` again, with no request to the mailbox tools, and the second mail SHALL be in `for_reading`
 
 ### Requirement: MTR-022 A mail, opened
 The Mail API SHALL return for one mail: sender, date, subject, area, the gist when there is one, the card on Today if any with its id and title, its text for reading (MIN-014, never as HTML), its attachments each with the paper it was filed as (MTR-011) if any, and where it was put and why: its scope, the labels and folder the mailbox tools applied, and the triage reason. It SHALL give a reply address and subject that start a reply in the user's own mail app.
@@ -313,7 +318,7 @@ The app SHALL have a Mail place: one sentence with the counts, the four folders 
 #### Scenario: MTR-024.b From a mail to its todo
 - **GIVEN** the synthetic world
 - **WHEN** a user opens a mail under `Needs you` that has a todo, and presses `Show me how` on it
-- **THEN** the todo SHALL be shown opened inside Mail, with its steps and the mail's subject as the way back, and no `Go to todo` SHALL be shown
+- **THEN** the todo SHALL be shown opened inside Mail, with its steps and `Back to the mail` as the way back, and no `Go to todo` SHALL be shown
 
 ### Requirement: MTR-025 Todo corrections become examples
 An example of `mail.extract_actions` SHALL carry the mail's sender (its `from` address), its subject and the
@@ -374,7 +379,7 @@ With more than one area, an opened mail SHALL offer `Move to another area`: a li
 - **THEN** the screen SHALL first show `Moved to Business, with its paper.` and the mail and its paper SHALL belong to `Business`, and after `Undo` both SHALL belong to `Household` again
 
 ### Requirement: MTR-030 A mail's todos and its question, on the mail
-An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Tomorrow`; `Show me how` SHALL open the todo inside Mail (BRF-012), with the mail's subject as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
+An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Tomorrow`; `Show me how` SHALL open the todo inside Mail (BRF-012), with `Back to the mail` above its title as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
 
 #### Scenario: MTR-030.a A mail's todos, done on the mail
 - **GIVEN** a mail under `Needs you` followed up by two open todos
@@ -636,3 +641,16 @@ A mail's open todo that is not on Today yet, because it comes up later (TDO-006)
 - **GIVEN** the synthetic world, with `Your tyres are stored with us` followed up by a todo that comes on Today on `2027-03-01`
 - **WHEN** a user opens Mail and opens that mail
 - **THEN** its row SHALL say `On Today from` with 1 March and not `On Today`, and the opened mail SHALL show the todo with the same words and without `Tomorrow`
+
+### Requirement: MTR-046 Links are sent as numbers
+The requests of `mail.extract_actions` and `todo.how` SHALL carry a mail's links as a numbered list, at most 40, each with its words and its site, and its attachments with a number. The mail's text in them SHALL hold each link's words and number, and SHALL NOT hold a link's address beyond its site. The answer SHALL be able to give each step a link's or attachment's number, a value to copy, a phone number and a mail address (TDO-013).
+
+#### Scenario: MTR-046.a No address in the request
+- **GIVEN** an `action` mail with the link `Sign in` to `https://portal.example.com/login?token=abc123`
+- **WHEN** `mail-sweep` extracts its todos
+- **THEN** the request SHALL hold link 1 with `Sign in` and `portal.example.com`, and SHALL NOT hold `abc123`
+
+#### Scenario: MTR-046.b The same when steps are written later
+- **GIVEN** a todo without steps that follows up that mail
+- **WHEN** its card is opened and `todo.how` answers a step with link 1
+- **THEN** the request SHALL NOT hold `abc123`, and the step SHALL open `https://portal.example.com/login?token=abc123`

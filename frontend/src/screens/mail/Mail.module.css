@@ -70,8 +70,9 @@
 
 .meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 /* Put all away (MTR-042): one press for the whole For reading list. */
@@ -173,7 +174,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 8px 14px;
 }
 
 /* The question of a mail that needs review, answered on the mail (MTR-030.b), drawn as gen.py reviewpart. */
@@ -183,7 +184,7 @@
   gap: 8px;
   padding: 14px 16px;
   border-radius: var(--radius-sheet);
-  background: var(--paper);
+  background: var(--card, var(--sheet));
 }
 
 .questionText {

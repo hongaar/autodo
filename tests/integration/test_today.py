@@ -149,7 +149,7 @@ def test_details_are_kept(rig: Rig) -> None:
     card = rig.instance.today.card(f"todo:{found}")
     assert (card.why, card.done_words) == (details.why, "I've signed it")
     opened = rig.instance.today.opened(card)
-    assert opened.steps == tuple(steps) and opened.link == "https://portal.example.com"
+    assert [s.text for s in opened.steps] == steps and opened.link == "https://portal.example.com"
 
 
 @pytest.mark.spec("TDO-011.b")

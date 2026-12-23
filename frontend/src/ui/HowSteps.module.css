@@ -1,0 +1,86 @@
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.steps li {
+  display: flex;
+  gap: 10px;
+}
+
+.number {
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* An ink-edged button under a step's words (prototype STEPBTN). */
+.action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color var(--quick) var(--ease),
+    transform var(--press) var(--ease);
+}
+
+.action svg {
+  flex: none;
+}
+
+.action:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    opacity: 1;
+    background: var(--paper);
+  }
+}
+
+/* The mail came from another site than the link goes to: an icon and heavier words, no box. */
+.from {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}

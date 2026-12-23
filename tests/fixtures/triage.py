@@ -75,6 +75,8 @@ class Triaged:
     """The instructions each ``document.extract_fields`` call was sent."""
     how: list[str] = field(default_factory=lambda: ["Open the mail.", "Do what it asks."])
     """The steps ``todo.how`` answers (TDO-012)."""
+    how_actions: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    """What ``todo.how`` answers that its steps offer (TDO-013)."""
     how_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     asks: dict[str, tuple[bool, float, str]] = field(
         default_factory=dict[str, tuple[bool, float, str]]
@@ -119,7 +121,7 @@ class Triaged:
             return {"asks": asks, "ask": ask, "reason": "synthetic", "confidence": confidence}
         if request.workload == "todo.how":
             self.how_requests.append(data)
-            return {"steps": self.how, "confidence": 0.9}
+            return {"steps": self.how, "actions": self.how_actions, "confidence": 0.9}
         if request.workload == "archive.taxonomy":
             self.taxonomy_requests.append(data)
             return {"folders": list(self.taxonomy), "confidence": 0.9}

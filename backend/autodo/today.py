@@ -23,6 +23,8 @@ from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.llm.gateway import Answered, GatewayError
+from autodo.core.mail.offers import named_site, same_site, step_actions
+from autodo.core.mail.reading import site
 from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE, TODO_MODE
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos.how import TODO_HOW, how_input
@@ -32,7 +34,7 @@ from autodo.find import sender_name
 from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
-from autodo.ports.todos import Todo, TodoState
+from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
 from autodo.todos import ActionRefused as TodoGone
 from autodo.tuning import HERE
 
@@ -124,12 +126,31 @@ class Report:
 
 
 @dataclass(frozen=True, slots=True)
+class Offer:
+    """One button on a step of an opened card (BRF-026)."""
+
+    kind: ActionKind
+    value: str
+    """The address, the value to copy, the number, the mail address, or the paper's item."""
+    label: str
+    """What the button names: the site, the value, or the paper's title."""
+    came_from: str | None = None
+    """The sender's site, when a link goes to another one."""
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    text: str
+    offers: tuple[Offer, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class Opened:
     """An opened card's details (BRF-012, TDO-011)."""
 
     body: str | None = None
     facts: tuple[tuple[str, str], ...] = ()
-    steps: tuple[str, ...] = ()
+    steps: tuple[Step, ...] = ()
     link: str | None = None
     link_label: str | None = None
     copy: tuple[tuple[str, str], ...] = ()
@@ -742,18 +763,51 @@ class TodayService:
                 facts.append(("From", sender_name(followed.sender)))
         if view.todo.due is not None:
             facts.append(("Due", view.todo.due.isoformat()))
+        mail = next((f.item.id for f in view.followed if f.item.kind == "mail"), None)
+        steps = self._steps(d, mail)
+        offered = {(o.kind, o.value) for step in steps for o in step.offers}
+        link = None if (ActionKind.OPEN, d.link) in offered else d.link
         return Opened(
             d.explanation,
             tuple(facts),
-            d.steps,
-            d.link,
-            d.link_label,
-            d.copy,
+            steps,
+            link,
+            d.link_label if link else None,
+            tuple(c for c in d.copy if (ActionKind.COPY, c[1]) not in offered),
             d.draft,
             d.draft_to,
             view.todo.title,
             tuple(sources),
         )
+
+    def _steps(self, d: CardDetails, mail_id: int | None) -> tuple[Step, ...]:
+        """A todo's steps with their buttons (BRF-026); a step without any opens the site it
+        names when the mail names it too, also on a todo from before (TDO-015)."""
+        instance = self.instance
+        with instance.store.session() as session:
+            record = None if mail_id is None else session.get_mail(mail_id)
+        mail = None if record is None else instance.mail.offers(record)
+        papers = [] if record is None else instance.archive.documents_from(record.item_id)
+
+        def offer(a: StepAction) -> Offer | None:
+            if a.kind is ActionKind.PAPER:
+                paper = next((p for p in papers if p.file_key.startswith(f"{a.value}:")), None)
+                return None if paper is None else Offer(a.kind, str(paper.item_id), paper.title)
+            if a.kind is not ActionKind.OPEN:
+                return Offer(a.kind, a.value, a.value)
+            host = site(a.value)
+            elsewhere = mail is not None and mail.sender and not same_site(host, mail.sender)
+            return Offer(a.kind, a.value, host, mail.sender if mail and elsewhere else None)
+
+        found: list[Step] = []
+        for i, text in enumerate(d.steps):
+            actions = d.actions[i] if i < len(d.actions) else ()
+            if not actions and mail is not None:
+                named = named_site(text, mail)
+                actions = () if named is None else (named,)
+            offers = (offer(a) for a in actions)
+            found.append(Step(text, tuple(o for o in offers if o is not None)))
+        return tuple(found)
 
     def writes_how(self, card: Card) -> bool:
         """Whether an opened card's todo has no steps yet, so they are written (TDO-012)."""
@@ -773,7 +827,7 @@ class TodayService:
         if todo.details.steps:
             return True
         mail = next((f.item.id for f in view.followed if f.item.kind == "mail"), None)
-        summary = instance.mail.summary_of(mail) if mail is not None else None
+        summary, offers = (None, None) if mail is None else instance.mail.told_with_links(mail)
         context = instance.scopes.context(
             todo.scope_id, TODO_HOW.context_tokens, TODO_HOW.name
         ).text
@@ -790,7 +844,9 @@ class TodayService:
             return False
         if not steps:
             return False
-        instance.todos.set_steps(todo_id, steps, ASSISTANT)
+        raw = outcome.output["steps"]
+        actions = () if offers is None else step_actions(raw, outcome.output.get("actions"), offers)
+        instance.todos.set_steps(todo_id, steps, ASSISTANT, actions if any(actions) else ())
         return True
 
     def choices(self, card: Card) -> Choices | None:
