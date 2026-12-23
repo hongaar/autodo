@@ -179,7 +179,7 @@ The app SHALL have a Money place: the figures as sentences, each with a highligh
 - **THEN** Comes back SHALL first show only that button with how many things come back, and then every row
 
 ### Requirement: LED-023 A payment's sheet
-An opened payment SHALL show, in this order: its amount and state; In short, why; the question cards on Today about it, answered right there through Today, except a proposed `pays` link; `Could it be?`, its proposed papers (LED-025); what the bank says; Related, the papers it pays; `Link a paper` when it pays none (LED-026); its category, why it is there and `Change` (CAT-004); and where it was put.
+An opened payment SHALL show, in this order: its amount and state; In short, why; the question cards on Today about it, answered right there through Today, except a proposed `pays` link; `Could it be?`, its proposed papers (LED-025); what the bank says; Related, the papers it pays; `Match a paper` when it pays none (LED-026); its category, why it is there and `Change` (CAT-004); and where it was put.
 
 #### Scenario: LED-023.a A payment's question comes with it
 - **GIVEN** the synthetic world, with a payment that a question on Today asks about
@@ -222,7 +222,7 @@ A user SHALL be able to confirm a proposed `pays` link of a payment, or turn it 
 - **THEN** both papers SHALL be proposed again
 
 ### Requirement: LED-026 Link a paper
-A payment that pays no document SHALL offer `Link a paper`: the invoices and receipts in its currency that are not `paid`, in any area, not already linked to it, with the same amount first and then by the days between their date and the booking date, at most 20, narrowed by a part of their title. Picking one SHALL link it as REC-009 says, with `Undo`.
+A payment that pays no document SHALL offer `Match a paper`: the invoices and receipts in its currency that are not `paid`, in any area, not already linked to it, with the same amount first and then by the days between their date and the booking date, at most 20, narrowed by a part of their title. Picking one SHALL link it as REC-009 says, with `Undo`.
 
 #### Scenario: LED-026.a Likely papers first
 - **GIVEN** a payment of `-349.00` `EUR` in `Business`, an open invoice of `349.00` `EUR` in `Business`, an open receipt of `47.95` `EUR` in `Household`, a paid invoice of `349.00` `EUR`, and an invoice of `349.00` `USD`
@@ -231,7 +231,7 @@ A payment that pays no document SHALL offer `Link a paper`: the invoices and rec
 
 #### Scenario: LED-026.b Linked with Undo
 - **GIVEN** a payment that pays no document and an open invoice of the same amount
-- **WHEN** a user picks the invoice under `Link a paper`, and then presses `Undo`
+- **WHEN** a user picks the invoice under `Match a paper`, and then presses `Undo`
 - **THEN** the payment SHALL first be `matched` to it with the user as actor, and then pay nothing again
 
 ### Requirement: LED-027 A bank fetch is an import

@@ -103,7 +103,7 @@ def test_always_put_mail_like_this_away(world: World) -> None:
     expect(line).to_be_visible()
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     page.get_by_role("radio", name=re.compile("^Put away")).click()
-    expect(page.get_by_role("link", name="the receipt", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Show them", exact=True)).to_be_visible()
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     line.get_by_role("button", name="Undo").click()
     page.get_by_role("radio", name=re.compile("^For reading")).click()
@@ -401,7 +401,7 @@ def unsure_payments(world: World) -> None:
         )
         instance.ledger.upload("alex", scope, f"{n}.xml", camt053(stated))
     # Filed in Household, so it is never matched on its own;
-    # Link a paper reaches every area (REC-009).
+    # Match a paper reaches every area (REC-009).
     bill(home, "Coolblue, invoice 7718823", "Coolblue", "349.00", "2026-12-04")
 
 
@@ -436,8 +436,8 @@ def test_link_a_paper(world: World) -> None:
     pick_area(page, "Business")
     page.locator("[data-moves]").get_by_role("button", name=re.compile("^Coolblue")).click()
     opened = page.get_by_role("region", name="Coolblue")
-    opened.get_by_role("button", name="Link a paper").click()
-    picker = opened.get_by_role("region", name="Link a paper")
+    opened.get_by_role("button", name="Match a paper").click()
+    picker = opened.get_by_role("region", name="Match a paper")
     first = picker.get_by_role("button").first
     expect(first).to_contain_text("Coolblue, invoice 7718823")
     expect(first).to_contain_text("Same amount")
@@ -445,10 +445,10 @@ def test_link_a_paper(world: World) -> None:
     expect(picker.get_by_role("button", name=re.compile("Coolblue"))).to_have_count(0)
     picker.get_by_label("Narrow by name").fill("")
     picker.get_by_role("button", name=re.compile("^Coolblue, invoice 7718823")).click()
-    expect(opened).to_contain_text("Linked to Coolblue, invoice 7718823.")
+    expect(opened).to_contain_text("Matched with Coolblue, invoice 7718823.")
     expect(opened.locator("[data-state]")).to_contain_text("Matched")
     opened.get_by_role("button", name="Undo").click()
-    expect(opened.get_by_role("button", name="Link a paper")).to_be_visible()
+    expect(opened.get_by_role("button", name="Match a paper")).to_be_visible()
 
 
 @pytest.mark.spec("LED-022.b", "BUD-003.a", "LED-022.c", "BUD-004.a")

@@ -68,7 +68,7 @@ function definitions(): Def[] {
       group: "Trust",
       kind: "number",
       name: "How long you can put things back",
-      help: "After this, a line on the receipt can no longer be undone.",
+      help: "After this, a line under Put away can no longer be undone.",
       default: 30,
       low: 7,
       high: 365,

@@ -65,8 +65,8 @@ say so.
 
 ## Tidy this mailbox {#tidy}
 
-With **Tidy this mailbox** on, I move done mail out of your inbox and label it, in your mailbox too. Everything
-I do there can be put back from the receipt. It stays off until you turn it on, and needs a folder for done mail
+With **Tidy this mailbox** on, mail that doesn't need you moves out of your inbox, with a label. Everything
+I do there can be put back under **Put away**. It stays off until you turn it on, and needs a folder for that mail
 on the server: the archive, unless you name another one in the mailbox's settings.
 
 ## When it doesn't work {#problems}

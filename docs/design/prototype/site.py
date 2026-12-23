@@ -140,7 +140,7 @@ def home(wide):
         <span>Two things need you today. The rest is put away.</span>
         {mini("#2FC27D", "Bill · Household", "Tandartspraktijk Linde", "€ 86,40, due today.", "I paid it")}
         {mini("#4A9DFF", "Question · Business", "Studio Vos", "Can the hours for November be split over two projects?", "Answer")}
-        <span style="font-size: 14px">Since yesterday I filed 23 mails and 4 papers, and matched 6 payments. <u>See what I did</u></span>''', "Today, Wed 9 Dec")
+        <span style="font-size: 14px">Since yesterday I put away 23 mails and 4 papers, and matched 6 payments. <u>See what I did</u></span>''', "Today, Wed 9 Dec")
     steps = '<ol style="margin: 0; padding-left: 20px; font-size: 14px"><li>Open the parent portal.</li><li>Go to Contracts, then Renewal 2027.</li><li>Sign with the code they text you.</li></ol>'
     mail = screen(wide, True, rows([("De Kleine Beer", "Contract 2027", f'<span style="{stampspan(size=10)}">Todo</span>'), ("NS", "Travel summary November", "Filed"), ("Eneco", "Your bill for November", "Filed"), ("Webinar Weekly", "Last chance!!", "Put away")]) + mini("#2FC27D", "Todo · from a mail of 2 Dec", "Sign the daycare renewal", "Same days and hours, only the dates changed. Sign by 11 December.", "I've signed it", steps), "Mail")
     facts = "".join(f'<span style="{M}; font-size: 11px">{k}</span><span>{v}</span>' for k, v in [("From", "1 Jan 2027"), ("Price", "€ 9,12 per hour"), ("Notice", "1 month")])

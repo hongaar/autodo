@@ -207,7 +207,7 @@ def test_this_isnt_for_me(world: World) -> None:
     expect(opened.get_by_role("button", name="Don't make todos like this")).to_have_count(0)
     opened.get_by_role("button", name="This isn't for me").click()
     dropped = page.get_by_role("status").filter(
-        has_text="Dropped. I won't bring this one up again."
+        has_text="Removed. I won't bring this one up again."
     )
     expect(dropped.get_by_role("button", name="Undo")).to_be_visible()
     expect(card(page, "Water the plants")).to_have_count(0)

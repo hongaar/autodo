@@ -207,7 +207,7 @@ def prose(px, receipt='#'):
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
       <div style="{M}">Put away</div>
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="{receipt}">23 mails</a> and <a href="{receipt}">4 papers</a>, and matched <a href="{receipt}">6 payments</a>. Nothing looked odd.</p>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I put away <a href="{receipt}">23 mails</a> and <a href="{receipt}">4 papers</a>, and matched <a href="{receipt}">6 payments</a>. Nothing looked odd.</p>
     </div>'''
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
             <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
@@ -564,7 +564,7 @@ TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happ
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
 board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
 
-# ---------------------------------------------------------------- the receipt
+# ---------------------------------------------------------------- Put away
 receipt=open("receipt.js").read()
 BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>'
 def areapick(fg, pos):
@@ -710,9 +710,9 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </main>
 </div>"""
 RPROPS='"nightShift":{"editor":"boolean","default":false}'
-RECEIPT = [("The receipt", {}), ("A line put back", {"back": {"news": True}})]
-board("Receipt", "Put away, the receipt", "Receipt", rphone, 390, 844, receipt, RPROPS, RECEIPT)
-board("ReceiptWide", "Put away, the receipt, wide", "Receipt", rwide, 1280, 860, receipt, RPROPS, RECEIPT)
+RECEIPT = [("What I put away", {}), ("A line put back", {"back": {"news": True}})]
+board("Receipt", "Put away", "Receipt", rphone, 390, 844, receipt, RPROPS, RECEIPT)
+board("ReceiptWide", "Put away, wide", "Receipt", rwide, 1280, 860, receipt, RPROPS, RECEIPT)
 
 # ---------------------------------------------------------------- mail
 mailjs=open("mail.js").read()
@@ -760,7 +760,7 @@ def maillist(px, receipt):
           <p style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">{{{{emptyText}}}}</p>
         </sc-if>
         <sc-if value="{{{{showNoise}}}}" hint-placeholder-val="{{{{false}}}}">
-          <p style="margin: 0; padding: 8px 4px; font-size: 16px; line-height: 1.42">And 14 newsletters and notifications I did not show you. They are on <a href="{receipt}">the receipt</a>.</p>
+          <p style="margin: 0; padding: 8px 4px; font-size: 16px; line-height: 1.42">And 14 newsletters and notifications I did not show you. <a href="{receipt}">Show them</a>.</p>
         </sc-if>
       </div>
     </div>"""
@@ -892,7 +892,7 @@ def paperwhere():
     """Where a paper is and why, Move and Remove (#248), and how long it is kept: the top of What happened."""
     return f"""<div data-where style="font-size: 14px; line-height: 1.42">{{{{openFiled}}}}</div>
         <sc-if value="{{{{hasMoved}}}}" hint-placeholder-val="{{{{false}}}}">
-          {doneline("Filed", "movedNote", "undoMove")}
+          {doneline("Put away", "movedNote", "undoMove")}
         </sc-if>
         <sc-if value="{{{{notMoving}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; gap: 6px 18px; flex-wrap: wrap">
@@ -1143,7 +1143,7 @@ def papershome(px, cols):
               <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px">
                 <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
                   <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">Bouwmarkt Plank, receipt</span>
-                  <span class="a-thump" style="flex: none; {STAMP}">Filed</span>
+                  <span class="a-thump" style="flex: none; {STAMP}">Put away</span>
                 </span>
                 <span style="font-size: {px-1}px; line-height: 1.38">€ 23,95 · 9 Dec. I put it under Receipts, Household.</span>
                 <span style="{M}; font-size: 11px; padding-top: 2px">Receipts · Household</span>
@@ -1522,14 +1522,14 @@ def maybepart(panel):
       {doneline("{{sheetWord}}", "sheetSaid", "undoSheet")}
     </sc-if>"""
 def linkpart(panel):
-    """Link a paper by hand: likely papers first (same amount, then the closest date), a field to narrow,
+    """Match a paper by hand: likely papers first (same amount, then the closest date), a field to narrow,
     any area (#246, REC-009)."""
     return f"""<sc-if value="{{{{canLink}}}}" hint-placeholder-val="{{{{false}}}}">
-      <button onClick="{{{{startLink}}}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">{ico(I_WITH, 17)}Link a paper</button>
+      <button onClick="{{{{startLink}}}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">{ico(I_WITH, 17)}Match a paper</button>
     </sc-if>
     <sc-if value="{{{{linking}}}}" hint-placeholder-val="{{{{false}}}}">
       <div data-link-paper style="display: flex; flex-direction: column; gap: 8px">
-        {sec(I_WITH, "Link a paper")}
+        {sec(I_WITH, "Match a paper")}
         <label style="display: flex; align-items: center; gap: 10px; background: {panel}; border-radius: 14px; padding: 0 14px; min-height: 46px">
           {SEARCH}
           <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Narrow by name</span>
@@ -1838,7 +1838,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Link a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Match a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
@@ -2932,7 +2932,7 @@ def runbody(big, px, today):
       <sc-if value="{{{{isS3}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
           <h1 style="{Q}">Where shall I keep a backup?</h1>
-          <p style="{P}">Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.</p>
+          <p style="{P}">Every night I put a copy of everything in cloud storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.</p>
           {pills("drives")}
           <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
             <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
@@ -3277,14 +3277,14 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(sheet, ink, "How to sign" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{btn(paper, ink, "Hover" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="border: 2px solid {ink}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Tomorrow</span><span style="background: {sheet}; border: 2px solid {ink}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px">Next week</span><span style="outline: 3px solid {ink}; outline-offset: 2px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Focus ring</span></div>
   <div style="{L}">With an icon: yellow-lined on a solid button by day, ink-lined on a light one</div>
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, ico(I_CHECK, 18) + "I've paid it", solid)}{btn(sheet, ink, ico(I_CAL, 18) + "Add to calendar" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet(ico(I_WITH, 17) + "Link a paper", "display: inline-flex; align-items: center; gap: 8px")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, ico(I_CHECK, 18) + "I've paid it", solid)}{btn(sheet, ink, ico(I_CAL, 18) + "Add to calendar" + ARROW, f"outline: 2px solid {ink}; outline-offset: -2px")}{quiet(ico(I_WITH, 17) + "Match a paper", "display: inline-flex; align-items: center; gap: 8px")}</div>
   <div style="{L}">Busy: after 0.4s a small scribble, until the press is done</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "Add a passkey" + MINI, "cursor: progress")}{btn(sheet, ink, "Log in with a passkey" + MINI, f"cursor: progress; outline: 2px solid {ink}; outline-offset: -2px")}{quiet("Remove" + MINI, "display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: progress")}</div>
   <div style="{L}">Pills, tabs and the paper choice</div>
   <div style="display: flex; flex-wrap: wrap; gap: 6px">{pill("Needs you 3", True)}{pill("For reading 4", False)}{pill("Hover", False, f"background: {sheet}")}{pill("2026", True, "font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase")}{pill("Mint", True, "background: #CFF3DD; color: #1F2DBA")}</div>
   <div style="display: flex; gap: 4px; border-bottom: 2px solid {ink}"><span style="background: {ink}; color: {sheet}; border-radius: 12px 12px 0 0; padding: 10px 14px; {M}">Needs you 3</span><span style="padding: 10px 14px; {M}">For reading 4</span></div>
   <div style="{L}">Stamps</div>
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{"".join(stampw(w) for w in ["Done", "Paid", "Filed", "Put away", "Put back", "Later", "Noted", "Fixed", "Connected", "Saved"])}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{"".join(stampw(w) for w in ["Done", "Paid", "Put away", "Put back", "Later", "Noted", "Fixed", "Connected", "Saved"])}</div>
   <div style="{L}">Cards: area edge, hover, open</div>
   <div style="background: {sheet}; border-radius: 14px; border-left: 6px solid {edge}; padding: 12px 14px"><b>Sign the daycare renewal</b><div style="font-size: 15px">Due Friday. Sign it in the parent portal.</div></div>
   <div style="background: {sheet}; border-radius: 14px; outline: 2px solid {ink}; padding: 12px 14px"><b>Studio Vos</b><div style="font-size: 15px">Open in the side sheet: the full ink ring.</div></div>
