@@ -195,6 +195,11 @@ def test_the_header_keeps_its_place_in_another_week(world: World, width: int) ->
     title = page.get_by_role("heading", name="Calendar", exact=True)
     actions = page.locator("[data-top-actions]")
     week = page.locator("[data-week-head]")
+    # The page slides in as it opens; a place is only measured once it is there.
+    page.wait_for_function(
+        "() => document.getAnimations()"
+        ".every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"
+    )
     before = [part.bounding_box() for part in (title, actions)]
     page.get_by_role("button", name="Next week").click()
     this_week = page.get_by_role("button", name="This week")
