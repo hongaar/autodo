@@ -23,7 +23,9 @@ How to work:
   and prototype and go straight to a PR. Backend-only work has no prototype, and the owner approves the plan alone. A full-lane
   proposal is approved together with the plan.
 - You merge your own PR (`gh api -X PUT repos/hongaar/autodo/pulls/<n>/merge -f merge_method=squash`) once every
-  check has passed and the branch has no conflicts with `main`. Do the issue bookkeeping CLAUDE.md asks for right
+  check has passed and the branch has no conflicts with `main`, and no release PR (head branch `release/*`) has
+  auto-merge on: while one has, wait until it has merged, since each merge into `main` rebuilds it and restarts
+  its approval and auto-merge. Do the issue bookkeeping CLAUDE.md asks for right
   after, then send `merged:`. The change is archived in the PR, as `/spec` says; after the merge, close the issue
   and delete your temporary prototype fork (the draft artifact) and your plan file in the project files
   (`/mnt/project-files/<topic>/plan.md`). Plans of open or paused issues stay.
