@@ -2,6 +2,22 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.4.0 (2026-12-23)
+
+### New
+- You can now look inside AI calls. Record for a day in Privacy to see what was sent, what came back and which names were hidden; the text stays in memory only and is deleted after 24 hours. Privacy also shows how your AI model does per task.
+- A todo's steps now have buttons: open the site, copy a code, call a number, write a mail or open a paper. autodo takes them from the mail itself and tells you when a link goes to another site than the sender's.
+
+### Better
+- One word for one thing, in English and Dutch: what I'm done with is always "put away", and a thing to do is always a "todo". Buttons say "Save", "Go on" or "Close" instead of "Done", and an area has a colour instead of a "paper".
+- A to-do opened from a mail, a paper or an event has a calmer top: one short "Back to the mail" above its title, instead of the mail's whole subject under it.
+
+### Fixed
+- In Dutch, what autodo put away is now called "opgeborgen" everywhere, and the same button has the same name on every screen. An opened mail names the mailbox folder it was moved to, instead of "completed".
+- The Inbox folder in your papers folder is there from the start. Files you put in it go to your main area when I cannot tell where they belong, unless you choose another area in Settings.
+- A mail is put away by itself once its todos are done. Mail for reading no longer goes back to For reading first.
+- The whole app looked over on phone and desktop, day and night: folders line up, to-do cards stand out in the side sheet, short and long events fit their block in the Calendar, tabs show that they go on, and text, links and buttons line up on every page.
+
 ## 1.3.2 (2026-12-23)
 
 ### Better
