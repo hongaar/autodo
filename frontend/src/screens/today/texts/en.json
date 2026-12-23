@@ -1,5 +1,10 @@
 {
   "today.date": "{date} · today's report",
+  "today.back_to.mail": "Back to the mail",
+  "today.back_to.paper": "Back to the paper",
+  "today.back_to.event": "Back to the event",
+  "today.back_to.payment": "Back to the payment",
+  "today.back_to.subscription": "Back to the subscription",
   "today.sub.clear": "Nothing is waiting, and nothing is due this week.",
   "today.sub.mostly_clear.one": "One small thing today, then you're free.",
   "today.sub.mostly_clear.other": "{count} small things today, then you're free.",

@@ -1,5 +1,5 @@
 .sheet {
-  background: var(--sheet);
+  background: var(--card, var(--sheet));
   border-radius: var(--radius-sheet);
   padding: 16px 18px;
 }
@@ -13,7 +13,7 @@
 /* The area's edge: a 6px band painted under the card's rounded border, so it follows the corners like the
    prototype's `border-left: 6px` and leaves no sliver of sheet outside it. */
 .card[data-edge] {
-  background: linear-gradient(to right, var(--edge-of-card) 6px, var(--sheet) 6px) border-box;
+  background: linear-gradient(to right, var(--edge-of-card) 6px, var(--card, var(--sheet)) 6px) border-box;
 }
 .card[data-edge="pink"] {
   --edge-of-card: var(--edge-pink);

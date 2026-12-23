@@ -58,7 +58,7 @@
   align-items: center;
   gap: 10px;
   min-height: var(--control);
-  padding: 0 2px;
+  padding: 8px 0;
   border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
   color: var(--ink);
   font-size: 16px;
@@ -86,6 +86,19 @@
   text-decoration: none;
 }
 
+.rowText {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowNote {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
 .rowLabel {
   flex-grow: 1;
   min-width: 0;
@@ -101,7 +114,8 @@
 }
 
 .end {
-  font-size: 18px;
+  display: flex;
+  flex: none;
 }
 
 /* A mail's own text: framed, in the device's sans, so it reads apart from autodo's words (MTR-027). */

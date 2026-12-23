@@ -11,6 +11,8 @@ interface Props {
   /** A small mono line above the title ("TO DO · HOUSEHOLD"). */
   meta?: string;
   onClose: () => void;
+  /** Opened from another opened thing: the way back to it, in place of the meta line (and of Back on a phone). */
+  back?: { label: string; onBack: () => void };
   /** Buttons that stay at the bottom ("I've paid it", "Tomorrow"). */
   actions?: ReactNode;
   /** Something to read (a mail, a paper): on a wide screen the sheet grows with the window (UIX-031). */
@@ -23,7 +25,7 @@ interface Props {
  * wide screen, wider for something to read, its meta and title at the top beside the close button (#323). Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
-export function Opened({ title, meta, onClose, actions, reading = false, children }: Props) {
+export function Opened({ title, meta, onClose, back, actions, reading = false, children }: Props) {
   const t = useT();
   const wide = useWide();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -47,6 +49,12 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [close]);
+  const wayBack = back && (
+    <button type="button" className={styles.back} onClick={back.onBack} data-back>
+      <BackMark />
+      {back.label}
+    </button>
+  );
   const heading = (
     <h2 id="opened-title" className={styles.title} tabIndex={-1} ref={headingRef}>
       {title}
@@ -63,11 +71,12 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
         {wide ? (
           <>
             <div className={styles.head}>
-              {meta && (
-                <p className={styles.meta} data-opened-meta>
-                  {meta}
-                </p>
-              )}
+              {wayBack ??
+                (meta && (
+                  <p className={styles.meta} data-opened-meta>
+                    {meta}
+                  </p>
+                ))}
               {heading}
             </div>
             <button type="button" className={styles.close} onClick={close} aria-label={t("action.close")}>
@@ -86,17 +95,19 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
             </button>
           </>
         ) : (
-          <>
-            {meta && (
-              <p className={styles.meta} data-opened-meta>
-                {meta}
-              </p>
-            )}
-            <button type="button" className={styles.back} onClick={close}>
-              <BackMark />
-              {t("action.back")}
-            </button>
-          </>
+          (wayBack ?? (
+            <>
+              {meta && (
+                <p className={styles.meta} data-opened-meta>
+                  {meta}
+                </p>
+              )}
+              <button type="button" className={styles.back} onClick={close}>
+                <BackMark />
+                {t("action.back")}
+              </button>
+            </>
+          ))
         )}
       </div>
       <div className={styles.body}>

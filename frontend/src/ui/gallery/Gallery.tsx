@@ -251,6 +251,7 @@ function Pieces({ theme }: { theme: string }) {
               key: "money",
               icon: "coins",
               label: "Payment of € 240,00",
+              note: "The same amount and the same name.",
               where: t("place.money"),
               to: "/gallery",
             },

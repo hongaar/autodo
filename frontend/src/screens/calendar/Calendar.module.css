@@ -346,6 +346,10 @@
   color: var(--paper);
 }
 
+.bandLabel span {
+  display: block;
+}
+
 .bandLabel {
   padding-top: 6px;
   font-size: 10px;
@@ -384,6 +388,7 @@
   position: relative;
   /* Its own stacking context: the lanes' z-index stays inside the column, under sticky bars and sheets. */
   isolation: isolate;
+  container: day / inline-size;
   height: 100%;
   border-radius: 6px;
   background-image: repeating-linear-gradient(
@@ -404,7 +409,10 @@
   flex-direction: column;
   gap: 1px;
   overflow: hidden;
-  padding: 3px 6px;
+  /* Never lower than one whole line of words. The space above and below them is theirs, not the block's, so a low
+     block can give it up. */
+  min-height: 22px;
+  padding: 0 6px;
   background: var(--paper);
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -415,6 +423,7 @@
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
+  container: block / size;
 }
 
 .block[data-state="proposed"] {
@@ -425,6 +434,10 @@
 .block[data-current] {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
+}
+
+.block[data-short] {
+  justify-content: center;
 }
 
 .oneLine {
@@ -444,18 +457,63 @@
   align-items: center;
   gap: 5px;
   font-size: 10px;
+  line-height: 13px;
 }
 
+.time:has(+ .blockTitle) {
+  margin-top: 3px;
+}
+
+/* Only whole lines of a title show: what the time (3px, 13px and the gap) and 2px at the foot leave, down to a line. */
 .blockTitle {
   display: flex;
   align-items: flex-start;
   gap: 4px;
+  overflow: hidden;
+  max-height: round(down, 100% - 19px, 15px);
+  line-height: 15px;
   font-weight: 600;
 }
 
-.blockTitle .eventTitle {
+/* Too low for the time and a line of the title: the title it is. */
+@container block (max-height: 33.9px) {
+  .time:has(+ .blockTitle) {
+    display: none;
+  }
+
+  .blockTitle {
+    max-height: round(down, 100%, 15px);
+    margin-block: auto;
+  }
+}
+
+/* A narrow day keeps its words: the hour is on the left already, and a dashed edge says Maybe. */
+@container day (max-width: 125px) {
+  .oneLine .time,
+  .block[data-state="proposed"] .clockTime,
+  .blockTitle svg {
+    display: none;
+  }
+}
+
+@container day (max-width: 80px) {
+  .block[data-state="proposed"] .clockTime {
+    display: inline;
+  }
+
+  .block .maybe {
+    display: none;
+  }
+}
+
+.blockTitle .eventTitle,
+.dueTitle,
+.allDay .eventTitle {
   flex-grow: 1;
   min-width: 0;
+  /* A long word breaks inside its box, hyphenated where the language allows. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 [data-state="cancelled"] .eventTitle {
@@ -497,15 +555,16 @@
   color: var(--highlighter-ink);
 }
 
+/* In narrow days the words get all the room; yellow already says it is due. */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .due svg {
+    display: none;
+  }
+}
+
 .allDay {
   background: var(--paper);
   color: var(--ink);
-}
-
-.allDay .eventTitle,
-.dueTitle {
-  flex-grow: 1;
-  min-width: 0;
 }
 
 /* A stay over several days: one bar across its days, the title once (EVT-013.e). */
@@ -664,11 +723,15 @@
   border: 2px solid var(--ink);
 }
 
-/* The side sheets. */
+/* The side sheets: the gap is the space between sections, so a section adds none of its own. */
 .sheet {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.sheet > section {
+  margin-bottom: 0;
 }
 
 .prose {
@@ -806,7 +869,7 @@
 .formButtons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 14px;
   align-items: center;
 }
 

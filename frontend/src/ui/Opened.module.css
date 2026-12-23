@@ -12,7 +12,9 @@
   animation: from-right var(--slow) var(--ease) both;
 }
 
+/* A card on a sheet takes the paper, or it would be the sheet's own colour and vanish. */
 .side {
+  --card: var(--paper);
   top: 12px;
   right: 12px;
   bottom: 12px;
@@ -90,12 +92,13 @@
 
 .full .top {
   flex-direction: row-reverse;
-  justify-content: space-between;
+  gap: 16px;
   padding: 14px var(--gutter) 0;
 }
 
 .full .meta {
   margin: 0;
+  text-align: right;
 }
 
 .back,
@@ -112,6 +115,22 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* Back is on the left, also when there is nothing beside it. */
+.back {
+  flex: none;
+  margin-right: auto;
+  padding: 0;
+}
+
+/* On a wide screen it is as small as the line it stands in for. */
+.head .back {
+  align-self: flex-start;
+  min-height: 0;
+  margin: -6px auto -6px 0;
+  padding: 6px 0;
+  font-size: 15px;
 }
 
 .close {

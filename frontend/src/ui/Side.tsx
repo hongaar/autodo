@@ -46,6 +46,8 @@ export interface RelatedItem {
   key: string;
   icon: IconName;
   label: string;
+  /** Why it goes with this one, under its name. */
+  note?: string;
   /** Where it lives in the app ("Papers"), shown small at the right. */
   where?: string;
   /** A place inside the app. */
@@ -69,11 +71,18 @@ export function Related({ items, label }: { items: RelatedItem[]; label?: string
           const inner = (
             <>
               <Icon name={item.icon} />
-              <span className={styles.rowLabel}>{item.label}</span>
+              {item.note ? (
+                <span className={styles.rowText}>
+                  <span className={styles.rowLabel}>{item.label}</span>
+                  <span className={styles.rowNote}>{item.note}</span>
+                </span>
+              ) : (
+                <span className={styles.rowLabel}>{item.label}</span>
+              )}
               {item.where && <span className={styles.where}>{item.where}</span>}
               {(item.to || item.href || item.onOpen) && (
                 <span aria-hidden="true" className={styles.end}>
-                  {item.href ? "↗" : "›"}
+                  {item.href ? <Out /> : <Icon name="caret-right" size={16} />}
                 </span>
               )}
             </>
