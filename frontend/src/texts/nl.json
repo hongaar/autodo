@@ -260,5 +260,7 @@
   "sort.fyi": "Om te lezen",
   "sort.action": "Heeft jou nodig",
   "sort.document": "Om te lezen, papieren bewaard",
-  "sort.review": "Nog niet gesorteerd"
+  "sort.review": "Nog niet gesorteerd",
+  "call.mark.show": "Laat zien waar {name} voor staat",
+  "call.mark.again": "Laat {name} weer zien"
 }

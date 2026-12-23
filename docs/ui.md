@@ -73,7 +73,7 @@ Technical details.
 | irreversible effect | I always ask, with the reason |
 | moving money | I never do this |
 | memory, facts, rules, subjects | What I know; People and things |
-| egress, workloads, cost | Privacy |
+| egress, workloads, cost, recorder | Privacy |
 | connections | Connections |
 | LLM provider connection | AI service |
 | `ai.model` | The model I use (one row in Connections, Choose another model) |
@@ -241,6 +241,7 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion). `BusyMark` is its first three loops at half size, for a busy button |
 | `FindField` | The find field, scoped to the place it sits in |
+| `CallText` | The text of a recorded AI call in mono on a tint of the ink, laid out to read; each placeholder is a button under the highlighter that shows what it stands for, everywhere in the call, and back (CFG-047) |
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
 | `AreaMark` | A small rounded square in an area's colour, beside the area's name on a button that picks an area (Move, "Which area is the mail for?") |

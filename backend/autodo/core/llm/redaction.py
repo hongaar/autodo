@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
 
 from autodo.core.llm.identifiers import (
@@ -38,6 +39,23 @@ class KnownValue:
 
     label: str
     text: str
+
+
+class HiddenBy(StrEnum):
+    """What replaced a value with a placeholder (RED-012)."""
+
+    RULE = "rule"
+    KNOWN = "known"
+    FINDER = "finder"
+
+
+@dataclass(frozen=True, slots=True)
+class Hidden:
+    """One placeholder of a call: what it stands for and what replaced it (RED-012)."""
+
+    placeholder: str
+    value: str
+    by: HiddenBy
 
 
 def check_known(values: Sequence[KnownValue]) -> tuple[KnownValue, ...]:
@@ -139,6 +157,8 @@ class Redactor:
 
     by_value: dict[str, str] = field(default_factory=dict[str, str])
     by_placeholder: dict[str, str] = field(default_factory=dict[str, str])
+    made_by: dict[str, HiddenBy] = field(default_factory=dict[str, HiddenBy])
+    """What made each placeholder first (RED-012)."""
     counts: dict[str, int] = field(default_factory=dict[str, int])
     entities: list[str] = field(default_factory=list[str])
     """Entity texts in replacement order (longest first)."""
@@ -164,17 +184,18 @@ class Redactor:
 
         def swap(match: re.Match[str]) -> str:
             value = self._known_by_text[match.group(0).casefold()]
-            return self.placeholder(value.label, value.text.strip())
+            return self.placeholder(value.label, value.text.strip(), HiddenBy.KNOWN)
 
         return self._known_pattern.sub(swap, text)
 
-    def placeholder(self, kind: str, value: str) -> str:
+    def placeholder(self, kind: str, value: str, by: HiddenBy = HiddenBy.RULE) -> str:
         found = self.by_value.get(value)
         if found is None:
             self.counts[kind] = self.counts.get(kind, 0) + 1
             found = f"[{kind}_{self.counts[kind]}]"
             self.by_value[value] = found
             self.by_placeholder[found] = value
+            self.made_by[found] = by
         return found
 
     def patterns(self, text: str) -> str:
@@ -202,7 +223,7 @@ class Redactor:
             text = text.strip()
             if label is None or not text or PLACEHOLDER.fullmatch(text):
                 continue
-            self.placeholder(label, text)
+            self.placeholder(label, text, HiddenBy.FINDER)
             if text not in self.entities:
                 self.entities.append(text)
 
@@ -213,6 +234,15 @@ class Redactor:
 
     def redact(self, text: str) -> str:
         return self.apply_entities(self.patterns(self.apply_known(text)))
+
+    def hidden_in(self, text: str) -> tuple[Hidden, ...]:
+        """The placeholders that stand in ``text``, in the order they were made (RED-012)."""
+        there = set(PLACEHOLDER.findall(text))
+        return tuple(
+            Hidden(placeholder, self.restore_text(value), self.made_by[placeholder])
+            for placeholder, value in self.by_placeholder.items()
+            if tuple(placeholder[1:-1].rsplit("_", 1)) in there
+        )
 
     def restore_text(self, text: str) -> str:
         text = PLACEHOLDER.sub(lambda m: self.by_placeholder.get(m.group(0), m.group(0)), text)

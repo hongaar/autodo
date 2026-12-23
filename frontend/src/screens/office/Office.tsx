@@ -78,6 +78,7 @@ function stateLines(
     lines.privacy = t(privacy.hide_names ? "office.state.privacy.on" : "office.state.privacy.off", {
       spent: f.money(privacy.spent),
     });
+    if (privacy.recording) lines.privacy += ` ${t("office.state.privacy.recording")}`;
     const update = installation.newer
       ? t("office.state.installation.newer", { newer: installation.newer })
       : t("office.state.installation.up_to_date");

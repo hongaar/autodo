@@ -43,6 +43,8 @@ class ConnectionsState(Model):
 class PrivacyState(Model):
     spent: Money
     hide_names: bool
+    recording: bool
+    """The recorder is on (CFG-046)."""
 
 
 class InstallationState(Model):
@@ -892,6 +894,82 @@ class Sent(Model):
     """How many names and numbers were masked first. No text is kept (LLM-009)."""
 
 
+Problem = Literal[
+    "cut_off",
+    "empty",
+    "not_json",
+    "not_object",
+    "wrong_shape",
+    "no_confidence",
+    "unreachable",
+]
+"""Why an answer was not usable (LLM-015)."""
+
+
+class RecordedRow(Model):
+    """One recorded call in the list, without its text (CFG-046)."""
+
+    id: str
+    at: datetime
+    workload: str
+    sure: int | None
+    """How sure the model was, in percent; ``None`` without a usable answer."""
+    problem: Problem | None
+
+
+class RecorderView(Model):
+    by: str
+    """What autodo calls who turned it on."""
+    until: datetime
+    calls: list[RecordedRow]
+    """Newest first; a chat of someone else is not among them (CFG-047.d)."""
+
+
+class HiddenValue(Model):
+    placeholder: str
+    value: str
+    by: Literal["rule", "known", "finder"]
+    """What hid it: a fixed rule, a value autodo already knew, or the name finder (RED-012)."""
+
+
+class RecordedCallView(RecordedRow):
+    """One recorded call with its text (LLM-024). It comes from memory and is never stored."""
+
+    service: str
+    model: str
+    online: bool
+    duration_ms: int
+    tokens_in: int
+    tokens_out: int
+    cost_micro: int
+    """In millionths of the currency of AI costs."""
+    currency: str
+    instructions: str
+    input: str
+    answer: str
+    thinking: str
+    hidden: list[HiddenValue]
+    left_out: bool
+    """The text alone was over the recorder's limit, so it was not kept."""
+
+
+class HidingView(Model):
+    """A recorded call as an online service would have been sent it; nothing was (RED-012)."""
+
+    instructions: str
+    input: str
+    hidden: list[HiddenValue]
+
+
+class TaskNumbersView(Model):
+    workload: str
+    answers: int
+    unusable: int
+    unsure: int
+    median_ms: int
+    cost_micro: int
+
+
 class Privacy(Model):
     spent: Money
     limit: Money | None
@@ -901,6 +979,10 @@ class Privacy(Model):
     model: str | None
     """The chosen model's name (CFG-012.b)."""
     sent: list[Sent]
+    recorder: RecorderView | None
+    """The recorder while it is on (CFG-046)."""
+    tasks: list[TaskNumbersView]
+    """How the chosen model did over the last 30 days, the most asked task first (CFG-048)."""
 
 
 # ── This installation (CFG-013) ──────────────────────────────────────────────────────
@@ -1313,6 +1395,10 @@ ENDPOINTS = [
         body=TailnetSwitch,
     ),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
+    Endpoint("office.record", "POST", "/office/privacy/recorder", Done),
+    Endpoint("office.stop_recording", "DELETE", "/office/privacy/recorder", Done),
+    Endpoint("office.recorded", "GET", "/office/privacy/calls/{call}", RecordedCallView),
+    Endpoint("office.try_hiding", "GET", "/office/privacy/calls/{call}/hiding", HidingView),
     Endpoint("office.installation", "GET", "/office/installation", Installation),
     Endpoint("office.health", "GET", "/office/installation/health", InstallationHealth),
     Endpoint("office.check_release", "POST", "/office/installation/check", Version),

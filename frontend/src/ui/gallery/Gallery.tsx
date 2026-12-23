@@ -17,6 +17,7 @@ import { Later } from "../../screens/today/Later";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Back, Button, OpenLink } from "../Button";
+import { CallText } from "../CallText";
 import { CopyRow, GoLink } from "../Copy";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
@@ -442,6 +443,11 @@ function Pieces({ theme }: { theme: string }) {
         <HowSteps steps={HOW_STEPS} />
       </Section>
 
+      <Label>
+        A recorded AI call: hidden words are marked, and a press shows what one stands for and back
+      </Label>
+      <RecordedText />
+
       <Label>Values to copy and a way out of the app, as an opened event and a todo show them</Label>
       <Section icon="ticket" label="To have at hand">
         <CopyRow item={{ key: "Booking reference", value: "K7QX2M" }} />
@@ -692,6 +698,23 @@ function GalleryStory() {
         </>
       }
       onPress={press}
+    />
+  );
+}
+
+const RECORDED = [
+  { placeholder: "[NAME_1]", value: "Eneco" },
+  { placeholder: "[AMOUNT_1]", value: "€ 142,10" },
+];
+
+function RecordedText() {
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set(["[AMOUNT_1]"]));
+  return (
+    <CallText
+      text='{"sender": "[NAME_1]", "body": "Your bill is ready.\\nThe amount is [AMOUNT_1]."}'
+      hidden={RECORDED}
+      shown={shown}
+      onFlip={(p) => setShown(new Set(shown.has(p) ? [...shown].filter((x) => x !== p) : [...shown, p]))}
     />
   );
 }

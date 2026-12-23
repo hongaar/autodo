@@ -39,7 +39,9 @@ class Scheduler:
         terminate: Callable[[], object] = lambda: None,
         ready: Callable[[], bool] = lambda: True,
         intervals: Callable[[], Mapping[str, timedelta]] = lambda: INTERVALS,
+        every_tick: Callable[[], object] = lambda: None,
     ) -> None:
+        self._every_tick = every_tick
         self._intervals = intervals
         self._run_job = run_job
         self._latest_starts = latest_starts
@@ -97,6 +99,7 @@ class Scheduler:
         ran: list[str] = []
         if not self._ready():
             return ran
+        self._every_tick()
         for job in due_jobs(self._latest(), self._clock(), self._intervals()):
             if self._stop.is_set() or not self._ready():
                 break

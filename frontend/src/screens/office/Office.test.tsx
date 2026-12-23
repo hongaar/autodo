@@ -10,7 +10,7 @@ import { resetCalendarMock } from "../calendar/mock";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { resetSettingsMock } from "../settings/mock";
 import { type Endpoints, endpoints } from "./contract";
-import { findsByPath, nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
+import { findsByPath, nothingConnected, recording, releaseCheckOff, resetOfficeMock, shared } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -621,6 +621,96 @@ spec(
     );
   },
 );
+
+spec(["CFG-046.a"], "recording AI calls asks first, and says what is kept", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/privacy" />);
+  await findRow("recorder");
+  await user.click(within(row("recorder")).getByRole("button", { name: "Record for a day" }));
+  const sheet = await screen.findByRole("region", { name: "Record AI calls" });
+  expect(sheet).toHaveTextContent("the text of the last 50 calls");
+  expect(sheet).toHaveTextContent("in memory only");
+  expect(sheet).toHaveTextContent("Everyone who can log in here can look inside");
+  await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+  expect(row("recorder")).toHaveTextContent("Off.");
+  await user.click(within(row("recorder")).getByRole("button", { name: "Record for a day" }));
+  await user.click(await screen.findByRole("button", { name: "Record for 24 hours" }));
+  await waitFor(() =>
+    expect(row("recorder")).toHaveTextContent("Turned on by Alex. It stops on 10 December"),
+  );
+});
+
+spec(["CFG-046.b", "CFG-046.c"], "the recorded calls, ten at first, and Stop and delete", async () => {
+  recording(8);
+  const user = userEvent.setup();
+  render(<TestApp at="/office/privacy" />);
+  await findRow("call-c1");
+  const calls = () => [...document.querySelectorAll("[data-row^=call-]")];
+  expect(calls()).toHaveLength(10);
+  expect(calls().slice(0, 3)).toEqual([row("call-c1"), row("call-c2"), row("call-c3")]);
+  expect(row("call-c1")).toHaveTextContent("94% sure");
+  expect(row("call-c1")).not.toHaveTextContent("Not usable");
+  expect(row("call-c2")).toHaveTextContent("Not usable");
+  await user.click(screen.getByRole("button", { name: "Show the one before these" }));
+  expect(calls()).toHaveLength(11);
+  await user.click(screen.getByRole("button", { name: "Stop and delete" }));
+  await waitFor(() => expect(row("recorder")).toHaveTextContent("Off."));
+  expect(calls()).toHaveLength(0);
+});
+
+async function lookInside(user: ReturnType<typeof userEvent.setup>, id: string) {
+  await findRow(`call-${id}`);
+  await user.click(within(row(`call-${id}`)).getByRole("button", { name: /^Look inside/ }));
+  await findRow("input");
+}
+
+spec(["CFG-047.a"], "a placeholder shows its value and back, and the instructions are folded", async () => {
+  recording();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/privacy" />);
+  await lookInside(user, "c1");
+  expect(screen.queryByText(/Decide in which folder/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Show the instructions" }));
+  expect(screen.getByText(/Decide in which folder/)).toBeInTheDocument();
+  expect(row("input")).not.toHaveTextContent("Eneco");
+  await user.click(within(row("input")).getByRole("button", { name: "[NAME_1]" }));
+  expect(row("input")).toHaveTextContent('"sender": "Eneco"');
+  expect(row("answer")).toHaveTextContent("A bill of Eneco.");
+  await user.click(within(row("input")).getByRole("button", { name: "Eneco" }));
+  expect(row("input")).toHaveTextContent('"sender": "[NAME_1]"');
+  expect(row("hidden-[NAME_1]")).toHaveTextContent("EnecoSent as [NAME_1]By the name finder");
+});
+
+spec(["CFG-047.b"], "an answer that was not usable, as it came back", async () => {
+  recording();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/privacy" />);
+  await lookInside(user, "c2");
+  expect(row("problem")).toHaveTextContent("it was cut off at the output limit");
+  expect(row("answer")).toHaveTextContent('"about": "Service, with a list of every part that was');
+});
+
+spec(["CFG-047.c"], "trying the name hiding on a call of a model on this computer", async () => {
+  await api.call("office.choose_model", { body: { service: "ai:2", model: "qwen" } });
+  recording();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/privacy" />);
+  await lookInside(user, "c1");
+  expect(row("input")).toHaveTextContent('"sender": "Eneco"');
+  await user.click(screen.getByRole("button", { name: "Try the name hiding" }));
+  await waitFor(() => expect(row("input")).toHaveTextContent('"sender": "[NAME_1]"'));
+  expect(row("hiding")).toHaveTextContent("Nothing was sent.");
+  expect(row("hidden-[NAME_1]")).toHaveTextContent("Eneco");
+  await user.click(screen.getByRole("button", { name: "Show what was really sent" }));
+  expect(row("input")).toHaveTextContent('"sender": "Eneco"');
+});
+
+spec(["CFG-048.a"], "how the model does per task", async () => {
+  render(<TestApp at="/office/privacy" />);
+  expect(await findRow("task-mail.triage")).toHaveTextContent("412 answers, 2 not usable, 31 unsure");
+  expect(row("task-mail.triage")).toHaveTextContent("Usually 1.3 seconds · €0.37");
+  expect(row("task-chat.respond")).toHaveTextContent("24 answers, all usable, 2 unsure");
+});
 
 spec(["CFG-013.a"], "Check now stamps the version up to date", async () => {
   const user = userEvent.setup();

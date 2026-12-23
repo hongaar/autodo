@@ -40,8 +40,8 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasSwatch: !!o.swatch, swatch: o.swatch || '', hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel, opens: /^(Add |Connect a |Choose (a|where))/.test(o.actLabel || ''), actsNow: !/^(Add |Connect a |Choose (a|where))/.test(o.actLabel || ''),
-        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0, hasPills: (o.pills || []).length > 0, pills: o.pills || [] };
+        hasSwatch: !!o.swatch, swatch: o.swatch || '', hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel, opens: /^(Add |Connect a |Choose (a|where)|Record )/.test(o.actLabel || ''), actsNow: !/^(Add |Connect a |Choose (a|where)|Record )/.test(o.actLabel || ''),
+        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasSegs: !!o.segs, segs: o.segs || [], hasLinks: (o.links || []).length > 0, hasPills: (o.pills || []).length > 0, pills: o.pills || [] };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
     const gone = (id, doLabel, stampText) => (F('x:' + id) ? { strike: 'line-through', op: 0.6, stampText, links: [B('Undo', () => setF('x:' + id, false))] } : { links: [B(doLabel, () => setF('x:' + id, true))] });
@@ -715,12 +715,65 @@ class Component extends DCLogic {
     if (sec === 'priv') {
       const { SV, model, ner, online } = this.ai(s.f);
       const svc = model ? SV[model.svc].name : 'the AI service';
-      const real = (t) => (ner ? t : t.replace('[COMPANY 1]', 'Example Energy').replace('[PERSON 1]', 'Alex Jansen').replace('[AMOUNT 1]', '€ 142,10').replace('[ADDRESS 1]', 'Dorpsstraat 1, Voorbeeld').replace('[ORGANISATION 1]', 'De Linde school'));
+      const open = (k) => () => this.put({ sheet: k }), shut = () => this.put({ sheet: null });
+      // The egress log: what went out, never its text (CFG-012.c).
       const sent = [
-        { id: 'p1', title: 'Summarise a mail', meta: 'Today 08:12 · 412 words · ' + (ner ? '6 names and 2 amounts hidden' : '1 account number hidden'), mono: real('From: [COMPANY 1]\nDear [PERSON 1], your bill for November is ready.\nThe amount of [AMOUNT 1] will be taken from your\naccount ending in [NUMBER 1] on [DATE 1].') },
-        { id: 'p2', title: 'Read the facts from a paper', meta: 'Today 08:12 · 1 page · ' + (ner ? '4 names hidden' : 'nothing hidden'), mono: real('[COMPANY 1] · Invoice [NUMBER 1]\nTo: [PERSON 1], [ADDRESS 1]\nPeriod: November 2026 · Total: [AMOUNT 1]') },
-        { id: 'p3', title: 'Decide if a mail asks something of you', meta: 'Today 07:40 · 96 words · ' + (ner ? '3 names hidden' : 'nothing hidden'), mono: real('From: [ORGANISATION 1]\nSchool trip: please reply by Friday whether\n[PERSON 1] is coming.') }
+        { id: 'p1', title: 'Sorting mail', meta: 'Today 08:12', detail: ['Sent at 08:12: sender, subject, text. ' + (ner ? '5' : '1') + ' names and numbers were hidden first.'] },
+        { id: 'p2', title: 'Reading the facts from a paper', meta: 'Today 08:12', detail: ['Sent at 08:12: text. ' + (ner ? '4' : '1') + ' names and numbers were hidden first.'] },
+        { id: 'p3', title: 'Finding what a mail asks of you', meta: 'Today 07:40', detail: ['Sent at 07:40: sender, subject, text. ' + (ner ? '2' : '0') + ' names and numbers were hidden first.'] }
+      ].map((x) => ({ ...x, detail: [x.detail[0] + (F('rec') ? '' : ' I keep no copy of the text.')] }));
+      // The recorder: the last calls with their text, in memory only.
+      const RULE = 'A fixed rule', FINDER = 'The name finder', KNOWN = 'Something I already know';
+      const calls = [
+        { id: 'c1', title: 'Sorting mail', at: 'Today 09:52', facts: '1,3 seconds · 812 tokens in, 64 out · € 0,0009', sure: '94% sure',
+          how: 'Decide in which folder this mail belongs. Answer with one category from the list and how sure you are. Say why in one short sentence.',
+          text: '{\n  "sender": "[NAME_1]",\n  "subject": "Your bill for November",\n  "body": "Dear [NAME_2], the amount of [AMOUNT_1] will be taken from [IBAN_1]. [NAME_3] number 2026-118."\n}',
+          back: '{\n  "category": "bill",\n  "reason": "A bill that is paid by itself.",\n  "confidence": 0.94\n}',
+          hid: [['[NAME_1]', 'Example Energy', FINDER], ['[NAME_2]', 'Alex Jansen', FINDER], ['[NAME_3]', 'Invoice', FINDER], ['[AMOUNT_1]', '€ 142,10', FINDER], ['[IBAN_1]', 'NL91ABNA0417164300', RULE]] },
+        { id: 'c2', title: 'Reading the facts from a paper', at: 'Today 09:49', facts: '4,8 seconds · 1.904 tokens in, 1.024 out · € 0,0057', sure: '', bad: 'I could not use this answer: it was cut off at the output limit.',
+          how: 'Read the date, the sender, the amount and what the paper is about. Leave out what is not there.',
+          text: '{\n  "text": "Garage Example. Service for [CAR_1] on 3 December. Total [AMOUNT_1]. For questions ask Noor at the desk."\n}',
+          back: '{\n  "sender": "Garage Example",\n  "date": "2026-12-03",\n  "about": "Service, with a list of every part that was',
+          hid: [['[CAR_1]', 'XX-99-ZZ', KNOWN], ['[AMOUNT_1]', '€ 318,00', FINDER]] },
+        { id: 'c3', title: 'Answering your question', at: 'Today 09:45', facts: '2,1 seconds · 2.310 tokens in, 120 out · € 0,0029', sure: '88% sure',
+          how: 'Answer the question with what is in the context. Name the source of every fact.',
+          text: '{\n  "question": "When does the passport of [PERSON_1] run out?"\n}',
+          back: '{\n  "reply": "The passport of [PERSON_1] runs out on 14 March 2027.",\n  "confidence": 0.88\n}',
+          hid: [['[PERSON_1]', 'Sam Jansen', KNOWN]] }
       ];
+      const fill = (c, t) => c.hid.reduce((x, h) => x.split(h[0]).join(h[1]), t);
+      const callSheet = (c) => {
+        const names = online || F('try:' + c.id), shown = (h) => (!ner && h[2] === FINDER ? null : h), hid = names ? c.hid.filter(shown) : [];
+        const segs = (t) => {
+          let x = t; c.hid.filter((h) => !hid.includes(h)).forEach((h) => { x = x.split(h[0]).join(h[1]); });
+          return x.split(/(\[[A-Z]+_\d+\])/).filter(Boolean).map((part) => {
+            const h = hid.find((y) => y[0] === part), k = 'see:' + c.id + part, on = !!F(k);
+            return { text: h && on ? h[1] : part, isMark: !!h, isText: !h, on, say: h ? (on ? 'Show ' + h[0] + ' again' : 'Show what ' + h[0] + ' stands for') : '', flip: () => setF(k, !on) };
+          });
+        };
+        const mine = !online && F('try:' + c.id);
+        return { title: c.title, lines: [c.at + ', with ' + (model ? model.name : 'no model') + (online ? ' at ' + svc : ' on this computer') + '.', (online ? c.facts : c.facts.replace(/ · €.*/, '')) + (c.sure ? ' · ' + c.sure : '')],
+          groups: [
+            { name: mine ? 'What an online service would see' : 'What was sent', rows: [
+              R({ id: 'ci', title: 'What I asked for', links: [B(F('how:' + c.id) ? 'Close' : 'Show the instructions', () => setF('how:' + c.id, !F('how:' + c.id)))], line: F('how:' + c.id) ? c.how : '' }),
+              R({ id: 'ct', title: 'The text', line: hid.length ? 'Press a marked word to see what it stands for.' : '', segs: segs(c.text) }),
+              ...(online ? [] : [R({ id: 'cl', line: mine ? 'A try-out on this computer. Nothing was sent.' : 'Nothing was hidden, because this model is on this computer.', links: [B(mine ? 'Show what was really sent' : 'Try the name hiding', () => setF('try:' + c.id, !mine))] })])
+            ] },
+            { name: 'What came back', rows: [R({ id: 'cb', line: c.bad || '', segs: segs(online ? c.back : fill(c, c.back)) })] },
+            { name: 'What was hidden', rows: hid.map((h) => R({ id: 'h' + h[0], title: h[1], line: 'Sent as ' + h[0], status: h[2] })) }
+          ], buttons: [], foot: online && ner ? 'A name I missed still stands in the text above. I cannot point at it myself.' : '' };
+      };
+      const asks = { title: 'Record AI calls', lines: [
+          'For 24 hours I keep the text of the last 50 calls: what I sent, with the real names beside it, and what came back.',
+          'I keep it in memory only. It is not in the backup or in any log. It is gone when the 24 hours are over, when you stop, and when I restart.',
+          'Everyone who can log in here can look inside. A chat question shows only to the person who asked it.'],
+        buttons: [{ label: 'Record for 24 hours', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, rec: true } }) }, { label: 'Cancel', go: shut }] };
+      const one = calls.find((c) => 'call:' + c.id === s.sheet);
+      const rec = F('rec')
+        ? [R({ id: 'rec', title: 'Recording AI calls', line: 'Turned on by Alex. It stops tomorrow at 09:40 and the text is deleted then.', status: 'On', links: [B('Stop and delete', () => setF('rec', false))] }),
+          ...(F('norec') ? [R({ id: 'rec0', line: 'No calls yet. They show up here as I work.' })] : calls.map((c) => R({ id: c.id, title: c.title, meta: c.at + (c.sure ? ' · ' + c.sure : ''), ...(c.bad ? { status: 'Not usable', warn: true } : {}), links: [B('Look inside', open('call:' + c.id))] }))), ...(F('norec') ? [] : [R({ id: 'recmore', links: [B('Show the 21 before these', () => {})] })])]
+        : [R({ id: 'rec', title: 'Record AI calls', line: 'Off. Turn it on for a day to see exactly what a service gets, what I hid and what it answers.', actLabel: 'Record for a day', act: open('rec') })];
+      const does = [['Sorting mail', '412 answers, 2 not usable, 31 unsure', '1,3 seconds · € 0,37'], ['Finding what a mail asks of you', '96 answers, 1 not usable, 12 unsure', '1,9 seconds · € 0,22'], ['Reading the facts from a paper', '58 answers, 7 not usable, 9 unsure', '4,6 seconds · € 0,31'], ['Answering your questions', '24 answers, all usable, 2 unsure', '2,2 seconds · € 0,07']];
       const toConn = (sheet) => () => this.put({ sec: 'conn', sheet: sheet || null, flip: s.flip + 1 });
       return {
         intro: 'What leaves this computer, and what it costs. The rest stays here.',
@@ -731,6 +784,8 @@ class Component extends DCLogic {
             R({ id: 'pmm', title: model ? 'The AI model is ' + model.name + (online ? ', online at ' + svc : ', on this computer') : 'No AI model yet', line: !model ? 'Nothing is sent until you choose one.' : online ? 'Choose a model on this computer, and nothing leaves at all.' : 'Nothing it reads leaves this computer.', links: [B('Choose another model', toConn('model'))] }),
             R({ id: 'pm', title: 'Hiding names and numbers', line: ner ? svc + ' sees [PERSON 1] and [AMOUNT 1], not the real thing. I put them back when the answer comes in.' : 'Off. ' + svc + ' sees real names, addresses and amounts. IBANs and other ID numbers are always hidden.', status: ner ? 'On' : 'Off', warn: !ner && online, links: [B('Change in Connections', toConn())] })
           ] },
+          { name: 'Look inside AI calls', rows: rec },
+          { name: 'How ' + (model ? model.name : 'the model') + ' does, the last 30 days', rows: model ? does.map((d, i) => R({ id: 'do' + i, title: d[0], line: d[1], meta: 'Usually ' + (online ? d[2] : d[2].replace(/ · €.*/, '')) })) : [] },
           { name: 'What was sent last', rows: online ? sent.map((x) => R({ ...x, links: [more(x.id, 'Show what was sent')] })) : [R({ id: 'p9', line: 'Nothing since you chose a model on this computer.' })] },
           { name: 'What never leaves', rows: [
             R({ id: 'p4', title: 'Passwords and keys' }), R({ id: 'p5', title: 'The papers themselves', line: 'Only the text I read from a page is sent' + (ner ? ', with names and numbers hidden.' : '.') }), R({ id: 'p6', title: 'Your bank statements', line: 'I work these out on this computer.' })
@@ -740,7 +795,7 @@ class Component extends DCLogic {
             R({ id: 'p8', title: 'Delete everything', line: 'Removes all of it from this computer. Your mail stays in your mailbox.', status: 'Asks twice' })
           ] }
         ],
-        none: '', foot: []
+        none: '', foot: [], sheet: s.sheet === 'rec' ? asks : one ? callSheet(one) : null, closeSheet: shut
       };
     }
     if (sec === 'reg') {
@@ -887,7 +942,7 @@ class Component extends DCLogic {
     const A = this.ai(s.f);
     const aiState = { conn: '3 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. Two mailboxes need you.',
       reg: (s.f.lang || 'English') + ', ' + (s.f.clock || '24-hour') + ' time. For everyone on this computer.',
-      priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') };
+      priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') + (s.f.rec ? ' Recording AI calls until tomorrow.' : '') };
     const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : aiState[x.id] || x.state }));
     const cur = [...sec, { id: 'me', name: 'Your profile', state: '' }].find((x) => x.id === s.sec);  // Your profile is a page of its own (UIX-027)
     const stamp = night ? '#FF9A90' : '#C2271D';

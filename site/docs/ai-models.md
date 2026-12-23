@@ -55,3 +55,16 @@ Before I send anything to an online model:
 - I put the real values back in the answer.
 
 **Privacy** in the Back office lists every request that left this computer, without its text.
+
+## Look inside AI calls {#look-inside}
+
+Want to see exactly what a model gets and answers? In **Privacy**, press **Record for a day**. For 24 hours I keep the
+text of the last 50 calls. Open one to see what was sent, what came back, and what I hid and how. Press a marked word
+to see what it stands for.
+
+I keep this text in memory only. It is never in the backup or in a log, and it is gone after 24 hours, when you press
+**Stop and delete**, and when I restart. Everyone who can log in can look inside, but a question you asked in
+Find or ask shows only to you.
+
+With a model on this computer nothing is hidden. **Try the name hiding** shows what an online model would have seen,
+without sending anything.

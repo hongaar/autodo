@@ -4,9 +4,10 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
+import { Recorder, useTask } from "./Recorder";
 
 /** Privacy (CFG-012): the cost against the limit, the chosen model and whether names are hidden (both
- * changed in Connections), what was sent, without its text. */
+ * changed in Connections), the recorder (CFG-046), how the model does (CFG-048) and what was sent, without its text. */
 export function Privacy() {
   const t = useT();
   const f = useFormat();
@@ -15,11 +16,7 @@ export function Privacy() {
   const [open, setOpen] = useState<string | null>(null);
   const p = answer.data;
   const toConnections = () => navigate("/office/connections");
-  const task = (code: string) => {
-    const key = `workload.${code}`;
-    const said = t(key);
-    return said === key ? t("workload.other") : said;
-  };
+  const task = useTask();
   return (
     <>
       <SectionHead title={t("office.section.privacy")} intro={t("privacy.intro")} load={answer} />
@@ -63,6 +60,32 @@ export function Privacy() {
               links={<TextButton onClick={toConnections}>{t("privacy.hide.change")}</TextButton>}
             />
           </Group>
+          <Recorder recorder={p.recorder} reload={answer.reload} />
+          {p.model && (
+            <Group name={t("privacy.does", { model: p.model })}>
+              {p.tasks.length === 0 && <Row testId="no-tasks" title={t("privacy.does.none")} />}
+              {p.tasks.map((n) => (
+                <Row
+                  key={n.workload}
+                  testId={`task-${n.workload}`}
+                  title={task(n.workload)}
+                  line={[
+                    t("privacy.does.answers", { count: n.answers, shown: f.count(n.answers) }),
+                    n.unusable
+                      ? t("privacy.does.unusable", { shown: f.count(n.unusable) })
+                      : t("privacy.does.usable"),
+                    t("privacy.does.unsure", { shown: f.count(n.unsure) }),
+                  ].join(", ")}
+                  meta={[
+                    t("privacy.does.usually", { time: f.seconds(n.median_ms) }),
+                    p.online ? f.smallMoney(n.cost_micro, p.spent.currency) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ))}
+            </Group>
+          )}
           <Group name={t("privacy.sent")}>
             {p.sent.length === 0 && <Row title={t("privacy.sent.none")} />}
             {p.sent.map((s) => (
@@ -87,6 +110,7 @@ export function Privacy() {
                       fields: s.fields.join(", "),
                       masked: s.masked,
                     })}
+                    {!p.recorder && ` ${t("privacy.sent.no_copy")}`}
                   </p>
                 )}
               </Row>

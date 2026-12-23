@@ -1,0 +1,34 @@
+/* What went to a model and what came back: typed text on a tint of the ink, wrapped, never scrolled sideways. */
+.text {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A hidden word, under the highlighter. */
+.mark {
+  display: inline;
+  margin: 0;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mark[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

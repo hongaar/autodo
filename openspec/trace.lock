@@ -1258,7 +1258,7 @@
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
         "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "d3c98097f95766de",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "21c6ef7f641d218c"
     },
@@ -1267,7 +1267,7 @@
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "27b7fd5d9e752ab7"
     },
@@ -1495,7 +1495,8 @@
     "BRF-026.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::an opened card has the site's button on its step, once": "b9d27dbc5252a857",
-        "frontend/src/ui/HowSteps.test.tsx::a step opens its site in a new tab and copies its value": "b01f299eb70f5813"
+        "frontend/src/ui/HowSteps.test.tsx::a step opens its site in a new tab and copies its value": "b01f299eb70f5813",
+        "tests/e2e/whole/test_today.py::test_a_step_opens_the_site_its_mail_names": "e01cd5726bf0d472"
       },
       "text": "f3676d8b228ef6d5"
     },
@@ -1905,7 +1906,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "5d1de1f849128491",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "0e38b1a61f712e08",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
@@ -2587,6 +2588,71 @@
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a server error or no answer is not shown as a wrong login": "20bea0bbc0203c2f"
       },
       "text": "4bed58e54d7ffa36"
+    },
+    "CFG-046.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::recording AI calls asks first, and says what is kept": "615f1c8fbd12fd40",
+        "tests/e2e/whole/test_office.py::test_look_inside_ai_calls": "5ed775e5965a0012"
+      },
+      "text": "b4afecb40140bcaf"
+    },
+    "CFG-046.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the recorded calls, ten at first, and Stop and delete": "f6b3c1d93a7a1ad2",
+        "tests/e2e/whole/test_office.py::test_look_inside_ai_calls": "5ed775e5965a0012",
+        "tests/integration/web_api/test_recorder_api.py::test_another_user_sees_and_stops_it": "382cc48dd079973f"
+      },
+      "text": "d521037da2d9413b"
+    },
+    "CFG-046.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the recorded calls, ten at first, and Stop and delete": "f6b3c1d93a7a1ad2",
+        "tests/e2e/whole/test_office.py::test_look_inside_ai_calls": "5ed775e5965a0012",
+        "tests/integration/web_api/test_recorder_api.py::test_another_user_sees_and_stops_it": "382cc48dd079973f"
+      },
+      "text": "7d24e60ba66441c4"
+    },
+    "CFG-047.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a placeholder shows its value and back, and the instructions are folded": "eb58fb97023df980",
+        "tests/e2e/whole/test_office.py::test_look_inside_ai_calls": "5ed775e5965a0012",
+        "tests/integration/web_api/test_recorder_api.py::test_one_call_with_its_text": "785190fbe72dcd94"
+      },
+      "text": "6ffd997d95ced569"
+    },
+    "CFG-047.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::an answer that was not usable, as it came back": "ed317807b03e704b",
+        "tests/e2e/whole/test_office.py::test_look_inside_ai_calls": "5ed775e5965a0012"
+      },
+      "text": "e5a9c56fdf7302a7"
+    },
+    "CFG-047.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::trying the name hiding on a call of a model on this computer": "31a9649209b4d114",
+        "tests/integration/web_api/test_recorder_api.py::test_trying_the_hiding": "5fe0850b9bbd7f5b"
+      },
+      "text": "47784d94c674c04d"
+    },
+    "CFG-047.d": {
+      "tests": {
+        "tests/integration/web_api/test_recorder_api.py::test_someone_elses_chat_does_not_exist": "119e275f1a838241"
+      },
+      "text": "17afcfc9e8b867e4"
+    },
+    "CFG-048.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::how the model does per task": "63436e5977c38bb9",
+        "tests/integration/llm/test_recorder.py::test_how_the_model_does_per_task": "eb2e0696c1a66659",
+        "tests/integration/web_api/test_recorder_api.py::test_the_numbers_per_task": "12ceacb9556756d0"
+      },
+      "text": "9d8c8a7259998200"
+    },
+    "CFG-048.b": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_how_the_model_does_per_task": "eb2e0696c1a66659"
+      },
+      "text": "28ae358cf1fcdcdb"
     },
     "CHT-001.a": {
       "tests": {
@@ -5195,9 +5261,11 @@
     },
     "LLM-009.b": {
       "tests": {
-        "tests/integration/llm/test_gateway.py::test_no_payloads_are_kept": "6f095f76b12f7ba7"
+        "tests/integration/llm/test_gateway.py::test_no_payloads_are_kept": "6f095f76b12f7ba7",
+        "tests/integration/llm/test_recorder.py::test_nothing_reaches_a_disk": "e3202a4471677783",
+        "tests/integration/web_api/test_recorder_api.py::test_one_call_with_its_text": "785190fbe72dcd94"
       },
-      "text": "eda446fddac517ac"
+      "text": "7281278bd65af932"
     },
     "LLM-009.c": {
       "tests": {
@@ -5395,6 +5463,82 @@
         "tests/integration/llm/test_gateway.py::test_names_are_put_back_in_thinking": "c028cc5f78438c25"
       },
       "text": "0db5e790fc8b5087"
+    },
+    "LLM-022.d": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_thinking_in_a_recorded_call": "cfdbd6b5fbaf03cb"
+      },
+      "text": "1ce7afb08267d060"
+    },
+    "LLM-023.a": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_off_by_default": "cf07cd34ce7b50e8"
+      },
+      "text": "7289cfd112bdebea"
+    },
+    "LLM-023.b": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_call_after_the_day_is_not_recorded": "f76e865af15d597a",
+        "tests/integration/llm/test_recorder.py::test_it_stops_after_a_day_without_anyone_looking": "be75d9b672818183"
+      },
+      "text": "4bd4f2463487a80f"
+    },
+    "LLM-023.c": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_stopping_deletes": "ad433eef636a81e4"
+      },
+      "text": "f1522154164a7e6c"
+    },
+    "LLM-023.d": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_the_oldest_drop_out": "7644e9f6bc20d52d"
+      },
+      "text": "c8b4e7ab8a14df42"
+    },
+    "LLM-023.e": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_call_over_the_limit_keeps_only_its_measurements": "6a8b86e32d807cac",
+        "tests/integration/llm/test_recorder.py::test_at_most_ten_megabytes": "18defe73edc51e72"
+      },
+      "text": "43dfba71c1c7f3dc"
+    },
+    "LLM-023.f": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_checks_and_vectors_are_left_out": "bafdcc78f0721c7a"
+      },
+      "text": "a44170433808d69a"
+    },
+    "LLM-024.a": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_registered_secret_is_left_out": "ad889a334649656c",
+        "tests/integration/llm/test_recorder.py::test_what_was_sent_and_what_came_back": "6b561ac3b4ba105e"
+      },
+      "text": "08effb407120f089"
+    },
+    "LLM-024.b": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_service_that_did_not_answer": "b61201744ee11b85",
+        "tests/integration/llm/test_recorder.py::test_an_answer_that_was_not_usable": "3dc3c3426bdeab78"
+      },
+      "text": "66d75ac1518bc45f"
+    },
+    "LLM-024.c": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_model_on_this_computer": "723c41d8593ef44d"
+      },
+      "text": "33286e44ac8c2ced"
+    },
+    "LLM-025.a": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_nothing_reaches_a_disk": "e3202a4471677783"
+      },
+      "text": "75e30694bacac169"
+    },
+    "LLM-025.b": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_a_restart_empties_it": "4934730183e74332"
+      },
+      "text": "2a6747e922e9a62e"
     },
     "LNG-001.a": {
       "tests": {
@@ -7128,6 +7272,19 @@
         "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca"
       },
       "text": "9dcdc2b0d4445822"
+    },
+    "RED-012.a": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_what_hid_each_value": "5288df361b172b3e"
+      },
+      "text": "52dc894396b27f68"
+    },
+    "RED-012.b": {
+      "tests": {
+        "tests/integration/llm/test_recorder.py::test_the_hiding_is_only_tried_where_it_makes_sense": "8e1625c6ef201787",
+        "tests/integration/llm/test_recorder.py::test_trying_it_on_a_call_of_a_local_model": "7aea708bdd10c9a6"
+      },
+      "text": "f7712b0e3f0d8ef8"
     },
     "REL-001.a": {
       "tests": {
@@ -9621,6 +9778,7 @@
     },
     "TDO-015.d": {
       "tests": {
+        "tests/e2e/whole/test_today.py::test_a_step_opens_the_site_its_mail_names": "e01cd5726bf0d472",
         "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "612d3245b067a640"
       },
       "text": "0bf9e199f3a53542"

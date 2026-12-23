@@ -378,6 +378,20 @@ export interface Health {
   fixes: string[];
 }
 
+export interface HiddenValue {
+  placeholder: string;
+  value: string;
+  /** What hid it: a fixed rule, a value autodo already knew, or the name finder (RED-012). */
+  by: "rule" | "known" | "finder";
+}
+
+/** A recorded call as an online service would have been sent it; nothing was (RED-012). */
+export interface HidingView {
+  instructions: string;
+  input: string;
+  hidden: HiddenValue[];
+}
+
 /** The state lines worked out by the instance. What I may do takes its line from ``office.may`` and Settings from ``settings.list``, the answers those sections already give. */
 export interface Home {
   did: DidState;
@@ -735,11 +749,17 @@ export interface Privacy {
   /** The chosen model's name (CFG-012.b). */
   model: string | null;
   sent: Sent[];
+  /** The recorder while it is on (CFG-046). */
+  recorder: RecorderView | null;
+  /** How the chosen model did over the last 30 days, the most asked task first (CFG-048). */
+  tasks: TaskNumbersView[];
 }
 
 export interface PrivacyState {
   spent: Money;
   hide_names: boolean;
+  /** The recorder is on (CFG-046). */
+  recording: boolean;
 }
 
 export interface Profile {
@@ -749,6 +769,50 @@ export interface Profile {
   passkeys: PasskeyView[];
   /** A passkey can be added on the address this page was opened at (USR-010.c). */
   passkey_here: boolean;
+}
+
+/** One recorded call with its text (LLM-024). It comes from memory and is never stored. */
+export interface RecordedCallView {
+  id: string;
+  at: string;
+  workload: string;
+  /** How sure the model was, in percent; ``None`` without a usable answer. */
+  sure: number | null;
+  problem: "cut_off" | "empty" | "not_json" | "not_object" | "wrong_shape" | "no_confidence" | "unreachable" | null;
+  service: string;
+  model: string;
+  online: boolean;
+  duration_ms: number;
+  tokens_in: number;
+  tokens_out: number;
+  /** In millionths of the currency of AI costs. */
+  cost_micro: number;
+  currency: string;
+  instructions: string;
+  input: string;
+  answer: string;
+  thinking: string;
+  hidden: HiddenValue[];
+  /** The text alone was over the recorder's limit, so it was not kept. */
+  left_out: boolean;
+}
+
+/** One recorded call in the list, without its text (CFG-046). */
+export interface RecordedRow {
+  id: string;
+  at: string;
+  workload: string;
+  /** How sure the model was, in percent; ``None`` without a usable answer. */
+  sure: number | null;
+  problem: "cut_off" | "empty" | "not_json" | "not_object" | "wrong_shape" | "no_confidence" | "unreachable" | null;
+}
+
+export interface RecorderView {
+  /** What autodo calls who turned it on. */
+  by: string;
+  until: string;
+  /** Newest first; a chat of someone else is not among them (CFG-047.d). */
+  calls: RecordedRow[];
 }
 
 export interface Remember {
@@ -942,6 +1006,15 @@ export interface TailscaleKey {
 /** Taking over from a computer not seen for the time to live, after being told (SHR-006). */
 export interface TakeOver {
   confirm?: boolean;
+}
+
+export interface TaskNumbersView {
+  workload: string;
+  answers: number;
+  unusable: number;
+  unsure: number;
+  median_ms: number;
+  cost_micro: number;
 }
 
 export interface TidyChange {
@@ -1485,6 +1558,30 @@ export interface Endpoints {
     body: undefined;
     answer: Privacy;
   };
+  "office.record": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.stop_recording": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.recorded": {
+    params: { call: string | number };
+    query: undefined;
+    body: undefined;
+    answer: RecordedCallView;
+  };
+  "office.try_hiding": {
+    params: { call: string | number };
+    query: undefined;
+    body: undefined;
+    answer: HidingView;
+  };
   "office.installation": {
     params: undefined;
     query: undefined;
@@ -1729,6 +1826,10 @@ export const endpoints = {
   "office.tailscale_paused": { method: "PUT", path: "/office/connections/tailscale/paused" },
   "office.tailscale_tailnet": { method: "PUT", path: "/office/connections/tailscale/tailnet" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
+  "office.record": { method: "POST", path: "/office/privacy/recorder" },
+  "office.stop_recording": { method: "DELETE", path: "/office/privacy/recorder" },
+  "office.recorded": { method: "GET", path: "/office/privacy/calls/{call}" },
+  "office.try_hiding": { method: "GET", path: "/office/privacy/calls/{call}/hiding" },
   "office.installation": { method: "GET", path: "/office/installation" },
   "office.health": { method: "GET", path: "/office/installation/health" },
   "office.check_release": { method: "POST", path: "/office/installation/check" },

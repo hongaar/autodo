@@ -13,6 +13,9 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, Route, expect
 
+from autodo.core.llm.gateway import CUT_OFF
+from autodo.core.llm.recorder import RecordedCall
+from autodo.core.llm.redaction import Hidden, HiddenBy
 from autodo.ports.llm import ModelInfo, PriceSource
 from tests.e2e.test_app import log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
@@ -432,6 +435,42 @@ def test_privacy(world: World) -> None:
     page.get_by_role("button", name="Yes, stop hiding them").click()
     expect(switch).not_to_be_checked()
     assert world.instance.llm.hide_names() is False
+
+
+@pytest.mark.spec("CFG-046.a", "CFG-046.b", "CFG-046.c", "CFG-047.a", "CFG-047.b")
+def test_look_inside_ai_calls(world: World) -> None:
+    ai_services(world)
+    llm = world.instance.llm
+    page = world.open("/office/privacy", PHONE)
+    recorder = page.locator("[data-row=recorder]")
+    recorder.get_by_role("button", name="Record for a day").click()
+    assert llm.recording() is None
+    page.get_by_role("button", name="Record for 24 hours").click()
+    expect(recorder).to_contain_text("Turned on by Alex")
+    expect(page.locator("[data-row=no-calls]")).to_be_visible()
+    llm.recorder.add(
+        RecordedCall(
+            "call-1", world.now(), "mail.triage", "Anthropic", "model-a", False, "invalid",
+            CUT_OFF, None, 1300, 812, 64, 900, "Sort this mail.",
+            '{"body": "Dear [NAME_1],\\nyour bill is ready."}', '{"category": "bi', "",
+            (Hidden("[NAME_1]", "Jan Jansen", HiddenBy.FINDER),),
+        )
+    )  # fmt: skip
+    page.reload()
+    row = page.locator("[data-row=call-call-1]")
+    expect(row).to_contain_text("Not usable")
+    row.get_by_role("button", name="Look inside").click()
+    text = page.locator("[data-row=input]")
+    text.get_by_role("button", name="[NAME_1]").click()
+    expect(text).to_contain_text("Dear Jan Jansen")
+    text.get_by_role("button", name="Jan Jansen").click()
+    expect(text).to_contain_text("Dear [NAME_1]")
+    expect(page.locator("[data-row=problem]")).to_contain_text("cut off at the output limit")
+    expect(page.locator("[data-row=answer]")).to_contain_text('{"category": "bi')
+    page.get_by_role("button", name="Back", exact=True).click()
+    page.get_by_role("button", name="Stop and delete").click()
+    expect(recorder).to_contain_text("Off.")
+    assert llm.recording() is None
 
 
 @pytest.mark.spec("CFG-013.b")

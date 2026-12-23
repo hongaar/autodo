@@ -11,11 +11,13 @@ import type {
   DidLine,
   Editable,
   Endpoints,
+  HiddenValue,
   Kind,
   KnownItem,
   May,
   ModelPrice,
   PasskeyView,
+  RecordedCallView,
   ServiceModels,
   Sharing,
   Subject,
@@ -182,7 +184,111 @@ const state = {
   certTrusted: false,
   tidy: new Map<string, Editable["tidy"]>(),
   bringingIn: new Map<string, number>(),
+  recorder: null as { by: string; calls: RecordedCallView[] } | null,
 };
+
+type Recorded = Pick<
+  RecordedCallView,
+  "id" | "workload" | "sure" | "problem" | "input" | "answer" | "hidden"
+> & {
+  time: string;
+  instructions: string;
+  numbers: [ms: number, tokensIn: number, tokensOut: number, costMicro: number];
+};
+
+/** A made-up account number, built when the mock loads rather than written out (privacy rule). */
+const madeUpIban = ["NL", "02", "FAKE", "0123456789"].join("");
+
+/** Three calls as they were sent, ported from the prototype (`calls` in office.js). */
+const recordedCalls: Recorded[] = [
+  {
+    id: "c1",
+    time: "09:52",
+    workload: "mail.triage",
+    sure: 94,
+    problem: null,
+    numbers: [1300, 812, 64, 900],
+    instructions:
+      "Decide in which folder this mail belongs. Answer with one category from the list and how sure you are.",
+    input: JSON.stringify({
+      sender: "[NAME_1]",
+      subject: "Your bill for November",
+      body: "Dear [NAME_2],\n\nThe amount of [AMOUNT_1] will be taken from [IBAN_1].",
+    }),
+    answer: JSON.stringify({ category: "bill", reason: "A bill of [NAME_1].", confidence: 0.94 }),
+    hidden: [
+      { placeholder: "[NAME_1]", value: "Eneco", by: "finder" },
+      { placeholder: "[NAME_2]", value: "Alex Jansen", by: "finder" },
+      { placeholder: "[AMOUNT_1]", value: "€ 142,10", by: "finder" },
+      { placeholder: "[IBAN_1]", value: madeUpIban, by: "rule" },
+    ],
+  },
+  {
+    id: "c2",
+    time: "09:49",
+    workload: "document.extract_fields",
+    sure: null,
+    problem: "cut_off",
+    numbers: [4800, 1904, 1024, 5700],
+    instructions: "Read the date, the sender, the amount and what the paper is about.",
+    input: JSON.stringify({
+      text: "Garage Example. Service for [CAR_1] on 3 December. Ask Noor at the desk.",
+    }),
+    answer: '{"sender": "Garage Example", "about": "Service, with a list of every part that was',
+    hidden: [{ placeholder: "[CAR_1]", value: "XX-99-ZZ", by: "known" }],
+  },
+  {
+    id: "c3",
+    time: "09:45",
+    workload: "chat.respond",
+    sure: 88,
+    problem: null,
+    numbers: [2100, 2310, 120, 2900],
+    instructions: "Answer the question with what is in the context.",
+    input: JSON.stringify({ question: "When does the passport of [PERSON_1] run out?" }),
+    answer: JSON.stringify({ reply: "On 14 March 2027.", confidence: 0.88 }),
+    hidden: [{ placeholder: "[PERSON_1]", value: "Sam Jansen", by: "known" }],
+  },
+];
+
+const unhide = (text: string, hidden: HiddenValue[]) =>
+  hidden.reduce((found, h) => found.split(h.placeholder).join(h.value), text);
+
+/** The recorded calls with the model in use: as they are for one on this computer, hidden for one online. */
+function callViews(): RecordedCallView[] {
+  const model = choice(state.model, 0);
+  return recordedCalls.map(({ time, numbers: [ms, tokensIn, tokensOut, cost], ...c }) => ({
+    ...c,
+    at: at(today, time),
+    service: model?.service_name ?? "",
+    model: model?.name ?? "",
+    online: !model?.here,
+    duration_ms: ms,
+    tokens_in: tokensIn,
+    tokens_out: tokensOut,
+    cost_micro: model?.here ? 0 : cost,
+    currency: "EUR",
+    thinking: c.id === "c3" ? "The passport is in Papers, so its date answers this." : "",
+    input: model?.here ? unhide(c.input, c.hidden) : c.input,
+    answer: model?.here ? unhide(c.answer, c.hidden) : c.answer,
+    hidden: model?.here ? [] : c.hidden,
+    left_out: false,
+  }));
+}
+
+/** For tests and pictures: the recorder on, with three calls, or `more` older ones after them. */
+export function recording(more = 0): void {
+  const calls = callViews();
+  const last = calls[calls.length - 1];
+  if (last) for (let i = 0; i < more; i++) calls.push({ ...last, id: `older-${i}` });
+  state.recorder = { by: "Alex", calls };
+}
+
+function recordedCall(id: string): RecordedCallView {
+  const found = state.recorder?.calls.find((c) => c.id === id);
+  if (!found) throw new ApiError(404, "not_found");
+  return found;
+}
 
 const FINGERPRINT = "4f9a31c27e05d8b60a11935ce247bf682d90c47a13e8560bf13da96284ce075b";
 const MAILBOXES: Record<string, { name: string; host: string; port: number; folder: string }> = {
@@ -429,6 +535,7 @@ export function resetOfficeMock(): void {
   state.trust = "when_sure";
   state.byHand.clear();
   state.hideNames = true;
+  state.recorder = null;
   state.model = "ai:1/haiku";
   state.search = "ai:2/embed";
   state.services = ["ai:1", "ai:2"];
@@ -825,7 +932,7 @@ export const mock: Mocks<Endpoints> = {
       needs_you: 1,
       backup_at: at(today, "03:00"),
     },
-    privacy: { spent: eur(312), hide_names: state.hideNames },
+    privacy: { spent: eur(312), hide_names: state.hideNames, recording: state.recorder !== null },
     installation: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
     areas: {
       names: mockAreas().map((a) => a.name),
@@ -1298,7 +1405,61 @@ export const mock: Mocks<Endpoints> = {
       { id: "p2", at: at(today, "08:12"), workload: "todo.how", fields: ["text"], masked: 4 },
       { id: "p3", at: at(today, "07:40"), workload: "mail.triage", fields: ["subject", "body"], masked: 3 },
     ],
+    recorder: state.recorder && {
+      by: state.recorder.by,
+      until: at("2026-12-10", "09:40"),
+      calls: state.recorder.calls.map(({ id, at, workload, sure, problem }) => ({
+        id,
+        at,
+        workload,
+        sure,
+        problem,
+      })),
+    },
+    tasks: state.model
+      ? [
+          {
+            workload: "mail.triage",
+            answers: 412,
+            unusable: 2,
+            unsure: 31,
+            median_ms: 1300,
+            cost_micro: 370_000,
+          },
+          {
+            workload: "document.extract_fields",
+            answers: 58,
+            unusable: 7,
+            unsure: 9,
+            median_ms: 4600,
+            cost_micro: 310_000,
+          },
+          {
+            workload: "chat.respond",
+            answers: 24,
+            unusable: 0,
+            unsure: 2,
+            median_ms: 2200,
+            cost_micro: 70_000,
+          },
+        ]
+      : [],
   }),
+  "office.record": () => {
+    recording();
+    return ok;
+  },
+  "office.stop_recording": () => {
+    state.recorder = null;
+    return ok;
+  },
+  "office.recorded": ({ params }) => recordedCall(String(params.call)),
+  "office.try_hiding": ({ params }) => {
+    const asked = recordedCall(String(params.call));
+    const found = recordedCalls.find((c) => c.id === asked.id);
+    if (!found || asked.online) throw new ApiError(404, "not_found");
+    return { instructions: found.instructions, input: found.input, hidden: found.hidden };
+  },
   "office.hide_names": ({ body }) => {
     state.hideNames = body.on;
     return ok;

@@ -15,6 +15,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from statistics import median
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
@@ -24,14 +25,19 @@ from autodo.core.llm.costs import CURRENCY_SETTING, DEFAULT_CURRENCY, money_text
 from autodo.core.llm.gateway import (
     EMBEDDING_SETTING,
     HIDE_NAMES_SETTING,
+    LOW_CONFIDENCE,
     MODEL_SETTING,
+    PROBE_WORKLOAD,
+    UNREACHABLE,
     AiSettings,
     Gateway,
+    HidingTried,
     model_key,
     month_start,
     split_key,
 )
 from autodo.core.llm.prices import priced
+from autodo.core.llm.recorder import RecordedCall, Recorder, Recording
 from autodo.core.llm.workloads import Registry
 from autodo.ports.llm import (
     Attempt,
@@ -51,6 +57,8 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
 
 WAIT_WINDOW = timedelta(days=7)
+NUMBERS_WINDOW = timedelta(days=30)
+"""How far back the numbers per task go (CFG-048)."""
 LIST_MAX_AGE = timedelta(days=1)
 """A model list older than this is fetched again when the picker opens (CON-021)."""
 LIST_TIMEOUT = 20.0
@@ -67,6 +75,18 @@ class ActionRefused(Exception):
 
 class KeyRefused(ActionRefused):
     """The service refused the key; the form says so next to the key field (CON-021.d)."""
+
+
+@dataclass(frozen=True, slots=True)
+class TaskNumbers:
+    """How the chosen model did at one task (CFG-048)."""
+
+    workload: str
+    answers: int
+    unusable: int
+    unsure: int
+    median_ms: int
+    cost_micro: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +135,7 @@ class LlmService:
 
             for workload in (*MAIL_WORKLOADS, *ARCHIVE_WORKLOADS, *CATEGORY_WORKLOADS):
                 self.registry.register(workload)
+        self.recorder = Recorder()
         self.gateway = Gateway(
             self.registry,
             _InstanceStore(instance),
@@ -124,6 +145,8 @@ class LlmService:
             instance.clock,
             known_values=lambda: instance.subjects.known_values(),
             language=instance.language,
+            recording=lambda: self.recording() is not None,
+            record=self.recorder.add,
         )
         self.openrouter_url = instance.options.openrouter_url or OPENROUTER_URL
         self._sign_ins: dict[str, SignIn] = {}
@@ -534,3 +557,67 @@ class LlmService:
             )
             total = session.count_egress(workload or None, service_id)
         return rows, total
+
+    def numbers(self) -> list[TaskNumbers]:
+        """How the chosen model did per task lately, the most asked first (CFG-048)."""
+        chosen = self.chosen()
+        if chosen is None:
+            return []
+        since = self.clock() - NUMBERS_WINDOW
+        with self._session() as session:
+            found = session.list_attempts(since=since, service_id=chosen.id)
+        tasks: dict[str, list[Attempt]] = {}
+        for a in found:
+            answered = a.outcome != UNREACHABLE and a.workload != PROBE_WORKLOAD
+            if answered and a.model == chosen.model_id:
+                tasks.setdefault(a.workload, []).append(a)
+        made = [
+            TaskNumbers(
+                workload,
+                answers=len(them),
+                unusable=sum(not a.schema_valid for a in them),
+                unsure=sum(a.outcome == LOW_CONFIDENCE for a in them),
+                median_ms=round(median(a.latency_ms for a in them)),
+                cost_micro=sum(a.cost_micro for a in them),
+            )
+            for workload, them in tasks.items()
+        ]
+        return sorted(made, key=lambda n: (-n.answers, n.workload))
+
+    # ── the recorder (LLM-023 to LLM-025, RED-012) ──────────────────────────
+    def recording(self) -> Recording | None:
+        """Who turned the recorder on and until when; ``None`` while it is off."""
+        self.end_recording()
+        return self.recorder.recording()
+
+    def start_recording(self, by: str) -> None:
+        self.end_recording()
+        if self.recorder.start(by, self.clock()):
+            self.instance.record(f"user:{by}", "llm-recorder", "ai.recorder_on")
+
+    def stop_recording(self, by: str) -> None:
+        self.end_recording()
+        if self.recorder.stop():
+            self.instance.record(f"user:{by}", "llm-recorder", "ai.recorder_off")
+
+    def end_recording(self) -> None:
+        """Stop a recorder whose day is over; the scheduler looks every half minute (LLM-023.b)."""
+        if self.recorder.expire(self.clock()) and self.instance.holds_lease():
+            self.instance.record("system", "llm-recorder", "ai.recorder_ended")
+
+    def recorded(self, user: str) -> list[RecordedCall]:
+        """The recorded calls ``user`` may see, newest first (CFG-046, CFG-047.d)."""
+        return [] if self.recording() is None else self.recorder.calls(user)
+
+    def recorded_call(self, user: str, call_id: str) -> RecordedCall:
+        found = next((c for c in self.recorded(user) if c.id == call_id), None)
+        if found is None:
+            raise ActionRefused("there is no such recorded call")
+        return found
+
+    def try_hiding(self, user: str, call_id: str) -> HidingTried | None:
+        """What an online service would have been sent; ``None`` when the name finder failed."""
+        call = self.recorded_call(user, call_id)
+        if not call.local or call.left_out:
+            raise ActionRefused("the name hiding cannot be tried on this call")
+        return self.gateway.try_hiding(call)

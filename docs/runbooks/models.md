@@ -27,6 +27,16 @@ work waits until the next month.
 how many values were hidden. The egress log keeps the service and host, the model, a SHA-256 of the exact body,
 tokens, cost and duration, never the text.
 
+## The recorder
+
+To read what a model got and answered, turn on **Look inside AI calls** in **Privacy**. It keeps the text of the last
+50 calls (at most 10 MB) for 24 hours, in the memory of the process only: not in the database, a log, a file, the
+backup or cloud storage (spec LLM-023 to LLM-025). Stopping it or restarting autodo deletes everything, so with the
+dev stack a change to the backend empties it. A chat call shows only to the user who asked. Checks of a connection and
+embeddings are not recorded. To compare a prompt before and after a change, use the eval sets below.
+
+**How the model does** in Privacy comes from the measurements every call leaves, with or without the recorder.
+
 ## Measuring models
 
 The synthetic eval sets ship with the repository, not with the app. Run them against any endpoint, outside the app
