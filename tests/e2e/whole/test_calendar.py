@@ -187,6 +187,36 @@ def test_next_picked_and_back(world: World) -> None:
     assert stayed(page)
 
 
+@pytest.mark.spec("EVT-012.a")
+@pytest.mark.parametrize("width", [900, 1140, 1280, 1500])
+def test_the_header_keeps_its_place_in_another_week(world: World, width: int) -> None:
+    """The actions stay beside the title, and This week beside the week, at every wide width."""
+    page = world.open("/calendar", viewport={"width": width, "height": 800})
+    title = page.get_by_role("heading", name="Calendar", exact=True)
+    actions = page.locator("[data-top-actions]")
+    week = page.locator("[data-week-head]")
+    # The page slides in as it opens; a place is only measured once it is there.
+    page.wait_for_function(
+        "() => document.getAnimations()"
+        ".every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"
+    )
+    before = [part.bounding_box() for part in (title, actions)]
+    page.get_by_role("button", name="Next week").click()
+    this_week = page.get_by_role("button", name="This week")
+    expect(this_week).to_be_visible()
+    assert [part.bounding_box() for part in (title, actions)] == before
+
+    def middle(part: Locator) -> float:
+        box = part.bounding_box()
+        assert box
+        return box["y"] + box["height"] / 2
+
+    assert abs(middle(title) - middle(actions)) < 4
+    assert abs(middle(this_week) - middle(header(page))) < 4
+    one_row = abs(middle(title) - middle(week)) < 4
+    assert one_row is (width >= 1500)
+
+
 @pytest.mark.spec("EVT-008.a", "EVT-008.c")
 def test_an_event_opened(world: World) -> None:
     page = world.open("/calendar")

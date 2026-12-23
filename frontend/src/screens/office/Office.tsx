@@ -188,13 +188,14 @@ export function OfficeFrame({
   return (
     <div className={styles.office} data-office data-plain>
       <header className={styles.top}>
+        <Link to="/" className={styles.back}>
+          <BackMark />
+          {t("office.back_today")}
+        </Link>
         <h1 className={styles.title}>
           <span aria-hidden="true">{t("app.name")} · </span>
           {t("office.title")}
         </h1>
-        <Link to="/" className={styles.back}>
-          {t("office.back_today")}
-        </Link>
       </header>
       {wide ? (
         <div className={styles.wide}>

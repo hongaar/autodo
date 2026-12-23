@@ -42,11 +42,11 @@
   max-width: 1180px;
 }
 
+/* The header's rule is the menu's top rule; the margin takes back the first entry's own padding. */
 .menu {
   list-style: none;
-  margin: 0;
+  margin: -14px 0 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
 }
 
 .menu li {
@@ -86,7 +86,7 @@
 }
 
 .wide .menu {
-  border-top: none;
+  margin-top: 0;
 }
 
 .wide .menu li {
@@ -229,6 +229,11 @@
   gap: 14px;
 }
 
+/* A button keeps the same space above it in a row as under a group's last row (.add). */
+.withAct {
+  margin-top: 8px;
+}
+
 .link {
   border: 0;
   padding: 0;
@@ -325,7 +330,7 @@
 }
 
 .add {
-  margin-top: 16px;
+  margin-bottom: 36px;
 }
 
 .none {

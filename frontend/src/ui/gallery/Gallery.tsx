@@ -353,7 +353,9 @@ function Pieces({ theme }: { theme: string }) {
           <Stamp key={word} word={word} />
         ))}
         <Stamp word="done" big />
-        <Tag>On Today</Tag>
+        <Tag marked>On Today</Tag>
+        <Tag marked>On Today from 15 Jan</Tag>
+        <Tag>Set by you</Tag>
       </div>
 
       <Label>Avatars</Label>

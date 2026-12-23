@@ -16,6 +16,7 @@ import { ScreenTopic, type Topic } from "./live";
 import { AreaSwitch, YourMenu } from "./Menus";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
+import { useShell } from "./shell-state";
 
 /** The places; Calendar sits below Today in the rail only, the phone bar keeps its four tabs (UIX-025). */
 const PLACES: { name: PlaceName; to: string; wideOnly?: boolean }[] = [
@@ -153,6 +154,7 @@ function WithTopic({ children }: { children: ReactNode }) {
 
 function Frame() {
   const wide = useWide();
+  const { several } = useShell();
   const matches = useMatches();
   const route = matches.at(-1)?.handle as ScreenRoute | undefined;
   const place = route?.place;
@@ -196,7 +198,7 @@ function Frame() {
     );
   }
   return (
-    <div className={styles.phone}>
+    <div className={`${styles.phone} ${several ? "" : styles.oneArea}`}>
       <header className={styles.top}>
         <AreaSwitch />
         <YourMenu wide={false} />

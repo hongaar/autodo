@@ -15,22 +15,42 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  flex-wrap: wrap;
 }
 
-.phone .top {
-  flex-wrap: nowrap;
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 12px 20px;
-  flex-wrap: wrap;
-}
-
-.titleRow h1 {
+.top h1 {
   margin: 0;
+}
+
+/* Two calm rows: the title with its actions, then the week. One row once everything fits beside the title. */
+.wide .top {
+  display: grid;
+  grid-template: "title actions" "week week" / 1fr auto;
+  gap: 8px 20px;
+}
+
+.wide .top h1 {
+  grid-area: title;
+}
+
+.wide .weekHeadWrap {
+  grid-area: week;
+  /* The chevron, not its button, lines up with the title. */
+  margin-left: -13px;
+}
+
+.wide .topActions {
+  grid-area: actions;
+  gap: 16px;
+}
+
+@media (min-width: 1500px) {
+  .wide .top {
+    grid-template: "title week actions" / auto 1fr auto;
+  }
+
+  .wide .weekHeadWrap {
+    margin-left: 0;
+  }
 }
 
 .topActions {
@@ -103,6 +123,10 @@
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+}
+
+.wide .weekHead {
+  flex-wrap: nowrap;
 }
 
 .weekHeadPhone {

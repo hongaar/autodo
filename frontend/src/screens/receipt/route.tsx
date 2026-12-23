@@ -146,7 +146,7 @@ function Receipt() {
   return (
     <section className={styles.receipt} data-screen="receipt">
       <div className={styles.lead}>
-        <Link to="/" className={styles.back}>
+        <Link to="/" className={styles.back} data-first-line>
           <svg
             aria-hidden="true"
             width="18"

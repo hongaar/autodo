@@ -237,6 +237,19 @@ def test_your_menu_opens_inside_a_phone_screen(app: App, browser: Browser, sever
     page = log_in(context, app.url)
     expect(page.get_by_role("button", name="Area")).to_have_count(1 if several else 0)
     button = page.get_by_role("button", name="Your menu")
+    if not several:
+        for at in ("/mail", "/papers", "/money", "/calendar", "/find", "/receipt", "/"):
+            page.goto(f"{app.url}{at}")
+            first = page.locator("[data-first-line]")
+            expect(first).to_have_count(1)
+            page.wait_for_function(SETTLED)
+            line, picture = first.bounding_box(), button.bounding_box()
+            assert line and picture
+            middle = picture["y"] + picture["height"] / 2
+            assert line["y"] < middle < line["y"] + line["height"], f"{at}: beside the first line"
+            for child in first.locator("a, button").all():
+                box = child.bounding_box()
+                assert box and box["x"] + box["width"] <= picture["x"], f"{at}: clear of it"
     button.click()
     page.wait_for_function(SETTLED)
     for found in (button, page.get_by_role("menu", name="Your menu")):

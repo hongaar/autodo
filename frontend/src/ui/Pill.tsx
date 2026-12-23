@@ -79,6 +79,6 @@ export function FilterRow<T extends string>({
 }
 
 /** A label-like pill that is not a control ("On Today", "By hand"). */
-export function Tag({ children }: { children: string }) {
-  return <span className={styles.tag}>{children}</span>;
+export function Tag({ children, marked = false }: { children: string; marked?: boolean }) {
+  return <span className={`${styles.tag} ${marked ? styles.marked : ""}`}>{children}</span>;
 }

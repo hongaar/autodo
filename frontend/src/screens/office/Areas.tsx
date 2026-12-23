@@ -72,7 +72,7 @@ export function Areas({ onChange }: { onChange: () => void }) {
             title={t("areas.add")}
             line={t("areas.add_line")}
             act={
-              <Button kind="act" onClick={() => setOpen("add")}>
+              <Button kind="open" onClick={() => setOpen("add")}>
                 {t("areas.add")}
               </Button>
             }

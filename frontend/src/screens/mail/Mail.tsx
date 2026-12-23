@@ -90,9 +90,9 @@ function Row({
             area ||
             waits !== undefined) && (
             <span className={styles.meta}>
-              {row.on_today && folder === "needs_you" && <Tag>{t("mail.on_today")}</Tag>}
+              {row.on_today && folder === "needs_you" && <Tag marked>{t("mail.on_today")}</Tag>}
               {row.on_today_from && folder === "needs_you" && (
-                <Tag>
+                <Tag marked>
                   {t("mail.on_today_from", {
                     date: day(`${row.on_today_from}T12:00:00`, language),
                   })}
@@ -169,7 +169,7 @@ export function Mail() {
   const counts = data?.counts;
   return (
     <section className={styles.mail}>
-      <Title>{t("place.mail")}</Title>
+      <Title first>{t("place.mail")}</Title>
       {counts && <State needs={counts.needs_you} reading={counts.for_reading} waiting={counts.waiting} />}
       <div className={styles.tabs}>
         <FilterRow<Folder>
