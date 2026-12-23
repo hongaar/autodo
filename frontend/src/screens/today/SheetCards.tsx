@@ -66,7 +66,7 @@ export function useSheetCards(reload: () => void) {
     void press(
       card,
       () => today.call("today.not_for_me", { params: { card: card.id } }),
-      "done",
+      "removed",
       t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
     );
   const undo = async (line: Line) => {

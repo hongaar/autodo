@@ -219,10 +219,10 @@ def test_the_changes_in_dutch(dutch: World) -> None:
     dutch.instance.todos.add("alex", dutch.area("Household"), "Pay the rent")
     page = open_nl(dutch, "/office/installation")
     page.get_by_role("button", name="Laat de wijzigingen zien").click()
-    expect(page.get_by_text("Kaart “Pay the rent” toegevoegd door alex")).to_be_visible()
+    expect(page.get_by_text("Todo “Pay the rent” toegevoegd door alex")).to_be_visible()
     with dutch.instance.store.session() as session:
         assert all(e.code for e in session.list_events(0, 100))
-    expect(page.get_by_text("added the card")).to_have_count(0)
+    expect(page.get_by_text("added the todo")).to_have_count(0)
 
 
 @pytest.mark.spec("BRF-018.a")
@@ -236,7 +236,7 @@ def test_a_proposal_in_dutch(dutch: World) -> None:
     if more.count():
         more.click()
     card = page.locator(f'[data-card="action:{done.action_id}"]')
-    expect(card.get_by_role("heading")).to_have_text("Een kaart maken voor “Pay the rent”?")
+    expect(card.get_by_role("heading")).to_have_text("Een todo maken voor “Pay the rent”?")
 
 
 @pytest.mark.spec("BRF-018.b")

@@ -94,7 +94,7 @@
     },
     "ACT-009.b": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
         "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "251cf6a508f797e0",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -114,7 +114,7 @@
     },
     "ACT-011.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
         "tests/integration/assistant/test_receipt.py::test_put_back_and_listed": "b2be6a5ad7e6a19e",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -136,7 +136,7 @@
     },
     "ACT-012.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
         "tests/integration/assistant/test_receipt.py::test_back_again": "960de254e174eff1",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
@@ -144,9 +144,9 @@
     },
     "ACT-013.a": {
       "tests": {
-        "frontend/src/screens/receipt/Receipt.test.tsx::a filed paper is put back, stamped, and its undo restores it": "705fedfdb27258a4",
-        "tests/e2e/test_receipt_browser.py::test_put_back_from_the_receipt": "6b173844ffce3e3e",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f"
+        "frontend/src/screens/receipt/Receipt.test.tsx::a filed paper is put back, stamped, and its undo restores it": "ad0cce9bc680f1e3",
+        "tests/e2e/test_receipt_browser.py::test_put_back_from_the_receipt": "2801515318231e93",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e"
       },
       "text": "2d2ce77457e9b9c5"
     },
@@ -783,7 +783,7 @@
     },
     "ARC-030.b": {
       "tests": {
-        "frontend/src/screens/papers/Papers.test.tsx::the paper in short, a value corrected by pressing it, and its todo done": "e86b4dc5999e6359"
+        "frontend/src/screens/papers/Papers.test.tsx::the paper in short, a value corrected by pressing it, and its todo done": "c84a875b61687bc5"
       },
       "text": "90eb046eba56c86e"
     },
@@ -1239,15 +1239,15 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "44d05ae9eda96efa",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "b25d41040b85beb5",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "2e970d889fecbb73",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "a6d285e34844b4a0",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "344aca4c4289e7a1"
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "b77dbf7dadb19cc7",
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "4a83bb0b06b605f3",
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
       },
       "text": "9395123c558934b3"
@@ -1352,7 +1352,7 @@
     },
     "BRF-018.a": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_proposal_in_dutch": "79c5e463f4221618",
+        "tests/e2e/whole/test_dutch.py::test_a_proposal_in_dutch": "d3b5348f482da143",
         "tests/integration/test_words.py::test_every_kind_of_action_has_a_proposal": "c30d9bcb6488c613",
         "tests/integration/web_api/test_today_api.py::test_a_proposal_card_sends_a_code_and_facts": "fc5fa9ed4caf20db"
       },
@@ -1423,7 +1423,7 @@
     },
     "BRF-021.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "b77dbf7dadb19cc7",
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "4a83bb0b06b605f3",
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
       },
       "text": "822a1d0b5652ef56"
@@ -1852,8 +1852,8 @@
     },
     "CFG-008.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::filtering What I did by place and by how": "821f3614af247915",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
+        "frontend/src/screens/office/Office.test.tsx::filtering What I did by place and by how": "051edb4eeae55776",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
         "tests/integration/web_api/test_office.py::test_filtering_by_place_and_how": "0cb6f022e65110f4"
       },
       "text": "768766dda4f63860"
@@ -1861,7 +1861,7 @@
     "CFG-008.b": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "b3d4bbc0ffcc38f3",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
+        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
         "tests/integration/web_api/test_office.py::test_why_and_put_it_back": "fa34b373ec617c94"
       },
       "text": "d3e20685ad8249d2"
@@ -1875,16 +1875,16 @@
     },
     "CFG-009.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::a kind set by hand, counted on the home and reset": "1ba8ffb6f1ea6a0f",
+        "frontend/src/screens/office/Office.test.tsx::a kind set by hand, counted on the home and reset": "b8b08f69015d2549",
         "frontend/src/screens/office/Office.test.tsx::the state line counts kinds set by hand": "c578a4c5d4804436",
-        "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
+        "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "cee6ab2e7f7d8b17"
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "2536dfe1ecf0f4cb",
-        "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "5d1de1f849128491",
+        "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
     },
@@ -2003,7 +2003,7 @@
     },
     "CFG-012.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent in words, without its text": "9ea63dd835a160a5",
+        "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent in words, without its text": "1d1a40fa7907c332",
         "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca",
         "tests/integration/web_api/test_office.py::test_cost_against_the_limit": "35197bc97d0a67fb"
       },
@@ -2019,7 +2019,7 @@
     },
     "CFG-012.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent in words, without its text": "9ea63dd835a160a5",
+        "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent in words, without its text": "1d1a40fa7907c332",
         "tests/integration/web_api/test_office.py::test_what_was_sent_without_the_text": "7cf8b7061eed7dd3",
         "tests/unit/test_workload_words.py::test_every_workload_has_words": "a743fa8723cd87c0"
       },
@@ -2034,7 +2034,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "42ded5e9ef0e2af6",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "87d58af4d03604de",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2327,7 +2327,7 @@
     },
     "CFG-030.c": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a backup, the drive is only a way back to the backup question": "9c0008e6e6fb4e27",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::without a backup, the drive is only a way back to the backup question": "8bfc5059c6f367b1",
         "tests/integration/web_api/test_firstrun.py::test_papers_not_now": "f2f019155829e4e2"
       },
       "text": "186cc341b458674c"
@@ -2382,7 +2382,7 @@
     },
     "CFG-033.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::adding an area and changing what it is about": "887e99757a91851f",
+        "frontend/src/screens/office/Office.test.tsx::adding an area and changing what it is about": "089bcad18d5c9870",
         "tests/integration/web_api/test_office.py::test_adding_an_area_and_changing_what_it_is_about": "b4823a2046649938"
       },
       "text": "feea0970c616e0ed"
@@ -2410,7 +2410,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "5a58eee18d893426",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until its folder is named": "c3dd3fafe6971c22",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -5062,19 +5062,19 @@
     },
     "LED-026.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::Link a paper lists likely papers, narrows by name and links one": "fa6d1b0e208e9738",
-        "tests/e2e/whole/test_daily.py::test_link_a_paper": "9ebaf2f94b73712b",
+        "frontend/src/screens/money/money.test.tsx::Match a paper lists likely papers, narrows by name and links one": "4c1c364c41009b0b",
+        "tests/e2e/whole/test_daily.py::test_link_a_paper": "b8f48305052245b9",
         "tests/integration/test_money.py::test_likely_papers_first": "86e2e2fe54b39a9a"
       },
       "text": "0ecc15216e2f36d3"
     },
     "LED-026.b": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::Link a paper lists likely papers, narrows by name and links one": "fa6d1b0e208e9738",
-        "tests/e2e/whole/test_daily.py::test_link_a_paper": "9ebaf2f94b73712b",
+        "frontend/src/screens/money/money.test.tsx::Match a paper lists likely papers, narrows by name and links one": "4c1c364c41009b0b",
+        "tests/e2e/whole/test_daily.py::test_link_a_paper": "b8f48305052245b9",
         "tests/integration/test_money.py::test_linked_with_undo": "c10faf2de7d3cc8e"
       },
-      "text": "cb6f1483bc5c5b83"
+      "text": "2de8590b6e32d449"
     },
     "LED-027.a": {
       "tests": {
@@ -5458,7 +5458,7 @@
     },
     "LNG-008.b": {
       "tests": {
-        "tests/devtools/test_voice.py::test_third_person_and_shouting_are_refused": "c4906002ff2c5cd0"
+        "tests/devtools/test_voice.py::test_third_person_and_shouting_are_refused": "920ed1c5b5e47c70"
       },
       "text": "969c41c2b2424f1c"
     },
@@ -5555,6 +5555,12 @@
         "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "67bb894a674c7962"
       },
       "text": "331540ae209dcba6"
+    },
+    "LNG-014.a": {
+      "tests": {
+        "tests/devtools/test_voice.py::test_one_word_for_one_thing": "04397f2b0035406d"
+      },
+      "text": "d4f2f14531152399"
     },
     "LNK-001.a": {
       "tests": {
@@ -6413,7 +6419,7 @@
     },
     "MTR-024.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "c21bc8c05b732147",
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "b2977db0f092fd34",
         "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9bda7c1ea32e4eec",
         "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
       },
@@ -6707,7 +6713,7 @@
     },
     "MTR-043.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "618b6e87073ec13e",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "9ed2b169671c8b3e",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_events_on_the_mail": "373dfaa042dc190e"
       },
       "text": "50e16daa53f048c5"
@@ -6721,8 +6727,8 @@
     },
     "MTR-044.b": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::always putting mail like this away, and Undo": "a03850d99400300d",
-        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "e2dfd7bc5cb3bb08"
+        "frontend/src/screens/mail/Mail.test.tsx::always putting mail like this away, and Undo": "f7b079590a93de57",
+        "tests/e2e/whole/test_daily.py::test_always_put_mail_like_this_away": "11fc99b27a4b0fd6"
       },
       "text": "e0efcc6556ffd5c5"
     },
@@ -6740,7 +6746,7 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "9d6d6c690ed1755b"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "b71ca901601e8b2b"
       },
       "text": "c97cc498b5b64149"
     },
@@ -7854,7 +7860,7 @@
     },
     "SEB-001.a": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "1bde1c3bb351add6",
         "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "69331c346ac90cce",
         "tests/integration/test_banks.py::test_only_the_public_key_leaves": "849486aac8ac3ba0",
         "tests/integration/web_api/test_bank_api.py::test_no_answer_holds_the_private_key": "a16a33408485c232"
@@ -7876,7 +7882,7 @@
     },
     "SEB-002.b": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "1bde1c3bb351add6",
         "tests/integration/test_banks.py::test_the_address_pasted_from_another_device": "c1d64fd6876b0d1e"
       },
       "text": "ea4f846e89e02540"
@@ -7938,14 +7944,14 @@
     },
     "SEB-007.a": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "1bde1c3bb351add6",
         "tests/integration/test_banks.py::test_a_business_account_carries_a_warning": "da3e10494d8e7c0d"
       },
       "text": "4857e4becfdcb62a"
     },
     "SEB-007.b": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "e82454ee08664206",
+        "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "1bde1c3bb351add6",
         "tests/integration/test_banks.py::test_an_account_left_out": "ceb654a021ffa086"
       },
       "text": "7137a2b584e32c78"
@@ -9972,7 +9978,7 @@
     },
     "USR-009.b": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "bb9d1661d7294be3",
+        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "17dee45385349e8f",
         "tests/integration/test_words.py::test_every_change_has_words": "9250df0deee7e4f4"
       },
       "text": "8b94a4e9484934c3"
@@ -10052,7 +10058,7 @@
     },
     "USR-012.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Add a phone in Your profile shows the code for the autodo app": "d13eef1822a5dba9",
+        "frontend/src/screens/office/Office.test.tsx::Add a phone in Your profile shows the code for the autodo app": "e86562a172b4cd94",
         "tests/integration/web_api/test_phone.py::test_add_a_phone_on_the_tailnet": "9bb688293213f592"
       },
       "text": "c9d9c88129982636"

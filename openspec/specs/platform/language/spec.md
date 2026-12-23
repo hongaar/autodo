@@ -183,3 +183,11 @@ Wherever a user reads how a mail was sorted, it SHALL go by the names of the Mai
 - **GIVEN** a mail whose category a user changed from `needs review` to `noise`
 - **WHEN** a user opens What I know, and the changes on This installation
 - **THEN** What I know SHALL say that mail like it is put away, the change SHALL say `Not sorted yet` and `Put away`, and neither SHALL show `noise` or `needs review`
+
+### Requirement: LNG-014 One word for one thing
+A thing SHALL have one name in each language, everywhere in the app: a mail or paper autodo is done with is put away (`opgeborgen`), and `Put away` (`Opgeborgen`) is the name of the page that lists it; a thing to do is a todo; what a user turns down is removed; storage online is cloud storage (`cloudopslag`); a name or number kept from an AI is hidden (`verborgen`). The gate SHALL fail, naming the file, the key and the right word, for a text with another word for one of these.
+
+#### Scenario: LNG-014.a Another word for the same thing
+- **GIVEN** the English texts `I filed it.`, `A card.` and `ID card`, and the Dutch texts `Weggelegd.` and `Op het bonnetje.`
+- **WHEN** the check runs
+- **THEN** it SHALL fail for each of them except `ID card`, and SHALL report no such word in autodo's own catalogues

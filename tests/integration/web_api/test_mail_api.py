@@ -491,7 +491,8 @@ def test_labels_and_folder_are_in_where(m: Mail) -> None:
     t.sweep()
     found = m.client.get(f"/api/mail/{m.id('Tidied note')}").json()
     where = found["where"]
-    assert where["labels"] and where["moved_to"]
+    assert where["labels"]
+    assert where["moved_to"] == "Archive"  # the mailbox's own folder, never the tool's "completed"
     assert "labelled" not in where["where"] and "moved to" not in where["where"]
 
 
