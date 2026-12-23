@@ -9,7 +9,7 @@ class Component extends DCLogic {
         mail: { from: 'Tandartspraktijk Linde', date: '8 Dec', subject: 'Reminder: bill of 12 November', short: 'A reminder for the bill of € 86,40. It is due today.', attach: ['Bill-2026-1187.pdf, in Papers'], body: ['Dear Alex,', 'Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.', { kv: ['Amount', '€ 86,40'] }, { kv: ['Account', 'NL00 FAKE 0123 4567 89'] }, { kv: ['Reference', '2026-11-0412'] }, 'Tandartspraktijk Linde'] }, copy: [['Amount', '€ 86,40'], ['To', 'Tandartspraktijk Linde'], ['Account', 'NL00 FAKE 0123 4567 89'], ['Reference', '2026-11-0412']],
         meta: 'Bill · Household', body: 'Pay it from your own bank app. I never move money. Tell me when it is done and I will match the payment.', facts: 'Amount     € 86,40\nTo         Tandartspraktijk Linde\nReference  2026-11-0412', done: "I've paid it", stamp: 'Paid', said: 'Dentist bill paid.' },
       daycare: { id: 'daycare', area: 'Household', kind: 'task', due: 2, title: 'Sign the daycare renewal', why: 'Due Friday. Sign it in the parent portal.', detail: 'How to sign', sender: 'De Kleine Beer',
-        steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: [],
+        steps: [{ t: 'Open the parent portal. The link is in their mail of 2 December.', site: 'portal.dekleinebeer.example' }, 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: '', sources: [],
         mail: { from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', attach: ['Renewal-2027.pdf, in Papers'], body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', [{ t: 'Sign in at ' }, { a: 'the parent portal', host: 'portal.dekleinebeer.example' }, { t: ' and go to Contracts.' }], { kv: ['From', '1 January 2027'] }, { kv: ['Days', 'Monday and Thursday'] }, 'Kind regards, Team De Kleine Beer'] }, copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
       followup: { id: 'followup', area: 'Household', kind: 'task', due: 0, title: 'Follow up: Claim for the broken window', why: 'You asked Example Insurance on 10 Dec. No answer in 5 days.', detail: 'What you asked', sender: 'You',
@@ -19,6 +19,10 @@ class Component extends DCLogic {
       bank: { id: 'bank', area: null, kind: 'task', due: 11, title: 'Renew your bank connection: Fakebank', why: 'You allowed me to look until 20 December. Your bank asks again every 180 days.',
         steps: ['Open Connections in the Back office and press Renew.', 'Sign in at Fakebank as you do in your bank app, and allow autodo again.', "You come back by yourself. I go on fetching every night."], go: 'Open Connections', sources: ['Fakebank, through Enable Banking, connected 28 June'], copy: [],
         meta: 'Bank', body: 'Banks let an app look for 180 days at a time. Renew before 20 December, or I stop fetching your payments until you do. I can only look; renewing changes nothing else.', facts: 'Ends      20 Dec 2026\nAccounts  current account, savings', done: "I've renewed it", stamp: 'Renewed', said: 'Bank connection renewed until June.' },
+      vote: { id: 'vote', area: 'Household', kind: 'task', due: 4, title: "Vote on the members' meeting decisions", why: 'You can vote online until 8 January.', detail: 'How to vote', sender: 'Woonvereniging De Linde',
+        steps: [{ t: 'Open the online vote with the button in their mail.', site: 'stem.example', other: 'delinde.example' }, { t: 'Fill in your voting code.', copy: '48-2210' }, 'Choose for each decision and confirm.', { t: "Can't get in? Call the office before 17:00.", call: '020 555 0123' }], go: '', sources: [],
+        mail: { from: 'Woonvereniging De Linde', date: '20 Dec', subject: "Vote online: members' meeting", short: 'The members decide online about the budget, the fee and the new roof. Voting closes on 8 January.', attach: ['Budget-2027.pdf, in Papers'], body: ['Dear member,', [{ t: 'You can now ' }, { a: 'cast your vote', host: 'stem.example' }, { t: ' on the decisions of the meeting.' }], { kv: ['Voting code', '48-2210'] }, { kv: ['Closes', '8 January 2027'] }, 'Questions? Call 020 555 0123.'] }, copy: [],
+        meta: 'Vote · Household', body: 'Three decisions: the budget for 2027, the fee and the new roof. Your vote counts only if you confirm it.', facts: 'Closes  8 Jan 2027', done: "I've voted", stamp: 'Done', said: 'Voted on the members\' decisions.' },
       werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
         areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
@@ -26,7 +30,7 @@ class Component extends DCLogic {
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
         meta: 'Invoice · Business', body: 'I wrote a short, friendly reminder in your tone. I never send mail. Copy it into your mail app if you like it.', facts: 'Invoice  2026-031\nAmount   € 1.815,00\nDue      30 Nov', done: "I've sent it", stamp: 'Done', said: 'Reminder to Studio Vos sent.' },
       school: { id: 'school', area: 'Household', kind: 'task', due: 6, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.", sender: 'De Regenboog',
-        steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: [],
+        steps: ["The paper form came home in Noor's bag on Monday.", { t: "Lost it? Print the PDF from the school's mail.", paper: 'Trip-form.pdf' }, 'Sign it, add an emergency number and hand it in.'], go: '', sources: [],
         mail: { from: 'De Regenboog', date: '7 Dec', subject: 'Museum trip', short: 'Group 5 goes to the museum on 17 December. The permission form must be back by Tuesday.', attach: ['Trip-form.pdf, in Papers'], body: ['Dear parents,', 'On 17 December group 5 visits the museum. Your child brought a permission form home on Monday. Please sign it, add an emergency number and hand it in by Tuesday 15 December.', 'Lost it? The form is attached to this mail.', 'Team group 5'] }, copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
       netflix: { id: 'netflix', area: 'Household', kind: 'question', due: 3, title: 'Netflix went up from € 11,99 to € 13,99 a month. Keep it?', why: '', answers: ['Keep it', "I'll cancel it"] },
@@ -58,7 +62,7 @@ class Component extends DCLogic {
     return lines;
   }
   initial(sit) {
-    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'bank', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
+    return ({ 'All clear': [], 'Mostly clear': ['daycare', 'werf', 'bakker'], 'Clouding over': ['daycare', 'werf', 'bakker', 'bank', 'netflix', 'spotify', 'vos', 'school', 'car', 'eneco', 'passport'], 'Rain today': ['dentist', 'followup', 'daycare', 'vote', 'bakker'], 'Foggy': ['fog', 'daycare', 'bakker'] })[sit] || [];
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
@@ -116,6 +120,17 @@ class Component extends DCLogic {
     const rows = [...(c.mail ? c.mail.attach : []), ...c.sources].map((l) => (/in Papers$/.test(l) ? row(paper(l), 'paper', 'Papers') : row(l, 'plain', '')));
     if (c.mail) rows.push(row('Open in Proton Mail', 'mail', '', true), row('Answer in your mail app', 'reply', '', true));
     return rows;
+  }
+  // A step's words and what it offers: a site from the mail, a value to copy, a call, a paper (step-actions).
+  step(x, i, s) {
+    const d = typeof x === 'string' ? { t: x } : x;
+    const act = (kind, label, title, more) => ({ label, title: title || '', out: kind === 'out', inside: kind === 'in', copies: kind === 'copy', cls: '', copy: () => {}, ...more });
+    const acts = [];
+    if (d.site) acts.push(act('out', 'Open ' + d.site, 'Opens ' + d.site));
+    if (d.copy) acts.push(act('copy', s.copied === d.copy ? 'Copied' : 'Copy ' + d.copy, '', { cls: s.copied === d.copy ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(d.copy).catch(() => {}); } catch (e) {} this.put({ copied: d.copy }); } }));
+    if (d.call) acts.push(act('out', 'Call ' + d.call, 'Calls ' + d.call));
+    if (d.paper) acts.push(act('in', 'Open ' + d.paper));
+    return { n: (i + 1) + '.', text: d.t, acts, has: acts.length > 0, warn: d.other ? 'The mail came from ' + d.other + '.' : '' };
   }
   block(b) {
     const seg = (x) => (x.a ? { isLink: true, isText: false, text: x.a, title: 'Opens ' + x.host } : { isLink: false, isText: true, text: x.t });
@@ -192,7 +207,7 @@ class Component extends DCLogic {
       sheetOpen: !!open, sideOpen: !!open,
       fullCls: inOut('a-slidein', 'a-slideout'),
       openTitle: open ? open.title : '', openMeta: open ? open.meta : '', openWhy: open ? open.body : '', openFacts: open ? open.facts : '', openDone: open ? open.done : '',
-      openSteps: open ? open.steps.map((text, i) => ({ n: (i + 1) + '.', text })) : [],
+      openSteps: open ? open.steps.map((x, i) => this.step(x, i, s)) : [],
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
       openGo: open ? open.go : '', openSources: open ? open.sources.map((label) => ({ label })) : [], openCanLater: open ? !open.noLater : false,
       finishOpen: () => open && this.remove(open.id, open.stamp, open.said), closeSheet: () => this.close(),

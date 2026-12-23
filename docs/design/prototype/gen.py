@@ -212,6 +212,16 @@ def prose(px, receipt='#'):
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
             <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
           </sc-if>'''
+STEPBTN="box-sizing: border-box; align-self: flex-start; max-width: 100%; background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; text-decoration: none; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px"
+# What a step offers (step-actions): a site or a call leaves autodo, a paper opens inside it, a value is copied.
+STEPACTS=f'''<sc-if value="{{{{step.has}}}}" hint-placeholder-val="{{{{true}}}}"><span data-step-actions style="display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{{{step.acts}}}}" as="act" hint-placeholder-count="1">
+                  <sc-if value="{{{{act.out}}}}" hint-placeholder-val="{{{{true}}}}"><a class="h-ink" href="#" title="{{{{act.title}}}}" style="{STEPBTN}">{{{{act.label}}}}{OUT.replace("<svg ", '<svg style="flex: none" ')}</a></sc-if>
+                  <sc-if value="{{{{act.inside}}}}" hint-placeholder-val="{{{{false}}}}"><a class="h-ink" href="Papers.dc.html" style="{STEPBTN}">{{{{act.label}}}}{ico(I_GO, 17)}</a></sc-if>
+                  <sc-if value="{{{{act.copies}}}}" hint-placeholder-val="{{{{false}}}}"><button class="{{{{act.cls}}}}" onClick="{{{{act.copy}}}}" style="{STEPBTN}">{{{{act.label}}}}</button></sc-if>
+                </sc-for>
+              </span></sc-if>
+              <sc-if value="{{{{step.warn}}}}" hint-placeholder-val="{{{{false}}}}"><span data-step-warn style="font-size: 14px; line-height: 1.4">{{{{step.warn}}}}</span></sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -309,7 +319,7 @@ def detail(panel_bg, drop=True, head=True):
           {sec(I_HOW, "How to do it")}
           <div data-how style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
             <sc-for list="{{{{openSteps}}}}" as="step" hint-placeholder-count="3">
-              <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div>
+              <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span style="display: flex; flex-direction: column; gap: 8px; flex-grow: 1; min-width: 0"><span>{{{{step.text}}}}</span>{STEPACTS}</span></div>
             </sc-for>
             <sc-for list="{{{{openCopy}}}}" as="row" hint-placeholder-count="0">
               <div style="display: flex; align-items: center; gap: 10px; border-top: 1px solid {{{{line}}}}; padding-top: 8px">
@@ -557,7 +567,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}),
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}), ("Steps with buttons", {"sit": "Rain today", "open": "vote"}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
          ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"}),
          ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"})]
