@@ -20,6 +20,7 @@ import now.autodo.core.Bridge
 import now.autodo.core.Connect
 import now.autodo.core.Connected
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +49,8 @@ class ScreensTest {
 
     /** The screen with a status bar and a navigation bar of 24 and 48 dp, as a phone would give it. */
     private fun draw(activity: AppCompatActivity, name: String): Bitmap {
+        // First what the window itself still has to do: it has no bars of its own, and would take these away again.
+        shadowOf(Looper.getMainLooper()).idle()
         val decor = activity.window.decorView
         val insets = WindowInsetsCompat.Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0))
@@ -55,7 +58,6 @@ class ScreensTest {
             .build()
         val screen = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         ViewCompat.dispatchApplyWindowInsets(screen, insets)
-        shadowOf(Looper.getMainLooper()).idle()
         val width = View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY)
         val height = View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY)
         decor.measure(width, height)
@@ -75,6 +77,7 @@ class ScreensTest {
         draw(activity, "connect")
         val scan = activity.findViewById<Button>(R.id.connect_scan)
         assertEquals(activity.getColor(R.color.act_text), scan.currentTextColor)
+        assertNull("words as written, not in capitals", scan.transformationMethod)
         assertEquals("the page keeps its margin next to the phone's bars", 48, left(scan))
 
         activity.findViewById<Button>(R.id.connect_type).performClick()
