@@ -71,7 +71,7 @@ These came out of the owner's feedback and apply everywhere.
 
 - Top to bottom: what kind of thing it is and its area and the title (beside the close button on a wide
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
-  the todo came without them), "The mail it came from" (sender, date, subject and the start of its text, with
+  the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
   "Improve this" with the drop beside it.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Tomorrow" (hold for

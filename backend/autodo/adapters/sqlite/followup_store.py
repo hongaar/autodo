@@ -13,10 +13,12 @@ from autodo.ports.archive import Document, DocumentFields, Folder
 from autodo.ports.store import Attribution
 from autodo.ports.todos import (
     DEFAULT_LEAD_DAYS,
+    ActionKind,
     CardDetails,
     CardPress,
     Repeat,
     RepeatUnit,
+    StepAction,
     Todo,
     TodoState,
 )
@@ -65,6 +67,10 @@ def _details(raw: str | None) -> CardDetails:
         draft_to=m.get("draft_to"),
         done_words=m.get("done_words"),
         open_words=m.get("open_words"),
+        actions=tuple(
+            tuple(StepAction(ActionKind(kind), value) for kind, value in step)
+            for step in m.get("actions") or ()
+        ),
     )
 
 
@@ -82,6 +88,7 @@ def _details_json(details: CardDetails) -> str | None:
         "draft_to": details.draft_to,
         "done_words": details.done_words,
         "open_words": details.open_words,
+        "actions": [[[a.kind.value, a.value] for a in step] for step in details.actions],
     }
     return json.dumps({k: v for k, v in found.items() if v}, ensure_ascii=False)
 

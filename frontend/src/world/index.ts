@@ -83,11 +83,11 @@ export const world: World = {
         ["Notice", "1 month"],
       ],
       steps: [
-        "Open the parent portal. The link is in their mail of 2 December.",
+        "Log in at portal.dekleinebeer.example, the parent portal.",
         "Go to Contracts, then Renewal 2027.",
         "Sign with the code they text to your phone.",
       ],
-      go: "https://portal.example.com/",
+      go: null,
       copy: [],
       sources: [
         { place: "mail", id: "beer", title: "Mail from De Kleine Beer, 2 Dec: Renewal 2027" },
@@ -246,7 +246,7 @@ export const world: World = {
       why: "It is from De Kleine Beer and has a contract attached.",
       body: [
         "Dear parents,",
-        "The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.",
+        "The contract for 2027 is ready in the parent portal, portal.dekleinebeer.example. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.",
         "Kind regards, Team De Kleine Beer",
       ],
     },

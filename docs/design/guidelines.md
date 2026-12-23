@@ -100,6 +100,10 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    opens the portal, site or file; or the payment details or drafted text, each with Copy. A todo that came
    without steps gets them written once, the first time it is opened ("Writing how to do it…"). autodo never
    does the irreversible part itself, so this block is how the user finishes the job quickly.
+   **A step's own buttons** stand under its words, at most two, ink-edged: Open a site, Copy a code, Call a
+   number, Write to an address, Open a paper. Each names what it does ("Open portal.example.com", "Copy
+   48-2210") and takes it from the mail, never from the AI. When a link leaves the sender's own site, a line
+   under it says "The mail came from …" with a small warning icon and heavier words; no box, no red.
 3. **The mail it came from.** For a todo from a mail: the mail itself, its sender, date and subject on top,
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".

@@ -150,12 +150,30 @@ class Changed(Model):
     choices: Choices
 
 
+class StepAction(Model):
+    """A button on a step (BRF-026): ``open`` a web address, ``copy`` a value, ``call`` a number,
+    ``write`` to a mail address, or open a ``paper``."""
+
+    kind: Literal["open", "copy", "call", "write", "paper"]
+    value: str
+    """The address, the value, the number, or the paper's id."""
+    label: str
+    """What the button names: the site, the value, or the paper's title."""
+    came_from: str | None
+    """The site of the sender's address, when a link goes to another one."""
+
+
+class Step(Model):
+    text: str
+    actions: list[StepAction]
+
+
 class CardDetail(Model):
     card: Card
     body: str | None
     """autodo's explanation in prose."""
     facts: list[Fact]
-    steps: list[str]
+    steps: list[Step]
     go: GoThere | None
     """A go-there address outside the app, for the person's browser to open."""
     copy_values: list[Copyable]

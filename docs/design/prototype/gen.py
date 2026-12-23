@@ -34,7 +34,8 @@ def QR(px):
     return f'<svg role="img" aria-label="The code to scan" width="{px}" height="{px}" viewBox="-1 -1 23 23" style="background: #fff; border-radius: 6px"><g fill="#121750">{finder(0,0)}{finder(14,0)}{finder(0,14)}{mods}</g></svg>'
 HISTJS = open("history.js").read()
 ASKJS = open("ask.js").read()
-I_HIST = 'clock-counter-clockwise'
+STEPJS = open("step.js").read()
+I_HIST = 'clock-counter-clockwise'; I_WARN = 'warning'
 def histrow(var):
     """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
     return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
@@ -221,7 +222,7 @@ STEPACTS=f'''<sc-if value="{{{{step.has}}}}" hint-placeholder-val="{{{{true}}}}"
                   <sc-if value="{{{{act.copies}}}}" hint-placeholder-val="{{{{false}}}}"><button class="{{{{act.cls}}}}" onClick="{{{{act.copy}}}}" style="{STEPBTN}">{{{{act.label}}}}</button></sc-if>
                 </sc-for>
               </span></sc-if>
-              <sc-if value="{{{{step.warn}}}}" hint-placeholder-val="{{{{false}}}}"><span data-step-warn style="font-size: 14px; line-height: 1.4">{{{{step.warn}}}}</span></sc-if>'''
+              <sc-if value="{{{{step.warn}}}}" hint-placeholder-val="{{{{false}}}}"><span data-step-warn style="display: flex; align-items: flex-start; gap: 6px; font-weight: 600; font-size: 14px; line-height: 1.4">{ico(I_WARN, 18)}<span>{{{{step.warn}}}}</span></span></sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -359,6 +360,8 @@ def page(title, body, w, h, js=None, props=None, views=None):
     js = (js or logic).replace("__STATE__", start)
     if "histVals" in js:
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
+    if "this.step(" in js:
+        js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + STEPJS, 1)
     if js and "this.askVals(" in js:
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + ASKJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"

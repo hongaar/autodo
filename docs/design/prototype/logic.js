@@ -44,7 +44,7 @@ class Component extends DCLogic {
         steps: ['Make an appointment with your municipality.', 'Take a recent passport photo and the old passport along.', "Add a scan of the new one to Papers, or tell me its date. I'll close this card."], go: '', sources: ['Passport Noor, scan of 11 Dec, in Papers'], copy: [],
         meta: 'Passport · Household', body: "Many countries want a passport that is valid for 3 to 6 months after you travel, so I put this card here 4 months ahead.", facts: 'Runs out  2 Apr 2027\nFor       Noor', done: "I've renewed it", stamp: 'Done', said: 'Passport renewal noted.' },
       car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
-        steps: ['Pick a day in the last week of January.', 'Book on garagesmit.example or call 010 555 01 42.', "Tell me the date and I'll put it in the outlook."], go: 'Open garagesmit.example', sources: ['Inspection report 2026, in Papers', 'Reminder letter from RDW, 1 Dec, in Papers'], copy: [],
+        steps: ['Pick a day in the last week of January.', { t: 'Book on garagesmit.example or call 010 555 01 42.', site: 'garagesmit.example', call: '010 555 01 42' }, "Tell me the date and I'll put it in the outlook."], go: '', sources: ['Inspection report 2026, in Papers', 'Reminder letter from RDW, 1 Dec, in Papers'], copy: [],
         meta: 'Car · Household', body: 'Last year you went to Garage Smit. They have slots in the last week of January.', facts: 'Expires  14 Feb 2027\nLast     Garage Smit, € 59', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }
     };
   }
@@ -120,17 +120,6 @@ class Component extends DCLogic {
     const rows = [...(c.mail ? c.mail.attach : []), ...c.sources].map((l) => (/in Papers$/.test(l) ? row(paper(l), 'paper', 'Papers') : row(l, 'plain', '')));
     if (c.mail) rows.push(row('Open in Proton Mail', 'mail', '', true), row('Answer in your mail app', 'reply', '', true));
     return rows;
-  }
-  // A step's words and what it offers: a site from the mail, a value to copy, a call, a paper (step-actions).
-  step(x, i, s) {
-    const d = typeof x === 'string' ? { t: x } : x;
-    const act = (kind, label, title, more) => ({ label, title: title || '', out: kind === 'out', inside: kind === 'in', copies: kind === 'copy', cls: '', copy: () => {}, ...more });
-    const acts = [];
-    if (d.site) acts.push(act('out', 'Open ' + d.site, 'Opens ' + d.site));
-    if (d.copy) acts.push(act('copy', s.copied === d.copy ? 'Copied' : 'Copy ' + d.copy, '', { cls: s.copied === d.copy ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(d.copy).catch(() => {}); } catch (e) {} this.put({ copied: d.copy }); } }));
-    if (d.call) acts.push(act('out', 'Call ' + d.call, 'Calls ' + d.call));
-    if (d.paper) acts.push(act('in', 'Open ' + d.paper));
-    return { n: (i + 1) + '.', text: d.t, acts, has: acts.length > 0, warn: d.other ? 'The mail came from ' + d.other + '.' : '' };
   }
   block(b) {
     const seg = (x) => (x.a ? { isLink: true, isText: false, text: x.a, title: 'Opens ' + x.host } : { isLink: false, isText: true, text: x.t });
