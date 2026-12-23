@@ -260,5 +260,7 @@
   "sort.fyi": "For reading",
   "sort.action": "Needs you",
   "sort.document": "For reading, papers kept",
-  "sort.review": "Not sorted yet"
+  "sort.review": "Not sorted yet",
+  "call.mark.show": "Show what {name} stands for",
+  "call.mark.again": "Show {name} again"
 }

@@ -273,6 +273,9 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Marks, not pictograms.** The icon set is pen marks: a tick, a circle around a word, an underline, a
   strike-through, a margin arrow, an asterisk, a paperclip. Navigation uses words. An icon never stands
   alone without a label, except search and close.
+- **Text for a machine** (what went to an AI model and what came back) is DM Mono 13 on a light tint of the ink,
+  wrapped and never scrolled sideways. A word that was hidden is under the highlighter, and a press shows what it
+  stands for.
 - **Stamps** are the reward. A rotated, outlined, uppercase mono word in `stamp` red ("PUT AWAY", "PAID",
   "PUT BACK") appears when something is finished, briefly, and in Put away. Never as decoration.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.

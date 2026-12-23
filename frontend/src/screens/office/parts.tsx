@@ -149,6 +149,20 @@ export function useFormat() {
     time: (iso: string) => clock(new Date(iso), locale, { timeZone: "UTC" }),
     day: (iso: string) =>
       new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
+    seconds: (ms: number) =>
+      (ms / 1000).toLocaleString(locale, {
+        style: "unit",
+        unit: "second",
+        unitDisplay: "long",
+        maximumFractionDigits: 1,
+      }),
+    /** The cost of AI calls, from millionths: small amounts keep the digits that say something. */
+    smallMoney: (micro: number, currency: string) =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        maximumFractionDigits: micro < 100_000 ? 4 : 2,
+      }).format(micro / 1_000_000),
     money: (m: Money) =>
       new Intl.NumberFormat(locale, { style: "currency", currency: m.currency }).format(m.minor / 100),
   };

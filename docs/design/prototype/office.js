@@ -765,7 +765,7 @@ class Component extends DCLogic {
       };
       const asks = { title: 'Record AI calls', lines: [
           'For 24 hours I keep the text of the last 50 calls: what I sent, with the real names beside it, and what came back.',
-          'I keep it in memory only. It is not in the backup or in any log. It is gone when the 24 hours are over, when you stop, and when autodo restarts.',
+          'I keep it in memory only. It is not in the backup or in any log. It is gone when the 24 hours are over, when you stop, and when I restart.',
           'Everyone who can log in here can look inside. A chat question shows only to the person who asked it.'],
         buttons: [{ label: 'Record for 24 hours', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, rec: true } }) }, { label: 'Cancel', go: shut }] };
       const one = calls.find((c) => 'call:' + c.id === s.sheet);

@@ -84,6 +84,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock, port: int = P
         terminate=processes.terminate_all,
         ready=instance.ready,
         intervals=instance.job_intervals,
+        every_tick=lambda: instance.llm.end_recording(),  # its day is over (LLM-023.b)
     )
     instance.on_unlock(scheduler.wake)
     instance.on_unlock(instance.sharing.start)  # the lease loop (SHR-002, design D5)

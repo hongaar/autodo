@@ -365,7 +365,13 @@ sections are a plain menu on the left.
 - The AI cost this month against the limit, as a sentence, with "Change the limit in Connections".
 - The model in use and whether it runs here or online, and whether names and numbers are hidden first; both
   change in Connections. IBANs and other ID numbers are always hidden.
-- "What was sent last": each item unfolds to show exactly what left the computer, with names and numbers hidden.
+- "Look inside AI calls": off until someone presses "Record for a day" and confirms in a side sheet that says what is
+  kept, where and who can look. While it is on: who turned it on, when it stops, "Stop and delete", and the last
+  calls, ten at first. A call opens in a side sheet: what was sent (instructions folded, hidden words marked), what
+  came back, and what was hidden and by what. A call of a model on this computer offers "Try the name hiding".
+- "How <model> does, the last 30 days": per task its answers, the ones that were not usable or unsure, the usual
+  time and the cost.
+- "What was sent last": each item unfolds to its time, the kinds of text and how many names and numbers were hidden.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 
 **This installation** ![](screens/backoffice-computer-wide.png)

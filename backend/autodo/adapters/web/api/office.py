@@ -7,6 +7,7 @@ level, and the row for money that no call changes.
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal
@@ -67,6 +68,8 @@ from autodo.adapters.web.api.contracts.office import (
     FeedPause,
     FolderName,
     Health,
+    HiddenValue,
+    HidingView,
     Home,
     How,
     IdPaper,
@@ -115,7 +118,11 @@ from autodo.adapters.web.api.contracts.office import (
     PriceChange,
     Privacy,
     PrivacyState,
+    Problem,
     Profile,
+    RecordedCallView,
+    RecordedRow,
+    RecorderView,
     Remember,
     Replacement,
     Said,
@@ -141,6 +148,7 @@ from autodo.adapters.web.api.contracts.office import (
     Tailscale,
     TailscaleKey,
     TakeOver,
+    TaskNumbersView,
     TidyChange,
     Tidying,
     TrustChoice,
@@ -166,7 +174,9 @@ from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
-from autodo.core.llm.gateway import split_key
+from autodo.core.llm.gateway import CUT_OFF, INVALID, UNREACHABLE, split_key
+from autodo.core.llm.recorder import RecordedCall
+from autodo.core.llm.redaction import Hidden
 from autodo.core.llm.suggest import suggested_model
 from autodo.core.scopes.stocks import STOCKS, next_stock
 from autodo.core.tuning import Example as TuningExample
@@ -294,6 +304,7 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
         privacy=PrivacyState(
             spent=minor(instance.llm.spent_micro(), instance.llm.currency()),
             hide_names=instance.llm.hide_names(),
+            recording=instance.llm.recording() is not None,
         ),
         installation=InstallationState(
             name=instance.instance_name(),
@@ -1886,12 +1897,13 @@ def backup(user: _deps.User, instance: Inst, web: WebApp) -> Done:
 
 # ── Privacy (CFG-012) ────────────────────────────────────────────────────────────
 @router.get("/privacy", response_model=Privacy)
-def privacy(_user: _deps.User, instance: Inst) -> Privacy:
+def privacy(user: _deps.User, instance: Inst) -> Privacy:
     llm = instance.llm
     currency = llm.currency()
     limit = llm.limit_micro()
     chosen = llm.chosen()
     sent, _total = llm.egress(None, None, 0, 10)
+    recording = llm.recording()
     return Privacy(
         spent=minor(llm.spent_micro(), currency),
         limit=None if limit is None else minor(limit, currency),
@@ -1908,6 +1920,100 @@ def privacy(_user: _deps.User, instance: Inst) -> Privacy:
             )
             for a in sent
         ],
+        recorder=None
+        if recording is None
+        else RecorderView(
+            by=instance.profile.name(recording.by),
+            until=recording.until,
+            calls=[RecordedRow(**recorded_row(c)) for c in llm.recorded(user)],
+        ),
+        tasks=[TaskNumbersView(**dataclasses.asdict(n)) for n in llm.numbers()],
+    )
+
+
+PROBLEMS: dict[str, Problem] = {
+    CUT_OFF: "cut_off",
+    "empty": "empty",
+    "not JSON": "not_json",
+    "not an object": "not_object",
+    "no confidence": "no_confidence",
+}
+
+
+def recorded_row(call: RecordedCall) -> dict[str, Any]:
+    problem: Problem | None = None
+    if call.outcome == UNREACHABLE:
+        problem = "unreachable"
+    elif call.outcome == INVALID:
+        problem = PROBLEMS.get(call.error, "wrong_shape")
+    sure = None if call.confidence_pm is None else round(call.confidence_pm / 10)
+    return {
+        "id": call.id,
+        "at": call.at,
+        "workload": call.workload,
+        "sure": sure,
+        "problem": problem,
+    }
+
+
+def hidden_values(hidden: tuple[Hidden, ...]) -> list[HiddenValue]:
+    return [HiddenValue(placeholder=h.placeholder, value=h.value, by=h.by.value) for h in hidden]
+
+
+@router.post("/privacy/recorder", response_model=Done)
+def record(user: _deps.User, instance: Inst) -> Done:
+    """Keep the text of the next calls in memory, for a day (LLM-023)."""
+    instance.llm.start_recording(user)
+    return Done()
+
+
+@router.delete("/privacy/recorder", response_model=Done)
+def stop_recording(user: _deps.User, instance: Inst) -> Done:
+    """Stop, and delete every recorded call (LLM-023.c)."""
+    instance.llm.stop_recording(user)
+    return Done()
+
+
+@router.get("/privacy/calls/{call}", response_model=RecordedCallView)
+def recorded(call: str, user: _deps.User, instance: Inst) -> RecordedCallView:
+    """One recorded call; someone else's chat does not exist (CFG-047.d)."""
+    llm = instance.llm
+    try:
+        found = llm.recorded_call(user, call)
+    except ModelRefused:
+        raise ApiError(404, "not_found") from None
+    return RecordedCallView(
+        **recorded_row(found),
+        service=found.service,
+        model=found.model,
+        online=not found.local,
+        duration_ms=found.latency_ms,
+        tokens_in=found.tokens_in,
+        tokens_out=found.tokens_out,
+        cost_micro=found.cost_micro,
+        currency=llm.currency(),
+        instructions=found.instructions,
+        input=found.input_json,
+        answer=found.answer,
+        thinking=found.thinking,
+        hidden=hidden_values(found.hidden),
+        left_out=found.left_out,
+    )
+
+
+@router.get("/privacy/calls/{call}/hiding", response_model=HidingView)
+def try_hiding(call: str, user: _deps.User, instance: Inst) -> HidingView:
+    """What an online service would have been sent; nothing is sent or changed (RED-012.b)."""
+    try:
+        tried = instance.llm.try_hiding(user, call)
+    except ModelRefused:
+        raise ApiError(404, "not_found") from None
+    if tried is None:
+        raise ApiError(503, "names_not_hidden")
+    return HidingView(
+        instructions=tried.instructions,
+        input=tried.input_json,
+        hidden=hidden_values(tried.hidden),
     )
 
 

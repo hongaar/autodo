@@ -323,6 +323,7 @@ class ChatService:
                     progress=progress,
                     thoughts=thought,
                     output_schema=schema,
+                    owner=found.user,
                 )
             except GatewayError as exc:
                 reply = f"The assistant could not answer: {exc}"

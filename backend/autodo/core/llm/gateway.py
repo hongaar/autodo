@@ -18,8 +18,11 @@ from typing import Any, cast
 
 from jsonschema import Draft202012Validator
 
+from autodo.core import redaction as secrets
 from autodo.core.llm.costs import MICRO, call_cost
+from autodo.core.llm.recorder import RecordedCall
 from autodo.core.llm.redaction import (
+    Hidden,
     KnownValue,
     KnownValueRejected,
     Redactor,
@@ -125,6 +128,10 @@ def read_settings(get: Callable[[str], str | None]) -> AiSettings:
         thinking=Thinking.ON if get(THINKING_SETTING) == "on" else Thinking.OFF,
         limit_micro=_amount_micro(get(LIMIT_SETTING), MICRO),
     )
+
+
+def _input_json(data: Any) -> str:
+    return json.dumps(data, ensure_ascii=False, sort_keys=True)
 
 
 def _check(answer: ModelAnswer, schema: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
@@ -241,6 +248,9 @@ class _Tried:
     output: dict[str, Any] | None = None
     error: str = ""
     thinking: str = ""
+    request: ModelRequest | None = None
+    answer: str = ""
+    """The answer as it came back; only the recorder keeps it (LLM-024)."""
 
 
 @dataclass
@@ -262,6 +272,21 @@ class _Call:
     """The language the answer's texts for people are written in (LNG-003)."""
     output_schema: dict[str, Any] = field(default_factory=dict[str, Any])
     """The schema the model is asked to answer in."""
+    owner: str | None = None
+    """The user whose chat the call is for (CFG-047)."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class HidingTried:
+    """What an online service would have been sent, had it been asked (RED-012)."""
+
+    instructions: str
+    input_json: str
+    hidden: tuple[Hidden, ...]
+
+
+def _keep_nothing(_call: RecordedCall) -> None:
+    """The recorder of a gateway without one."""
 
 
 class Gateway:
@@ -275,6 +300,8 @@ class Gateway:
         clock: Callable[[], datetime],
         known_values: Callable[[], Sequence[KnownValue]] | None = None,
         language: Callable[[], str] | None = None,
+        recording: Callable[[], bool] | None = None,
+        record: Callable[[RecordedCall], None] | None = None,
     ) -> None:
         self.registry = registry
         self.store = store
@@ -286,6 +313,9 @@ class Gateway:
         """Values every call redacts, such as known subjects (SBJ-009)."""
         self.language = language or (lambda: "en")
         """The instance language, told to workloads that write for people (LNG-003)."""
+        self.recording = recording or (lambda: False)
+        """Whether the recorder is on; while it is off, nothing is built for it (LLM-023)."""
+        self.record: Callable[[RecordedCall], None] = record or _keep_nothing
 
     # ── the chosen models ───────────────────────────────────────────────────
     def settings(self) -> AiSettings:
@@ -342,6 +372,7 @@ class Gateway:
         thoughts: Thoughts | None = None,
         language: str | None = None,
         output_schema: dict[str, Any] | None = None,
+        owner: str | None = None,
     ) -> Outcome:
         """Send one call to the chosen model (LLM-001, LLM-006, LLM-020, RED-005).
 
@@ -350,7 +381,8 @@ class Gateway:
         ``language`` overrides the instance language (an eval
         case's own language, LNG-011). ``output_schema`` is a narrower schema to ask this call's
         answer in, such as chat's offered tools (CHT-026). Not every service enforces it, so the
-        answer is still checked against the workload's own.
+        answer is still checked against the workload's own. ``owner`` is the user whose chat the
+        call is for: a recorded call of a chat is theirs alone (CFG-047).
         """
         workload = self.registry.get(workload_name)
         if workload is None:
@@ -369,11 +401,14 @@ class Gateway:
             thoughts=thoughts,
             language=language or self.language(),
             output_schema=output_schema or workload.output_schema,
+            owner=owner,
         )
         try:
             return self._run(call)
         finally:
-            self._record(call, tuple(data))
+            attempt = self._record(call, tuple(data))
+            if attempt is not None and self.recording():
+                self.record(self._recorded(call, attempt))
 
     def _wait(self, call: _Call, reason: str, detail: str = "") -> Waiting:
         with self.store.session() as session:
@@ -439,22 +474,43 @@ class Gateway:
         """Hide what must not leave, once per call; ``False`` means wait (RED-001, RED-009-011)."""
         if call.redactor is not None:
             return True
-        redactor = Redactor(known=call.known)
-        texts = [redactor.patterns(redactor.apply_known(s)) for s in strings_of(call.data)]
-        texts.append(redactor.patterns(redactor.apply_known(call.workload.instructions)))
-        if call.settings.hide_names:
-            if call.progress is not None:
-                call.progress(HIDING_NAMES)
+        find = call.settings.hide_names
+        if find and call.progress is not None:
+            call.progress(HIDING_NAMES)
+        redactor = self._hide(call.known, call.data, call.workload.instructions, find)
+        if redactor is None:
+            return False
+        call.names_hidden = find
+        call.redactor = redactor
+        return True
+
+    def _hide(
+        self, known: tuple[KnownValue, ...], data: Any, instructions: str, find: bool
+    ) -> Redactor | None:
+        """The placeholders for a text; ``None`` when the name finder could not run."""
+        redactor = Redactor(known=known)
+        texts = [redactor.patterns(redactor.apply_known(s)) for s in strings_of(data)]
+        texts.append(redactor.patterns(redactor.apply_known(instructions)))
+        if find:
             try:
                 found = self.names.find(texts)
             except NameFinderFailed:
-                return False
+                return None
             redactor.add_entities([(f.kind, f.text) for f in found])
-            call.names_hidden = True
-        else:
-            call.names_hidden = False
-        call.redactor = redactor
-        return True
+        return redactor
+
+    def try_hiding(self, call: RecordedCall) -> HidingTried | None:
+        """Hide what an online model would not get to see in a recorded call, sending nothing
+        (RED-012); ``None`` when the name finder could not run."""
+        data = json.loads(call.input_json)
+        redactor = self._hide(call.known, data, call.instructions, True)
+        if redactor is None:
+            return None
+        instructions = redactor.redact(call.instructions)
+        input_json = _input_json(map_strings(data, redactor.redact))
+        return HidingTried(
+            instructions, input_json, redactor.hidden_in(f"{instructions}\n{input_json}")
+        )
 
     def _request(self, call: _Call, target: Target) -> ModelRequest:
         data: Any = call.data
@@ -469,7 +525,7 @@ class Gateway:
         return ModelRequest(
             call.workload.name,
             instructions,
-            json.dumps(data, ensure_ascii=False, sort_keys=True),
+            _input_json(data),
             call.output_schema,
             max_output_tokens=THINKING_OUTPUT_TOKENS if thinking else 1024,
             thinking=thinking,
@@ -486,7 +542,12 @@ class Gateway:
             answer: ModelAnswer = provider.complete(request)
         except ProviderFailure as exc:
             return _Tried(
-                target, UNREACHABLE, body=exc.body, latency_ms=exc.duration_ms, error=str(exc)
+                target,
+                UNREACHABLE,
+                body=exc.body,
+                latency_ms=exc.duration_ms,
+                error=str(exc),
+                request=request,
             )
         tried = _Tried(
             target,
@@ -496,6 +557,8 @@ class Gateway:
             tokens_out=answer.tokens_out,
             body=answer.body,
             thinking=answer.thinking,
+            request=request,
+            answer=answer.text,
         )
         output, reason = _check(answer, schema)
         if output is None:
@@ -610,10 +673,10 @@ class Gateway:
         return True, f"answered in {tried.latency_ms} ms"
 
     # ── records (MSC-010, LLM-009) ──────────────────────────────────────────
-    def _record(self, call: _Call, fields: tuple[str, ...]) -> None:
+    def _record(self, call: _Call, fields: tuple[str, ...]) -> Attempt | None:
         t = call.tried
         if t is None:
-            return
+            return None
         local = t.target.is_local
         attempt = Attempt(
             call_id=call.call_id,
@@ -645,3 +708,40 @@ class Gateway:
         )
         with self.store.session() as session:
             session.add_attempts([attempt])
+        return attempt
+
+    def _recorded(self, call: _Call, attempt: Attempt) -> RecordedCall:
+        """The call with its text, for the recorder (LLM-024); registered secrets left out."""
+        tried = call.tried
+        if tried is None or tried.request is None:
+            raise RuntimeError("a recorded call without a request")
+        request = tried.request
+        # Cleaned before it becomes JSON again: a secret with a quote in it is escaped there.
+        input_json = _input_json(map_strings(json.loads(request.input_json), secrets.redact))
+        hidden = (
+            call.redactor.hidden_in(f"{request.instructions}\n{request.input_json}")
+            if call.redactor is not None and attempt.egress
+            else ()
+        )
+        return RecordedCall(
+            id=attempt.call_id,
+            at=attempt.at,
+            workload=attempt.workload,
+            service=attempt.service_name,
+            model=tried.target.model.name,
+            local=not attempt.egress,
+            outcome=attempt.outcome,
+            error=secrets.redact(tried.error),
+            confidence_pm=attempt.confidence_pm,
+            latency_ms=attempt.latency_ms,
+            tokens_in=attempt.tokens_in,
+            tokens_out=attempt.tokens_out,
+            cost_micro=attempt.cost_micro,
+            instructions=secrets.redact(request.instructions),
+            input_json=input_json,
+            answer=secrets.redact(tried.answer),
+            thinking=secrets.redact(tried.thinking),
+            hidden=tuple(Hidden(h.placeholder, secrets.redact(h.value), h.by) for h in hidden),
+            known=() if attempt.egress else call.known,
+            owner=call.owner,
+        )
