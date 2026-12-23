@@ -224,3 +224,13 @@ instance CA certificate's fingerprint where that address uses it. The code SHALL
 - **GIVEN** neither LAN access nor the tailnet is on
 - **WHEN** `alex` chooses Add a phone
 - **THEN** no code SHALL show, and the sheet SHALL say how to turn on "Open on your tailnet"
+
+### Requirement: USR-013 A session per address
+Instances opened on one host name at different ports SHALL keep separate sessions in one browser, although a
+browser shares its cookies between ports.
+
+#### Scenario: USR-013.a Two instances on one host name
+- **GIVEN** a user logged in to an instance at `https://localhost:8443`
+- **WHEN** the same browser sets up, logs out of and logs in to another instance at `https://localhost:8444`
+- **THEN** the session at `https://localhost:8443` SHALL stay valid throughout, and each instance SHALL accept only
+  its own session

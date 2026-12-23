@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, Query, Request
 
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api._errors import ApiError
 
 if TYPE_CHECKING:
@@ -31,9 +32,7 @@ def page(request: Request) -> tuple[str, str]:
 
 def user(request: Request) -> str:
     """The name of the session's user; ``401 login_required`` without one (API-002.a)."""
-    from autodo.adapters.web.app import COOKIE
-
-    token = request.cookies.get(COOKIE)
+    token = cookies.read(request, cookies.SESSION)
     found = instance(request)
     session = found.sessions.get(token) if token and found.unlocked else None
     if session is None:

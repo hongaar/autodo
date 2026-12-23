@@ -20,6 +20,7 @@ from fastapi.responses import RedirectResponse, Response
 from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
+from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _errors as api_errors
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.health import HealthReport, Status
@@ -32,7 +33,6 @@ HERE = Path(__file__).parent
 HEALTH_MAX_AGE = timedelta(minutes=5)
 SLOW_REQUEST_S = 1.0
 """A request that takes this long or longer is logged with its time."""
-COOKIE = "__Host-autodo_session"
 TAB_HEADER = "X-Autodo-Tab"
 """The app tab a request comes from, so its own change is not echoed back to it (API-009.c)."""
 UNCLAIMED_PATHS = (
@@ -156,7 +156,7 @@ class Web:
 
     def user(self, request: Request) -> str | None:
         """The session's user, or ``None`` when nobody is logged in (USR-005)."""
-        token = request.cookies.get(COOKIE)
+        token = cookies.read(request, cookies.SESSION)
         instance = self.instance
         if not token or not instance.unlocked:
             return None
