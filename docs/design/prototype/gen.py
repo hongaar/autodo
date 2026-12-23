@@ -356,6 +356,7 @@ def page(title, body, w, h, js=None, props=None, views=None):
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
     if views:
         props += ',"view":{"editor":"enum","options":%s,"default":%s}' % (json.dumps([v[0] for v in views]), json.dumps(views[0][0]))
+    props = props.replace("'", "&#39;")  # the attribute itself is single-quoted
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -2534,6 +2535,7 @@ def sheet(wide):
                   <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 16px; font-weight: 500; line-height: 1.3">{{{{r.title}}}}</div></sc-if>
                   <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
                   <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
+                  <sc-if value="{{{{r.hasSegs}}}}" hint-placeholder-val="{{{{false}}}}"><pre data-call-text style="margin: 4px 0 0; width: calc(100% + 16px); box-sizing: border-box; background: {{{{soft}}}}; border-radius: 10px; padding: 10px 12px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{{{r.segs}}}}" as="x" hint-placeholder-count="1"><sc-if value="{{{{x.isText}}}}" hint-placeholder-val="{{{{true}}}}">{{{{x.text}}}}</sc-if><sc-if value="{{{{x.isMark}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{x.flip}}}}" aria-pressed="{{{{x.on}}}}" aria-label="{{{{x.say}}}}" style="background: {{{{hl}}}}; color: {{{{hlText}}}}; border: 0; border-radius: 4px; padding: 1px 4px; font: inherit; line-height: 1.4">{{{{x.text}}}}</button></sc-if></sc-for></pre></sc-if>
                   <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 4px 0 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
                   <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
                     <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
@@ -2655,6 +2657,9 @@ CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a ma
 KNOW = [("What I know", {"sec": "know"}), ("Facts, with the summary", {"sec": "know", "kt": "Facts"}),
         ("What the summary is made from", {"sec": "know", "kt": "Facts", "sheet": "sum:sumH"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
         ("Changing a warranty", {"sec": "know", "sheet": "w:k14"}), ("A warranty that ended", {"sec": "know", "sheet": "p:k15"})]
+PRIV = [("Privacy", {"sec": "priv"}), ("Turning on the recorder", {"sec": "priv", "sheet": "rec"}), ("Recording", {"sec": "priv", "f": {"rec": True}}),
+        ("Inside a call", {"sec": "priv", "sheet": "call:c1", "f": {"rec": True}}), ("An answer that was not usable", {"sec": "priv", "sheet": "call:c2", "f": {"rec": True}}),
+        ("Inside a call on this computer", {"sec": "priv", "sheet": "call:c1", "f": {"rec": True, "model": "qwen"}})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
@@ -2668,12 +2673,12 @@ if "open('backup')" in officejs:  # cloud storage after setup (#251)
              ("Where your papers are kept", {"sheet": "papers"}), ("A folder on your computer", {"sheet": "papers:here"}), ("Where the backup goes", {"sheet": "backup"}),
              ("Two versions", {"sheet": "fork"}), ("Use other data", {"sheet": "replace:proton"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
-      [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]])
+      [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]] + [(f"Privacy: {v}", s) for v, s in PRIV[1:]])
 board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280, 860, ojsw, OPROPS)
 for sec, name in SECTIONS:
     if sec != "may":
         board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
-              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else KNOW if sec == "know" else [(name, {"sec": sec})])
+              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else KNOW if sec == "know" else PRIV if sec == "priv" else [(name, {"sec": sec})])
 
 # ---------------------------------------------------------------- Your profile: a page of its own, plain, opened from your menu (UIX-027, CFG-032)
 def profile_page(wide):
