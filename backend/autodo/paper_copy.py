@@ -465,8 +465,7 @@ class _Reading:
     def _added(self, path: str) -> None:
         scope_id, top, folders = self._area(path)
         if "/" not in path:
-            inbox = self.instance.inbox
-            default = inbox.default_scope() or self.instance.scopes.default_area().id
+            default = self.instance.inbox.default_scope()
             self._take(path, default, True, None, None, None)
             return
         if scope_id is None:

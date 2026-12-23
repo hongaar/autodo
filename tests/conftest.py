@@ -11,6 +11,7 @@ import ipaddress
 import os
 import socket
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -91,3 +92,19 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         where = Path(str(item.path)).relative_to(root).as_posix()
         if where.startswith(SLOW_PATHS):
             item.add_marker(pytest.mark.slow)
+
+
+@pytest.fixture(autouse=True)
+def _secrets_stay_in_their_test() -> Iterator[None]:
+    """The registry of secrets is one per process: without this, a password one test registers is
+    masked in the output of every later test."""
+    try:
+        from autodo.core import redaction
+    except ImportError:  # the launcher twin's CI job runs without autodo installed
+        yield
+        return
+    before = set(redaction._secrets)  # pyright: ignore[reportPrivateUsage]
+    yield
+    redaction.forget_all()
+    for value in before:
+        redaction.register(value)

@@ -55,7 +55,6 @@ MAX_SIZE = 50 * 1024 * 1024
 """The largest file the inbox takes (INB-002.b)."""
 TEXT_LIMIT = 2000
 """How much of a file's text ``scope.assign`` sees (INB-004)."""
-NO_DEFAULT = "choose a default area on the File inbox page first"
 NO_FOLDER = "the cloud storage that keeps the papers has no inbox folder"
 NOT_CONNECTED = "the cloud storage that keeps the papers is not connected"
 ONLY_IN_AUTODO = "papers are kept only in autodo, so files are uploaded in the app"
@@ -134,13 +133,12 @@ class InboxService:
         return ObjectStore(self.instance.backend, self.instance.keys)
 
     # ── settings and where the folder is (INB-003, STO-016) ─────────────────
-    def default_scope(self) -> int | None:
+    def default_scope(self) -> int:
+        """The area chosen for the inbox, else the default area (SCP-011)."""
         with self._session() as session:
             raw = session.get_setting(DEFAULT_SCOPE)
-            if raw is None or not raw.isdigit():
-                return None
-            found = session.get_scope(int(raw))
-        return None if found is None else found.id
+            found = session.get_scope(int(raw)) if raw is not None and raw.isdigit() else None
+        return self.instance.scopes.default_area().id if found is None else found.id
 
     def set_default_scope(self, by: str, scope_id: int) -> None:
         scope = self.instance.scopes.scope(scope_id)
@@ -195,7 +193,7 @@ class InboxService:
 
     def sweeps(self) -> bool:
         """Whether ``inbox-sweep`` has anything to do: a folder to read, or files to retry."""
-        if self.location() is not None and self.default_scope() is not None:
+        if self.location() is not None:
             return True
         with self._session() as session:
             return bool(session.waiting_inbox_files())
@@ -246,23 +244,19 @@ class InboxService:
         files: list[tuple[str, str, bytes]],
         scope_id: int | None,
         *,
-        fallback: int | None = None,
         later: bool = False,
     ) -> list[Received]:
         """Take uploaded files into ``scope_id``, or detect each file's scope when ``None``,
-        starting from the default scope or else ``fallback``. With ``later`` a file is only
+        starting from the default scope. With ``later`` a file is only
         recorded; :meth:`process` reads and files it (ARC-020)."""
         if scope_id is not None:
             self.instance.scopes.scope(scope_id)
-        default = (self.default_scope() or fallback) if scope_id is None else scope_id
+        default = self.default_scope() if scope_id is None else scope_id
         received: list[Received] = []
         for name, mime, data in files:
             shown = _name(name)
             if len(data) > MAX_SIZE:
                 received.append(Received(shown, refused="it is larger than the 50 MB limit"))
-                continue
-            if default is None:
-                received.append(Received(shown, refused=f"to detect its area, {NO_DEFAULT}"))
                 continue
             item_id = self._take(
                 f"user:{by}",
@@ -300,8 +294,6 @@ class InboxService:
         if reason is not None:
             raise JobSkipped(f"{reason}{again}")
         default = self.default_scope()
-        if default is None:
-            raise JobSkipped(f"{NO_DEFAULT}, so the inbox folder can be swept{again}")
         folder = self.folder()
         if folder is None:
             raise JobSkipped(f"{NO_FOLDER}{again}")

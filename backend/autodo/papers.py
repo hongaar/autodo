@@ -194,21 +194,11 @@ class PapersService:
         self.instance.archive.set_fields(by, item_id, form)
 
     # ── adding a paper (ARC-020) ────────────────────────────────────────────
-    def default_area(self) -> int | None:
-        """Where a paper added in All areas goes first: the inbox's default, else the first area."""
-        chosen = self.instance.inbox.default_scope()
-        if chosen is not None:
-            return self.area_of(chosen)
-        areas = list(self._areas())
-        return areas[0] if areas else None
-
     def add(self, by: str, name: str, mime: str, data: bytes, area: int | None) -> Added:
-        """Take a file into the inbox, in ``area`` or else detected from the default area; it is
+        """Take a file into the inbox, in ``area`` or else a detected one; it is
         read and filed by :meth:`read`."""
         inbox = self.instance.inbox
-        (got,) = inbox.upload(
-            by, [(name, mime, data)], area, fallback=self.default_area(), later=True
-        )
+        (got,) = inbox.upload(by, [(name, mime, data)], area, later=True)
         if got.item_id is None:
             raise ActionRefused(got.refused or "refused")
         return self.added(got.item_id)

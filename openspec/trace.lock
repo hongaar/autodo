@@ -4341,12 +4341,6 @@
       },
       "text": "de0e9f417403e989"
     },
-    "INB-003.d": {
-      "tests": {
-        "tests/integration/test_file_inbox.py::test_no_sweep_without_a_default_scope": "19d58bccfd590c71"
-      },
-      "text": "9eb7e07d29329b62"
-    },
     "INB-003.e": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_the_inbox_folder_on_this_computer": "9921e657439dbbbd"
@@ -4358,6 +4352,12 @@
         "tests/integration/test_file_inbox.py::test_no_folder_while_papers_stay_in_autodo": "716c2a8d5ff9f8d6"
       },
       "text": "5c7bf0f9aca0da60"
+    },
+    "INB-003.g": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_the_default_area_is_used_when_none_is_chosen": "56068b626245f7e1"
+      },
+      "text": "3bdd3fdf20c7d273"
     },
     "INB-004.a": {
       "tests": {

@@ -40,7 +40,7 @@ The inbox SHALL take uploads of one or more files at once from a logged-in user,
 - **THEN** a `scope.assign` call SHALL be made for it, the file SHALL belong to `Example BV`, and the upload SHALL be attributed to `alex`
 
 ### Requirement: INB-003 The inbox folder
-The inbox folder SHALL be `Inbox` in the place where papers are kept (ARC-014): the papers folder of a service with the `inbox` ability (STO-016), or the folder on this computer. While there is one and the inbox has a default scope, `inbox-sweep` SHALL take each file in it, at any depth except under `archive`, whose path and sha256 it has not taken before, then archive it (INB-007), and delete nothing there. Otherwise the sweep SHALL read nothing and record a `skipped` run saying why.
+The inbox folder SHALL be `Inbox` in the papers folder of a service with the `inbox` ability (STO-016), or in the folder on this computer (ARC-014). `inbox-sweep` SHALL make it where missing, take each file, except under `archive`, whose path and sha256 it has not taken before, archive it (INB-007), and delete nothing there. Without a place for it, the sweep SHALL read nothing and record a `skipped` run saying why. The default scope SHALL be `papers.inbox_area`, else the default area (SCP-011).
 
 #### Scenario: INB-003.a Files in the folder are picked up
 - **GIVEN** papers are kept in Proton Drive, the default scope is `Household`, and the inbox folder holds `Scan 12 March.PDF` and `bank/Statement Q1.xml`
@@ -57,11 +57,6 @@ The inbox folder SHALL be `Inbox` in the place where papers are kept (ARC-014): 
 - **WHEN** `inbox-sweep` runs
 - **THEN** the run SHALL be `skipped` saying the cloud storage that keeps the papers has no inbox folder
 
-#### Scenario: INB-003.d No sweep without a default scope
-- **GIVEN** papers are kept in Proton Drive and no default scope is chosen for the inbox
-- **WHEN** `inbox-sweep` runs
-- **THEN** it SHALL read nothing from the inbox folder and record a `skipped` run saying a default area for papers must be chosen (`papers.inbox_area`)
-
 #### Scenario: INB-003.e The folder on this computer
 - **GIVEN** papers are kept in a temporary folder mounted at `/papers`, a default scope, and `Scan.pdf` in `/papers/Inbox`
 - **WHEN** `inbox-sweep` runs
@@ -71,6 +66,11 @@ The inbox folder SHALL be `Inbox` in the place where papers are kept (ARC-014): 
 - **GIVEN** `papers.copy_to` is `nowhere` and Proton Drive is connected
 - **WHEN** `inbox-sweep` runs
 - **THEN** it SHALL read nothing from Proton Drive and record a `skipped` run saying papers are kept only in autodo, so files are uploaded in the app
+
+#### Scenario: INB-003.g No area chosen for the inbox
+- **GIVEN** papers are kept in Proton Drive in a papers folder without an `Inbox`, the default area is `Household` (SCP-011), and `papers.inbox_area` is not set
+- **WHEN** the scheduler's jobs are listed and `inbox-sweep` runs, then `letter.pdf` is put in the `Inbox` and it runs again
+- **THEN** `inbox-sweep` SHALL be among the jobs, the first run SHALL make the `Inbox` folder, and the second SHALL take `letter.pdf` into `Household`
 
 ### Requirement: INB-004 Detecting a file's scope
 A folder file, or an upload with `Detect automatically`, SHALL be stored in the inbox's default scope and placed with `scope.assign` (SCP-007) against every scope's effective context. The request SHALL carry only the file's name, type and size and, unless it is a statement, the first 2000 characters of its text, read locally (OCR for scans and photos, ARC-010), never its bytes. Redaction (RED) and the egress log (LLM-009) SHALL apply.
