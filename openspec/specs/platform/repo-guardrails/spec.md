@@ -198,3 +198,14 @@ The guardrail self-check SHALL verify that `.claude/settings.json` denies the Re
 #### Scenario: GRD-013.c The launcher e2e test uses a throwaway instance
 - **WHEN** `scripts/launcher-e2e` defaults its instance to `autodo`
 - **THEN** the self-check SHALL fail and say that tests use a throwaway instance name
+
+### Requirement: GRD-014 The stable instance on Windows is off limits to agents
+The guardrail self-check SHALL verify that `.claude/settings.json` holds the denials of GRD-013 for an install that runs in `wslc`: the `wslc` commands on the `autodo` instance and its volumes, the launcher's commands, and the launcher's settings and `wslc`'s storage on the Windows drive. They SHALL cover Claude Code on Windows and in a WSL distro that starts Windows programs.
+
+#### Scenario: GRD-014.a Missing Windows rule fails the self-check
+- **WHEN** a settings file lacks one of the required rules for the install on Windows, for example `Bash(wslc* exec autodo *)`, `Bash(cmd.exe *autodo status*)` or `Read(//mnt/c/Users/*/AppData/Local/wslc/**)`
+- **THEN** the self-check SHALL name the missing rule and exit non-zero
+
+#### Scenario: GRD-014.b Other instances stay in reach
+- **WHEN** the self-check runs against the repository's `.claude/settings.json`
+- **THEN** it SHALL pass, and no required rule SHALL match a `wslc` command that names only `autodo-dev-*`, `autodo-test*` or `autodo-e2e-*` containers and volumes

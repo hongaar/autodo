@@ -4118,6 +4118,19 @@
       },
       "text": "faf6f98f7d44a9c5"
     },
+    "GRD-014.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_missing_windows_rule_fails_selfcheck": "afafd6394f401ac7"
+      },
+      "text": "6ce0621a3c132dde"
+    },
+    "GRD-014.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_the_rules_reach_the_stable_instance_on_windows": "4bdb97f5a718706f",
+        "tests/devtools/test_guardrails.py::test_the_windows_rules_leave_other_instances_alone": "20ccebdff351286a"
+      },
+      "text": "65f68937ae4e8f02"
+    },
     "HLT-004.a": {
       "tests": {
         "tests/unit/test_health_rules.py::test_not_connected_or_stale_fails": "83e11e0002fda7a9"

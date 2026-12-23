@@ -161,9 +161,11 @@ there, recorded as `Owner approval, given in the project thread:`.
   dev state only.
 - The launcher's default instance, container `autodo` with volume `autodo-state` (and its `autodo-state-pre-*`
   copies), holds a maintainer's real data. Never run the launcher against it, and never touch its volume or
-  `~/.config/autodo/`. Deny rules in `.claude/settings.json` cover the known volume locations and the common
-  commands (GRD-013), but another spelling gets past them, so the rule is yours to keep. Tests and experiments
-  use a throwaway instance: `AUTODO_INSTANCE=autodo-test`.
+  `~/.config/autodo/`. On Windows it runs in `wslc`, within reach of a WSL distro: leave `wslc` commands on it,
+  `autodo.cmd`, and the `autodo` and `wslc` folders under `AppData` on the Windows drive alone too. Deny rules in
+  `.claude/settings.json` cover the known locations and the common commands (GRD-013, GRD-014), but another
+  spelling gets past them, so the rule is yours to keep. Tests and experiments use a throwaway instance:
+  `AUTODO_INSTANCE=autodo-test`.
 - Never use real LLM provider keys, mailboxes or storage accounts in tests or CI. Use the fake LLM adapter, the
   test IMAP server and local test doubles.
 - Use only synthetic fixtures (`tests/fixtures/synthetic/`): fake names, test IBANs, example.com.

@@ -245,7 +245,7 @@ def _matches(rule: str, subject: str) -> bool:
     matches anything; in a path rule ``*`` stays within one segment and ``**`` crosses them."""
     tool, _, pattern = rule.partition("(")
     pattern = pattern.removesuffix(")")
-    if tool == "Bash":
+    if tool in ("Bash", "PowerShell"):
         regex = ".*".join(re.escape(part) for part in pattern.split("*"))
     else:
         pattern = "/" + pattern.removeprefix("//") if pattern.startswith("//") else pattern
@@ -278,6 +278,39 @@ NOT_STABLE = [
     ("Bash", "AUTODO_INSTANCE=autodo-test autodo install"),
     ("Bash", "uv run autodo run"),
     ("Bash", "autodo --version"),
+]
+WINDOWS_STABLE = [
+    ("Read", "/mnt/c/Users/alex/AppData/Roaming/autodo/autodo.env"),
+    ("Edit", "/mnt/c/Users/alex/AppData/Local/wslc/sessions/default/storage.vhdx"),
+    ("Read", "/c/Users/alex/AppData/Local/wslc/sessions/default/storage.vhdx"),
+    ("Bash", "wslc exec autodo sh"),
+    ("Bash", "wslc.exe exec -it autodo sh"),
+    ("Bash", "wslc container exec autodo sh"),
+    ("Bash", "wslc cp autodo:/state ./copy"),
+    ("Bash", "wslc.exe volume rm autodo-state-pre-1.0.0"),
+    ("Bash", "wslc run --rm -v autodo-state:/data alpine ls /data"),
+    ("Bash", 'cmd.exe /c "wslc exec autodo sh"'),
+    ("Bash", "powershell.exe -Command wslc volume inspect autodo-state"),
+    ("Bash", "/mnt/c/Windows/System32/wslc.exe exec autodo sh"),
+    ("Bash", "autodo.cmd status"),
+    ("Bash", "/mnt/c/Users/alex/AppData/Local/autodo/bin/autodo.cmd uninstall --purge"),
+    ("Bash", 'cmd.exe /c "autodo stop"'),
+    ("Bash", "powershell.exe -File 'C:\\Users\\alex\\autodo.ps1' logs"),
+    ("PowerShell", "wslc exec autodo sh"),
+    ("PowerShell", "autodo upgrade"),
+]
+WINDOWS_NOT_STABLE = [
+    ("Read", "/mnt/c/Users/alex/Code/autodo/README.md"),
+    ("Bash", "wslc exec autodo-test sh"),
+    ("Bash", "wslc.exe exec -it autodo-dev-app sh"),
+    ("Bash", "wslc cp autodo-e2e-123:/tmp/x ./x"),
+    ("Bash", "wslc volume rm autodo-test-state"),
+    ("Bash", "wslc run --rm -v autodo-dev-state:/data alpine true"),
+    ("Bash", 'cmd.exe /c "wslc volume rm autodo-e2e-123-state"'),
+    ("Bash", "powershell.exe -File scripts/launcher-e2e.ps1"),
+    ("Bash", "grep -n wslc.exe launcher/autodo.ps1"),
+    ("PowerShell", "wslc exec autodo-test sh"),
+    ("PowerShell", "Get-Content launcher/autodo.ps1"),
 ]
 
 
@@ -315,6 +348,32 @@ def test_the_rules_reach_the_stable_instance(tool: str, subject: str) -> None:
 def test_the_rules_leave_dev_and_throwaway_instances_alone(tool: str, subject: str) -> None:
     rules = [r for r in STATE_DENY_RULES if r.startswith(f"{tool}(")]
     assert not [rule for rule in rules if _matches(rule, subject)], subject
+
+
+@pytest.mark.spec("GRD-014.a")
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "Read(//mnt/c/Users/*/AppData/Local/wslc/**)",
+        "Bash(wslc* exec autodo *)",
+        "Bash(cmd.exe *autodo status*)",
+        "PowerShell(wslc* exec autodo *)",
+    ],
+)
+def test_missing_windows_rule_fails_selfcheck(tmp_path: Path, rule: str) -> None:
+    test_missing_state_volume_rule_fails_selfcheck(tmp_path, rule)
+
+
+@pytest.mark.spec("GRD-014.b")
+@pytest.mark.parametrize(("tool", "subject"), WINDOWS_STABLE)
+def test_the_rules_reach_the_stable_instance_on_windows(tool: str, subject: str) -> None:
+    test_the_rules_reach_the_stable_instance(tool, subject)
+
+
+@pytest.mark.spec("GRD-014.b")
+@pytest.mark.parametrize(("tool", "subject"), WINDOWS_NOT_STABLE)
+def test_the_windows_rules_leave_other_instances_alone(tool: str, subject: str) -> None:
+    test_the_rules_leave_dev_and_throwaway_instances_alone(tool, subject)
 
 
 @pytest.mark.spec("GRD-013.c")

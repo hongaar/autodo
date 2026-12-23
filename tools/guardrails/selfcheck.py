@@ -26,27 +26,59 @@ STATE_VOLUME_PATHS = (
     "//mnt/wsl/docker-desktop-data/data/docker/volumes/autodo-state*/**",  # Docker Desktop (older)
     "//mnt/wsl/docker-desktop/**/volumes/autodo-state*/**",  # Docker Desktop (newer)
 )
+# GRD-014: the stable install on Windows, as WSL (`/mnt/c`) and Claude Code on Windows (`/c`)
+# spell it.
+WINDOWS_PATHS = tuple(
+    f"//{drive}/Users/*/AppData/{folder}/**"
+    for drive in ("mnt/c", "c")
+    for folder in ("Roaming/autodo", "Local/wslc")  # launcher settings; wslc's volumes
+)
 LAUNCHER_COMMANDS = (
     "install", "status", "logs", "start", "stop", "open", "upgrade", "rollback", "uninstall",
     "self-update",
 )  # fmt: skip
+# How a command line in a WSL distro starts a Windows program.
+WINDOWS_SHELLS = ("cmd.exe *", "powershell.exe *", "pwsh.exe *", "/mnt/c/*")
+
+
+def _container_rules(tool: str, runtime: str) -> tuple[str, ...]:
+    return (
+        f"{tool}({runtime} exec autodo *)",
+        f"{tool}({runtime} exec * autodo *)",
+        f"{tool}({runtime} cp autodo:/*)",
+        f"{tool}({runtime} cp * autodo:/*)",
+        f"{tool}({runtime} volume * autodo-state*)",
+        f"{tool}({runtime} run *autodo-state*)",
+    )
+
+
 STATE_DENY_RULES = (
     *(f"{tool}({path})" for path in STATE_VOLUME_PATHS for tool in DENY_TOOLS),
+    *(f"{tool}({path})" for path in WINDOWS_PATHS for tool in DENY_TOOLS),
     "Edit(~/.config/autodo/**)",
     "Write(~/.config/autodo/**)",
+    *(rule for runtime in ("docker", "podman") for rule in _container_rules("Bash", runtime)),
+    *(f"Bash(autodo {command}*)" for command in LAUNCHER_COMMANDS),
+    # `wslc*` is also `wslc.exe`, and `wslc container exec`.
     *(
         rule
-        for runtime in ("docker", "podman")
+        for shell in ("", *WINDOWS_SHELLS)
+        for rule in _container_rules("Bash", f"{shell}wslc*")
+    ),
+    "Bash(autodo.cmd *)",
+    *(
+        rule
+        for shell in WINDOWS_SHELLS
         for rule in (
-            f"Bash({runtime} exec autodo *)",
-            f"Bash({runtime} exec * autodo *)",
-            f"Bash({runtime} cp autodo:/*)",
-            f"Bash({runtime} cp * autodo:/*)",
-            f"Bash({runtime} volume * autodo-state*)",
-            f"Bash({runtime} run *autodo-state*)",
+            f"Bash({shell}autodo.cmd*)",
+            f"Bash({shell}autodo.ps1*)",
+            *(f"Bash({shell}autodo {command}*)" for command in LAUNCHER_COMMANDS),
         )
     ),
-    *(f"Bash(autodo {command}*)" for command in LAUNCHER_COMMANDS),
+    # Claude Code on Windows has a PowerShell tool with rules of its own.
+    *_container_rules("PowerShell", "wslc*"),
+    "PowerShell(autodo.cmd *)",
+    *(f"PowerShell(autodo {command}*)" for command in LAUNCHER_COMMANDS),
 )
 _E2E_INSTANCE = re.compile(r'^INSTANCE="?(?P<name>[^"\s]*)', re.MULTILINE)
 
@@ -74,7 +106,7 @@ def check_settings(path: Path) -> list[str]:
 
 
 def check_state_privacy(settings_path: Path, launcher_e2e: Path) -> list[str]:
-    """GRD-013: agents are kept off the stable instance, and launcher tests use a throwaway one."""
+    """GRD-013, GRD-014: agents are kept off the stable instance; launcher tests use a throwaway."""
     try:
         settings = json.loads(settings_path.read_text(encoding="utf-8"))
         script = launcher_e2e.read_text(encoding="utf-8")

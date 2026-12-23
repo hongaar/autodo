@@ -58,6 +58,28 @@ docker logs autodo-test   # the setup token and the CA fingerprint
   cookies of one to the other. Open the dev stack in its own browser profile, so code under development never
   receives the session of an instance with real data.
 
+## Develop next to an install on Windows
+
+A checkout in a WSL distro and an install with `wslc` can share one computer: `wslc` keeps its containers and
+volumes apart from Docker in the distro. The distro can still start Windows programs and read the Windows drives,
+so it can reach the install. The deny rules in `.claude/settings.json` (GRD-014) stop the usual ways an agent
+would do that, but they match the text of a command, so they are no hard barrier. For one, turn both off in the
+distro's `/etc/wsl.conf`:
+
+```ini
+[interop]
+enabled=false
+appendWindowsPath=false
+
+[automount]
+enabled=false
+```
+
+`[interop]` stops Windows programs from starting, `wslc` and `autodo` among them. `[automount]` keeps the Windows
+drives, with `wslc`'s storage and the launcher's settings, out of `/mnt`. Run `wsl --terminate <distro>` in Windows
+to apply it. Keep the checkout inside the distro, since `/mnt/c` is gone, and expect tools that call Windows from
+the distro, such as `code .`, to stop working.
+
 ## Known limits
 
 - The storage check sees only the folders inside the container. It can't tell that a bind-mounted folder sits
