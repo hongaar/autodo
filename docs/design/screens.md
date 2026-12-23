@@ -105,7 +105,7 @@ It is a child of Today, not a place.
   Off), a todo "Follow up: …" comes on Today and the mail moves to Needs you.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
   wrote a summary); its question from Today, the same card, answered right there; its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
-  how" opens the todo in the same sheet, with the subject as the way back); or, for a mail autodo was unsure
+  how" opens the todo in the same sheet, with "Back to the mail" above its title, in place of the line with its kind and area); or, for a mail autodo was unsure
   of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; for a
   mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as
   answers, its own last (another area moves it with its paper and todos, with Undo); or,
@@ -149,7 +149,7 @@ It is a child of Today, not a place.
   per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
   Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
   look.") instead of "Everything is filed."
-- Then the folders as tiles with counts, then "Just in".
+- Then the folders as tiles with counts, then "Just in". Every tile in a row is equally high and has its tab.
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").
@@ -454,7 +454,9 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   of it is one row. Nothing moves when "This week" appears.
 - Wide: the week fills the window without a page scroll. Seven day columns, today's marked; on top a band
   with what is due (yellow, a clock, no tick box) and all-day events; under it the hours, 08:00 to 20:00, wider
-  when an event needs it. Overlapping events sit side by side, each further one indented. A stay over several
+  when an event needs it. Overlapping events sit side by side, each further one indented. A block shows only
+  whole lines: a short event is one line, its title, with the time in front where the column has room for both. A
+  long title wraps and never runs out of its block. A stay over several
   days (a hotel, a holiday home) is one bar across its days, its title written once.
 - Phone: the days stacked as a list, a run of empty days folded into one line; a stay shows on each of its
   days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar keeps its four tabs.

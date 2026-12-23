@@ -946,6 +946,9 @@ function planTag(p: Plan, t: ReturnType<typeof useT>, f: ReturnType<typeof useFo
   return t(`money.tag.${p.tag}`);
 }
 
+/** From here what comes back stands beside In and out (Money.module.css); narrower, it folds. */
+const BESIDE = "(min-width: 1100px)";
+
 /** What comes back (SUB-008): one row per subscription, with how often, the next date and one tag. */
 function ComesBack({
   plans,
@@ -958,10 +961,10 @@ function ComesBack({
 }) {
   const t = useT();
   const f = useFormat();
-  const wide = useWide();
+  const beside = useWide(BESIDE);
   const [shown, setShown] = useState(false);
   const changed = plans.filter((p) => p.tag === "new" || p.tag === "went_up").length;
-  const fold = !wide && plans.length > 0;
+  const fold = !beside && plans.length > 0;
   return (
     <section aria-labelledby="money-comes-back" className={styles.comesBack} data-comes-back>
       <span id="money-comes-back">
@@ -1270,7 +1273,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
       : row.tag === "new"
         ? t("money.plan.why.new", { who: row.who, amount, per, since })
         : t("money.plan.why", { who: row.who, amount, per, since, number: p.account });
-  const opened = asks.openedCard(row.who, onClose);
+  const opened = asks.openedCard("subscription", onClose);
   if (opened) return opened;
   return (
     <Opened title={row.who} onClose={onClose}>
@@ -1438,7 +1441,7 @@ function Payment({
     : p.folder
       ? t("money.where.folder", { area, folder: p.folder })
       : t("money.where.area", { area });
-  const opened = asks.openedCard(row.who ?? t("money.unknown"), onClose);
+  const opened = asks.openedCard("payment", onClose);
   if (opened) return opened;
   return (
     <Opened title={row.who ?? t("money.unknown")} onClose={onClose}>
@@ -1465,7 +1468,8 @@ function Payment({
         items={p.papers.map((paper) => ({
           key: paper.paper.id,
           icon: "file-text" as const,
-          label: `${paper.paper.title}. ${t(`money.how.${paper.how}`)}`,
+          label: paper.paper.title,
+          note: t(`money.how.${paper.how}`),
           where: t("place.papers"),
           to: placePath("papers", paper.paper.id),
         }))}

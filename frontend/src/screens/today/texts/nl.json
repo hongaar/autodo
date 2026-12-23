@@ -1,5 +1,10 @@
 {
   "today.date": "{date} · het verslag van vandaag",
+  "today.back_to.mail": "Terug naar de mail",
+  "today.back_to.paper": "Terug naar het papier",
+  "today.back_to.event": "Terug naar de afspraak",
+  "today.back_to.payment": "Terug naar de betaling",
+  "today.back_to.subscription": "Terug naar het abonnement",
   "today.sub.clear": "Er wacht niets, en deze week moet er niets af.",
   "today.sub.mostly_clear.one": "Eén klein ding vandaag, daarna ben je vrij.",
   "today.sub.mostly_clear.other": "{count} kleine dingen vandaag, daarna ben je vrij.",

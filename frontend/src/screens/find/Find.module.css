@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 560px;
+  max-width: 520px;
 }
 
 .head {
@@ -308,11 +308,6 @@
 /* A match opened in place: its facts fill their box, and a long value wraps instead of running out of it. */
 .foundFacts {
   margin: 0;
-}
-
-/* On a wide screen the side sheet is the sheet colour itself, so the facts' box is paper, as in Today's sheets. */
-[data-opened="side"] .foundBox {
-  background: var(--paper);
 }
 
 .foundOpen {

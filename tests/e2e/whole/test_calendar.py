@@ -246,6 +246,35 @@ def test_the_todo_of_an_event_done_on_it(world: World) -> None:
     expect(todo.get_by_role("button", name="I've sent it")).to_be_visible()
 
 
+# The colour a card is painted in (after its area's edge) and the colour right behind it.
+PAINTED = """(card) => {
+  const own = (at) => {
+    const { backgroundColor, backgroundImage } = getComputedStyle(at);
+    const last = backgroundImage.match(/rgba?\\([^)]*\\)/g)?.pop();
+    return last ?? backgroundColor;
+  };
+  let at = card.parentElement;
+  while (at.parentElement && own(at) === "rgba(0, 0, 0, 0)") at = at.parentElement;
+  return [own(card), own(at)];
+}"""
+
+
+@pytest.mark.spec("EVT-008.d")
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("viewport", [None, PHONE], ids=["wide", "phone"])
+def test_a_todo_stands_out_on_its_sheet(
+    world: World, scheme: str, viewport: dict[str, int] | None
+) -> None:
+    """A card in an opened thing never has the colour of what is behind it."""
+    options = {"viewport": viewport} if viewport else {}
+    page = world.open("/calendar", color_scheme=scheme, **options)
+    event(page, "Call with Studio Vos").click()
+    card = page.locator("[data-event-sheet] [data-card]")
+    expect(card).to_be_visible()
+    front, behind = card.evaluate(PAINTED)
+    assert front not in (behind, "rgba(0, 0, 0, 0)")
+
+
 @pytest.mark.spec("BRF-025.c")
 def test_a_proposed_change_answered_on_the_event(world: World) -> None:
     page = world.open("/calendar")
@@ -309,6 +338,50 @@ def test_a_new_event_by_hand(world: World) -> None:
     with world.instance.store.session() as session:
         made = session.actions(tool="event.create", actor="user:alex")
     assert [a.inputs["title"] for a in made] == ["Dentist check-up"]
+
+
+@pytest.mark.spec("EVT-007.a")
+@pytest.mark.parametrize("height", [600, 720, 1000])
+@pytest.mark.parametrize("until", ["09:15", "10:00", "10:30", "11:15"])
+def test_a_block_shows_whole_lines(world: World, until: str, height: int) -> None:
+    """However short the event and long its title: no half a line, and nothing outside the block."""
+    title = "Kwartaalbespreking aansprakelijkheidsverzekeringen"
+    page = world.open("/calendar", viewport={"width": 1140, "height": height})
+    page.get_by_role("button", name="New event").click()
+    form = page.locator("[data-event-form]")
+    form.get_by_label("What").fill(title)
+    form.get_by_label("Date").fill("2026-12-10")
+    form.get_by_label("From").fill("09:00")
+    form.get_by_label("Until").fill(until)
+    form.get_by_role("button", name="Save").click()
+    block = screen(page).locator("[data-view=grid] [data-event]").filter(has_text=title)
+    expect(page.locator("[data-event-form]")).to_have_count(0)
+    shown = block.evaluate(
+        """(block, title) => {
+          const text = [...block.querySelectorAll("span")]
+            .filter((at) => at.textContent === title).pop();
+          const outer = block.getBoundingClientRect();
+          const right = outer.right;
+          let bottom = outer.bottom;
+          for (let at = text; at !== block; at = at.parentElement) {
+            if (getComputedStyle(at).overflowY === "visible") continue;
+            bottom = Math.min(bottom, at.getBoundingClientRect().bottom);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const lines = [...range.getClientRects()];
+          return {
+            whole: lines.filter((l) => l.bottom <= bottom + 1).length,
+            cut: lines.filter((l) => l.top < bottom - 3 && l.bottom > bottom + 3).length,
+            wide: getComputedStyle(text).textOverflow !== "ellipsis"
+              && lines.some((l) => l.right > right),
+          };
+        }""",
+        title,
+    )
+    assert shown["whole"] >= 1
+    assert shown["cut"] == 0
+    assert shown["wide"] is False
 
 
 @pytest.mark.spec("EVT-013.e")

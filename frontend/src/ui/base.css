@@ -87,6 +87,12 @@ button:active:not(:disabled) {
   transform: scale(0.96);
 }
 
+/* What a field waits for, in its own ink: the browser's grey is no colour of ours. */
+::placeholder {
+  color: inherit;
+  opacity: 0.75;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

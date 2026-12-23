@@ -97,7 +97,7 @@ spec(
     await user.click(within(todos).getByRole("button", { name: /Show me how|How to sign/ }));
     const todo = await screen.findByRole("region", { name: "Sign the daycare renewal" });
     expect(within(todo).getByRole("region", { name: "How to do it" })).toBeInTheDocument();
-    await user.click(within(todo).getByRole("button", { name: "Renewal 2027" }));
+    await user.click(within(todo).getByRole("button", { name: "Back to the mail" }));
     const back = await screen.findByRole("region", { name: "Renewal 2027" });
     await user.click(within(back).getByRole("button", { name: /I've signed it|It's done/ }));
     expect(await within(back).findByRole("status")).toHaveTextContent("Sign the daycare renewal");

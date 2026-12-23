@@ -7,14 +7,7 @@
   padding: 10px 14px;
   list-style: none;
   border-radius: var(--radius-sheet);
-  background: var(--sheet);
-}
-
-/* A phone shows the opened thing on the paper, a wide screen in a sheet: the box is the other one. */
-@media (min-width: 900px) {
-  .box {
-    background: var(--paper);
-  }
+  background: var(--card, var(--sheet));
 }
 
 .event {

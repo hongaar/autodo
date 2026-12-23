@@ -71,6 +71,9 @@ function when(event: EventLine, allDay: string): string {
   return event.all_day ? allDay : `${event.start}–${event.end}`;
 }
 
+/** The least height of a block, in minutes of the smallest grid: one line of words. */
+const LINE_MINUTES = 45;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Which day of a stay over several days ``day`` is, and how many days it has (EVT-013). */
@@ -129,7 +132,7 @@ interface Placed {
   to: number;
 }
 
-/** Timed events of a day, side by side where they overlap: each lane indents by 30%. */
+/** Timed events of a day, side by side where they overlap. */
 function lanes(events: EventLine[]): Placed[] {
   const ends: number[] = [];
   return events
@@ -142,7 +145,7 @@ function lanes(events: EventLine[]): Placed[] {
         lane = ends.length;
         ends.push(0);
       }
-      ends[lane] = to;
+      ends[lane] = Math.max(to, from + LINE_MINUTES);
       return { event, lane, from, to };
     });
 }
@@ -183,7 +186,13 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
         {week.days.map((d) => (
           <DayHead key={d.day} day={d.day} today={week.today} />
         ))}
-        <span className={styles.bandLabel}>{t("calendar.band")}</span>
+        <span className={styles.bandLabel}>
+          {t("calendar.band")
+            .split(" · ")
+            .map((part) => (
+              <span key={part}>{part}</span>
+            ))}
+        </span>
         {week.days.map((d) => (
           <div key={d.day} className={styles.band} data-band={d.day}>
             {allDayFirst(d.events)
@@ -222,7 +231,8 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
             data-today={d.day === week.today || undefined}
             style={{ "--step": step } as CSSProperties}
           >
-            {lanes(d.events).map(({ event, lane, from, to }) => {
+            {lanes(d.events).map(({ event, lane, from, to }, _, placed) => {
+              const indent = lane * Math.min(30, 60 / Math.max(1, ...placed.map((p) => p.lane)));
               const short = to - from < 70;
               const colour = edge(event.area);
               return (
@@ -233,12 +243,13 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
                   data-event={event.id}
                   data-state={event.state}
                   data-current={open === event.id || undefined}
+                  data-short={short || undefined}
                   style={
                     {
                       top: `${((from - h0 * 60) / span) * 100}%`,
                       height: `calc(${((to - from) / span) * 100}% - 3px)`,
-                      left: `${lane * 30}%`,
-                      width: `${100 - lane * 30}%`,
+                      left: `${indent}%`,
+                      width: `${100 - indent}%`,
                       zIndex: lane + 1,
                       ...(colour ? { "--edge": colour } : {}),
                     } as CSSProperties
@@ -256,7 +267,7 @@ export function WideWeek({ week, open, presses }: { week: Week; open: string | n
                   ) : (
                     <>
                       <span className={styles.time}>
-                        {event.start}
+                        <span className={styles.clockTime}>{event.start}</span>
                         <span className="visually-hidden">–{event.end}</span>
                         {event.state === "proposed" && <Maybe />}
                       </span>
@@ -357,7 +368,7 @@ export function PhoneWeek({ week, presses }: { week: Week; presses: WeekPresses 
                       )}
                     </span>
                     <From event={event} />
-                    <span aria-hidden="true">›</span>
+                    <Icon name="caret-right" size={16} />
                   </button>
                   {event.state === "proposed" && <KeepOrNot event={event} presses={presses} />}
                 </div>

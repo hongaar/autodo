@@ -313,7 +313,7 @@ The app SHALL have a Mail place: one sentence with the counts, the four folders 
 #### Scenario: MTR-024.b From a mail to its todo
 - **GIVEN** the synthetic world
 - **WHEN** a user opens a mail under `Needs you` that has a todo, and presses `Show me how` on it
-- **THEN** the todo SHALL be shown opened inside Mail, with its steps and the mail's subject as the way back, and no `Go to todo` SHALL be shown
+- **THEN** the todo SHALL be shown opened inside Mail, with its steps and `Back to the mail` as the way back, and no `Go to todo` SHALL be shown
 
 ### Requirement: MTR-025 Todo corrections become examples
 An example of `mail.extract_actions` SHALL carry the mail's sender (its `from` address), its subject and the
@@ -374,7 +374,7 @@ With more than one area, an opened mail SHALL offer `Move to another area`: a li
 - **THEN** the screen SHALL first show `Moved to Business, with its paper.` and the mail and its paper SHALL belong to `Business`, and after `Undo` both SHALL belong to `Household` again
 
 ### Requirement: MTR-030 A mail's todos and its question, on the mail
-An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Tomorrow`; `Show me how` SHALL open the todo inside Mail (BRF-012), with the mail's subject as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
+An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Tomorrow`; `Show me how` SHALL open the todo inside Mail (BRF-012), with `Back to the mail` above its title as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
 
 #### Scenario: MTR-030.a A mail's todos, done on the mail
 - **GIVEN** a mail under `Needs you` followed up by two open todos

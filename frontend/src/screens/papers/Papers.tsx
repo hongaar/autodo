@@ -318,6 +318,7 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                       ? t("papers.inbox.waiting")
                       : t("papers.inbox.check", { area, folder: said(t, look.folder ?? "") })}
                 </span>
+                <span className={styles.lookArea}>{area}</span>
                 {look.kind === "check" &&
                   (asking === look.id ? (
                     <div role="group" aria-label={t("papers.inbox.move_to")} className={styles.lookMove}>
@@ -367,7 +368,6 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                       )}
                     </div>
                   ))}
-                <span className={styles.lookArea}>{area}</span>
               </Card>
             </li>
           );
@@ -872,7 +872,7 @@ function Paper({
     setSearch(next);
   };
   if (!paper) return null;
-  const openedTodo = todos.openedCard(paper.row.title, close);
+  const openedTodo = todos.openedCard("paper", close);
   if (openedTodo) return openedTodo;
   return (
     <Opened

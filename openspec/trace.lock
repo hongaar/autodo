@@ -670,7 +670,8 @@
     "ARC-022.a": {
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
-        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1"
+        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1",
+        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "23ad8ef1aea9390e"
       },
       "text": "7d3f8d26b6cdfd08"
     },
@@ -3544,6 +3545,7 @@
     },
     "EVT-007.a": {
       "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_block_shows_whole_lines": "5c635660c97e8dab",
         "tests/e2e/whole/test_calendar.py::test_the_week_fills_a_wide_window": "c945ffbb657b1269"
       },
       "text": "6789e73cde8166f4"
@@ -3592,6 +3594,7 @@
     },
     "EVT-008.d": {
       "tests": {
+        "tests/e2e/whole/test_calendar.py::test_a_todo_stands_out_on_its_sheet": "38fb31368e2d4f3b",
         "tests/e2e/whole/test_calendar.py::test_the_todo_of_an_event_done_on_it": "fd752194a1f58fe9",
         "tests/integration/web_api/test_item_questions.py::test_the_todo_that_goes_with_an_event": "7bbd9f21df0edfda"
       },
@@ -3617,7 +3620,8 @@
     },
     "EVT-012.a": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f"
+        "tests/e2e/whole/test_calendar.py::test_next_picked_and_back": "46747a48a2cdce2f",
+        "tests/e2e/whole/test_calendar.py::test_the_header_keeps_its_place_in_another_week": "6d6f0449f00e02a7"
       },
       "text": "27bd83d30b655091"
     },
@@ -6401,10 +6405,10 @@
     },
     "MTR-024.b": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa"
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145"
       },
-      "text": "0893fd7375ff76c5"
+      "text": "a1fe90a2474e3699"
     },
     "MTR-025.a": {
       "tests": {
@@ -6456,8 +6460,8 @@
     },
     "MTR-030.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f7420f34c49240af",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "c5dad480a57f10aa",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_todos_done_on_the_mail": "f0655201ecf8cc1e"
       },
       "text": "66a7c9d94946fe43"
@@ -6720,7 +6724,7 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "9d6d6c690ed1755b"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "7518cea88ca7d00c"
       },
       "text": "c97cc498b5b64149"
     },
@@ -9759,7 +9763,7 @@
       "tests": {
         "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e",
         "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8",
-        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "c1259a0368f7173d"
+        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "d064b1581eac783d"
       },
       "text": "c0ab0da8102ed38b"
     },
