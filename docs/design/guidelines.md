@@ -278,7 +278,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
   always shows a small caret on its right, in the words' colour, so it reads as pressable before any hover.
 - **The browser icon** is the wordmark's first letter: an ink Fraunces "a" (700, `SOFT` 100, `WONK` 1) on a
   pink rounded square. The app and the site use the same file (`frontend/src/ui/favicon.svg`,
-  `site/static/favicon.svg`).
+  `site/static/favicon.svg`). The Android app's icon is the same letter on pink, by day and by night.
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a

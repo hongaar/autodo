@@ -86,7 +86,7 @@ from autodo.ports.mail import (
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.store import Facts
-from autodo.ports.todos import Todo
+from autodo.ports.todos import Todo, TodoState
 from autodo.scopes import LOW_CONFIDENCE, UNKNOWN_SCOPE
 from autodo.tuning import Entry, Sorted
 
@@ -1009,7 +1009,8 @@ class MailService:
     def _shelved(
         self, mail: MailRecord, triage: Triage | None, away: bool, waiting: bool = False
     ) -> Shelved:
-        todos = [t for t in self.instance.todos.following(mail.item_id) if not t.closed]
+        following = self.instance.todos.following(mail.item_id)
+        todos = [t for t in following if not t.closed]
         category = triage.category if triage else None
         review = triage is not None and triage.review is not None
         found = sh.folder(
@@ -1017,6 +1018,7 @@ class MailService:
             triaged=triage is not None and triage.state == DONE,
             review=review,
             open_todo=bool(todos),
+            todo_done=any(t.state is TodoState.DONE for t in following),
             put_away=away,
             waiting=waiting,
         )

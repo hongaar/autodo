@@ -212,6 +212,9 @@ Work on branches. Use Conventional Commits. A commit that completes a spec chang
 - Never commit or push to `main`, and never force-push (`--force` or `--force-with-lease`). Work reaches `main`
   through a PR. The agent that opened the PR merges it itself once all checks pass and the branch has no conflicts
   with `main`. Approving a full-lane proposal stays with the owner.
+- **Hold merges while the release PR auto-merges.** Before you merge into `main`, look at the open release PR
+  (head branch `release/*`). If its auto-merge is on, don't merge: each merge into `main` rebuilds the release
+  PR and restarts its approval and auto-merge. Wait until it has merged or its auto-merge is off.
 - If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
 - While a PR is open, watch `main` as well as CI. When `main` moves, judge whether it matters for your PR: a
   conflict, files you also change, or behaviour your change depends on. If it does, merge it in and push at once,

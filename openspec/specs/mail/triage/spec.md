@@ -264,7 +264,7 @@ A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 chara
 - **THEN** its line SHALL be `Your bill for November`
 
 ### Requirement: MTR-021 Three folders
-The Mail API SHALL put every placed mail that is not `noise` in one folder: `needs_you` when it has a card on Today (BRF-008) or an open todo that follows it up; else `waiting` when it waits for an answer (MTR-036); else `for_reading` when it is `fyi`, `document`, waiting for triage or `needs review`, and the user has not put it away (MTR-023); else `put_away`. `noise` mail SHALL NOT be listed; the API SHALL return how many mails were `noise` in the last 7 days.
+The Mail API SHALL put every placed mail that is not `noise` in one folder: `needs_you` when it has a card on Today (BRF-008) or an open todo that follows it up; else `waiting` when it waits for an answer (MTR-036); else `for_reading` when it is `fyi`, `document`, waiting for triage or `needs review`, not put away (MTR-023) and without a done todo; else `put_away`. `noise` mail SHALL NOT be listed; the API SHALL return how many mails were `noise` in the last 7 days.
 
 #### Scenario: MTR-021.a Each mail in its folder
 - **GIVEN** an `action` mail with an open todo, an `fyi` mail, a `document` mail the user put away, an `action` mail whose todo is done, a `noise` mail, and a sent mail that waits for an answer
@@ -275,6 +275,11 @@ The Mail API SHALL put every placed mail that is not `noise` in one folder: `nee
 - **GIVEN** an `fyi` mail in `Household` and one in `Business`
 - **WHEN** the Mail API lists `for_reading` for `Business`
 - **THEN** it SHALL list only the second, and the counts SHALL count only `Business`
+
+#### Scenario: MTR-021.c Put away once its todos are done
+- **GIVEN** an `fyi` mail with two open todos, and an `fyi` mail with one open todo
+- **WHEN** `alex` completes one todo of the first mail, then its other todo, then reopens that one, and turns down the todo of the second mail
+- **THEN** the first mail SHALL be in `needs_you`, then in `put_away`, then in `needs_you` again, with no request to the mailbox tools, and the second mail SHALL be in `for_reading`
 
 ### Requirement: MTR-022 A mail, opened
 The Mail API SHALL return for one mail: sender, date, subject, area, the gist when there is one, the card on Today if any with its id and title, its text for reading (MIN-014, never as HTML), its attachments each with the paper it was filed as (MTR-011) if any, and where it was put and why: its scope, the labels and folder the mailbox tools applied, and the triage reason. It SHALL give a reply address and subject that start a reply in the user's own mail app.
