@@ -17,11 +17,11 @@ class Component extends DCLogic {
         : s.err === 'cert' ? 'autodo.example-tailnet.ts.net shows a certificate this phone does not trust, so I do not open it. Scan the code in autodo instead: it tells me which certificate to expect.' : '',
       refuseHttp: () => this.put({ err: 'http' }), refuseCert: () => this.put({ err: 'cert' }),
       shared: s.shared, notShared: !s.shared, putIn: () => this.put({ shared: true }),
-      notify: s.notify, notifyLine: s.notify ? 'On. I look every 15 minutes, or later when the phone is saving power.' : 'Off. Open the app to see what needs you.',
+      notify: s.notify, notifyLine: s.notify ? 'On. I look every 15 minutes, or later when the phone is saving power. autodo last answered on 9 December at 09:45.' : 'Off. Open the app to see what needs you.',
       notifyLabel: s.notify ? 'Turn off' : 'Turn on', flipNotify: () => this.put({ notify: !s.notify }),
       noteHref: s.note === 'locked' ? 'LogIn.dc.html' : 'Today.dc.html', isNeeds: s.note === 'needs', isLocked: s.note === 'locked',
       noteTitle: s.note === 'locked' ? 'autodo is locked' : '2 things need you',
-      noteLine: s.note === 'locked' ? 'It restarted at 03:14 and waits for someone to unlock it. Tap to unlock.' : 'Open autodo to see them.'
+      noteLine: s.note === 'locked' ? 'It waits for someone to unlock it. Tap to unlock.' : 'Open autodo to see what.'
     };
   }
 }

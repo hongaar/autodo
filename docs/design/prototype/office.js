@@ -823,6 +823,7 @@ class Component extends DCLogic {
         name: { title: 'Your name', lines: ['How I call you, and how the others see you here.'], fields: [field('name', 'Name', 'Alex')], buttons: [{ label: 'Save', go: done('savedName'), primary: true }] },
         pic: { title: 'Your picture', lines: ['A square photo works best. It stays on this computer, locked like everything else.'], fields: [field('picf', 'Photo', '', 'JPEG, PNG or WebP, up to 5 MB', 'file')], buttons: [{ label: 'Use this picture', go: () => this.put({ sheet: null, f: { ...this.cur().f, pic: true } }), primary: true }] },
         phone: { title: 'Add a phone', qr: true, lines: ['Install the autodo app from Google Play, open it and choose Scan the code. Point it at this code.', 'The code holds this address and its certificate, and works for 5 minutes. Then log in on the phone, and add a passkey there.'], buttons: [{ label: 'Done', go: done('phoneAdded'), primary: true }] },
+        phoneGone: { title: 'Remove Pixel 8', lines: ['It gets no notifications any more. You can turn them on again in the app, under This phone.', 'Did you lose this phone? Then also remove its passkey under Your passkeys, so nobody can log in with it.'], buttons: [{ label: 'Remove it', go: done('x:ph1'), primary: true }] },
         pw: { title: 'Change your password', lines: ['At least 12 characters. Your passkeys keep working, and you stay logged in here.'], fields: [field('pw1', 'New password', '', '', 'password'), field('pw2', 'The new password again', '', '', 'password')], buttons: [{ label: 'Change it', go: done('savedPw'), primary: true }] }
       };
       return {
@@ -848,7 +849,7 @@ class Component extends DCLogic {
             R({ id: 'pkadd', line: 'Log in on this device with your fingerprint, face or screen lock. ' + (keys ? 'You have ' + keys + ' in use.' : 'You have none yet.'), ...acting('pkadd', 'Add a passkey on this device', 'Added') })
           ] },
           { name: 'Your phones', rows: [
-            R({ id: 'ph1', title: 'Pixel 8 · the autodo app', line: 'Added 19 December. Last looked for news 10 minutes ago. Notifications on.', ...gone('ph1', 'Remove', 'Removed') }),
+            R({ id: 'ph1', title: 'Pixel 8', line: 'Gets notifications since 2 December. Last asked for news 9 December at 09:45.', ...(F('x:ph1') ? gone('ph1', 'Remove', 'Removed') : { links: [B('Remove', open('phoneGone'))] }) }),
             R({ id: 'phadd', line: 'Use autodo on your phone with the autodo app. Its notifications tell you when something needs you.', ...(F('phoneAdded') ? { stampText: 'Added' } : { actLabel: 'Add a phone', act: open('phone') }) })
           ] },
           { name: '', rows: [R({ id: 'me9', line: 'Done for now on this device?', links: [A('Log out', 'LogInWide.dc.html')] })] }

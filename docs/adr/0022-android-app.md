@@ -12,7 +12,7 @@ build for it, and spec tracing (ADR 0001) only reads pytest tests.
 ## Decision
 - **Code** in `android/`: one Gradle project, Kotlin, minSdk 29 (Android 10), targetSdk 36, package
   `now.autodo.app`. The Gradle wrapper is pinned by checksum. Dependencies are AndroidX (core, appcompat, activity,
-  webkit), ZXing (`zxing-android-embedded`), which scans the Add a phone code on the phone itself, and for tests
+  webkit, work), ZXing (`zxing-android-embedded`), which scans the Add a phone code on the phone itself, and for tests
   JUnit 4 and Robolectric, which draws the app's own screens on the JVM. Not ML Kit or Google Play services' scanner, which may send usage metrics to Google. No analytics, crash
   reporting or ads SDK (P1).
 - **Two modules.** `core` is plain Kotlin with everything the app decides (reading the Add a phone code, checking
@@ -27,6 +27,11 @@ build for it, and spec tracing (ADR 0001) only reads pytest tests.
   pictures of the app's own screens, the lint report and the debug APK. Release signing, the AAB and Play upload are a later change.
 - **Passkeys** use AndroidX WebKit's web authentication support for the app; the instance serves
   `/.well-known/assetlinks.json` naming the app and accepts the app's own origin (WEB-008).
+
+- **Notifications** ask, they are not pushed (change `phone-notifications`): WorkManager asks the instance about every
+  15 minutes with a key of the phone's own, which is accepted for that question only (USR-014). The answer is a number
+  and one opaque mark per waiting thing, so the app can tell new from old and learns nothing else. No push service and
+  no Google Play services.
 
 ## Consequences
 - A second toolchain in CI, with its own lint and tests. The Python gate stays the gate for everything else.

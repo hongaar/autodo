@@ -55,6 +55,7 @@ from autodo.ports.store import (
     DuplicateUser,
     Facts,
     NewerDatabase,
+    PhoneRecord,
     UserRecord,
 )
 
@@ -69,6 +70,11 @@ def _ts(value: datetime) -> str:
 
 def _dt(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def _phone(row: Row[Any]) -> PhoneRecord:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return PhoneRecord(m["id"], m["user_name"], m["name"], m["key_hash"], _dt(m["created_at"]))
 
 
 def connect(path: Path, key: bytes, *, read_only: bool = False) -> Any:
@@ -267,6 +273,7 @@ class SqliteSession(
     def remove_user(self, name: str) -> None:
         self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == name))
         self.c.execute(delete(t.user_setting).where(t.user_setting.c.user_name == name))
+        self.c.execute(delete(t.phone).where(t.phone.c.user_name == name))
         self.c.execute(delete(t.app_user).where(t.app_user.c.name == name))
 
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None:
@@ -283,6 +290,32 @@ class SqliteSession(
         self.c.execute(
             update(t.app_user).where(t.app_user.c.name == name).values(last_seen_version=version)
         )
+
+    # ── a user's phones (USR-014) ───────────────────────────────────────────
+    def phones_of(self, user: str) -> list[PhoneRecord]:
+        rows = self.c.execute(
+            select(t.phone).where(t.phone.c.user_name == user).order_by(t.phone.c.created_at)
+        )
+        return [_phone(r) for r in rows]
+
+    def phone_by_key(self, key_hash: str) -> PhoneRecord | None:
+        row = self.c.execute(select(t.phone).where(t.phone.c.key_hash == key_hash)).first()
+        return None if row is None else _phone(row)
+
+    def add_phone(self, phone: PhoneRecord, by: Attribution) -> None:
+        self.c.execute(
+            t.phone.insert().values(
+                id=phone.id,
+                user_name=phone.user,
+                name=phone.name,
+                key_hash=phone.key_hash,
+                created_at=_ts(phone.created_at),
+                created_by=by.actor,
+            )
+        )
+
+    def remove_phone(self, phone_id: str) -> None:
+        self.c.execute(delete(t.phone).where(t.phone.c.id == phone_id))
 
     # ── audit log ───────────────────────────────────────────────────────────
     def add_event(

@@ -819,6 +819,20 @@ calendar_feed = Table(
 )
 Index("ux_calendar_feed_token", calendar_feed.c.token_hash, unique=True)
 
+phone = Table(
+    "phone",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("user_name", Text, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("key_hash", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+"""The phones that may ask for news, with the hash of their key (USR-014)."""
+Index("ux_phone_key", phone.c.key_hash, unique=True)
+
 calendar_publish = Table(
     "calendar_publish",
     metadata,

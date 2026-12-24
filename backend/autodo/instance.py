@@ -83,6 +83,7 @@ if TYPE_CHECKING:
     from autodo.net_worth import NetWorthService
     from autodo.paper_copy import PaperCopyService
     from autodo.passkeys import PasskeyService
+    from autodo.phones import PhoneService
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
@@ -860,6 +861,12 @@ class Instance:
         from autodo.passkeys import PasskeyService
 
         return PasskeyService(self)
+
+    @service
+    def phones(self) -> PhoneService:
+        from autodo.phones import PhoneService
+
+        return PhoneService(self)
 
     @service
     def profile(self) -> ProfileService:

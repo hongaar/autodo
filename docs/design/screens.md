@@ -383,7 +383,8 @@ sections are a plain menu on the left.
 **Your profile** is not a section: it is a page of its own at `/profile`, opened from your menu and from This
 installation, in the same plain look with "Back to Today". It holds your name and picture, your look (night
 shift, text size and motion, as pills that apply at once), your password, your passkeys, Your phones and Log out.
-Your phones has "Add a phone": a sheet with the code the autodo app scans, holding only an address a phone can
+Your phones lists the phones that get notifications, each with when it last asked for news and Remove, whose sheet says
+that a lost phone's passkey has to be removed too. It also has "Add a phone": a sheet with the code the autodo app scans, holding only an address a phone can
 reach, or a line on how to open autodo from anywhere when no phone can reach it.
 
 **Groups and rows.** Every list in the Back office and in Your profile is groups of rows: the group's name in mono
@@ -496,10 +497,12 @@ board "The Android app":
 - **Opening a paper.** "Open the original" opens the file in the phone's own app for it; Back returns to autodo.
 - **The phone's bars.** The status bar has the page's paper behind it, the navigation bar the colour of the bar
   with the places.
-- **This phone.** The address with Change, who is logged in with Log out, and the versions. Opened from your
+- **This phone.** The address with Change, Notifications with Turn on or Turn off and when autodo last answered, who is
+  logged in with Log out, and the versions. Opened from your
   menu, only inside the app.
 - **Notifications** say only how many things need you, or that autodo is locked after a restart: never names,
-  amounts or subjects, since they show on the lock screen.
+  amounts or subjects, since they show on the lock screen. Android asks once, after the first login, whether autodo may
+  send them; until then they are off.
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner.

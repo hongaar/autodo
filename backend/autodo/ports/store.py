@@ -182,6 +182,8 @@ CHANGE_CODES = frozenset(
         "paper_copy.this_computer",
         "passkey.added",
         "passkey.removed",
+        "phone.added",
+        "phone.removed",
         "picture.removed",
         "picture.set",
         "proposal.accepted",
@@ -228,6 +230,17 @@ CHANGE_CODES = frozenset(
 (``change.<code>`` in the office texts), and a test keeps it that way."""
 
 
+@dataclass(frozen=True, slots=True)
+class PhoneRecord:
+    """A phone that may ask for news (USR-014); only the hash of its key is kept."""
+
+    id: str
+    user: str
+    name: str
+    key_hash: str
+    created_at: datetime
+
+
 class NewerDatabase(Exception):
     """The database is at a migration revision this version doesn't know (REL-007.b)."""
 
@@ -254,6 +267,12 @@ class Session(JobSession, Protocol):
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None: ...
     def set_user_area(self, name: str, area_id: int | None) -> None: ...
     def set_last_seen_version(self, name: str, version: str) -> None: ...
+
+    # a user's phones (USR-014)
+    def phones_of(self, user: str) -> list[PhoneRecord]: ...
+    def phone_by_key(self, key_hash: str) -> PhoneRecord | None: ...
+    def add_phone(self, phone: PhoneRecord, by: Attribution) -> None: ...
+    def remove_phone(self, phone_id: str) -> None: ...
 
     # audit log (USR-006)
     def add_event(

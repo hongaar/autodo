@@ -58,4 +58,25 @@
     <string name="phone_versions">Versie %1$s. De schermen komen van je autodo, versie %2$s.</string>
     <string name="phone_version">Versie %1$s. De schermen komen van je autodo.</string>
     <string name="phone_back"><u>Terug naar autodo</u></string>
+
+    <string name="notices_title">Meldingen</string>
+    <string name="notices_on">Aan. Ik kijk elke 15 minuten, of later als de telefoon stroom spaart.</string>
+    <string name="notices_answered">autodo antwoordde voor het laatst op %1$s.</string>
+    <string name="notices_unanswered">autodo heeft nog niet geantwoord.</string>
+    <string name="notices_off">Uit. Open de app om te zien wat je nodig heeft.</string>
+    <string name="notices_blocked">De instellingen van deze telefoon staan geen meldingen van autodo toe.</string>
+    <string name="notices_turn_on"><u>Zet aan</u></string>
+    <string name="notices_turn_off"><u>Zet uit</u></string>
+    <string name="notices_settings"><u>Open de instellingen van de telefoon</u></string>
+    <string name="notices_login">Log eerst in bij autodo. Zet de meldingen daarna aan.</string>
+    <string name="notices_failed">Dat lukte niet. Kan deze telefoon autodo bereiken?</string>
+    <string name="news_channel">Iets heeft je nodig</string>
+    <plurals name="news_things">
+        <item quantity="one">%1$d ding heeft je nodig</item>
+        <item quantity="other">%1$d dingen hebben je nodig</item>
+    </plurals>
+    <string name="news_things_line">Open autodo om te zien wat.</string>
+    <string name="news_locked">autodo is op slot</string>
+    <string name="news_locked_line">Het wacht tot iemand het ontgrendelt. Tik om te ontgrendelen.</string>
+    <string name="news_on_failed">Meldingen aanzetten lukte niet. Probeer het opnieuw bij Deze telefoon, in je menu.</string>
 </resources>

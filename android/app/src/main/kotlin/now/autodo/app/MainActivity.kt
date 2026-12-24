@@ -1,5 +1,6 @@
 package now.autodo.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
@@ -30,6 +31,7 @@ import java.io.File
 import java.net.URL
 import java.util.concurrent.Executors
 import now.autodo.core.Bridge
+import now.autodo.core.News
 import now.autodo.core.Origins
 import now.autodo.core.Pages
 import now.autodo.core.Target
@@ -56,6 +58,11 @@ class MainActivity : AppCompatActivity() {
         val uri = photo
         choosing?.onReceiveValue(if (taken && uri != null) arrayOf(uri) else null)
         choosing = null
+    }
+
+    /** Android's own question about notifications; a yes turns them on (APP-009.f). */
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        if (yes) turnOnNotifications()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,6 +103,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         intent.getStringExtra(EXTRA_LOAD)?.let { web.loadUrl(startAddress(intent)) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // What the notification says is on the page now.
+        Notifications.clear(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -177,10 +190,12 @@ class MainActivity : AppCompatActivity() {
                 pageColors?.let { screen.paint(it) }
             }
             ShareActivity.resumeAfterLogin(this@MainActivity, url, target.origin)
+            offerNotifications()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             ShareActivity.resumeAfterLogin(this@MainActivity, url, target.origin)
+            offerNotifications()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -202,6 +217,25 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(this@MainActivity, ConnectActivity::class.java))
             }
         }
+    }
+
+    /** Once the first page after the login has settled, Android asks its question, one time (APP-009.f). */
+    private fun offerNotifications() {
+        web.removeCallbacks(offer)
+        web.postDelayed(offer, SETTLE_MS)
+    }
+
+    private val offer = Runnable {
+        val saved = Phone.saved(this)
+        if (isFinishing || mainFailed || !Notifications.androidAsks) return@Runnable
+        if (!News.asksNow(target.origin, web.url, saved.asked, androidAsks = true)) return@Runnable
+        saved.rememberAsked()
+        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun turnOnNotifications() = background.execute {
+        val on = Notifications.turnOn(applicationContext)
+        if (on != Notifications.On.DONE) runOnUiThread { toast(getString(R.string.news_on_failed)) }
     }
 
     private fun showOutOfReach() {
@@ -289,5 +323,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** A page of the connected autodo to open, from the share sheet (APP-006). */
         const val EXTRA_LOAD = "now.autodo.app.LOAD"
+
+        private const val SETTLE_MS = 1_500L
     }
 }

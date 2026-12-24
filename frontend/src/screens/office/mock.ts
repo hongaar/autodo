@@ -17,6 +17,7 @@ import type {
   May,
   ModelPrice,
   PasskeyView,
+  PhoneView,
   RecordedCallView,
   ServiceModels,
   Sharing,
@@ -179,6 +180,7 @@ const state = {
   services: ["ai:1", "ai:2"],
   called: "Alex",
   passkeys: [] as PasskeyView[],
+  phones: [] as PhoneView[],
   logins: ["alex", "sam"],
   /** home@example.com sits behind Proton Bridge, whose certificate no public authority signed. */
   certTrusted: false,
@@ -354,6 +356,14 @@ function startingPasskeys(): PasskeyView[] {
   ];
 }
 state.passkeys = startingPasskeys();
+
+function startingPhones(): PhoneView[] {
+  return [
+    { id: "ph1", name: "Pixel 8", added: at("2026-12-02", "09:10"), last_asked: at(today, "09:45") },
+    { id: "ph2", name: "Fairphone 5", added: at("2026-12-05", "18:20"), last_asked: null },
+  ];
+}
+state.phones = startingPhones();
 
 const listed = (input: number, output: number): ModelPrice => ({
   input: eur(input),
@@ -550,6 +560,7 @@ export function resetOfficeMock(): void {
   state.called = "Alex";
   setMockPicture(true);
   state.passkeys = startingPasskeys();
+  state.phones = startingPhones();
   state.logins = ["alex", "sam"];
   state.certTrusted = false;
   state.tidy.clear();
@@ -1594,6 +1605,7 @@ export const mock: Mocks<Endpoints> = {
     picture: mockPicture(),
     passkeys: state.passkeys,
     passkey_here: true,
+    phones: state.phones,
   }),
   "office.call_me": ({ body }) => {
     if (!body.name.trim() || body.name.length > 64) throw new ApiError(422, "invalid", { name: "invalid" });
@@ -1637,6 +1649,15 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.remove_passkey": ({ params }) => {
     state.passkeys = state.passkeys.filter((k) => k.id !== params.passkey);
+    return ok;
+  },
+  "office.add_phone": ({ body }) => {
+    const id = `ph${state.phones.length + 10}`;
+    state.phones.push({ id, name: body.name, added: at(today, "09:30"), last_asked: null });
+    return { id, key: "synthetic" };
+  },
+  "office.remove_phone": ({ params }) => {
+    state.phones = state.phones.filter((x) => x.id !== params.phone);
     return ok;
   },
   "office.add_a_phone": () => ({

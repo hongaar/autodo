@@ -11,7 +11,7 @@ import { BackMark, Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
 import { useSettings } from "../settings/useSettings";
-import type { PasskeyView } from "./contract";
+import type { PasskeyView, PhoneView } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
 import { SettingRow } from "./SettingRows";
@@ -55,6 +55,7 @@ export function Profile() {
   const [stamp, setStamp] = useState<"name" | "password">();
   const [adding, setAdding] = useState<Adding>();
   const [removing, setRemoving] = useState<string>();
+  const [phone, setPhone] = useState<PhoneView>();
   const p = answer.data;
   const host = window.location.hostname;
   const done = (what?: "name" | "password") => {
@@ -184,6 +185,23 @@ export function Profile() {
             />
           </Group>
           <Group name={t("profile.phones")}>
+            {p.phones.map((x) => (
+              <Row
+                key={x.id}
+                testId={`phone-${x.id}`}
+                title={x.name}
+                line={
+                  x.last_asked
+                    ? t("profile.phone.line", {
+                        added: f.day(x.added),
+                        day: f.day(x.last_asked),
+                        time: f.time(x.last_asked),
+                      })
+                    : t("profile.phone.quiet", { added: f.day(x.added) })
+                }
+                links={<TextButton onClick={() => setPhone(x)}>{t("profile.phone.remove")}</TextButton>}
+              />
+            ))}
             <Row
               testId="phone-add"
               title={t("profile.phone.add")}
@@ -219,6 +237,16 @@ export function Profile() {
             <PasswordSheet onClose={() => setSheet(null)} onDone={() => done("password")} />
           )}
           {sheet === "phone" && <PhoneSheet onClose={() => setSheet(null)} />}
+          {phone && (
+            <RemovePhoneSheet
+              phone={phone}
+              onClose={() => setPhone(undefined)}
+              onDone={() => {
+                setPhone(undefined);
+                answer.reload();
+              }}
+            />
+          )}
         </>
       )}
     </>
@@ -347,6 +375,42 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
           {t("profile.password.go")}
         </Button>
       </form>
+    </Opened>
+  );
+}
+
+/** Remove a phone (USR-014.c): its notifications stop, and a lost phone's passkey is a separate thing to remove. */
+function RemovePhoneSheet({
+  phone,
+  onClose,
+  onDone,
+}: {
+  phone: PhoneView;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  const [busy, run] = useBusy();
+  const remove = () =>
+    void run(async () => {
+      try {
+        await api.call("office.remove_phone", { params: { phone: phone.id } });
+        onDone();
+      } catch {
+        setFailed(true);
+      }
+    });
+  return (
+    <Opened title={t("profile.phone.remove_title", { name: phone.name })} onClose={onClose}>
+      <div className={styles.form} data-profile-sheet="remove-phone">
+        <p>{t("profile.phone.remove_line")}</p>
+        <p>{t("profile.phone.remove_lost")}</p>
+        {failed && <p role="alert">{t("profile.phone.remove_failed")}</p>}
+        <Button kind="act" onClick={remove} busy={busy}>
+          {t("profile.phone.remove_go")}
+        </Button>
+      </div>
     </Opened>
   );
 }

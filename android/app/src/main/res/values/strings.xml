@@ -64,4 +64,26 @@
     <string name="phone_versions">Version %1$s. The screens come from your autodo, version %2$s.</string>
     <string name="phone_version">Version %1$s. The screens come from your autodo.</string>
     <string name="phone_back"><u>Back to autodo</u></string>
+
+    <!-- Notifications (APP-009) -->
+    <string name="notices_title">Notifications</string>
+    <string name="notices_on">On. I look every 15 minutes, or later when the phone is saving power.</string>
+    <string name="notices_answered">autodo last answered on %1$s.</string>
+    <string name="notices_unanswered">autodo hasn\'t answered yet.</string>
+    <string name="notices_off">Off. Open the app to see what needs you.</string>
+    <string name="notices_blocked">This phone\'s settings don\'t let autodo show notifications.</string>
+    <string name="notices_turn_on"><u>Turn on</u></string>
+    <string name="notices_turn_off"><u>Turn off</u></string>
+    <string name="notices_settings"><u>Open the phone\'s settings</u></string>
+    <string name="notices_login">Log in to autodo first. Then turn notifications on.</string>
+    <string name="notices_failed">That didn\'t work. Can this phone reach autodo?</string>
+    <string name="news_channel">Something needs you</string>
+    <plurals name="news_things">
+        <item quantity="one">%1$d thing needs you</item>
+        <item quantity="other">%1$d things need you</item>
+    </plurals>
+    <string name="news_things_line">Open autodo to see what.</string>
+    <string name="news_locked">autodo is locked</string>
+    <string name="news_locked_line">It waits for someone to unlock it. Tap to unlock.</string>
+    <string name="news_on_failed">I couldn\'t turn notifications on. Try again in This phone, in your menu.</string>
 </resources>

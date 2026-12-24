@@ -7,6 +7,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
+from pydantic import Field
+
 from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money, Stock
 from autodo.adapters.web.api.contracts._common import Place
 
@@ -1135,6 +1137,26 @@ class PasskeyView(Model):
     """Its host name is one autodo is opened at; if not, it shows with Remove (USR-010.g)."""
 
 
+class PhoneView(Model):
+    """A phone that may ask for news (USR-014)."""
+
+    id: str
+    name: str
+    added: datetime
+    last_asked: datetime | None
+    """``None`` when it hasn't asked since autodo last started."""
+
+
+class NewPhone(Model):
+    name: str = Field(max_length=200)
+
+
+class AddedPhone(Model):
+    id: str
+    key: str
+    """What the phone asks for news with; shown this once (USR-014.a)."""
+
+
 class Profile(Model):
     user: str
     called: str
@@ -1142,6 +1164,7 @@ class Profile(Model):
     passkeys: list[PasskeyView]
     passkey_here: bool
     """A passkey can be added on the address this page was opened at (USR-010.c)."""
+    phones: list[PhoneView]
 
 
 class PhoneCode(Model):
@@ -1431,5 +1454,7 @@ ENDPOINTS = [
     ),
     Endpoint("office.remove_passkey", "DELETE", "/office/profile/passkeys/{passkey}", Done),
     Endpoint("office.add_a_phone", "GET", "/office/profile/phone", PhoneCode),
+    Endpoint("office.add_phone", "POST", "/office/profile/phones", AddedPhone, body=NewPhone),
+    Endpoint("office.remove_phone", "DELETE", "/office/profile/phones/{phone}", Done),
     Endpoint("office.phone_code", "GET", "/office/profile/phone.svg", None),
 ]

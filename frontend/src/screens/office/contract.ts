@@ -5,6 +5,12 @@ export interface Added {
   state: "fine" | "needs_you";
 }
 
+export interface AddedPhone {
+  id: string;
+  /** What the phone asks for news with; shown this once (USR-014.a). */
+  key: string;
+}
+
 /** A chosen model (LLM-020, LLM-021). */
 export interface AiChoice {
   service: string;
@@ -594,6 +600,10 @@ export interface NewPasskey {
   label: string;
 }
 
+export interface NewPhone {
+  name: string;
+}
+
 export interface NewService {
   /** The service to connect; OpenRouter connects by signing in instead (CON-017). */
   service: "anthropic" | "openai" | "lm_studio" | "ollama";
@@ -714,6 +724,15 @@ export interface PhoneCode {
   code: string | null;
 }
 
+/** A phone that may ask for news (USR-014). */
+export interface PhoneView {
+  id: string;
+  name: string;
+  added: string;
+  /** ``None`` when it hasn't asked since autodo last started. */
+  last_asked: string | null;
+}
+
 export interface Pick {
   service: string;
   model: string;
@@ -769,6 +788,7 @@ export interface Profile {
   passkeys: PasskeyView[];
   /** A passkey can be added on the address this page was opened at (USR-010.c). */
   passkey_here: boolean;
+  phones: PhoneView[];
 }
 
 /** One recorded call with its text (LLM-024). It comes from memory and is never stored. */
@@ -1738,6 +1758,18 @@ export interface Endpoints {
     body: undefined;
     answer: PhoneCode;
   };
+  "office.add_phone": {
+    params: undefined;
+    query: undefined;
+    body: NewPhone;
+    answer: AddedPhone;
+  };
+  "office.remove_phone": {
+    params: { phone: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
   "office.phone_code": {
     params: undefined;
     query: undefined;
@@ -1856,5 +1888,7 @@ export const endpoints = {
   "office.add_passkey": { method: "POST", path: "/office/profile/passkeys" },
   "office.remove_passkey": { method: "DELETE", path: "/office/profile/passkeys/{passkey}" },
   "office.add_a_phone": { method: "GET", path: "/office/profile/phone" },
+  "office.add_phone": { method: "POST", path: "/office/profile/phones" },
+  "office.remove_phone": { method: "DELETE", path: "/office/profile/phones/{phone}" },
   "office.phone_code": { method: "GET", path: "/office/profile/phone.svg" },
 } as const;
