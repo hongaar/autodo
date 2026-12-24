@@ -88,11 +88,3 @@ jobs:
           workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
 
-      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5  # v1.1.5
-        with:
-          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
-          packageName: now.autodo.app
-          releaseFiles: bundle/*.aab
-          releaseName: ${{ needs.decide.outputs.version }}
-          tracks: internal
-          status: completed
