@@ -741,11 +741,11 @@ def _check_release_branch_step(ci: Path, workflow: dict[Any, Any]) -> list[str]:
 
 # ── REL-023 the Android app to Google Play ──────────────────────────────────
 
-PLAY_UPLOAD_ACTION = "upload-google-play@"
+PLAY_UPLOAD = "-m tools.play_upload "
 
 
 def check_android_play_workflow(path: Path) -> list[str]:
-    """REL-023.d: android-play.yml's triggers, permissions, secrets and its one track."""
+    """REL-023.d: android-play.yml's triggers, permissions, secrets and its one uploader."""
     try:
         text = path.read_text(encoding="utf-8")
         workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
@@ -779,14 +779,8 @@ def check_android_play_workflow(path: Path) -> list[str]:
     upload = jobs.get("upload", {})
     if "secrets" in _step_text(upload):
         problems.append(f"{path}: job upload may not reference secrets")
-    tracks = [
-        cast(dict[str, Any], step.get("with") or {})
-        for job in jobs.values()
-        for step in _job_steps(job)
-        if PLAY_UPLOAD_ACTION in str(step.get("uses", ""))
-    ]
-    if not tracks or any(t.get("tracks") != "internal" or "track" in t for t in tracks):
-        problems.append(f"{path}: the app may be uploaded to the internal track only")
+    if not any(PLAY_UPLOAD in str(step.get("run", "")) for step in _job_steps(upload)):
+        problems.append(f"{path}: job upload must run tools.play_upload, which knows one track")
 
     for lineno, line in enumerate(text.splitlines(), start=1):
         match = _USES.match(line)

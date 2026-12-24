@@ -3,7 +3,7 @@
 #
 #   decide   is the released commit a stable release, and did android/ change since the previous one?
 #   build    the bundle, signed with the upload key (android-test-build.yml)
-#   upload   hands the bundle to Google Play; it never sees the upload key
+#   upload   hands the bundle to Google Play (tools/play_upload.py); it never sees the upload key
 #
 # It is separate from release.yml, which holds no repository secrets (REL-005.b). Google sign-in uses GitHub's
 # identity token (workload identity federation), so no Google key is stored. The two repository variables below are
@@ -77,6 +77,8 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
         with:
           name: autodo-android-bundle
@@ -87,12 +89,12 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 900s
+          create_credentials_file: false
 
-      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5  # v1.1.5
-        with:
-          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
-          packageName: now.autodo.app
-          releaseFiles: bundle/*.aab
-          releaseName: ${{ needs.decide.outputs.version }}
-          tracks: internal
-          status: completed
+      - env:
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: python3 -m tools.play_upload bundle/*.aab "$VERSION"

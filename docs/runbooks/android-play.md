@@ -61,6 +61,9 @@ GitHub signs in to Google with a short-lived token, only for this workflow on `m
    [Settings → Secrets and variables → Actions → Variables](https://github.com/hongaar/autodo/settings/variables/actions).
    They are not secret.
 
+Until the app has been published, Google Play may take a release from the workflow only as a draft. The run then ends
+with a warning: open **Internal testing** in Play Console and roll the release out.
+
 ## Upload a release by hand
 
 Open [android-play](https://github.com/hongaar/autodo/actions/workflows/android-play.yml), choose **Run workflow** on
