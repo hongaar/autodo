@@ -200,3 +200,16 @@ A new or changed rule that `memory.update` proposes SHALL rest on episodes about
 - **GIVEN** the mail `App added` that autodo was unsure about
 - **WHEN** a user sets its category to `noise`, and the `memory-update` job runs
 - **THEN** the episode in the request SHALL name `App added`, say that the person does not need it and that this is already learned, and SHALL NOT contain `noise` or `needs review`
+
+### Requirement: MEM-017 An area answer teaches only the area
+An answer to which area a mail is for (MTR-035) SHALL count toward a new or changed rule (MEM-016) only when the rule's text names the area it was answered for. A dropped area question SHALL NOT reach `memory.update`. The workload SHALL be told that such an answer says where the mail belongs, and not whether the person needs it.
+
+#### Scenario: MEM-017.a A rule about something else is dropped
+- **GIVEN** two mails the user answered `Example BV` for, and a fake model that proposes, resting on those answers, the rule `I put security notices in For reading.` and the rule `I put security notices in Example BV.`
+- **WHEN** the `memory-update` job runs
+- **THEN** only the second SHALL be proposed
+
+#### Scenario: MEM-017.b A dropped question teaches nothing
+- **GIVEN** a mail whose area question the user dropped with `This isn't for me`, and nothing else new
+- **WHEN** the `memory-update` job runs
+- **THEN** `memory.update` SHALL NOT be called

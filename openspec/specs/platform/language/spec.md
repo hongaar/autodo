@@ -191,3 +191,16 @@ A thing SHALL have one name in each language, everywhere in the app: a mail or p
 - **GIVEN** the English texts `I filed it.`, `A card.` and `ID card`, and the Dutch texts `Weggelegd.` and `Op het bonnetje.`
 - **WHEN** the check runs
 - **THEN** it SHALL fail for each of them except `ID card`, and SHALL report no such word in autodo's own catalogues
+
+### Requirement: LNG-015 The assistant names its language first
+A workload that writes text for people SHALL be asked to answer first which language it writes in, before any text. An answer without it SHALL still be used. When `memory.update` names another language than the instance's, its proposals SHALL NOT be made, and what happened SHALL be read again at the next run, without a second call in this one.
+
+#### Scenario: LNG-015.a Language comes first
+- **GIVEN** a Dutch instance and a fake model connection
+- **WHEN** a synthetic mail is triaged and `scope.assign` is called
+- **THEN** the first property the triage request asks for SHALL be the language, and the `scope.assign` request SHALL NOT ask for it
+
+#### Scenario: LNG-015.b Learned in the wrong language
+- **GIVEN** a Dutch instance with new episodes and a fake model that names `en` and proposes a rule
+- **WHEN** the `memory-update` job runs, and runs again with a model that names `nl` and proposes a rule
+- **THEN** the first run SHALL make one call and no proposal, and the second SHALL propose the rule

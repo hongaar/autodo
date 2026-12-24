@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from autodo.ports.scopes import Outcome, Source
-from autodo.scopes import ActionRefused
+from autodo.scopes import LOW_CONFIDENCE, ActionRefused
 from tests.fixtures.llm import Rig
 from tests.fixtures.scopes import episode, events, line, svc
 from tests.unit.test_llm_redaction import make_iban
@@ -119,6 +119,68 @@ def test_one_correction_is_no_rule(rig: Rig, op: str) -> None:
     rig.instance.run_job("memory-update")
     assert s.memory(bv.id).proposals == []
     assert not [c for c in rig.instance.today.report().cards if c.proposal]
+
+
+def _answered(rig: Rig, area: int, title: str, answer: int | None) -> int:
+    """The episode of a mail whose area question got ``answer``; ``None`` dropped it."""
+    s = svc(rig)
+    item = s.add_item("user:alex", area, "mail", title, "user")
+    with rig.instance.store.session() as session:
+        session.place_item(item, area, "user:alex", LOW_CONFIDENCE)
+    rig.instance.mail.answer_area("alex", item, answer)
+    return s.memory(area).episodes[0].id
+
+
+@pytest.mark.spec("MEM-017.a")
+def test_an_area_answer_supports_only_a_rule_that_names_the_area(rig: Rig) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    seen = [_answered(rig, bv.id, f"Security notice {n}", bv.id) for n in (1, 2)]
+    right = "I put security notices in Example BV."
+    rig.model(
+        "local-a",
+        proposals(
+            *(
+                {"op": "add_rule", "text": text, "reason": "You said so", "episode_ids": seen}
+                for text in ("I put security notices in For reading.", right)
+            )
+        ),
+    )
+    rig.add("local-a", "local")
+    rig.instance.run_job("memory-update")
+    assert [p.proposal.text for p in s.memory(bv.id).proposals] == [right]
+
+
+@pytest.mark.spec("MEM-017.b")
+def test_a_dropped_area_question_teaches_nothing(rig: Rig) -> None:
+    bv = svc(rig).add_scope("alex", "Example BV")
+    _answered(rig, bv.id, "Security notice", None)
+    local = rig.model("local-a", proposals())
+    rig.add("local-a", "local")
+    outcome = rig.instance.run_job("memory-update")
+    assert outcome.message == "nothing to do: no scope has new episodes"
+    assert local.received == []
+
+
+@pytest.mark.spec("LNG-015.b")
+def test_a_rule_in_the_wrong_language_is_not_asked(rig: Rig) -> None:
+    rig.instance.set_language("alex", "nl")
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    seen = [episode(rig, bv.id), episode(rig, bv.id)]
+
+    def said(language: str, text: str) -> dict[str, Any]:
+        rule = {"op": "add_rule", "text": text, "reason": "-", "episode_ids": seen}
+        return {"language": language, **proposals(rule)}
+
+    dutch = "Ik zet facturen van Example Shop bij Example BV."
+    local = rig.model("local-a", said("en", RULE), said("nl", dutch))
+    rig.add("local-a", "local")
+    assert "1 waiting" in rig.instance.run_job("memory-update").message
+    assert len(local.received) == 1
+    assert s.memory(bv.id).proposals == []
+    rig.instance.run_job("memory-update")
+    assert [p.proposal.text for p in s.memory(bv.id).proposals] == [dutch]
 
 
 @pytest.mark.spec("MEM-005.b")

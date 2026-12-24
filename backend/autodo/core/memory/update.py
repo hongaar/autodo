@@ -14,7 +14,7 @@ from autodo.core.llm.workloads import (
 )
 from autodo.core.memory.items import TEXT_MAX
 from autodo.core.scopes.names import CHARTER_MAX
-from autodo.ports.scopes import Episode, Proposal
+from autodo.ports.scopes import Episode, Outcome, Proposal
 
 EPISODES_PER_RUN = 50
 ADD_FACT, CHANGE_FACT, REMOVE_FACT = "add_fact", "change_fact", "remove_fact"
@@ -22,11 +22,14 @@ ADD_RULE, CHANGE_RULE, REMOVE_RULE = "add_rule", "change_rule", "remove_rule"
 CHANGE_CHARTER = "change_charter"
 OPS = (ADD_FACT, CHANGE_FACT, REMOVE_FACT, ADD_RULE, CHANGE_RULE, REMOVE_RULE, CHANGE_CHARTER)
 FACT_OPS = (ADD_FACT, CHANGE_FACT, REMOVE_FACT)
+RULE_OPS = (ADD_RULE, CHANGE_RULE, REMOVE_RULE)
 TARGETED = (CHANGE_FACT, REMOVE_FACT, CHANGE_RULE, REMOVE_RULE)
 PATTERNS = (ADD_RULE, CHANGE_RULE)
 """A standing rule needs a pattern: episodes about at least this many different things
 (MEM-016)."""
 PATTERN_THINGS = 2
+AREA_QUESTION = "which area this mail is for: "
+"""How an episode about an answered area question starts (MTR-035, MEM-017)."""
 WITH_TEXT = (ADD_FACT, CHANGE_FACT, ADD_RULE, CHANGE_RULE, CHANGE_CHARTER)
 
 MEMORY_UPDATE = Workload(
@@ -45,9 +48,13 @@ MEMORY_UPDATE = Workload(
         "episodes about different things that point the same way; an approval and a "
         "rejection do not. "
         "The person reads each text and its reason on a card, without the episodes beside it. "
+        "An answer to which area a mail is for says only where such mail belongs, never whether "
+        "the person needs it or wants to read it: the only rule it supports names that area, like "
+        "`I put receipts from Example Shop in Household.` "
         "Write a fact or rule as one short sentence in everyday words. Start a rule with what "
         "you, the assistant, do, as `I`: `I put newsletters from Example Shop away without "
-        "showing them to you.` Name the sender or thing the way the person knows it. Write the "
+        "showing them to you.` Keep why out of the text; that is the "
+        "reason. Name the sender or thing the way the person knows it. Write the "
         "reason to the person as `you`: what they did, and with which mail or paper, by its "
         "title: `You put the mail “Spring sale” away.` Never write an id, the name of a category, "
         "tool or workload, or a technical term "
@@ -108,6 +115,15 @@ def episode_input(episodes: list[Episode]) -> tuple[list[dict[str, Any]], int]:
     return rows, len(episodes) - len(newest)
 
 
+def is_area_answer(episode: Episode) -> bool:
+    return episode.what.startswith(AREA_QUESTION)
+
+
+def to_learn_from(episodes: list[Episode]) -> list[Episode]:
+    """The episodes that teach something: a dropped area question does not (MEM-017)."""
+    return [e for e in episodes if not (is_area_answer(e) and e.outcome is Outcome.IGNORED)]
+
+
 def _things(ids: Collection[int], episodes: Mapping[int, int | None]) -> int:
     """How many different things episodes are about; one without an item counts as its own."""
     return len({("item", item) if (item := episodes[i]) is not None else ("", i) for i in ids})
@@ -118,8 +134,14 @@ def parse_proposals(
     facts: Collection[int],
     rules: Collection[int],
     episodes: Mapping[int, int | None],
+    area: str = "",
+    area_answers: Collection[int] = (),
 ) -> tuple[list[Proposed], int]:
-    """Valid proposals, and how many were dropped (design D6). ``episodes``: the item of each."""
+    """Valid proposals, and how many were dropped (design D6). ``episodes``: the item of each.
+
+    ``area_answers`` are the episodes that answer which area a mail is for. They count only for a
+    rule that names ``area`` (MEM-017).
+    """
     kept: list[Proposed] = []
     dropped = 0
     overall = output.get("confidence", 0)
@@ -131,12 +153,14 @@ def parse_proposals(
         if op == CHANGE_CHARTER:
             text = str(item.get("text") or "").strip()
         ids = tuple(int(i) for i in item.get("episode_ids", []))
+        names_area = bool(area) and area.casefold() in text.casefold()
+        support = ids if names_area else tuple(i for i in ids if i not in area_answers)
         targets = facts if op in FACT_OPS else rules
         valid = (
             op in OPS
             and bool(ids)
             and all(i in episodes for i in ids)
-            and (op not in PATTERNS or _things(ids, episodes) >= PATTERN_THINGS)
+            and (op not in PATTERNS or _things(support, episodes) >= PATTERN_THINGS)
             and (op not in TARGETED or (isinstance(target, int) and target in targets))
             and (op not in WITH_TEXT or bool(text))
             and len(text) <= (CHARTER_MAX if op == CHANGE_CHARTER else TEXT_MAX)

@@ -49,6 +49,7 @@ from autodo.core.mail.rules import (
     stable_id,
     swept,
 )
+from autodo.core.memory.update import AREA_QUESTION
 from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
@@ -2167,7 +2168,7 @@ class MailService:
             session.add_episode(
                 to,
                 item_id,
-                f"question which area the mail “{item.title}” is for",
+                f"{AREA_QUESTION}“{item.title}”",
                 f"{by} {said}",
                 Outcome.IGNORED if scope_id is None else Outcome.ANSWERED,
                 self.instance.attribution(actor),
