@@ -70,4 +70,5 @@ dependencies {
     implementation(libs.zxing)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
 }

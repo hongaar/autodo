@@ -141,6 +141,9 @@ jobs:
       - run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
       - if: always()
+        run: for f in app/build/screens/this-phone*.png; do echo "PIC $(basename $f) $(base64 -w0 $f)"; done
+
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: android

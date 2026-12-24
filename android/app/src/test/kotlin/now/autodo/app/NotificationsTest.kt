@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import now.autodo.core.News
 import now.autodo.core.Saved
 import now.autodo.core.Target
@@ -29,6 +30,7 @@ class NotificationsTest {
 
     @Before
     fun on() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
         saved.connect(Target(HOME, null), null)
         saved.newsOn(HOME, "phone-1", KEY)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
