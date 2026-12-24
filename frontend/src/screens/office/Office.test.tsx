@@ -1004,6 +1004,21 @@ spec(["USR-011.a"], "a picture in Your profile", async () => {
   );
 });
 
+spec(["USR-014.b", "USR-014.c"], "your phones in Your profile, with Remove", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/profile" />);
+  const pixel = await findRow("phone-ph1");
+  expect(pixel).toHaveTextContent("Pixel 8");
+  expect(pixel).toHaveTextContent(/Last asked for news \d+ December at 0?9:45/);
+  expect(row("phone-ph2")).toHaveTextContent("It hasn't asked for news since I last started.");
+  await user.click(within(pixel).getByRole("button", { name: "Remove" }));
+  const sheet = await screen.findByRole("region", { name: "Remove Pixel 8" });
+  expect(sheet).toHaveTextContent("also remove its passkey");
+  await user.click(within(sheet).getByRole("button", { name: "Remove it" }));
+  await waitFor(() => expect(document.querySelector('[data-row="phone-ph1"]')).toBeNull());
+  expect(row("phone-ph2")).toBeInTheDocument();
+});
+
 spec(["USR-012.a"], "Add a phone in Your profile shows the code for the autodo app", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/profile" />);

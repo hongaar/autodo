@@ -85,6 +85,32 @@
                 android:paddingVertical="14dp">
 
                 <TextView
+                    style="@style/Autodo.Text"
+                    android:text="@string/notices_title" />
+
+                <TextView
+                    android:id="@+id/phone_notices"
+                    style="@style/Autodo.Text.Small"
+                    android:layout_marginTop="4dp"
+                    android:alpha="0.85" />
+
+                <Button
+                    android:id="@+id/phone_notices_act"
+                    style="@style/Autodo.Quiet"
+                    android:text="@string/notices_turn_on"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <View
+                style="@style/Autodo.Rule" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="14dp">
+
+                <TextView
                     android:id="@+id/phone_user"
                     style="@style/Autodo.Text" />
 

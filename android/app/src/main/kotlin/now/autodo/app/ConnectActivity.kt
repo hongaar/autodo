@@ -117,6 +117,7 @@ class ConnectActivity : AppCompatActivity() {
         if (saved.target?.origin != target.origin) {
             Phone.forgetSession()
             Papers.forget(this)
+            Notifications.stop(this)
         }
         saved.connect(target, caBase64)
         startActivity(

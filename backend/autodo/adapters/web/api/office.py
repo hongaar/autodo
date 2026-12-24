@@ -23,6 +23,7 @@ from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts.office import (
     Added,
+    AddedPhone,
     AiChoice,
     AiModels,
     AiService,
@@ -96,6 +97,7 @@ from autodo.adapters.web.api.contracts.office import (
     NewLogin,
     NewMailbox,
     NewPasskey,
+    NewPhone,
     NewService,
     NotSame,
     OfferAnswer,
@@ -113,6 +115,7 @@ from autodo.adapters.web.api.contracts.office import (
     PasskeyView,
     Password,
     PhoneCode,
+    PhoneView,
     Pick,
     Preset,
     Presets,
@@ -188,6 +191,7 @@ from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
 from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
+from autodo.phones import UnknownPhone
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
 from autodo.ports.cloud import finds_by_path, inbox_folder
@@ -2294,6 +2298,10 @@ def profile(request: Request, user: _deps.User, instance: Inst) -> Profile:
         picture=mine.has_picture(user),
         passkeys=[passkey_view(p) for p in instance.passkeys.of(user)],
         passkey_here=instance.passkeys.rp_id(_deps.page(request)[0]) is not None,
+        phones=[
+            PhoneView(id=p.id, name=p.name, added=p.added, last_asked=p.last_asked)
+            for p in instance.phones.of(user)
+        ],
     )
 
 
@@ -2357,6 +2365,22 @@ def add_a_phone_picture(_user: _deps.User, instance: Inst, web: WebApp) -> Respo
     if found.text is None:
         raise ApiError(404, "not_reachable")
     return Response(found.svg(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/profile/phones", response_model=AddedPhone)
+def add_phone(body: NewPhone, user: _deps.User, instance: Inst) -> AddedPhone:
+    """The autodo app turned its notifications on (USR-014.a)."""
+    added, key = instance.phones.add(user, body.name)
+    return AddedPhone(id=added.id, key=key)
+
+
+@router.delete("/profile/phones/{phone}", response_model=Done)
+def remove_phone(phone: str, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.phones.remove(user, phone)
+    except UnknownPhone:
+        raise ApiError(404, "not_found") from None
+    return Done()
 
 
 @router.post("/profile/passkeys/options", response_model=PasskeyOptions)

@@ -1,5 +1,6 @@
 package now.autodo.app
 
+import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -19,6 +20,7 @@ import java.io.File
 import now.autodo.core.Bridge
 import now.autodo.core.Connect
 import now.autodo.core.Connected
+import now.autodo.core.News
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -165,6 +167,21 @@ class ScreensTest {
 
     @Test
     fun thisPhone() = thisPhone("this-phone")
+
+    @Test
+    fun thisPhoneWithNotifications() {
+        connectedPhone()
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val saved = Phone.saved(app)
+        saved.newsOn(HOME, "phone-1", "synthetic")
+        saved.remember("synthetic", News.Seen(emptySet()), 1_798_100_000_000)
+        val activity = Robolectric.buildActivity(PhoneActivity::class.java).setup().get()
+        val line = activity.findViewById<TextView>(R.id.phone_notices).text
+        assertTrue(line.toString(), line.startsWith("On. I look every 15 minutes") && "last answered on" in line)
+        assertEquals("Turn off", activity.findViewById<Button>(R.id.phone_notices_act).text.toString())
+        draw(activity, "this-phone-notifications")
+    }
 
     @Test
     fun thisPhoneAtNight() {

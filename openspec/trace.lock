@@ -403,10 +403,11 @@
     },
     "APP-007.a": {
       "tests": {
-        "android/core/src/test/kotlin/now/autodo/core/ThisPhoneTest.kt::ThisPhoneTest::This phone has the address, who is logged in and both versions": "cae92d8c6fd66c1e",
+        "android/core/src/test/kotlin/now/autodo/core/ThisPhoneTest.kt::ThisPhoneTest::This phone has the address, who is logged in, notifications and both versions": "fc461cc9e87d54eb",
+        "android/core/src/test/kotlin/now/autodo/core/ThisPhoneTest.kt::ThisPhoneTest::notifications are off without a key, and blocked when the phone doesn't allow them": "4f919962efc26c1e",
         "frontend/src/app/Shell.test.tsx::inside the autodo app, your menu has This phone, opened through the app's bridge": "4e407d919c2b38a9"
       },
-      "text": "27ff8cff62e3dbf9"
+      "text": "b0e387ec4273400f"
     },
     "APP-008.a": {
       "tests": {
@@ -414,6 +415,50 @@
         "frontend/src/app/phoneApp.test.ts::the page tells the app its colours, and again when the paper changes": "2a8d4490a53c73a2"
       },
       "text": "06d8afcbb38a925c"
+    },
+    "APP-009.a": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::a new mark is news, with the number that waits": "8a2a45e568ca8d5b",
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::what waited already when notifications went on is no news": "e67727d930407541"
+      },
+      "text": "6cf7539035dec851"
+    },
+    "APP-009.b": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::autodo's answers are read": "62a1d9abf70e1a52",
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::the same things or fewer are no news, and none takes the notification away": "5422fab5be0d44d1"
+      },
+      "text": "a4960ef60bb931ef"
+    },
+    "APP-009.c": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::locked is said once, and goes away once it is unlocked": "ebb19a10f3e8b6e5"
+      },
+      "text": "9335f5f129e6fc58"
+    },
+    "APP-009.d": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::no answer changes nothing": "769be690868a1870"
+      },
+      "text": "eb17b7b418d024ed"
+    },
+    "APP-009.e": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::removed in autodo turns notifications off": "229862d71c5bdfdc"
+      },
+      "text": "2f316f24c952d71b"
+    },
+    "APP-009.f": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::Android's question comes once, after the login": "6cf72a4bc7df4389"
+      },
+      "text": "3eed3d1094aae33e"
+    },
+    "APP-009.g": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/NewsTest.kt::NewsTest::another address forgets the key and the marks": "839a8ac8c9f6358b"
+      },
+      "text": "c345c7d63f8a5c66"
     },
     "ARC-001.a": {
       "tests": {
@@ -1906,7 +1951,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "0e38b1a61f712e08",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "9e1a7ba74ab9949a",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
@@ -2057,7 +2102,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "87d58af4d03604de",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "1232b3ea7d884126",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -10381,6 +10426,45 @@
         "tests/integration/web_api/test_access.py::test_two_instances_on_one_host_name": "abb4afcebd05df6c"
       },
       "text": "6c9a3aa036a9a02a"
+    },
+    "USR-014.a": {
+      "tests": {
+        "tests/integration/web_api/test_phones.py::test_registering_a_phone": "71c60a2ff19874c8"
+      },
+      "text": "3f4e47304167ef41"
+    },
+    "USR-014.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your phones in Your profile, with Remove": "e717a4f42599c87e",
+        "tests/integration/web_api/test_phones.py::test_asking_for_news": "269568f1fff9106e",
+        "tests/integration/web_api/test_phones.py::test_put_off_things_do_not_count": "08d8c6feb847b1f8"
+      },
+      "text": "7fe69914581e12c6"
+    },
+    "USR-014.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your phones in Your profile, with Remove": "e717a4f42599c87e",
+        "tests/integration/web_api/test_phones.py::test_removing_a_phone": "ecb4b14e774e2a27"
+      },
+      "text": "61e8a7165a25a021"
+    },
+    "USR-014.d": {
+      "tests": {
+        "tests/integration/web_api/test_phones.py::test_the_key_does_nothing_else": "d86be20aece281ee"
+      },
+      "text": "bfe0ecbc55d470a9"
+    },
+    "USR-014.e": {
+      "tests": {
+        "tests/integration/web_api/test_phones.py::test_while_autodo_is_locked": "40cfac81b917dd89"
+      },
+      "text": "d783d882b7208a19"
+    },
+    "USR-014.f": {
+      "tests": {
+        "tests/integration/web_api/test_phones.py::test_removing_a_user_removes_their_phones": "3dc644bdb3ea27d8"
+      },
+      "text": "c71e27873d1013a6"
     },
     "VAT-002.a": {
       "tests": {

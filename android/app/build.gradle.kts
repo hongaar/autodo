@@ -15,8 +15,8 @@ android {
         applicationId = "now.autodo.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     // The upload key signs release builds, only where CI hands it over (android-test-build.yml). Its
@@ -66,7 +66,9 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.work)
     implementation(libs.zxing)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
 }
