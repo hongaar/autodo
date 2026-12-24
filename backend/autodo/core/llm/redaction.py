@@ -134,6 +134,14 @@ RULES: tuple[tuple[str, Callable[[str], list[tuple[int, int]]]], ...] = (
 )
 
 
+def _whole(text: str) -> str:
+    """A pattern for ``text`` as a whole word. An underscore ends a word, as in a file name, and
+    so does a possessive s ("Sannes fiets")."""
+    before = r"(?<![^\W_])" if text[0].isalnum() else ""
+    after = r"(?=s?(?:[\W_]|$))" if text[-1].isalnum() else ""
+    return f"{before}{re.escape(text)}{after}"
+
+
 def map_strings(value: Any, fn: Callable[[str], str]) -> Any:
     """``value`` with ``fn`` applied to every string at any depth; keys stay as they are."""
     if isinstance(value, str):
@@ -228,12 +236,23 @@ class Redactor:
                 self.entities.append(text)
 
     def apply_entities(self, text: str) -> str:
-        for entity in self.entities:
-            text = text.replace(entity, self.by_value[entity])
-        return text
+        """Replace what the name finder found, as whole words only (RED-013)."""
+        if not self.entities:
+            return text
+        found = "|".join(_whole(entity) for entity in self.entities)
+        # Placeholders already in the text match as a whole, so nothing is replaced inside one.
+        return re.sub(
+            rf"{found}|{PLACEHOLDER.pattern}",
+            lambda m: self.by_value.get(m.group(0), m.group(0)),
+            text,
+        )
+
+    def redact_instructions(self, text: str) -> str:
+        """autodo's own instructions: identifiers and known values only (RED-013)."""
+        return self.patterns(self.apply_known(text))
 
     def redact(self, text: str) -> str:
-        return self.apply_entities(self.patterns(self.apply_known(text)))
+        return self.apply_entities(self.redact_instructions(text))
 
     def hidden_in(self, text: str) -> tuple[Hidden, ...]:
         """The placeholders that stand in ``text``, in the order they were made (RED-012)."""
