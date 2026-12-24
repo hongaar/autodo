@@ -46,6 +46,11 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     assert (
         test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
     )
+    added = test.post(
+        "/api/office/profile/phones", json={"name": "Pixel 8"}, headers={"Origin": ORIGIN}
+    )
+    # A phone's question for news takes its own key; every other endpoint ignores it (USR-014).
+    test.headers["Authorization"] = f"Bearer {added.json()['key']}"
     yield test
     claimed.instance.close()
 
