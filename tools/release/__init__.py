@@ -19,6 +19,9 @@ REL-015).
 - ``channel <version>``: print its channel (``stable`` or ``next``).
 - ``channel-tags <version>``: print the image tags a release gets, one per line.
 - ``previous <version>``: print the release to upgrade-test from (empty when there is none).
+- ``version-code <version>``: print the Android app's version code for a release (REL-023).
+- ``play [--always]``: say whether the checked out release uploads the Android app to Google Play;
+  ``--always`` also when the app didn't change; run by ``android-play.yml`` (REL-023).
 """
 
 from __future__ import annotations
@@ -324,6 +327,44 @@ def release_json(version: Version, digest: str, published: date, launcher: Path)
         "published": published.isoformat(),
     }
     return json.dumps(body, indent=2) + "\n"
+
+
+# ── the Android app on Google Play (REL-023) ────────────────────────────────
+
+ANDROID = "android/"
+
+
+def version_code(version: Version) -> int:
+    """The app's version code: it grows with every stable release, as Google Play asks."""
+    if version.minor > 999 or version.patch > 999:
+        raise ReleaseError(f"{version}: minor and patch must stay below 1000 for the version code")
+    return version.major * 1_000_000 + version.minor * 1_000 + version.patch
+
+
+@dataclass(frozen=True)
+class PlayUpload:
+    """Whether a release's app goes to Google Play, and why (not)."""
+
+    upload: bool
+    version: Version | None
+    reason: str
+
+
+def play_upload(root: Path, *, always: bool = False, git: Git | None = None) -> PlayUpload:
+    """REL-023.a/b/c/e: only a stable release that changed the app since the one before it."""
+    git = git or _git_lines(root)
+    version = current_version(root)
+    if version is None or not version.is_stable:
+        return PlayUpload(False, version, "not a stable release")
+    if f"v{version}" not in git("tag", "--points-at", "HEAD"):
+        return PlayUpload(False, version, f"this commit did not release {version}")
+    if always:
+        return PlayUpload(True, version, "asked for by hand")
+    stable = [t for t in git("tag", "--list", "v*") if "-rc." not in t]
+    previous = previous_release(version, stable)
+    if previous and not git("diff", "--name-only", f"v{previous}", "HEAD", "--", ANDROID):
+        return PlayUpload(False, version, f"the app did not change since {previous}")
+    return PlayUpload(True, version, f"the app changed since {previous}")
 
 
 # ── prepare (REL-004) ───────────────────────────────────────────────────────

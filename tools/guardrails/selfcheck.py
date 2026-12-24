@@ -739,6 +739,63 @@ def _check_release_branch_step(ci: Path, workflow: dict[Any, Any]) -> list[str]:
     return [f"{ci}: the gate job must run '{CHECK_BRANCH}' on release branches"]
 
 
+# ── REL-023 the Android app to Google Play ──────────────────────────────────
+
+PLAY_UPLOAD_ACTION = "upload-google-play@"
+
+
+def check_android_play_workflow(path: Path) -> list[str]:
+    """REL-023.d: android-play.yml's triggers, permissions, secrets and its one track."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path}: cannot read workflow: {exc}"]
+    problems: list[str] = []
+
+    triggers = cast(dict[str, Any], workflow.get("on", workflow.get(True, {})) or {})
+    after = cast(dict[str, Any], triggers.get("workflow_run") or {})
+    if _triggers(workflow) != {"workflow_run", "workflow_dispatch"}:
+        problems.append(f"{path}: must trigger on workflow_run and workflow_dispatch only")
+    elif (after.get("workflows"), after.get("types"), after.get("branches")) != (
+        ["release"],
+        ["completed"],
+        ["main"],
+    ):
+        problems.append(f"{path}: must run when the release workflow completed on main")
+
+    if workflow.get("permissions") != {"contents": "read"}:
+        problems.append(f"{path}: top-level permissions must be exactly 'contents: read'")
+    jobs = cast(dict[str, dict[str, Any]], workflow.get("jobs", {}) or {})
+    for name, job in jobs.items():
+        granted: object = job.get("permissions", {}) or {}
+        if isinstance(granted, str):
+            problems.append(f"{path}: job {name} must list its permissions per scope")
+            continue
+        for scope, level in cast(dict[str, str], granted).items():
+            if level == "write" and (name, scope) != ("upload", "id-token"):
+                problems.append(f"{path}: job {name} may not get '{scope}: write'")
+
+    upload = jobs.get("upload", {})
+    if "secrets" in _step_text(upload):
+        problems.append(f"{path}: job upload may not reference secrets")
+    tracks = [
+        cast(dict[str, Any], step.get("with") or {})
+        for job in jobs.values()
+        for step in _job_steps(job)
+        if PLAY_UPLOAD_ACTION in str(step.get("uses", ""))
+    ]
+    if not tracks or any(t.get("tracks") != "internal" or "track" in t for t in tracks):
+        problems.append(f"{path}: the app may be uploaded to the internal track only")
+
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        match = _USES.match(line)
+        ref = match["ref"] if match else ""
+        if ref and not ref.startswith("./") and not _SHA.match(ref.partition("@")[2]):
+            problems.append(f"{path}:{lineno}: action {ref} is not pinned to a commit SHA")
+    return problems
+
+
 def check_notices(root: Path) -> list[str]:
     """GRD-011: THIRD_PARTY_NOTICES matches the lock files and the bundled list."""
     from tools.notices import check
@@ -758,6 +815,7 @@ def selfcheck(root: Path) -> list[str]:
             root / ".github" / "workflows" / "release-pr.yml",
             root / ".github" / "workflows" / "ci.yml",
         ),
+        *check_android_play_workflow(root / ".github" / "workflows" / "android-play.yml"),
         *check_history_scan(
             root / ".github" / "workflows" / "ci.yml", root / ".pre-commit-config.yaml"
         ),

@@ -19,11 +19,13 @@ from tools.release import (
     current_version,
     next_version,
     plan_release,
+    play_upload,
     prepare,
     previous_release,
     release_json,
     release_notes,
     sync_release_prs,
+    version_code,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +35,7 @@ USAGE = (
     " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
+    " | version-code <version> | play [--always]"
 )
 
 
@@ -89,6 +92,15 @@ def main(argv: list[str], root: Path = ROOT) -> int:
                 ["git", "tag", "--list", "v*"], cwd=root, capture_output=True, text=True, check=True
             ).stdout.split()
             print(previous_release(Version.parse(rest[0]), tags) or "")
+            return 0
+        if command == "version-code" and len(rest) == 1:
+            print(version_code(Version.parse(rest[0])))
+            return 0
+        if command == "play" and rest in ([], ["--always"]):
+            play = play_upload(root, always=bool(rest))
+            print(f"upload={'true' if play.upload else 'false'}")
+            print(f"version={play.version or ''}")
+            print(f"reason={play.reason}")
             return 0
         if command == "version" and not rest:
             print(current_version(root) or "0.0.0")

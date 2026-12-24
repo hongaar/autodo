@@ -129,6 +129,9 @@ cosign verify ghcr.io/hongaar/autodo:1.2.0 \
 gh release view v1.2.0 --repo hongaar/autodo
 ```
 
+When the release changed the Android app, the `android-play` workflow then uploads it to Google Play's internal
+testing track ([runbook](android-play.md)).
+
 ## Upgrade test by hand
 
 ```bash

@@ -1,5 +1,5 @@
-# A test build of the Android app signed with the upload key (ADR 0022), to install on a phone before the app is
-# on Google Play. The upload key's fingerprint is in the instance's assetlinks.json, so passkeys work in this
+# The Android app signed with the upload key (ADR 0022): an APK to install on a phone, and the bundle Google Play
+# takes. android-play.yml calls it for a release. The upload key's fingerprint is in the instance's assetlinks.json, so passkeys work in this
 # build, which they don't in the unsigned debug APK that ci.yml builds. The key lives in repository secrets; the
 # keystore is written to the runner's temp folder and removed at the end. Third-party actions are pinned to
 # commit SHAs (spec GRD-009).
@@ -10,12 +10,17 @@ on:
   push:
     branches: [main]
     paths: ['android/**']
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-test-build
+  group: android-signed-${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:
@@ -26,6 +31,8 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
@@ -33,7 +40,7 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Build the release APK, signed with the upload key
+      - name: Build the release APK and bundle, signed with the upload key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -44,12 +51,24 @@ jobs:
           export ANDROID_UPLOAD_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
           trap 'rm -f "$ANDROID_UPLOAD_KEYSTORE_FILE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_UPLOAD_KEYSTORE_FILE"
-          ./gradlew --no-daemon :app:assembleRelease
-          mv app/build/outputs/apk/release/app-release.apk "autodo-$(git rev-parse --short HEAD).apk"
+          release() { (cd .. && PYTHONPATH=backend python3 -m tools.release "$@"); }
+          version=$(release version)
+          ./gradlew --no-daemon -PappVersion="$version" -PappVersionCode="$(release version-code "$version")" \
+            :app:assembleRelease :app:bundleRelease
+          name="autodo-${version}-$(git rev-parse --short HEAD)"
+          mv app/build/outputs/apk/release/app-release.apk "${name}.apk"
+          mv app/build/outputs/bundle/release/app-release.aab "${name}.aab"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: autodo-android-test
           path: android/autodo-*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: autodo-android-bundle
+          path: android/autodo-*.aab
           retention-days: 14
           if-no-files-found: error

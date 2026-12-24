@@ -15,8 +15,9 @@ android {
         applicationId = "now.autodo.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.0"
+        // The release's version and the code that follows from it, from CI (spec REL-023).
+        versionCode = providers.gradleProperty("appVersionCode").map(String::toInt).getOrElse(1)
+        versionName = providers.gradleProperty("appVersion").getOrElse("0.0.0")
     }
 
     // The upload key signs release builds, only where CI hands it over (android-test-build.yml). Its

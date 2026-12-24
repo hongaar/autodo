@@ -24,10 +24,15 @@ build for it, and spec tracing (ADR 0001) only reads pytest tests.
   the gate counts a Kotlin test with no result as run (SPT-002.d).
 - **CI.** A separate `android` job (GitHub's Ubuntu runner, which has the Android SDK) runs
   `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` and uploads the test results,
-  pictures of the app's own screens, the lint report and the debug APK. Release signing, the AAB and Play upload are a later change.
+  pictures of the app's own screens, the lint report and the debug APK. `android-test-build.yml` builds the APK and the
+  bundle signed with the upload key, which only that job sees.
 - **Passkeys** use AndroidX WebKit's web authentication support for the app; the instance serves
   `/.well-known/assetlinks.json` naming the app and accepts the app's own origin (WEB-008).
 
+- **Google Play** (change `android-play-upload`). After a stable release that changed `android/`, `android-play.yml`
+  uploads the bundle to the internal testing track (REL-023). The app carries the release's version. Google sign-in is
+  workload identity federation, so no Google key is stored. Production is a click in Play Console. Setup:
+  [the runbook](../runbooks/android-play.md).
 - **Notifications** ask, they are not pushed (change `phone-notifications`): WorkManager asks the instance about every
   15 minutes with a key of the phone's own, which is accepted for that question only (USR-014). The answer is a number
   and one opaque mark per waiting thing, so the app can tell new from old and learns nothing else. No push service and

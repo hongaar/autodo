@@ -1,0 +1,98 @@
+# The Android app to Google Play's internal testing track (spec REL-023, ADR 0022), after each stable release that
+# changed it. Promoting a version to production is a click in Play Console.
+#
+#   decide   is the released commit a stable release, and did android/ change since the previous one?
+#   build    the bundle, signed with the upload key (android-test-build.yml)
+#   upload   hands the bundle to Google Play; it never sees the upload key
+#
+# It is separate from release.yml, which holds no repository secrets (REL-005.b). Google sign-in uses GitHub's
+# identity token (workload identity federation), so no Google key is stored. The two repository variables below are
+# not secret; without them nothing is uploaded. Google Play accepts API uploads only after a first one by hand.
+name: android-play
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A released version to upload, such as 1.5.1, also when its app didn't change
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-upload
+  cancel-in-progress: false
+
+env:
+  RELEASED: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.version) || github.event.workflow_run.head_sha }}
+
+jobs:
+  decide:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      upload: ${{ steps.decide.outputs.upload }}
+      version: ${{ steps.decide.outputs.version }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.RELEASED }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - id: decide
+        env:
+          PYTHONPATH: backend
+          ALWAYS: ${{ github.event_name == 'workflow_dispatch' && '--always' || '' }}
+          PROVIDER: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ -z "$PROVIDER" ] || [ -z "$ACCOUNT" ]; then
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Google Play is not set up: see docs/runbooks/android-play.md"
+            exit 0
+          fi
+          python3 -m tools.release play $ALWAYS | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: decide
+    if: needs.decide.outputs.upload == 'true'
+    uses: ./.github/workflows/android-test-build.yml
+    with:
+      ref: ${{ needs.decide.outputs.sha }}
+    secrets: inherit
+
+  upload:
+    needs: [decide, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: autodo-android-bundle
+          path: bundle
+
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77  # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5  # v1.1.5
+        with:
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
+          packageName: now.autodo.app
+          releaseFiles: bundle/*.aab
+          releaseName: ${{ needs.decide.outputs.version }}
+          tracks: internal
+          status: completed
