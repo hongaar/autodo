@@ -163,3 +163,16 @@ def test_bare_look_alikes_are_left_alone() -> None:
     text = "CAR_2, car_1 and XCAR_1 are not CAR_1x"
     assert redactor.restore_text(text) == text
     assert Redactor().restore_text("CAR_1") == "CAR_1"
+
+
+@pytest.mark.spec("RED-013.a")
+def test_found_names_are_replaced_as_whole_words() -> None:
+    redactor = Redactor()
+    redactor.add_entities([("name", "Sanne"), ("name", "NAME"), ("amount", "€ 12,50")])
+    text = "Sanne belt. Sannes fiets staat in Sannehof, zie Brief_Sanne_2026.pdf"
+    name = redactor.by_value["Sanne"]
+    assert redactor.redact(text) == (
+        f"{name} belt. {name}s fiets staat in Sannehof, zie Brief_{name}_2026.pdf"
+    )
+    assert redactor.redact("kost€ 12,50.") == "kost[AMOUNT_1]."
+    assert redactor.restore_text(redactor.redact(text)) == text

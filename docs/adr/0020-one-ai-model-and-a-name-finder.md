@@ -30,7 +30,11 @@ Option 3, owner's decision of 2026-12-13.
   finder cannot run, nothing goes online.
 - **Name finder:** spaCy with `nl_core_news_md` and `en_core_web_md`, CPU only, no torch, pinned and baked into the
   image, behind a port of its own. Emails and Dutch addresses come from patterns next to the model's spans.
-  A recall floor on a synthetic Dutch and English set is part of the gate. GLiNER is the fallback if real recall is
+  A find needs a word with a capital, a common word on its own is not a name, and in a text that is clearly Dutch or
+  English the other language's pipeline counts only for full names. The finder reads the input, not autodo's own
+  instructions, and what it finds is replaced as whole words. Dropping the other pipeline altogether lost foreign
+  names in Dutch mail (recall 97 to 88 percent on made-up mail).
+  A recall floor on a synthetic Dutch and English set, and a limit on ordinary words hidden, are part of the gate. GLiNER is the fallback if real recall is
   too low, at about 0.7 GB more for torch.
 - **AI services:** a service holds the provider kind, base URL, key and its model list. Ways to connect, as each
   provider allows (checked 2026-12-13):

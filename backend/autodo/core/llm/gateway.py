@@ -500,7 +500,7 @@ class Gateway:
         """The placeholders for a text; ``None`` when the name finder could not run."""
         redactor = Redactor(known=known)
         texts = [redactor.patterns(redactor.apply_known(s)) for s in strings_of(data)]
-        texts.append(redactor.patterns(redactor.apply_known(instructions)))
+        redactor.redact_instructions(instructions)
         if find:
             try:
                 found = self.names.find(texts)
@@ -516,7 +516,7 @@ class Gateway:
         redactor = self._hide(call.known, data, call.instructions, True)
         if redactor is None:
             return None
-        instructions = redactor.redact(call.instructions)
+        instructions = redactor.redact_instructions(call.instructions)
         input_json = _input_json(map_strings(data, redactor.redact))
         return HidingTried(
             instructions, input_json, redactor.hidden_in(f"{instructions}\n{input_json}")
@@ -530,7 +530,7 @@ class Gateway:
             if redactor is None:
                 raise RuntimeError("an online request before the input was redacted")
             data = map_strings(data, redactor.redact)
-            instructions = redactor.redact(instructions)
+            instructions = redactor.redact_instructions(instructions)
         thinking = call.settings.thinking is Thinking.ON
         return ModelRequest(
             call.workload.name,

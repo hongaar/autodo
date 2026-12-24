@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -436,6 +437,31 @@ def test_english_text(rig: Rig) -> None:
     text = sent(rig, "online")
     for value in ("John Smith", "1 Example Road", "40.00 GBP"):
         assert value not in text
+
+
+@pytest.mark.spec("RED-013.d")
+def test_instructions_stay_as_they_are(rig: Rig) -> None:
+    instructions = "Name the brand, like `Bosch`."
+    rig.llm.registry.register(replace(NESTED, name="test.brand", instructions=instructions))
+    online = rig.model("online", {"ok": True, "confidence": 0.9})
+    rig.add("online", "cloud")
+    rig.hide("Bosch")
+    rig.call("test.brand", {"items": ["Bosch"]})
+    [request] = online.received
+    assert request.instructions == instructions
+    assert json.loads(request.input_json) == {"items": ["[NAME_1]"]}
+
+
+@pytest.mark.spec("RED-013.a")
+def test_found_names_are_whole_words_in_what_is_sent(rig: Rig) -> None:
+    online = rig.model("online", summary())
+    rig.add("online", "cloud")
+    rig.hide("Sanne")
+    body = "Sanne belt. Sannes fiets staat in Sannehof, zie Brief_Sanne_2026.pdf"
+    rig.call("test.summary", {"subject": "S", "body": body})
+    assert json.loads(online.received[0].input_json)["body"] == (
+        "[NAME_1] belt. [NAME_1]s fiets staat in Sannehof, zie Brief_[NAME_1]_2026.pdf"
+    )
 
 
 @pytest.mark.spec("RED-010.b")

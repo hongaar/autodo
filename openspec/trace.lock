@@ -7394,6 +7394,31 @@
       },
       "text": "f7712b0e3f0d8ef8"
     },
+    "RED-013.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_found_names_are_whole_words_in_what_is_sent": "e536f615ff2a7515",
+        "tests/unit/test_llm_redaction.py::test_found_names_are_replaced_as_whole_words": "92e2eb2e5bc8b3ec"
+      },
+      "text": "c937150d70968bc4"
+    },
+    "RED-013.b": {
+      "tests": {
+        "tests/contract/test_name_finder.py::test_ordinary_words_stay": "e7739cfb58aefb2f"
+      },
+      "text": "53b4dbb659b0a8ab"
+    },
+    "RED-013.c": {
+      "tests": {
+        "tests/contract/test_name_finder.py::test_a_foreign_name_in_a_dutch_text": "226ac7f66e16bf2f"
+      },
+      "text": "18b7e96165278447"
+    },
+    "RED-013.d": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_instructions_stay_as_they_are": "250738567e552527"
+      },
+      "text": "ecf0c647bd70dbe9"
+    },
     "REL-001.a": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_this_computer_shows_the_version": "83974492901aeb49"

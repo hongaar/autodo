@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import socket
 from collections import Counter
 from collections.abc import Iterator
@@ -10,7 +11,9 @@ from typing import Any
 import pytest
 
 from autodo.adapters.names.spacy_finder import SpacyNameFinder, pattern_spans
+from autodo.core.llm.redaction import Redactor
 from autodo.ports.names import NameFinderFailed
+from tests.fixtures.synthetic.ordinary_set import ORDINARY_CALLS
 from tests.fixtures.synthetic.redaction_set import REDACTION_SET
 
 pytestmark = pytest.mark.slow
@@ -85,6 +88,50 @@ def test_the_redaction_set_has_dutch_and_english() -> None:
             assert want["text"] in case["text"]
             if want["kind"] == "email":
                 assert want["text"].split("@")[1].startswith("example.")
+
+
+def redacted(finder: SpacyNameFinder, texts: tuple[str, ...]) -> list[str]:
+    redactor = Redactor()
+    redactor.add_entities([(f.kind, f.text) for f in finder.find(list(texts))])
+    return [redactor.redact(text) for text in texts]
+
+
+@pytest.mark.spec("RED-013.b")
+def test_ordinary_words_stay(finder: SpacyNameFinder) -> None:
+    total, wrong = 0, list[str]()
+    for call in ORDINARY_CALLS:
+        for text, out in zip(call.texts, redacted(finder, call.texts), strict=True):
+            for name in call.holds:
+                assert name not in out
+                text = text.replace(name, "")
+            words = Counter(re.findall(r"\w+", text))
+            total += words.total()
+            wrong += (words - Counter(re.findall(r"\w+", out))).elements()
+    assert len(wrong) <= total * 0.01, wrong
+    assert not {"Belastingen", "Financiën", "Overig"} & set(wrong)
+
+
+@pytest.mark.spec("RED-013.c")
+def test_a_foreign_name_in_a_dutch_text(finder: SpacyNameFinder) -> None:
+    text = (
+        "Je afspraak met Priya Sharma is verzet naar dinsdag. Neem je pasje mee, "
+        "want zonder pasje kun je niet naar binnen."
+    )
+    assert [f.text for f in finder.find([text])] == ["Priya Sharma"]
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("Je betaalt € 12,50p.p. voor de lunch.", "12,50"),
+        ("Bezorgd op Kerkweg 12bis in de middag.", "Kerkweg 12"),
+        ("Hi Will, the invoice is attached.", "Will"),
+        ("Afspraak met Jan in 't Veld op maandag.", "Veld"),
+        ("Beste Sanne, zie de brief van Sanne/Daan.", "Sanne"),
+    ],
+)
+def test_what_is_found_is_gone(finder: SpacyNameFinder, text: str, value: str) -> None:
+    assert value not in redacted(finder, (text,))[0]
 
 
 def test_a_failing_pipeline_is_reported() -> None:

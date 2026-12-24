@@ -2,7 +2,9 @@
 
 spaCy finds person names and places; patterns find email addresses, amounts, Dutch and English
 street addresses and postcodes, and names after a greeting, a title or a sign-off. A word found
-as part of a name is hidden wherever it appears again in the same call. Runs on the CPU only,
+as part of a name is hidden wherever it appears again in the same call. spaCy guesses at text it
+does not know, so a find needs a capital, a common word is not a name, and the pipeline of the
+other language counts only for full names. Runs on the CPU only,
 needs no AVX, and makes no network request: the pipelines are baked into the image.
 """
 
@@ -10,8 +12,10 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
+from functools import cache
 from typing import Any
 
 from autodo.ports.names import TIMEOUT_S, Found, Kind, NameFinderFailed
@@ -65,6 +69,17 @@ _GREETINGS = {
 _WORD = re.compile(r"[A-Z][a-zà-ÿ]{2,}")
 _PARTICLE_BEFORE = re.compile(r"\b(?:van|de|den|der|ter|ten)\s")
 
+_PARTICLE_WORDS = {"van", "von", "de", "den", "der", "het", "ter", "ten", "te", "in", "'t", "la"}
+_COMMON_NAMES = {"will", "may", "lang", "min", "weg"}
+"""Common words that are also a name or a street."""
+_TOKEN = re.compile(r"[^\s/]+")
+_EDGES = ".,;:!?'\"()[]<>`\u201c\u201d\u2018\u2019"
+_NUMBER = re.compile(r"\d+[a-zA-Z]?")
+_PLACEHOLDER = re.compile(r"[A-Z][A-Z0-9]*_\d+")
+_LETTERS = re.compile(r"[^\W\d_]+")
+_CLEAR = 3
+"""This many words of one language, and twice as many as of the other, make a text that one."""
+
 Span = tuple[int, int, Kind]
 NAME: Kind = "name"
 RULES: tuple[tuple[re.Pattern[str], Kind], ...] = (
@@ -76,18 +91,82 @@ RULES: tuple[tuple[re.Pattern[str], Kind], ...] = (
 )
 
 
+@cache
+def stop_words() -> tuple[frozenset[str], frozenset[str]]:
+    """spaCy's common Dutch and English words."""
+    from spacy.lang.en.stop_words import STOP_WORDS as EN
+    from spacy.lang.nl.stop_words import STOP_WORDS as NL
+
+    return frozenset(NL), frozenset(EN)
+
+
+def is_common(word: str) -> bool:
+    word = word.casefold()
+    return word not in _COMMON_NAMES and any(word in words for words in stop_words())
+
+
+def language_of(texts: Sequence[str]) -> str | None:
+    """``nl`` or ``en`` when the texts are clearly one of them."""
+    dutch, english = stop_words()
+    words = [w for t in texts for w in _LETTERS.findall(t.casefold())]
+    nl = sum(w in dutch and w not in english for w in words)
+    en = sum(w in english and w not in dutch for w in words)
+    if nl >= _CLEAR and nl >= 2 * en:
+        return "nl"
+    if en >= _CLEAR and en >= 2 * nl:
+        return "en"
+    return None
+
+
+def looks_like_name(word: str) -> bool:
+    """A word with a capital (or from a script without them) that is not a common one."""
+    if not word or _PLACEHOLDER.fullmatch(word) or is_common(word):
+        return False
+    return any(p[:1].isalpha() and not p[:1].islower() for p in re.split(r"[-_'\u2019]", word))
+
+
+def name_runs(text: str, start: int, end: int, kind: Kind) -> list[tuple[int, int, int]]:
+    """The parts of a find that can be a name or place, each with how many of its words look like
+    one. Particles stay inside a part, and so do the numbers of an address."""
+    runs: list[tuple[int, int, int]] = []
+    run: list[tuple[int, int, bool, bool]] = []
+
+    def close() -> None:
+        while run and not (run[-1][2] or run[-1][3]):
+            run.pop()
+        while run and not (run[0][2] or run[0][3]):
+            run.pop(0)
+        names = sum(word[2] for word in run)
+        if names:
+            runs.append((run[0][0], run[-1][1], names))
+        run.clear()
+
+    for token in _TOKEN.finditer(text, start, end):
+        word = token.group(0).strip(_EDGES)
+        number = kind == "address" and _NUMBER.fullmatch(word) is not None
+        name = looks_like_name(word)
+        if name or number or word.casefold() in _PARTICLE_WORDS:
+            run.append((token.start(), token.end(), name, number))
+        else:
+            close()
+    close()
+    return runs
+
+
 def pattern_spans(text: str) -> list[Span]:
     """What the patterns find in ``text``."""
     spans: list[Span] = []
     for rx, kind in RULES:
         spans.extend((m.start(), m.end(), kind) for m in rx.finditer(text))
-    spans.extend((m.start(1), m.end(1), NAME) for m in CUE.finditer(text))
+    for m in CUE.finditer(text):
+        spans.extend((s, e, NAME) for s, e, _ in name_runs(text, m.start(1), m.end(1), NAME))
     return spans
 
 
 def widen(text: str, spans: list[Span]) -> list[Span]:
     """Add every other place a word of a found name appears, and the particles before a name."""
     words = {w for s, e, k in spans if k == "name" for w in _WORD.findall(text[s:e])}
+    words = {w for w in words if not is_common(w)}
     more: list[Span] = []
     for word in words:
         more.extend(
@@ -102,16 +181,21 @@ def widen(text: str, spans: list[Span]) -> list[Span]:
 
 
 def trim_name(text: str, start: int, end: int) -> tuple[int, int]:
-    """A name never ends in a lower-case word ("Jan Jansen woont" is "Jan Jansen")."""
+    """A name without the greeting before it ("Hi Sanne" is "Sanne")."""
     words = list(re.finditer(r"\S+", text[start:end]))
-    while len(words) > 1 and not words[-1].group(0)[:1].isupper():
-        words.pop()
     while len(words) > 1 and words[0].group(0).strip(",.").casefold() in _GREETINGS:
         words.pop(0)
-    if words:
-        start += words[0].start()
-        words = [w for w in re.finditer(r"\S+", text[start:end])][: len(words)]
-    return start, start + words[-1].end() if words else end
+    return (start + words[0].start() if words else start), end
+
+
+def whole_words(text: str, start: int, end: int) -> tuple[int, int]:
+    """The span, made longer where it starts or ends inside a word: what is found is replaced as
+    whole words only (RED-013)."""
+    while start > 0 and text[start].isalnum() and text[start - 1].isalnum():
+        start -= 1
+    while end < len(text) and text[end - 1].isalnum() and text[end].isalnum():
+        end += 1
+    return start, end
 
 
 def merge(text: str, spans: list[Span]) -> list[Found]:
@@ -127,13 +211,22 @@ def merge(text: str, spans: list[Span]) -> list[Found]:
             last[1] = max(last[1], end)
         else:
             merged.append([start, end, kind, end - start])
-    found = {Found(kind, text[s:e].strip(" ,.")) for s, e, kind, _ in merged}
+    found: set[Found] = set()
+    for start, end, kind, _ in merged:
+        start, end = whole_words(text, start, end)
+        found.add(Found(kind, text[start:end].strip(" ,.")))
     kept = (
         f
         for f in found
         if len(f.text) > 1 and not (f.kind == "name" and f.text.casefold() in _GREETINGS)
     )
     return sorted(kept, key=lambda f: len(f.text), reverse=True)
+
+
+def _kind_of(label: str) -> Kind | None:
+    if label in _NAME_LABELS:
+        return NAME
+    return "address" if label in _PLACE_LABELS else None
 
 
 class SpacyNameFinder:
@@ -159,16 +252,21 @@ class SpacyNameFinder:
         with self._lock:
             nlps = self._load()
             found: list[Found] = []
+            whole = language_of(texts)
             for text in texts:
                 if not text.strip():
                     continue
                 spans = pattern_spans(text)
-                for nlp in nlps:
+                language = language_of([text]) or whole
+                for pipeline, nlp in zip(self.pipelines, nlps, strict=True):
+                    # Of the other language's pipeline only full names count (RED-013.c).
+                    least = 1 if language is None or pipeline.startswith(language) else 2
                     for ent in nlp(text).ents:
-                        if ent.label_ in _NAME_LABELS:
-                            spans.append((ent.start_char, ent.end_char, NAME))
-                        elif ent.label_ in _PLACE_LABELS:
-                            spans.append((ent.start_char, ent.end_char, "address"))
+                        kind = _kind_of(ent.label_)
+                        if kind is None:
+                            continue
+                        runs = name_runs(text, ent.start_char, ent.end_char, kind)
+                        spans.extend((s, e, kind) for s, e, names in runs if names >= least)
                 found += merge(text, widen(text, spans))
         unique = {f.text: f for f in found}
         return sorted(unique.values(), key=lambda f: len(f.text), reverse=True)

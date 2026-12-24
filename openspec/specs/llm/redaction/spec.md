@@ -74,7 +74,7 @@ A placeholder a call created (RED-002) SHALL also be restored when the model's o
 - **THEN** the returned result SHALL be unchanged
 
 ### Requirement: RED-009 A name finder on this computer
-Before a request goes to a model not on this computer, a name finder running inside autodo's container SHALL find person names, postal addresses, email addresses and amounts in Dutch and English, in every string of the payload and the instructions. They SHALL become `[NAME_n]`, `[ADDRESS_n]`, `[EMAIL_n]` and `[AMOUNT_n]`, restored like other placeholders (RED-002). This SHALL apply to every workload and area while *Hide names first* is on (RED-011). The name finder SHALL make no network request.
+Before a request goes to a model not on this computer, a name finder running inside autodo's container SHALL find person names, postal addresses, email addresses and amounts in Dutch and English, in every string of the payload. They SHALL become `[NAME_n]`, `[ADDRESS_n]`, `[EMAIL_n]` and `[AMOUNT_n]`, restored like other placeholders (RED-002). This SHALL apply to every workload and area while *Hide names first* is on (RED-011). The name finder SHALL make no network request.
 
 #### Scenario: RED-009.a Names and addresses are replaced
 - **GIVEN** *Hide names first* on, a chosen online model, and a workload input holding `Jan Jansen woont op Voorbeeldstraat 1, 1234 AB Voorbeeld en mailt jan@example.com over EUR 12,50`
@@ -137,3 +137,24 @@ For every placeholder of a recorded call (LLM-023) autodo SHALL say what replace
 - **GIVEN** a recorded call of a model on this computer whose input names `Jan Jansen` and holds `NL91ABNA0417164300`
 - **WHEN** a user tries the name hiding on it
 - **THEN** the answer SHALL hold the input with a placeholder for each and what hid them, no provider SHALL receive a request, and the recorded call SHALL still hold the original input
+
+### Requirement: RED-013 Ordinary words are not hidden
+What the name finder finds SHALL be replaced as whole words only, never inside a longer word. A person name or a place SHALL hold a word that starts with a capital, and a common Dutch or English word on its own SHALL NOT count as one. In a text that is clearly Dutch or English, a full name from another language SHALL still be found. The finder SHALL NOT read or change a workload's instructions, which are part of autodo.
+
+#### Scenario: RED-013.a Whole words only
+- **GIVEN** a chosen online model and an input in which the name finder finds the name `Sanne`
+- **WHEN** the workload is called with `Sanne belt. Sannes fiets staat in Sannehof, zie Brief_Sanne_2026.pdf`
+- **THEN** the model SHALL receive `[NAME_1] belt. [NAME_1]s fiets staat in Sannehof, zie Brief_[NAME_1]_2026.pdf`
+
+#### Scenario: RED-013.b Ordinary words stay
+- **WHEN** the name finder runs on the synthetic set of ordinary Dutch and English admin text, which lists the names and places each text holds
+- **THEN** it SHALL hide at most 1 percent of the other words, and SHALL hide none of the folder names `Belastingen`, `Financiën` and `Overig` in a Dutch call
+
+#### Scenario: RED-013.c A foreign name in a Dutch text
+- **WHEN** the name finder runs on `Je afspraak met Priya Sharma is verzet naar dinsdag. Neem je pasje mee, want zonder pasje kun je niet naar binnen.`
+- **THEN** it SHALL find `Priya Sharma`, and nothing else
+
+#### Scenario: RED-013.d Instructions stay as they are
+- **GIVEN** *Hide names first* on, a chosen online model, and a workload whose instructions hold the word `Bosch`
+- **WHEN** the workload is called with an input in which the name finder finds the name `Bosch`
+- **THEN** the model SHALL receive `[NAME_1]` in the input, and the instructions as they are
