@@ -7828,6 +7828,42 @@
       },
       "text": "303566a5cc6ac8b6"
     },
+    "REL-023.a": {
+      "tests": {
+        "tests/devtools/test_android_play.py::test_a_release_that_changed_the_app_uploads": "a3f5ae9dfebcd4e5",
+        "tests/devtools/test_android_play.py::test_changes_in_a_release_candidate_count": "5e32ee00ba1c3431",
+        "tests/devtools/test_android_play.py::test_version_codes_grow_with_the_version": "5b38df4da7e05360"
+      },
+      "text": "0b67ba754b8130aa"
+    },
+    "REL-023.b": {
+      "tests": {
+        "tests/devtools/test_android_play.py::test_an_unchanged_app_uploads_only_by_hand": "48b4e74d3694e7dd"
+      },
+      "text": "841495d680f1c6d0"
+    },
+    "REL-023.c": {
+      "tests": {
+        "tests/devtools/test_android_play.py::test_only_a_stable_release_uploads": "86609d642dcfa89f"
+      },
+      "text": "16289c5698865d1c"
+    },
+    "REL-023.d": {
+      "tests": {
+        "tests/devtools/test_android_play.py::test_another_track_or_an_unpinned_action_fails": "5d688b23b7241df2",
+        "tests/devtools/test_android_play.py::test_other_triggers_fail": "d3c384966a38aca2",
+        "tests/devtools/test_android_play.py::test_the_upload_job_sees_no_secrets": "907f6e93764d2ed2",
+        "tests/devtools/test_android_play.py::test_the_workflow_passes": "97fb48fd0592768d",
+        "tests/devtools/test_android_play.py::test_wider_permissions_fail": "a81be853fd028461"
+      },
+      "text": "4a145917a88f0009"
+    },
+    "REL-023.e": {
+      "tests": {
+        "tests/devtools/test_android_play.py::test_an_unchanged_app_uploads_only_by_hand": "48b4e74d3694e7dd"
+      },
+      "text": "a11e8a7e2118cc45"
+    },
     "SBJ-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "8f60f10a6a3e9e7a"
