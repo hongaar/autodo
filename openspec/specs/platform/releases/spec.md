@@ -382,9 +382,14 @@ After a new stable release, `.github/workflows/android-play.yml` SHALL upload th
 
 #### Scenario: REL-023.d The workflow has the required shape
 - **WHEN** the self-check inspects `android-play.yml`
-- **THEN** it SHALL pass only if the workflow triggers on the release workflow's completion on `main` and on `workflow_dispatch`, its top-level permissions are exactly `contents: read`, only the upload job gets `id-token: write` and no job gets another write permission, the upload job references no secrets, the only track is `internal`, and every third-party action is pinned to a commit SHA
+- **THEN** it SHALL pass only if the workflow triggers on the release workflow's completion on `main` and on `workflow_dispatch`, its top-level permissions are exactly `contents: read`, only the upload job gets `id-token: write` and no job gets another write permission, the upload job references no secrets, the upload runs the project's own uploader, which knows no track but `internal`, and every third-party action is pinned to a commit SHA
 
 #### Scenario: REL-023.e An upload by hand
 - **GIVEN** the stable release `1.5.1`, whose app didn't change
 - **WHEN** a maintainer starts the workflow for `1.5.1`
 - **THEN** the app SHALL be uploaded all the same
+
+#### Scenario: REL-023.f An app that was never published
+- **GIVEN** an app that Google Play still calls a draft app, for which it refuses a finished release
+- **WHEN** a release is uploaded
+- **THEN** it SHALL be left as a draft on the internal testing track, and the run SHALL say to roll it out in Play Console

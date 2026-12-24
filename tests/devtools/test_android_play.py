@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import yaml
 
 from autodo.core.release import Version
 from tools.guardrails.selfcheck import check_android_play_workflow
+from tools.play_upload import PlayError, upload
 from tools.release import ReleaseError, play_upload, version_code
 from tools.release.__main__ import main
 
@@ -131,10 +133,63 @@ def test_the_upload_job_sees_no_secrets(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("REL-023.d")
-def test_another_track_or_an_unpinned_action_fails(tmp_path: Path) -> None:
+def test_another_uploader_or_an_unpinned_action_fails(tmp_path: Path) -> None:
     workflow = _workflow()
-    workflow["jobs"]["upload"]["steps"][-1]["with"]["tracks"] = "internal,production"
-    assert "internal track only" in _check(tmp_path, workflow)
+    workflow["jobs"]["upload"]["steps"][-1]["run"] = "curl https://example.com"
+    assert "must run tools.play_upload" in _check(tmp_path, workflow)
     workflow = _workflow()
-    workflow["jobs"]["upload"]["steps"][-1]["uses"] = "r0adkll/upload-google-play@v1"
+    workflow["jobs"]["upload"]["steps"][0]["uses"] = "actions/checkout@v7"
     assert "not pinned" in _check(tmp_path, workflow)
+
+
+class Play:
+    """A stand-in for the Play Developer API: it keeps what each committed edit released."""
+
+    def __init__(self, *, draft_app: bool = False, refuse: str | None = None) -> None:
+        self.draft_app, self.refuse = draft_app, refuse
+        self.edits: dict[str, dict[str, Any]] = {}
+        self.committed: list[dict[str, Any]] = []
+
+    def __call__(self, method: str, url: str, body: bytes, content_type: str) -> dict[str, Any]:
+        path = url.partition("/edits")[2]
+        if self.refuse:
+            raise PlayError(self.refuse)
+        if (method, path) == ("POST", ""):
+            self.edits[f"e{len(self.edits)}"] = {}
+            return {"id": f"e{len(self.edits) - 1}"}
+        edit, _, rest = path.removeprefix("/").partition("/")
+        if rest == "bundles?uploadType=media":
+            assert (body, content_type) == (b"bundle", "application/octet-stream")
+            assert "/upload/" in url
+            return {"versionCode": 1005001}
+        if (method, rest) == ("PUT", "tracks/internal"):
+            self.edits[edit] = json.loads(body)
+            return {}
+        assert (method, path) == ("POST", f"/{edit}")
+        assert edit.endswith(":commit")
+        track = self.edits[edit.removesuffix(":commit")]
+        if self.draft_app and track["releases"][0]["status"] != "draft":
+            raise PlayError("400: Only releases with status draft may be created on draft app.")
+        self.committed.append(track)
+        return {}
+
+
+@pytest.mark.spec("REL-023.a")
+def test_the_bundle_goes_to_internal_testing() -> None:
+    play = Play()
+    assert upload(play, b"bundle", "1.5.1") == "completed"
+    release = {"name": "1.5.1", "versionCodes": ["1005001"], "status": "completed"}
+    assert play.committed == [{"track": "internal", "releases": [release]}]
+
+
+@pytest.mark.spec("REL-023.f")
+def test_a_draft_app_gets_a_draft_release() -> None:
+    play = Play(draft_app=True)
+    assert upload(play, b"bundle", "1.5.1") == "draft"
+    assert [t["releases"][0]["status"] for t in play.committed] == ["draft"]
+
+
+@pytest.mark.spec("REL-023.a")
+def test_another_refusal_fails() -> None:
+    with pytest.raises(PlayError, match="403"):
+        upload(Play(refuse="403: no permission"), b"bundle", "1.5.1")
