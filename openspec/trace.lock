@@ -5218,6 +5218,18 @@
       },
       "text": "5d8cdec240bd8f59"
     },
+    "LED-028.c": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_the_same_payments_in_another_format": "88ae8e639ac633a4"
+      },
+      "text": "2093e61e8fb7f979"
+    },
+    "LED-028.d": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_undoing_one_of_two_formats": "20908e77b63206a8"
+      },
+      "text": "433698742b60d33a"
+    },
     "LED-029.a": {
       "tests": {
         "tests/integration/test_banks.py::test_a_fetch_that_adds_up": "5d0096614ee56a70"

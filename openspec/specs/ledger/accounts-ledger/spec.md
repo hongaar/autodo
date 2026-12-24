@@ -77,7 +77,7 @@ For each statement the opening booked balance plus the sum of its booked entries
 - **THEN** the import SHALL be refused with a message naming the statement and a difference of `0.05` `EUR`, and no account, transaction or import batch SHALL be added
 
 ### Requirement: LED-014 The ledger.import_statement tool
-The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove the transactions the import added, and the account if the import created it; the raw file SHALL stay (P13).
+The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove what the import added, except transactions another kind of source holds (LED-028) and an account still in use; the raw file SHALL stay (P13).
 
 #### Scenario: LED-014.a Undoing an import
 - **GIVEN** a statement file with 3 new entries imported by `ledger.import_statement`, for an account that existed before
@@ -247,7 +247,7 @@ Each fetch of an account SHALL be imported like a statement file (LED-010, LED-0
 - **THEN** it SHALL name the connection, the fetch time, the adapter and its version, and return the bank's answer that held it
 
 ### Requirement: LED-028 One account from two sources
-An account that a bank connection gives and that statement files also hold (the same IBAN and currency) SHALL be one account. A transaction that both a fetch and a statement file hold SHALL be kept once: the same when both give the bank's entry reference and it is equal, or else when the booking date, amount and counterparty IBAN are equal, counting identical ones on one day apart (LED-010.c). Each source SHALL be in its trace.
+An account that a bank connection and statement files, or statement files in two formats, give (the same IBAN and currency) SHALL be one account. A transaction that two such sources hold SHALL be kept once: the same when both give the bank's entry reference and it is equal, or else when the booking date, amount and counterparty IBAN are equal, counting identical ones on one day apart (LED-010.c). Each source SHALL be in its trace.
 
 #### Scenario: LED-028.a A statement after a fetch
 - **GIVEN** an account with 3 fetched transactions
@@ -258,6 +258,16 @@ An account that a bank connection gives and that statement files also hold (the 
 - **GIVEN** an account known from an MT940 statement with 2 transactions without entry references
 - **WHEN** a bank connection is made for that account and its first fetch holds the same 2 and 1 more
 - **THEN** the account SHALL keep its area and have 3 transactions
+
+#### Scenario: LED-028.c The same payments in another file format
+- **GIVEN** an account known from a CAMT.053 statement with 3 transactions, two of them on one day with the same amount and counterparty IBAN
+- **WHEN** an MT940 statement for the same account is imported that holds those 3 and 1 more, and then imported again
+- **THEN** the results SHALL say 1 new and 3 already known, and then 0 new and 4 already known, the account SHALL have 4 transactions, and the same SHALL hold with the formats the other way around
+
+#### Scenario: LED-028.d Undoing one of two formats
+- **GIVEN** an account whose 5 transactions are in both an imported CAMT.053 file and an imported MT940 file
+- **WHEN** a user undoes the import that came first, and then imports both files again
+- **THEN** the account SHALL have those 5 transactions after the undo and after each import
 
 ### Requirement: LED-029 A fetch must add up
 A fetch SHALL be checked like a statement (LED-012): the account's balance from the ledger after the fetch SHALL equal the booked balance the bank reports. The first fetch of an account sets the balance it starts from. A fetch that does not add up SHALL be refused as a whole, naming the account and the difference, nothing from it SHALL be added, and the next fetch SHALL try again. The account's balance SHALL be the bank's booked balance of the latest fetch, with its date.

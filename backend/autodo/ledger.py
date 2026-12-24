@@ -281,11 +281,11 @@ class LedgerService:
             for key, entry in zip(keys, statement.entries, strict=True):
                 found = known.get(key)
                 if key in handled or (found is not None and not found.deleted):
+                    if found is not None and found.source_gone:
+                        session.relink_bank_transaction(found.item_id, row, entry.position)
                     summary["known"] += 1
                     continue
-                if found is None and (
-                    twin := self._twin(session, account_id, entry, fetched, twins_seen)
-                ):
+                if twin := self._twin(session, account_id, entry, source_name, twins_seen):
                     session.add_entry_source(twin, row, entry.position)  # LED-028
                     summary["known"] += 1
                     handled.add(key)
@@ -330,11 +330,11 @@ class LedgerService:
         session: SqliteSession,
         account_id: int,
         entry: Entry,
-        fetched: bool,
+        source: str,
         seen: Counter[tuple[int, str, int, str]],
     ) -> int | None:
-        """The same transaction from the other kind of source: a statement file for a fetch, a
-        fetch for a file, matched by day, amount and counterparty IBAN, the nth to the nth
+        """The same transaction from another kind of source (a bank fetch, or a statement file in
+        another format), matched by day, amount and counterparty IBAN, the nth to the nth
         (LED-028)."""
         key = (
             account_id,
@@ -344,7 +344,7 @@ class LedgerService:
         )
         seen[key] += 1
         twins = session.twin_entries(
-            account_id, entry.booked, entry.amount_minor, entry.counterparty_iban, fetched
+            account_id, entry.booked, entry.amount_minor, entry.counterparty_iban, source
         )
         n = seen[key]
         return twins[n - 1] if n <= len(twins) else None
@@ -368,9 +368,11 @@ class LedgerService:
         added: list[Any] = list(result.get("added") or [])
         rows: list[Any] = list(result.get("statements") or [])
         created: list[Any] = list(result.get("created_accounts") or [])
-        for item_id in added:
-            session.delete_item(int(item_id), call.at.at)
-        session.delete_bank_statements([int(r) for r in rows], call.at.at)
+        statements = [int(r) for r in rows]
+        session.delete_bank_statements(statements, call.at.at)
+        gone = {int(i) for i in added} | set(session.entries_of(statements))
+        for item_id in sorted(gone - session.sourced_entries(gone)):  # LED-028
+            session.delete_item(item_id, call.at.at)
         for account_id in created:
             account = session.bank_account(int(account_id))
             if account is not None and account.transactions == 0:
