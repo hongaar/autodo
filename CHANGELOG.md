@@ -2,6 +2,19 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.5.0 (2026-12-24)
+
+### New
+- The Android app can tell you when something needs you, or when autodo waits to be unlocked. A notification never says what it is about. Your profile lists the phones that get them, and you can remove a lost one there.
+
+### Better
+- autodo's container now runs without any special system privileges, so a flaw in one of its parts can do less harm. An installed autodo gets this with its next upgrade.
+- If you give autodo both CAMT.053 and MT940 files for the same bank account, it now recognises the payments that are in both and keeps each one once. When only one of the files names the other party's account number, that payment can still show up twice.
+
+### Fixed
+- When autodo asks to do something from now on, it no longer mistakes your answer about a mail's area for something else, it names the area the rule is for, and it asks in your language.
+- Two autodo installs on one computer, opened on the same name at different ports, no longer log each other out.
+
 ## 1.4.0 (2026-12-23)
 
 ### New
