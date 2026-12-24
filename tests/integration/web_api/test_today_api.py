@@ -121,8 +121,14 @@ def test_changing_or_dropping_a_rule_shows_the_rule(site: Site, app: Any) -> Non
         ids.append(done.action_id)
     today = Today.model_validate(app.get("/api/today").json())
     facts = {c.id: c.proposal.facts for c in today.cards if c.proposal}
-    assert facts[f"action:{ids[0]}"] == {"case": "change_rule", "text": then, "old": now}
-    assert facts[f"action:{ids[1]}"] == {"case": "remove_rule", "text": now}
+    area = site.instance.scopes.scope(home(site)).name
+    assert facts[f"action:{ids[0]}"] == {
+        "case": "change_rule",
+        "text": then,
+        "old": now,
+        "area": area,
+    }
+    assert facts[f"action:{ids[1]}"] == {"case": "remove_rule", "text": now, "area": area}
 
 
 def test_a_sensitive_fact_stays_off_the_card(site: Site, app: Any) -> None:

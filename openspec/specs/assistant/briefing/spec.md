@@ -230,8 +230,8 @@ about, not the sentence. While its check runs again, the done button SHALL say s
 ### Requirement: BRF-018 A proposal in the user's words
 The card of a proposed action (ACT-008) SHALL ask in the user's language whether autodo may do it, naming what it
 is about. The server SHALL send the kind of action and its facts, not the sentence. A question about what autodo knows or does
-from now on (MEM-007) SHALL show the text it is about, for a change also the text it has now, and its answers SHALL say
-what each does. When it rests on what happened to one mail, it SHALL link to that mail (BRF-023).
+from now on (MEM-007) SHALL show the text it is about, for a change also the text it has now, for a rule
+also the area it is for, and its answers SHALL say what each does. When it rests on what happened to one mail, it SHALL link to that mail (BRF-023).
 
 #### Scenario: BRF-018.a A proposed action in the user's language
 - **GIVEN** the language `nl` and a proposal to add the todo `Pay the rent`
@@ -239,14 +239,14 @@ what each does. When it rests on what happened to one mail, it SHALL link to tha
 - **THEN** its card SHALL ask in Dutch whether to add the todo `Pay the rent`
 
 #### Scenario: BRF-018.b A learned rule says what each answer does
-- **GIVEN** the language `nl` and a proposal for the rule `Ik berg nieuwsbrieven van Example Shop op.`
+- **GIVEN** the language `nl` and a proposal for `Household` with the rule `Ik berg nieuwsbrieven van Example Shop op.`
 - **WHEN** a user opens Today
-- **THEN** its card SHALL ask `Zal ik dit voortaan altijd doen? “Ik berg nieuwsbrieven van Example Shop op.”` with the answers `Ja, voortaan` and `Nee, niet doen`
+- **THEN** its card SHALL ask `Zal ik dit voortaan altijd doen voor Household? “Ik berg nieuwsbrieven van Example Shop op.”` with the answers `Ja, voortaan` and `Nee, niet doen`
 
 #### Scenario: BRF-018.c Changing or dropping a rule shows the rule
-- **GIVEN** the rule `I file invoices under Home.`, a proposal to change it to `I file invoices under Business.`, and a proposal to drop it
+- **GIVEN** the rule `I file invoices under Home.` of `Household`, a proposal to change it to `I file invoices under Business.`, and a proposal to drop it
 - **WHEN** the Today API returns the cards
-- **THEN** the first SHALL hold both texts, and the second SHALL hold the text of the rule
+- **THEN** the first SHALL hold both texts, and the second SHALL hold the text of the rule, and both SHALL name `Household`
 
 #### Scenario: BRF-018.d What was learned from one mail links to it
 - **GIVEN** a proposal to remember the fact `You shop at Example Shop`, resting on two corrections of the mail `Spring sale`

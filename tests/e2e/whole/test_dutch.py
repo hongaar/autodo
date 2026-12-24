@@ -255,7 +255,9 @@ def test_a_learned_rule_says_what_each_answer_does(dutch: World) -> None:
     if more.count():
         more.click()
     card = page.locator(f'[data-card="action:{done.action_id}"]')
-    expect(card.get_by_role("heading")).to_have_text(f"Zal ik dit voortaan altijd doen? “{rule}”")
+    expect(card.get_by_role("heading")).to_have_text(
+        f"Zal ik dit voortaan altijd doen voor Household? “{rule}”"
+    )
     expect(card).to_contain_text(why)
     expect(card.get_by_role("button", name="Ja, voortaan")).to_be_visible()
     expect(card.get_by_role("button", name="Nee, niet doen")).to_be_visible()

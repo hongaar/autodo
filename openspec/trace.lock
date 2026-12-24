@@ -1406,15 +1406,15 @@
     },
     "BRF-018.b": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "b0c33104d2bd226d"
+        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "6aa87bca8ddc3734"
       },
-      "text": "aab5787d0f616015"
+      "text": "655b997106ac20d3"
     },
     "BRF-018.c": {
       "tests": {
-        "tests/integration/web_api/test_today_api.py::test_changing_or_dropping_a_rule_shows_the_rule": "560f7afc78c4e2b1"
+        "tests/integration/web_api/test_today_api.py::test_changing_or_dropping_a_rule_shows_the_rule": "cf08bd0212fdde7d"
       },
-      "text": "634f15798a150573"
+      "text": "55fc5db344b45626"
     },
     "BRF-018.d": {
       "tests": {
@@ -5814,6 +5814,18 @@
       },
       "text": "d4f2f14531152399"
     },
+    "LNG-015.a": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_the_language_comes_first_in_the_answer": "9c75b4e4374f2c3d"
+      },
+      "text": "e2fb6e998e7dd444"
+    },
+    "LNG-015.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_rule_in_the_wrong_language_is_not_asked": "54fc2541cc84be53"
+      },
+      "text": "e5b8fe64dc955a0d"
+    },
     "LNK-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_link_types_are_checked": "8f58639dc4015f11"
@@ -6141,6 +6153,18 @@
         "tests/integration/test_mail_triage.py::test_a_corrected_mail_in_everyday_words": "d5ecfc1d2452fdf9"
       },
       "text": "4ad2208ea964ddc8"
+    },
+    "MEM-017.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_an_area_answer_supports_only_a_rule_that_names_the_area": "6055868f6ff6d9bc"
+      },
+      "text": "78d7f116b2e9df61"
+    },
+    "MEM-017.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_dropped_area_question_teaches_nothing": "5491d3b316555c35"
+      },
+      "text": "5addfee43fe3e104"
     },
     "MIN-001.a": {
       "tests": {

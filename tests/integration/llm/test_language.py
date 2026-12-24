@@ -95,6 +95,26 @@ def test_the_language_sentence_goes_through_the_egress_log(mail_rig: Rig) -> Non
         assert session.count_egress(MAIL_TRIAGE.name) == 1
 
 
+@pytest.mark.spec("LNG-015.a")
+def test_the_language_comes_first_in_the_answer(mail_rig: Rig) -> None:
+    rig = mail_rig
+    rig.instance.set_language("alex", "nl")
+    household = rig.instance.scopes.default_area().id
+    local = rig.model(
+        "local-a",
+        by_workload(
+            mail_triage={"language": "nl", **_triage_answer()}, scope_assign=assigned(household)
+        ),
+    )
+    rig.add("local-a")
+    rig.call(MAIL_TRIAGE.name, _first_input(MAIL_TRIAGE.name))
+    rig.instance.scopes.assign("user:alex", "document", "Brief", "Een brief", household)
+    asked = {r.workload: r.output_schema for r in local.received}
+    assert next(iter(asked[MAIL_TRIAGE.name]["properties"])) == "language"
+    assert "language" in asked[MAIL_TRIAGE.name]["required"]
+    assert "language" not in asked["scope.assign"]["properties"]
+
+
 @pytest.mark.spec("LNG-003.b")
 def test_a_language_change_keeps_stored_texts(mail_rig: Rig) -> None:
     rig = mail_rig

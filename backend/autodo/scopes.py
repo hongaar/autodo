@@ -862,11 +862,16 @@ class ScopeService:
         with self._session() as session:
             p = session.get_proposal(proposal_id)
             old = "" if p is None else self._now(session, p)
+            area = None if p is None else session.get_scope(p.scope_id)
         if p is None:
             return {}
-        if p.op in (mu.REMOVE_FACT, mu.REMOVE_RULE):
-            return {"case": p.op, "text": old}
-        return {"case": p.op, "text": p.text, "old": old}
+        removed = p.op in (mu.REMOVE_FACT, mu.REMOVE_RULE)
+        facts = (
+            {"case": p.op, "text": old} if removed else {"case": p.op, "text": p.text, "old": old}
+        )
+        if p.op in mu.RULE_OPS and area is not None:
+            facts["area"] = area.name
+        return facts
 
     @staticmethod
     def _now(session: SqliteSession, p: Proposal) -> str:
@@ -953,7 +958,7 @@ class ScopeService:
         for found in self.scopes():
             with self._session() as session:
                 last = session.last_memory_run(found.id)
-                new = session.episodes_after(found.id, last)
+                new = mu.to_learn_from(session.episodes_after(found.id, last))
             if not new:
                 continue
             called += 1
@@ -1075,11 +1080,15 @@ class ScopeService:
             return f"!{exc}"
         if not isinstance(outcome, Answered):
             return None
+        if outcome.wrong_language:
+            return None
         proposals, dropped = mu.parse_proposals(
             outcome.output,
             {f.item_id for f in facts},
             {r.item_id for r in rules},
             {e["id"]: about[e["id"]] for e in episodes},
+            found.name,
+            {e.id for e in new if mu.is_area_answer(e)},
         )
         at = self._at(actor)
         made: list[tuple[int, str]] = []

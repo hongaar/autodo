@@ -32,10 +32,13 @@ from autodo.core.llm.redaction import (
 )
 from autodo.core.llm.workloads import (
     DEFAULT_THRESHOLD_PM,
+    LANGUAGE_FIELD,
+    LANGUAGE_SENTENCES,
     PER_MILLE,
     Registry,
     Thinking,
     Workload,
+    asked_schema,
     instructions_for,
 )
 from autodo.ports.llm import (
@@ -194,6 +197,8 @@ class Answered:
     local: bool
     low_confidence: bool
     latency_ms: int
+    wrong_language: bool = False
+    """The model said it wrote for people in another language than asked (LNG-015)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -458,6 +463,10 @@ class Gateway:
         low = (tried.confidence_pm or 0) < call.settings.threshold_pm
         tried.outcome = LOW_CONFIDENCE if low else ACCEPTED
         output = tried.output
+        wrong_language = False
+        if call.workload.writes_for_people:
+            said = output.pop(LANGUAGE_FIELD, None)
+            wrong_language = said in LANGUAGE_SENTENCES and said != call.language
         if not target.is_local and call.redactor is not None:
             output = call.redactor.restore(output)
         return Answered(
@@ -468,6 +477,7 @@ class Gateway:
             target.is_local,
             low,
             tried.latency_ms,
+            wrong_language,
         )
 
     def _redact(self, call: _Call) -> bool:
@@ -526,7 +536,7 @@ class Gateway:
             call.workload.name,
             instructions,
             _input_json(data),
-            call.output_schema,
+            asked_schema(call.workload, call.output_schema),
             max_output_tokens=THINKING_OUTPUT_TOKENS if thinking else 1024,
             thinking=thinking,
         )

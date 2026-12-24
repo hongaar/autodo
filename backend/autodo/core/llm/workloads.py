@@ -46,10 +46,20 @@ class Workload:
 
 
 LANGUAGE_SENTENCES: dict[str, str] = {
-    "en": "Write every text meant for the user in English.",
-    "nl": "Write every text meant for the user in Dutch (nl-NL).",
+    "en": (
+        "Write every text meant for the user in English, also when the input is in another "
+        "language. Answer `language` first: the language you write those texts in, `en`."
+    ),
+    "nl": (
+        "Write every text meant for the user in Dutch (nl-NL), also when these instructions, "
+        "their examples or the input are in English. Answer `language` first: the language you "
+        "write those texts in, `nl`."
+    ),
 }
 """The one fixed sentence that tells a workload the instance language (LNG-003)."""
+
+LANGUAGE_FIELD = "language"
+"""Where such a workload says which language it writes in (LNG-015)."""
 
 MAIL_NAMES: dict[str, str] = {
     "en": (
@@ -75,6 +85,19 @@ def instructions_for(workload: Workload, language: str) -> str:
     sentence = LANGUAGE_SENTENCES.get(language, LANGUAGE_SENTENCES["en"])
     names = MAIL_NAMES.get(language, MAIL_NAMES["en"])
     return f"{workload.instructions.rstrip()}\n\n{names}\n\n{sentence}"
+
+
+def asked_schema(workload: Workload, schema: dict[str, Any]) -> dict[str, Any]:
+    """The schema a model is asked to answer in: one that writes for people names its language
+    first, so it settles on it before it writes (LNG-015)."""
+    if not workload.writes_for_people:
+        return schema
+    language = {"type": "string", "enum": list(LANGUAGE_SENTENCES)}
+    return {
+        **schema,
+        "properties": {LANGUAGE_FIELD: language, **schema.get("properties", {})},
+        "required": [LANGUAGE_FIELD, *schema.get("required", [])],
+    }
 
 
 EMBED_INPUT_SCHEMA: dict[str, Any] = {
