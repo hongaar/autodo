@@ -75,7 +75,7 @@ class Component extends DCLogic {
     const press = (word, text) => () => this.say(t.id, text, word);
     const off = t ? ': ' + t.title.toLowerCase() + '.' : '';
     return { openHasTodos: !!t, todoHead: 'To do', openTodos: t ? [{ title: t.title, why: t.why, laterTag: '', canLater: true, done: t.done, live: !got, gone: !!got, stamp: got || '', said: got === 'Later' ? 'Back later' + off : t.title + '. Done.',
-      open: () => this.put({ open: 'due:' + t.id, closing: false }), finish: press('Done', t.title + '. Done.'), later: press('Later', 'Back tomorrow' + off), threeDays: press('Later', 'Back in three days' + off), nextWeek: press('Later', 'Back next week' + off), undo: () => this.undo(t.id) }] : [] };
+      open: () => this.put({ open: 'due:' + t.id, closing: false }), finish: press('Done', t.title + '. Done.'), tomorrow: press('Later', 'Back tomorrow' + off), threeDays: press('Later', 'Back in three days' + off), nextWeek: press('Later', 'Back next week' + off), undo: () => this.undo(t.id) }] : [] };
   }
   undo(id) { const s = this.cur(); const said = { ...s.said }; delete said[id]; this.put({ said, notes: s.notes.filter((n) => n.id !== id) }); }
   renderVals() {

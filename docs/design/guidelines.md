@@ -43,7 +43,7 @@ the edges go.
 1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
    I doing?".
 2. **Needs you.** Cards, most urgent first. Each card has a title, one line of why or when, exactly one
-   primary next step, and "Tomorrow" to push it away (hold or hover for "In three days" and "Next week"). At most three are shown; the
+   primary next step, and "Later" to push it away ("Tomorrow", "In three days" or "Next week"). At most three are shown; the
    rest fold into "and 4 more". There are two kinds:
    - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
      Friday. Sign it in the parent portal.";
@@ -65,14 +65,13 @@ Colour says what a button does, so you can tell before you press:
 | **Solid ink** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
 | **Ink-edged** button with an arrow ("Payment details →", "Show me how →") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
 | The done words with a tick ("✓ It's done") | On a todo card, next to the edged button: finishes it without opening it. The card gets its stamp and leaves |
-| "Tomorrow" with an alarm clock, beside the done words | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "In three days" and "Next week" in a small panel under it. Passing over it shows nothing |
+| "Later" with an alarm clock, beside the done words | A press shows "Tomorrow", "In three days" and "Next week" in a small panel under it, and a press on one of those puts the card off until then. A second press, Escape or a press elsewhere closes the panel. Holding or hovering does nothing |
 
-The done words and "Tomorrow" are plain words with an icon, side by side, no border. Buttons with a fill or an
+The done words and "Later" are plain words with an icon, side by side, no border. Buttons with a fill or an
 edge come first on a card and the plain ones without a border last, so "Look at the mail →" sits before
-"Tomorrow". "Tomorrow" in an opened
-card's bar works the same way, its choices opening upwards. Holding is the owner's choice for the pointer and
-touch; the app must still make the choices reachable by keyboard (focus on "Tomorrow" shows them) and to a
-screen reader.
+"Later". "Later" in an opened
+card's bar works the same way, its choices opening upwards. The choices follow "Later" in the page, so the
+keyboard and a screen reader reach them.
 
 A press that waits on the server or the browser makes its button busy: it keeps its colour and words (or says what
 is happening, "Checking…"), takes no second press, and after 0.4s a small scribble follows its words, the first
@@ -90,7 +89,7 @@ plain text.
   the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
   panel with a 2px ink outline and 26px corners, so it never blends into the report. Its kind, area and title
   sit at the top, beside the close button. Its done bar is a tray in the paper colour with 18px corners; done
-  and "Tomorrow" are both solid ink with their icon, and keep their natural width. The opened card gets an ink
+  and "Later" are both solid ink with their icon, and keep their natural width. The opened card gets an ink
   outline on the report.
 
 The full card, top to bottom (one way to build every side sheet, see "Side sheets" below):
@@ -111,7 +110,7 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    where you are"). Beside it, never inside it, the card's drop: "Don't make todos like this" on a todo from a
    mail (autodo was wrong; it drops the card and learns), "This isn't for me" on any other card. A card with
    nothing to improve shows only the drop.
-6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
+6. A bar with the done button in the user's words ("I've signed it") and "Later".
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where
@@ -129,13 +128,13 @@ no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
   highlighter-yellow layer; on a dark surface (a solid ink button by day, the page at night) the line turns
   bright highlighter yellow and the layer is left out: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
   envelope, a paper file, money coins, Related paperclip, a question, a todo or done
-  ticked circle, In Calendar blank calendar, What happened clock turning back, Tomorrow alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
+  ticked circle, In Calendar blank calendar, What happened clock turning back, Later alarm clock, Answer reply arrow, Improve this graduation cap. Carets and
   arrows use the regular weight.
 - Boxes per kind: In short on soft yellow; How to do it in a 2px ink outline; the mail's own text in a thin
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
   name underlined, where it lives in small mono, then › inside the app or ↗ outside it. The sources under an
   answer in Find or ask ("Where I got this") are the same rows; they open their item in place, beside the chat.
-- A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
+- A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Later".
   "Show me how" opens the todo in the same sheet, with "Back to the mail" above its title. A paper's todos
   sit on the paper the same way, and an event's todo on the event.
 - While Today asks something about an item, the same card is the first thing under In short on its sheet, under
@@ -172,7 +171,7 @@ These go beyond a restyle and each needs its own OpenSpec change (section 8).
   never the raw error.
 - **One field** for search and chat. Short input finds; a question gets an answer, with the things it used
   as links.
-- **Tomorrow is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
+- **Later is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
 
 ## 3. Voice
 autodo speaks as "I", to "you", in short plain sentences. It sounds like a calm, slightly dry person who is
@@ -327,7 +326,7 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 | A place in the rail that is not current | A light wash of the rail's text colour |
 | A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open; its caret leans 3px forward |
 | An item in a menu | Fills with `paper` |
-| "Tomorrow" | Fades to 80% on a card, turns `ink-deep` in a bar. After 0.7s, "In three days" and "Next week" drop in under it, above it in a bar (hold does the same on touch) |
+| "Later" | Fades to 80% on a card, turns `ink-deep` in a bar. A press drops its choices in under it, above it in a bar |
 
 Hover never changes size or position, so nothing under the pointer moves.
 

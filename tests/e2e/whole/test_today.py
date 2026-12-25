@@ -91,11 +91,14 @@ def test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar(world: Worl
     card(page, title).get_by_role("button", name="How to sign").click()
     sheet = page.locator("[data-opened]")
     expect(sheet.locator("[data-opened-meta]")).to_have_text("To do · Household")
-    tomorrow = sheet.get_by_role("button", name=f"Tomorrow: {title}")
-    tomorrow.hover()
+    sheet.get_by_role("button", name=f"Later: {title}").click()
+    expect(sheet.get_by_role("button", name=f"Tomorrow: {title}")).to_be_visible()
     expect(sheet.get_by_role("button", name=f"In three days: {title}")).to_be_visible()
     expect(sheet.get_by_role("button", name=f"Next week: {title}")).to_be_visible()
     expect(sheet.get_by_role("button", name="This isn't for me")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(sheet.get_by_role("button", name=f"Next week: {title}")).to_have_count(0)
+    expect(sheet).to_be_visible()
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
 
@@ -115,15 +118,52 @@ def test_a_step_opens_the_site_its_mail_names(world: World) -> None:
 def test_next_week_without_a_mouse(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
+    page.get_by_role("button", name=f"Later: {title}").focus()
+    page.keyboard.press("Enter")
     tomorrow = page.get_by_role("button", name=f"Tomorrow: {title}")
-    tomorrow.focus()
     three = page.get_by_role("button", name=f"In three days: {title}")
     next_week = page.get_by_role("button", name=f"Next week: {title}")
     expect(next_week).to_be_visible()
     page.keyboard.press("Tab")
+    expect(tomorrow).to_be_focused()
+    page.keyboard.press("Tab")
     expect(three).to_be_focused()
     page.keyboard.press("Tab")
     expect(next_week).to_be_focused()
+
+
+@pytest.mark.spec("BRF-010.e")
+def test_later_on_a_touch_screen(world: World) -> None:
+    page = world.open(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    title = "Sign the daycare renewal"
+    page.get_by_role("button", name=f"Later: {title}").tap()
+    tomorrow = page.get_by_role("button", name=f"Tomorrow: {title}")
+    expect(tomorrow).to_be_visible()
+    page.wait_for_timeout(1000)  # the old button put the card off right after the tap
+    expect(tomorrow).to_be_visible()
+    expect(page.get_by_role("button", name=f"Next week: {title}")).to_be_visible()
+    expect(card(page, title)).to_have_count(1)
+    tomorrow.tap()
+    expect(page.get_by_role("status").filter(has_text="Later")).to_be_visible()
+    expect(card(page, title)).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-010.e")
+def test_later_in_a_phone_sheet_stays_on_the_screen(world: World) -> None:
+    page = world.open(viewport={"width": 360, "height": 740}, has_touch=True, is_mobile=True)
+    title = "The dentist bill is due today"
+    card(page, title).get_by_role("button").first.tap()
+    sheet = page.locator("[data-opened]")
+    sheet.get_by_role("button", name=f"Later: {title}").tap()
+    choices = sheet.locator("[data-pop]")
+    expect(choices).to_be_visible()
+    page.wait_for_function("() => document.getAnimations().every((a) => a.playState !== 'running')")
+    box = choices.bounding_box()
+    assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 360
+    words, paper = choices.get_by_role("button").first.evaluate(
+        "(b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]"
+    )
+    assert (words, paper) == ("rgb(31, 45, 186)", "rgb(255, 246, 247)")
 
 
 @pytest.mark.spec("BRF-011.a", "BRF-012.a")
@@ -149,6 +189,7 @@ def test_a_bill_card_opened_paid_and_undone(world: World) -> None:
 def test_put_off_until_tomorrow(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
+    page.get_by_role("button", name=f"Later: {title}").click()
     page.get_by_role("button", name=f"Tomorrow: {title}").click()
     expect(page.get_by_role("status").filter(has_text="Later")).to_be_visible()
     expect(card(page, title)).to_have_count(0)
@@ -260,7 +301,7 @@ def test_fog_comes_first_with_its_fix(world: World) -> None:
     expect(first.get_by_role("link", name="Open Connections")).to_have_attribute(
         "href", "/office/connections"
     )
-    expect(first.get_by_role("button", name=re.compile("^Tomorrow"))).to_have_count(0)
+    expect(first.get_by_role("button", name=re.compile("^Later"))).to_have_count(0)
 
 
 @pytest.mark.spec("BRF-015.a")
@@ -332,7 +373,7 @@ def test_an_area_where_nothing_waits(world: World) -> None:
 def test_next_week_and_undone(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
-    page.get_by_role("button", name=f"Tomorrow: {title}").focus()
+    page.get_by_role("button", name=f"Later: {title}").click()
     page.get_by_role("button", name=f"Next week: {title}").click()
     later = page.get_by_role("status").filter(has_text="Later")
     expect(later).to_be_visible()

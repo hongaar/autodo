@@ -50,7 +50,7 @@ spec(["MTR-045.c"], "a todo that comes later says the day it comes on Today", as
   const todos = within(opened).getByRole("region", { name: "To do" });
   expect(within(todos).getByText(/^On Today from (Mar 1|1 Mar)$/)).toBeInTheDocument();
   expect(within(todos).getByRole("button", { name: /I've booked it/ })).toBeInTheDocument();
-  expect(within(todos).queryByRole("button", { name: /Tomorrow/ })).not.toBeInTheDocument();
+  expect(within(todos).queryByRole("button", { name: /Later/ })).not.toBeInTheDocument();
 });
 
 test("undo brings the mail back to For reading", async () => {
