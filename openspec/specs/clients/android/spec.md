@@ -40,7 +40,7 @@ SHALL show the instance's own frontend.
 ### Requirement: APP-002 Only your autodo in the app
 The WebView SHALL load pages of the connected origin only. A link to any other origin SHALL open in the phone's
 browser. The page SHALL reach the app's own functions only through one versioned bridge object, and only from
-the connected origin.
+the connected origin. Android's WebView SHALL send Google neither usage reports nor the pages it opens.
 
 #### Scenario: APP-002.a A link to another site
 - **WHEN** the page opens `https://example.com/help`
@@ -49,6 +49,10 @@ the connected origin.
 #### Scenario: APP-002.b The bridge on another origin
 - **WHEN** a page of another origin is asked for the bridge
 - **THEN** the bridge SHALL not be there
+
+#### Scenario: APP-002.c Nothing to Google
+- **WHEN** the app shows a page
+- **THEN** Android's WebView SHALL be told not to report usage to Google, and not to check pages with Google's Safe Browsing
 
 ### Requirement: APP-003 Out of reach
 When the connected address doesn't answer, the app SHALL show "I can't reach autodo" with the host name, a hint

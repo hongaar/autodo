@@ -353,6 +353,12 @@
       },
       "text": "f95364384246b95a"
     },
+    "APP-002.c": {
+      "tests": {
+        "android/core/src/test/kotlin/now/autodo/core/ManifestTest.kt::ManifestTest::the_web_view_tells_google_nothing": "da46e1b17ece9f9a"
+      },
+      "text": "3793bc76ea22937d"
+    },
     "APP-003.a": {
       "tests": {
         "android/core/src/test/kotlin/now/autodo/core/PagesTest.kt::PagesTest::a refused connection is out of reach": "7b61cd5f9ebc0cc5"
@@ -11290,6 +11296,12 @@
         "tests/devtools/test_site.py::test_choices_that_dont_add_up": "9e72d124ce17dcc2"
       },
       "text": "5df8a81cf2b14a31"
+    },
+    "WWW-015.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_every_page_links_to_the_privacy_policy": "037092487b286d94"
+      },
+      "text": "5129834e90b535db"
     }
   },
   "version": 1

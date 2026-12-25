@@ -197,3 +197,11 @@ browser that can't do this, every part SHALL show.
 #### Scenario: WWW-014.c Choices that don't add up
 - **WHEN** an article ties a part to a choice it doesn't offer, leaves a tied part open, writes a choice in another form, or offers a choice the stylesheet has no rule for
 - **THEN** the build SHALL fail, naming the file and the problem, and write nothing
+
+### Requirement: WWW-015 Privacy policy
+The site SHALL have a page titled "Privacy policy" at `docs/privacy/`, which says what the Android app, autodo itself
+and the site do with personal data and how to ask about it. Every page SHALL link to it in its footer.
+
+#### Scenario: WWW-015.a Found from every page
+- **WHEN** the site is built from the repository's sources
+- **THEN** every page's footer SHALL link to `/docs/privacy/`, and that page SHALL be titled "Privacy policy", name autodo and its Android app, and give a way to ask a question
