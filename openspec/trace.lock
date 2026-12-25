@@ -201,7 +201,7 @@
     },
     "ACT-020.b": {
       "tests": {
-        "frontend/src/screens/receipt/Receipt.test.tsx::the summary counts since yesterday and the tab counts every line": "16c3b8fe127c629b"
+        "frontend/src/screens/receipt/Receipt.test.tsx::the summary counts since yesterday and the tab counts every line": "bd330d98818583e8"
       },
       "text": "06b1e2b63e72ae4e"
     },

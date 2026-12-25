@@ -35,18 +35,13 @@ test("a line with nothing to put back says so, and a grouped line shows its memb
   expect(await within(news).findByText("LinkedIn: 3 notifications")).toBeInTheDocument();
 });
 
-describe("with a paper put away last week", () => {
+spec(["ACT-020.b"], "the summary counts since yesterday and the tab counts every line", async () => {
   const paper = world.receipt.find((l) => l.place === "papers") as (typeof world.receipt)[number];
-  beforeEach(() => {
-    world.receipt.push({ ...paper, id: "last-week", at: "2026-12-02T10:00:00" });
-  });
-  afterEach(() => {
+  world.receipt.push({ ...paper, id: "last-week", at: "2026-12-02T10:00:00" });
+  onTestFinished(() => {
     world.receipt.pop();
   });
-
-  spec(["ACT-020.b"], "the summary counts since yesterday and the tab counts every line", async () => {
-    render(<TestApp at="/receipt" />);
-    expect(await screen.findByText(/^Since yesterday I put away 20 mails and 2 papers/)).toBeInTheDocument();
-    expect(await papersTab()).toHaveTextContent("3");
-  });
+  render(<TestApp at="/receipt" />);
+  expect(await screen.findByText(/^Since yesterday I put away 20 mails and 2 papers/)).toBeInTheDocument();
+  expect(await papersTab()).toHaveTextContent("3");
 });
