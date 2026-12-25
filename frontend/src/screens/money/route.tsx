@@ -824,7 +824,7 @@ function InAndOut({
         </>
       )}
       {rows.length === 0 && start && <Prose>{t("money.none")}</Prose>}
-      <ul className={styles.rows} data-moves>
+      <ul className={styles.rows} data-moves data-deal="on">
         {rows.map((r) => (
           <Row key={r.id} row={r} current={open === r.id} onOpen={() => onOpen(r.id)} matches={matches} />
         ))}

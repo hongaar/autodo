@@ -375,7 +375,8 @@
   margin: 8px 0;
 }
 
-/* A new place or section fades in and rises a little (guidelines §4 Motion: a screen change). */
+/* A screen that is not laid down as a sheet (after logging in, or in a browser that cannot move the page) fades
+   in and rises a little (guidelines §4 Motion). */
 .screen {
   animation: screen-in var(--quick) var(--ease) backwards;
 }
@@ -395,5 +396,5 @@
 /* The find field's strip keeps its place, on top of the page under it, while Find opens or closes (SRH-017). */
 .bar,
 .findTop {
-  view-transition-name: find-field;
+  view-transition-name: var(--find-field, find-field);
 }

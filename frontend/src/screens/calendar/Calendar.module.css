@@ -291,7 +291,7 @@
 @keyframes week-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(calc(var(--side, 1) * 120px)) rotate(calc(var(--side, 1) * 0.8deg));
   }
 }
 

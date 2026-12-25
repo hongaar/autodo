@@ -85,7 +85,7 @@ export function AreaSwitch() {
   const current = areaById(area);
   if (!several) return null;
   return (
-    <div className={styles.switch}>
+    <div className={styles.switch} data-area-switch>
       <button
         type="button"
         ref={button}

@@ -10,10 +10,12 @@ import {
 import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useMatches, useSearchParams } from "react-router";
 import { FindField, FindFieldProvider } from "../ui/FindField";
+import { useHop } from "../ui/useHop";
 import { useWide } from "../ui/useWide";
 import { useT } from "./i18n";
 import { ScreenTopic, type Topic } from "./live";
 import { AreaSwitch, YourMenu } from "./Menus";
+import { canMove, isMoving } from "./moves";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
@@ -45,13 +47,15 @@ function House() {
 
 function Places({ current, wide }: { current: PlaceName | undefined; wide: boolean }) {
   const t = useT();
+  const row = useHop<HTMLElement>(current);
   return (
-    <nav aria-label={t("nav.label")} className={wide ? styles.railNav : styles.tabs}>
+    <nav ref={row} aria-label={t("nav.label")} className={wide ? styles.railNav : styles.tabs}>
       {PLACES.filter((p) => wide || !p.wideOnly).map(({ name, to }) => (
         <Link
           key={name}
           to={to}
           aria-current={current === name ? "page" : undefined}
+          data-hop={name}
           className={`${wide ? styles.railPlace : styles.tab} ${current === name ? styles.currentPlace : ""}`}
         >
           {name === "today" && !wide ? (
@@ -87,9 +91,9 @@ export function TopNote({ children }: { children: ReactNode }) {
 }
 
 /**
- * A screen fades in when you go to another place or section (guidelines §4 Motion); opening an item inside the
- * same place (a card, a mail) does not move the page under it. Opening or leaving Find moves the page as a whole
- * instead (`Moving`), so then the screen itself keeps still.
+ * One screen; another place or section makes a new one, while opening an item inside the same place (a card, a
+ * mail) does not. It keeps still when the page moves as a whole (`moves.ts`, and `Moving` for Find) and in the Back
+ * office, which deals its sections out itself; otherwise it fades in (guidelines §4 Motion).
  */
 function Screen({ children, moving = false }: { children: ReactNode; moving?: boolean }) {
   const { pathname } = useLocation();
@@ -98,7 +102,17 @@ function Screen({ children, moving = false }: { children: ReactNode; moving?: bo
   // An item opened in a screen changes the address below its first part (/gallery/vos, /mail/12): same screen.
   const key = route?.place ?? office ?? `/${pathname.split("/")[1] ?? ""}`;
   return (
-    <div key={key} className={moving ? undefined : styles.screen} data-screen-change>
+    <Page key={key} calm={moving || isMoving() || (office !== undefined && canMove())}>
+      {children}
+    </Page>
+  );
+}
+
+/** Whether it fades in is settled when it is made, so it never fades again when a move ends. */
+function Page({ calm, children }: { calm: boolean; children: ReactNode }) {
+  const [still] = useState(calm);
+  return (
+    <div className={still ? undefined : styles.screen} data-screen-change>
       {children}
     </div>
   );
@@ -173,7 +187,7 @@ function Frame() {
   if (wide) {
     return (
       <div className={styles.wide}>
-        <aside className={styles.rail}>
+        <aside className={styles.rail} data-rail>
           <Wordmark />
           <Places current={place} wide />
           <div className={styles.railFoot}>
@@ -186,7 +200,7 @@ function Frame() {
             <FindField place={findIn} finding={finding} />
             <div ref={setNote} className={styles.topNote} />
           </div>
-          <main className={styles.main}>
+          <main className={styles.main} data-page>
             <TopNoteContext.Provider value={note}>
               <Moving finding={finding}>
                 <Outlet />
@@ -199,11 +213,11 @@ function Frame() {
   }
   return (
     <div className={`${styles.phone} ${several ? "" : styles.oneArea}`}>
-      <header className={styles.top}>
+      <header className={styles.top} data-top>
         <AreaSwitch />
         <YourMenu wide={false} />
       </header>
-      <main className={styles.main}>
+      <main className={styles.main} data-page>
         <Moving finding={finding}>
           <Outlet />
         </Moving>

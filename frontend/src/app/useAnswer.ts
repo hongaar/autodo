@@ -9,6 +9,12 @@ export interface Answer<T> {
   reload: () => void;
 }
 
+/** How many answers are on their way, so a page that moves in can wait for its content (`app/moves.ts`). */
+let loadingNow = 0;
+export function answersLoading(): boolean {
+  return loadingNow > 0;
+}
+
 /**
  * Load an answer and load it again when `deps` change: `useAnswer(() => api.call("x"), [area])`. When the screen's
  * topic is announced as stale, it loads again quietly: the answer on show stays until the new one is in, and
@@ -25,6 +31,7 @@ export function useAnswer<T>(load: () => Promise<T>, deps: readonly unknown[]): 
     const still = quiet.current;
     quiet.current = false;
     if (!still) setLoading(true);
+    loadingNow += 1;
     load()
       .then((found) => {
         if (!live) return;
@@ -36,6 +43,7 @@ export function useAnswer<T>(load: () => Promise<T>, deps: readonly unknown[]): 
         if (live && !still) setError(found instanceof ApiError ? found : new ApiError(0, "unreachable"));
       })
       .finally(() => {
+        loadingNow -= 1;
         if (live) setLoading(false);
       });
     return () => {

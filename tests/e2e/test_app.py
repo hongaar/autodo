@@ -341,6 +341,16 @@ def test_reduced_motion(app: App, browser: Browser) -> None:
         "0s",
         "",
     )
+    for link, shown in (("Mail", "[data-mail-state]"), ("Today", "[data-screen=today]")):
+        page.get_by_role("link", name=link, exact=True).click()
+        assert page.evaluate(running) == 0
+        assert page.locator("html").get_attribute("data-move") is None
+        expect(page.locator(shown)).to_be_visible()
+    page.get_by_role("button", name="Your menu").click()
+    page.get_by_role("menuitem", name="Back office").click()
+    assert page.evaluate(running) == 0
+    assert page.locator("html").get_attribute("data-move") is None
+    expect(page.locator("[data-office]")).to_be_visible()
     context.close()
 
 

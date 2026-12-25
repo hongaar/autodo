@@ -6,6 +6,7 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
+import { useStep } from "../../ui/motion";
 import { Opened } from "../../ui/Opened";
 import { Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -84,6 +85,7 @@ export function Calendar() {
     [area, weekParam],
   );
   const [week, setWeek] = useState<Week>();
+  const step = useStep(week?.first ?? "");
   const [notes, setNotes] = useState<Note[]>([]);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string>();
@@ -372,7 +374,7 @@ export function Calendar() {
           ))}
         </div>
       )}
-      <div className={styles.body} key={`${week.year}-${week.number}`}>
+      <div className={styles.body} key={`${week.year}-${week.number}`} data-week-step={step}>
         {wide ? (
           <WideWeek week={week} open={current} presses={presses} />
         ) : (

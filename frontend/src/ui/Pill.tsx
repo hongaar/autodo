@@ -1,5 +1,6 @@
-import { type KeyboardEvent, useCallback, useEffect, useRef } from "react";
+import { type KeyboardEvent, useCallback, useEffect } from "react";
 import styles from "./Pill.module.css";
+import { useHop } from "./useHop";
 
 export interface Choice<T extends string> {
   value: T;
@@ -36,8 +37,8 @@ export function FilterRow<T extends string>({
   onClear,
   look = "pills",
 }: Props<T>) {
-  const row = useRef<HTMLDivElement>(null);
   const tabs = look === "tabs";
+  const row = useHop<HTMLDivElement>(tabs ? value : null);
   /** On which side the tabs go on beyond the row, for its fade. */
   const measure = useCallback(() => {
     const at = row.current;
@@ -46,7 +47,7 @@ export function FilterRow<T extends string>({
     const right = at.scrollLeft + at.clientWidth < at.scrollWidth - 1;
     if (left || right) at.dataset.more = [left && "left", right && "right"].filter(Boolean).join(" ");
     else delete at.dataset.more;
-  }, [tabs]);
+  }, [tabs, row]);
   useEffect(() => {
     measure();
     window.addEventListener("resize", measure);
@@ -57,7 +58,7 @@ export function FilterRow<T extends string>({
     const chosen = at?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (!at || !tabs || !chosen) return;
     at.scrollLeft = chosen.offsetLeft - at.offsetLeft - (at.clientWidth - chosen.offsetWidth) / 2;
-  }, [tabs, value]);
+  }, [tabs, value, row]);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
@@ -90,6 +91,7 @@ export function FilterRow<T extends string>({
             onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
             onKeyDown={(event) => move(event, index)}
             data-tint={choice.tint}
+            data-hop={tabs ? choice.value : undefined}
           >
             {choice.label}
             {choice.count !== undefined && <span className={styles.count}>{choice.count}</span>}

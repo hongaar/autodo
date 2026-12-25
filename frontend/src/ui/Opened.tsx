@@ -1,7 +1,8 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../app/i18n";
 import { BackMark } from "./Button";
-import { after, CLOSE_MS } from "./motion";
+import { rowOf, run } from "./grow";
+import { after, CLOSE_MS, GROW_MS } from "./motion";
 import styles from "./Opened.module.css";
 import { useWide } from "./useWide";
 
@@ -30,11 +31,35 @@ export function Opened({ title, meta, onClose, back, actions, reading = false, c
   const wide = useWide();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [closing, setClosing] = useState(false);
-  /** Slide or sink out first, then close (prototype `close`: 0.24s). */
+  const sheet = useRef<HTMLElement>(null);
+  const row = useRef<HTMLElement>(null);
+  const shut = useRef(false);
+  /** Shrink back into the row it came from, or slide out when there is none; then close. */
   const close = useCallback(() => {
+    if (shut.current) return;
+    shut.current = true;
     setClosing(true);
-    after(CLOSE_MS, onClose);
+    const done = () => {
+      shut.current = false;
+      onClose();
+    };
+    if (sheet.current && run(sheet.current, row.current, "back", 0, done)) return;
+    if (sheet.current) sheet.current.style.animation = "";
+    after(CLOSE_MS, done);
   }, [onClose]);
+  /** Grow out of the row that was pressed; opened from its address, it slides in. */
+  const began = useRef<number>(undefined);
+  const width = wide && reading;
+  // It aims again when the sheet turns out wider while it grows (`width`).
+  useLayoutEffect(() => {
+    if (!sheet.current) return;
+    if (began.current === undefined) {
+      began.current = performance.now();
+      row.current = rowOf(document.activeElement);
+    }
+    const since = performance.now() - began.current;
+    if (since < GROW_MS) return run(sheet.current, row.current, "out", since) || undefined;
+  }, [width]);
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     headingRef.current?.focus();
@@ -62,6 +87,7 @@ export function Opened({ title, meta, onClose, back, actions, reading = false, c
   );
   return (
     <section
+      ref={sheet}
       className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""} ${closing ? styles.closing : ""}`}
       aria-labelledby="opened-title"
       data-opened={wide ? "side" : "full"}

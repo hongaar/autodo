@@ -18,7 +18,7 @@ These came out of the owner's feedback and apply everywhere.
   what happens.
 - **Done things get a stamp and an Undo.** The item folds away or is struck through, a small red stamp says
   what happened ("Put away", "Put back", "Connected"), and one press undoes it.
-- **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a
+- **Opened things.** On a phone an opened item takes the whole screen, grows out of the row that was pressed and has a
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.

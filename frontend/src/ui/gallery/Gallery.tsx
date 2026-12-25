@@ -24,7 +24,7 @@ import { FindField } from "../FindField";
 import { Fold, type FoldState } from "../Fold";
 import { type HowStep, HowSteps } from "../HowSteps";
 import { Icon } from "../Icon";
-import { after, LEAVE_MS, UNDO_MS } from "../motion";
+import { after, LEAVE_MS, UNDO_MS, useStep } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
@@ -821,6 +821,41 @@ function CardFold() {
   );
 }
 
+const DEALT = {
+  needs: ["The dentist", "Daycare"],
+  reading: ["Newsletter", "School"],
+  away: ["Eneco", "Garage"],
+};
+type DealtFolder = keyof typeof DEALT;
+
+/** Folder tabs whose marker hops and whose rows are dealt from the side you go to (UIX-033). */
+function Dealt() {
+  const [folder, setFolder] = useState<DealtFolder>("needs");
+  const step = useStep(Object.keys(DEALT).indexOf(folder));
+  return (
+    <>
+      <FilterRow<DealtFolder>
+        label="Dealt folder"
+        look="tabs"
+        value={folder}
+        onChange={setFolder}
+        choices={[
+          { value: "needs", label: "Needs you" },
+          { value: "reading", label: "For reading" },
+          { value: "away", label: "Put away" },
+        ]}
+      />
+      <div data-deal={step}>
+        {DEALT[folder].map((name) => (
+          <Sheet key={name}>
+            <p className={styles.cardTitle}>{name}</p>
+          </Sheet>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Replay buttons for the motion of guidelines §4, each running the kit's own animation. */
 function Motion() {
   const navigate = useNavigate();
@@ -851,14 +886,14 @@ function Motion() {
           Replay the headline
         </Button>
       </section>
-      <section className={styles.demo} aria-label="Sheet slide">
-        <Label as="h3">An opened sheet · slides in from the right, out in 0.24s</Label>
+      <section className={styles.demo} aria-label="Sheet grows">
+        <Label as="h3">An opened sheet · grows out of what was pressed in 0.45s, back in 0.3s</Label>
         <Button kind="plain" onClick={() => navigate("/gallery/vos")}>
           Open a sheet
         </Button>
       </section>
       <section className={styles.demo} aria-label="Screen change">
-        <Label as="h3">Another place · fades in and rises 6px in 0.25s</Label>
+        <Label as="h3">A page after logging in · fades in and rises 6px in 0.25s</Label>
         <div key={screen} className={screen > 0 ? shellStyles.screen : undefined}>
           <Sheet>
             <p className={styles.cardTitle}>Papers</p>
@@ -867,6 +902,25 @@ function Motion() {
         <Button kind="plain" onClick={() => setScreen((n) => n + 1)}>
           Replay the screen change
         </Button>
+      </section>
+      <section className={styles.demo} aria-label="Folder change">
+        <Label as="h3">
+          Another folder · the ink hops in 0.38s, rows are dealt from that side in 0.25s each
+        </Label>
+        <Dealt />
+      </section>
+      <section className={styles.demo} aria-label="Page moves">
+        <Label as="h3">
+          The whole page · a sheet on the pile, or turned over to the Back office, in 0.45s
+        </Label>
+        <div className={styles.line}>
+          <Button kind="plain" onClick={() => navigate("/mail")}>
+            Go to Mail
+          </Button>
+          <Button kind="plain" onClick={() => navigate("/office")}>
+            Turn to the Back office
+          </Button>
+        </div>
       </section>
     </div>
   );

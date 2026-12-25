@@ -150,7 +150,7 @@ export function OpenedMail({
   }
   if (!data) {
     return (
-      <Opened title={t("loading")} onClose={onClose}>
+      <Opened title={t("loading")} onClose={onClose} reading>
         <Waiting />
       </Opened>
     );

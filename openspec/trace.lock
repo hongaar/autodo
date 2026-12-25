@@ -729,7 +729,7 @@
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
         "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1",
-        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "491aa9ae6dc6b0be"
+        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "8eb5f943b612efdb"
       },
       "text": "7d3f8d26b6cdfd08"
     },
@@ -2158,13 +2158,13 @@
     "CFG-017.d": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::the table is the page: every setting, no short list, no area paper": "24dbe0ae5e582586",
-        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "a8f7d27a05933c94"
       },
       "text": "40f2526e67b5d54a"
     },
     "CFG-017.e": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "a8f7d27a05933c94"
       },
       "text": "8f5c658ef125c2c4"
     },
@@ -10274,9 +10274,9 @@
     },
     "UIX-029.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_reduced_motion": "328652d3f365637b"
+        "tests/e2e/test_app.py::test_reduced_motion": "f77e59e602fcb84c"
       },
-      "text": "6396087e0566806b"
+      "text": "d58acf181541fab2"
     },
     "UIX-030.a": {
       "tests": {
@@ -10320,6 +10320,36 @@
         "tests/e2e/whole/test_live.py::test_mail_is_fetched_again_after_a_break": "3eabd578a425124d"
       },
       "text": "ba6c19d013938dee"
+    },
+    "UIX-033.a": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_another_place_is_a_sheet_on_the_pile": "768beadf99af6ded"
+      },
+      "text": "401e81ba7a7d3c5b"
+    },
+    "UIX-033.b": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_another_area_spreads_like_ink": "4df5375f6d325f39"
+      },
+      "text": "2f33085358880e0c"
+    },
+    "UIX-033.c": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_the_back_office_is_the_back_of_the_page": "4c0cef9bb6a72a87"
+      },
+      "text": "0a6f624bbbe98420"
+    },
+    "UIX-033.d": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_press_during_a_move_counts": "f8c7c685353cdd55"
+      },
+      "text": "28e8235b05fa77e2"
+    },
+    "UIX-034.a": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "e7bef138270792a3"
+      },
+      "text": "beb727a8dda90bdd"
     },
     "USR-001.a": {
       "tests": {

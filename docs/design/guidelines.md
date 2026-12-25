@@ -285,6 +285,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
   `site/static/favicon.svg`). The Android app's icon is the same letter on pink, by day and by night.
 
 ### Motion
+The app is a pile of paper: going somewhere handles a sheet or leaves ink.
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
 second including its stamp) and never loops, except for the waiting mark, which loops only until the page is there, and its small copy on a busy button, until the press is done. Things that change height fold open and shut at their real
 height; nothing jumps.
@@ -294,14 +295,17 @@ height; nothing jumps.
 | A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
 | The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
 | Undo | The card opens back in its place while its line folds shut |
-| An arrow button | The full screen slides in from the right, and back out on "Today" |
-| Wide: any card opened | The side sheet slides in from the right edge |
+| A row, card or event opens | Its sheet grows out of it (0.45s), to the full screen on a phone and the side sheet on a wide one, and shrinks back into it on closing (0.3s). Opened from its address alone, it slides in from the right |
 | "and 2 more", the menu, "In three days" and "Next week" | They drop in next to the thing that was pressed |
-| An area is picked | The paper changes colour gradually |
+| An area is picked | Its paper spreads like a blot of ink from the area switch over the whole page (0.45s) |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
 | Find opens or closes | The find field stays where it is; the page under it sinks away (0.15s) and the next one rises in (0.25s) |
-| Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
+| Another place opens | Going down the menu lays its page on the pile: a sheet with an ink edge comes in a little crooked, from below on a wide screen and from the right on a phone, and straightens (0.45s). Going up takes the sheet off again. The menu and the find field stay where they are. Opening an item inside the same place does not move the page under it |
+| The Back office opens or closes | It is the back of the sheet: the page turns over, one way in and the other way out (0.45s) |
+| A folder tab or a Back office section | Its rows are dealt one after another from the side you go to (0.25s each, all within 0.45s). A week slides in from that side as a whole |
+| Another place, folder tab or section is current | The ink behind it stretches to the next one and snaps in (0.38s) |
+| After logging in, or in a browser that cannot move the page as a whole | The page fades in and rises 6px (0.25s) |
 | Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A press waits on the server | After 0.4s, a small scribble (the waiting mark's first three loops, half size) follows the busy button's words, until the press is done |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |

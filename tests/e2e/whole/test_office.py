@@ -17,7 +17,7 @@ from autodo.core.llm.gateway import CUT_OFF
 from autodo.core.llm.recorder import RecordedCall
 from autodo.core.llm.redaction import Hidden, HiddenBy
 from autodo.ports.llm import ModelInfo, PriceSource
-from tests.e2e.test_app import log_in, new_context
+from tests.e2e.test_app import SETTLED, log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
 from tests.fixtures.cloud import FakeProton
 from tests.fixtures.llm import stored_service
@@ -585,6 +585,7 @@ def test_the_table_is_the_page(world: World) -> None:
         expect(page.locator(f"[data-row='{key}']")).to_be_visible()
     expect(page.locator("[data-row^='areas.']")).to_have_count(0)
     look = page.get_by_role("region", name="Look")
+    page.wait_for_function(SETTLED)
     line = look.locator("h2").first.bounding_box()
     row = look.locator("[data-row='look.night_shift']").bounding_box()
     assert line and row

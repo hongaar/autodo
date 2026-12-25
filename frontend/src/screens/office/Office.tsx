@@ -4,6 +4,8 @@ import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { BackMark } from "../../ui/Button";
+import { useStep } from "../../ui/motion";
+import { useHop } from "../../ui/useHop";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { Areas } from "./Areas";
@@ -115,8 +117,9 @@ function Menu({
   wide: boolean;
 }) {
   const t = useT();
+  const row = useHop<HTMLElement>(wide ? current : undefined, "office");
   return (
-    <nav aria-label={t("office.sections")}>
+    <nav ref={row} aria-label={t("office.sections")}>
       <ul className={styles.menu}>
         {SECTIONS.map((s) => (
           <li key={s}>
@@ -125,6 +128,7 @@ function Menu({
               className={styles.entry}
               aria-current={current === s ? "page" : undefined}
               data-section={s}
+              data-hop={s}
             >
               <span className={styles.entryName}>{t(`office.section.${s}`)}</span>
               {(!wide || current === undefined) && lines[s] && (
@@ -185,6 +189,7 @@ export function OfficeFrame({
   const region = settings.data
     ? { language: value("region.language"), time_format: value("region.time_format") }
     : undefined;
+  const step = useStep(current ? SECTIONS.indexOf(current) : -1, "office");
   const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ, region);
   return (
     <div className={styles.office} data-office data-plain>
@@ -201,10 +206,12 @@ export function OfficeFrame({
       {wide ? (
         <div className={styles.wide}>
           <Menu current={current} lines={lines} wide />
-          <main className={styles.section}>{children}</main>
+          <main className={styles.section} data-deal={step}>
+            {children}
+          </main>
         </div>
       ) : current ? (
-        <main className={styles.section}>
+        <main className={styles.section} data-deal={step}>
           <p>
             <Link to="/office" className={styles.back}>
               <BackMark />
@@ -214,7 +221,7 @@ export function OfficeFrame({
           {children}
         </main>
       ) : (
-        <main>
+        <main data-deal={step}>
           <Menu current={undefined} lines={lines} wide={false} />
         </main>
       )}

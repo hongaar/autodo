@@ -8,6 +8,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { BackMark, Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import type { IconName } from "../../ui/Icon";
+import { type Step, useStep } from "../../ui/motion";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
@@ -77,11 +78,21 @@ function Years({
   );
 }
 
-function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: boolean; year: string | null }) {
+function Tiles({
+  tiles,
+  outlined,
+  year,
+  step,
+}: {
+  tiles: FolderTile[];
+  outlined?: boolean;
+  year: string | null;
+  step: Step;
+}) {
   const t = useT();
   const suffix = `?year=${year ?? ALL}`;
   return (
-    <ul className={styles.tiles}>
+    <ul className={styles.tiles} data-deal={step}>
       {tiles.map((tile) => (
         <li key={tile.id}>
           <Link
@@ -117,14 +128,14 @@ function longDay(iso: string, language: string): string {
   });
 }
 
-function Rows({ rows }: { rows: PaperRow[] }) {
+function Rows({ rows, step }: { rows: PaperRow[]; step: Step }) {
   const t = useT();
   const [search, setSearch] = useSearchParams();
   const shell = useShell();
   const language = useContext(LanguageContext);
   const open = search.get("paper");
   return (
-    <ul className={styles.rows}>
+    <ul className={styles.rows} data-deal={step}>
       {rows.map((row) => (
         <li key={row.id}>
           <Card area={row.area} current={open === row.id}>
@@ -386,6 +397,7 @@ interface Changes {
 function Home({ changes }: { changes: Changes }) {
   const t = useT();
   const { area } = useShell();
+  const step = useStep(0, "papers");
   const first = useAnswer(() => api.call("papers.home", { query: { area } }), [area, changes.version]);
   const [year, setYear] = useYear(first.data?.years);
   const home = useAnswer(
@@ -429,11 +441,11 @@ function Home({ changes }: { changes: Changes }) {
             <Label>{t("papers.folders")}</Label>
             {data && <Years years={data.years} year={year} onChange={setYear} />}
           </div>
-          {data && <Tiles tiles={data.folders} year={year} />}
+          {data && <Tiles tiles={data.folders} year={year} step={step} />}
           {data && data.just_in.length > 0 && (
             <>
               <Label>{t("papers.just_in")}</Label>
-              <Rows rows={data.just_in} />
+              <Rows rows={data.just_in} step={step} />
             </>
           )}
         </>
@@ -445,6 +457,8 @@ function Home({ changes }: { changes: Changes }) {
 function Folder({ id, changes }: { id: string; changes: Changes }) {
   const t = useT();
   const { area } = useShell();
+  /** Deeper into the folders, or back out of them. */
+  const step = useStep(id.split("/").length, "papers");
   const years = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
   const [year, setYear] = useYear(years.data?.years);
   const found = useAnswer(
@@ -474,10 +488,10 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
           {view.subfolders.length > 0 && (
             <>
               <Label>{t("papers.subfolders")}</Label>
-              <Tiles tiles={view.subfolders} outlined year={year} />
+              <Tiles tiles={view.subfolders} outlined year={year} step={step} />
             </>
           )}
-          {view.papers.length ? <Rows rows={view.papers} /> : <p>{t("papers.none", { when })}</p>}
+          {view.papers.length ? <Rows rows={view.papers} step={step} /> : <p>{t("papers.none", { when })}</p>}
           {view.more > 0 && <p className={styles.meta}>{t("papers.more", { count: view.more })}</p>}
         </>
       )}
