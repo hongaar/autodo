@@ -9,7 +9,8 @@ from collections.abc import Callable
 
 import pytest
 
-from autodo.core.jobs import JobRunner
+from autodo.core.generations import PUBLISHED
+from autodo.core.jobs import JobFailed, JobRunner
 from autodo.ports.assistant import State
 from autodo.ports.jobs import JobStatus
 from autodo.ports.scopes import Outcome
@@ -37,7 +38,13 @@ def file(rig: Rig, scope_id: int, item_id: int, folder: str = "Energy") -> int:
     return done.action_id or 0
 
 
-def in_a_run(rig: Rig, job: str, work: Callable[[], object]) -> None:
+def in_a_run(
+    rig: Rig,
+    job: str,
+    work: Callable[[], object],
+    message: str = "done",
+    status: JobStatus = JobStatus.SUCCEEDED,
+) -> None:
     instance = rig.instance
     runner = JobRunner(
         instance.store, instance.instance_id, lambda _name: _no_lock(), instance.clock
@@ -45,9 +52,11 @@ def in_a_run(rig: Rig, job: str, work: Callable[[], object]) -> None:
 
     def run() -> str:
         work()
-        return "done"
+        if status is JobStatus.FAILED:
+            raise JobFailed(message)
+        return message
 
-    assert runner.run(job, run).status is JobStatus.SUCCEEDED
+    assert runner.run(job, run).status is status
 
 
 class _no_lock:
@@ -59,7 +68,7 @@ class _no_lock:
 
 
 def backup(rig: Rig) -> None:
-    in_a_run(rig, "sync", lambda: None)
+    in_a_run(rig, "sync", lambda: None, f"{PUBLISHED} 1")
 
 
 def line_of(rig: Rig, action_id: int) -> ReceiptLine:
@@ -187,6 +196,14 @@ def test_a_users_own_presses_are_not_autodos(rig: Rig) -> None:
         "example.file", household.id, {"item_id": letter, "folder": "Done"}, actor="user:alex"
     )
     assert receipt(rig).lines() == []
+
+
+@pytest.mark.spec("ACT-009.d")
+def test_only_a_real_backup_is_a_line(rig: Rig) -> None:
+    backup(rig)
+    in_a_run(rig, "sync", lambda: None, "everything is up to date (generation 1)")
+    in_a_run(rig, "sync", lambda: None, f"{PUBLISHED} 2", JobStatus.FAILED)
+    assert [line.code for line in receipt(rig).lines()] == ["backup"]
 
 
 # ── ACT-010 ─────────────────────────────────────────────────────────────────

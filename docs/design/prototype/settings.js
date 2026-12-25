@@ -20,6 +20,7 @@ class Component extends DCLogic {
       { g: 'Mail', key: 'mail.check_minutes', type: 'num', def: 15, min: 5, max: 120, unit: 'minutes', name: 'How often I look for new mail', help: 'Shorter is quicker, and costs a little more.' },
       { g: 'Mail', key: 'mail.follow_up_days', type: 'choice', def: '5 days', opts: ['Off', '3 days', '5 days', '7 days', '14 days'], name: 'Follow up on mail you sent', help: 'When a mail you sent asks something and no answer comes in this time, I put a todo on Today. Off: I stop waiting for answers.' },
       { g: 'Papers', key: 'papers.inbox_area', type: 'choice', def: 'Household', opts: ['Household', 'Business'], name: 'Area for files in the inbox', help: 'Where a file goes when I cannot tell its area.' },
+      { g: 'Papers', key: 'backup.every_minutes', type: 'num', def: 60, min: 15, max: 1440, unit: 'minutes', name: 'How often I make a backup', help: 'I upload a copy only when something changed since the last one.' },
       { g: 'Money', key: 'money.exchange_rates', type: 'bool', def: false, name: 'Fetch exchange rates', help: 'Daily rates from the ECB, to show amounts in other currencies.' },
       { g: 'Updates', key: 'updates.release_check', type: 'bool', def: false, name: 'Look for new versions', help: 'Once a day I ask autodo.now which version is the newest. Nothing else is sent.' },
       { g: 'Updates', key: 'updates.channel', type: 'choice', def: 'Stable', opts: ['Stable', 'Next'], name: 'Which versions', help: 'Stable, or next to try versions before they are stable.' },

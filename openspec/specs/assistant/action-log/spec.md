@@ -95,10 +95,10 @@ Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area,
 - **THEN** the action SHALL be `rejected`, the tool SHALL NOT run, and an episode `rejected` SHALL be recorded (ACT-014)
 
 ### Requirement: ACT-009 The receipt
-The receipt API SHALL list, newest first and grouped by day, every action the assistant applied, whether on its own or after a user approved it, and every finished run of a job that declares a receipt line (the nightly backup). Each line SHALL carry its time, place, area, how it came about (`own` or `asked`), the tool's name code with the titles it names, its reason, and whether it can be put back. It SHALL be filterable by place and by how, with the count per place.
+The receipt API SHALL list, newest first and grouped by day, every action the assistant applied, whether on its own or after a user approved it, and every `sync` run that made a backup, that is, published a generation (STO-008). Each line SHALL carry its time, place, area, how it came about (`own` or `asked`), the tool's name code with the titles it names, its reason, and whether it can be put back. It SHALL be filterable by place and by how, with the count per place.
 
 #### Scenario: ACT-009.a One timeline
-- **GIVEN** today the assistant filed a paper on its own, applied a rename after `alex` approved it, and the nightly backup ran; yesterday it matched a payment
+- **GIVEN** today the assistant filed a paper on its own, applied a rename after `alex` approved it, and a backup was made; yesterday it matched a payment
 - **WHEN** a user opens the receipt
 - **THEN** it SHALL show two days, newest first, with the rename as `asked`, the filing as `own`, the backup with nothing to put back, and the match under yesterday
 
@@ -111,6 +111,11 @@ The receipt API SHALL list, newest first and grouped by day, every action the as
 - **GIVEN** `alex` marked a todo done on Today
 - **WHEN** a user opens the receipt
 - **THEN** that press SHALL NOT be a line
+
+#### Scenario: ACT-009.d Only a real backup is a line
+- **GIVEN** a `sync` run that published a generation, one that found nothing changed, and one that failed
+- **WHEN** a user opens the receipt
+- **THEN** only the first SHALL be a line
 
 ### Requirement: ACT-010 Similar actions are one line
 Actions of the same tool, in the same scope, applied in the same job run SHALL be one line with their number, and the line SHALL list the items they touched when asked. A line that groups actions SHALL be put back as a whole.

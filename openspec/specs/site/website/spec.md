@@ -86,15 +86,15 @@ Every page SHALL work without JavaScript, declare `lang="en"`, have exactly one 
 - **THEN** each HTML page SHALL have `lang="en"`, one `h1`, the four landmarks, a first focusable link that targets `main`, and navigation links to `/`, `/#install`, `/docs/` and `/changelog/`
 
 ### Requirement: WWW-009 Deploy workflow
-The workflow `.github/workflows/site.yml` SHALL run on manual dispatch, on a call from another workflow, and on a push to `main` that changes the site. It SHALL ask only for repository read, Pages write and an OIDC token, SHALL deploy only from `main`, SHALL take the launcher files from the newest published release, SHALL build with `tools.site` from the published release records, and SHALL deploy to GitHub Pages.
+The workflow `.github/workflows/site.yml` SHALL run on manual dispatch, on a call from another workflow, and on a push to `main` that changes the site. It SHALL ask only for repository read, Pages write and an OIDC token, SHALL deploy only from `main` and always its newest commit, SHALL take the launcher files from the newest published release, SHALL build with `tools.site` from the published release records, and SHALL deploy to GitHub Pages.
 
 #### Scenario: WWW-009.a Workflow contract
 - **WHEN** the contract test inspects `.github/workflows/site.yml`
-- **THEN** it SHALL pass only if the triggers are exactly `workflow_dispatch`, `workflow_call` and `push`, the push trigger is limited to the branch `main` and to paths under `site/`, `tools/site/` and the workflow file, the permissions are exactly `contents: read`, `pages: write` and `id-token: write`, a deploy job is guarded on `refs/heads/main`, a step replaces `launcher/` with the newest release's copy before a step runs `python -m tools.site build`, and the last steps upload the Pages artifact and deploy it
+- **THEN** it SHALL pass only if the triggers are exactly `workflow_dispatch`, `workflow_call` and `push`, the push trigger is limited to the branch `main` and to paths under `site/`, `tools/site/` and the workflow file, the permissions are exactly `contents: read`, `pages: write` and `id-token: write`, a deploy job is guarded on `refs/heads/main` and checks out the newest `main`, a step replaces `launcher/` with the newest release's copy before a step runs `python -m tools.site build`, and the last steps upload the Pages artifact and deploy it
 
 #### Scenario: WWW-009.b Other triggers fail the contract
-- **WHEN** `site.yml` also triggers on `pull_request` or `pull_request_target`, triggers on a push to another branch or to other paths, asks for `contents: write`, or builds with the launcher of the checked-out commit
-- **THEN** the contract test SHALL fail and name the trigger, the filter, the permission or the launcher step
+- **WHEN** `site.yml` also triggers on `pull_request` or `pull_request_target`, triggers on a push to another branch or to other paths, asks for `contents: write`, builds with the launcher of the checked-out commit, or checks out the commit that started the run
+- **THEN** the contract test SHALL fail and name the trigger, the filter, the permission, the launcher step or the checkout step
 
 ### Requirement: WWW-010 The story page
 The home page SHALL tell autodo as a short story in chapters, each with a mockup of a screen made of markup and synthetic data, ending with an appendix and a link to contribute. Planned features SHALL be listed under "To be continued" only when their `since` version is above the newest release on either channel, or `planned`. The install commands SHALL switch between Linux and Windows without scripts.

@@ -776,6 +776,7 @@ def test_workflow_contract() -> None:
         ),
         ("    paths:\n", "    tags: [v*]\n    paths:\n", "push filter tags"),
         ("          rm -rf launcher\n", "", "launcher step"),
+        ("          ref: main\n", "          fetch-depth: 1\n", "checkout step"),
     ],
     ids=[
         "pull_request",
@@ -787,6 +788,7 @@ def test_workflow_contract() -> None:
         "push-other-path",
         "push-tags",
         "launcher-from-commit",
+        "site-from-commit",
     ],
 )
 def test_other_triggers_fail_the_contract(tmp_path: Path, old: str, new: str, named: str) -> None:

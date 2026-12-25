@@ -57,10 +57,10 @@ An instance with cloud storage SHALL take the lease by storing a `claiming` stat
 - **THEN** it SHALL hold the lease without a settle window, and no claim SHALL be stored
 
 ### Requirement: SHR-003 Heartbeat and release
-While it holds the lease, an instance SHALL refresh its heartbeat in its own lease state every minute. A user SHALL be able to release the lease; releasing, and stopping the instance, SHALL first publish a generation if the data changed, and then store `released`.
+While it holds the lease, an instance SHALL refresh its heartbeat in its own lease state every minute while another instance has a live heartbeat (else SHR-016). A user SHALL be able to release the lease; releasing, and stopping the instance, SHALL first publish a generation if the data changed, and then store `released`.
 
 #### Scenario: SHR-003.a Heartbeat
-- **GIVEN** an instance holding the lease
+- **GIVEN** an instance holding the lease, and another instance with a live heartbeat
 - **WHEN** three minutes pass
 - **THEN** its lease state in the cloud folder SHALL show a heartbeat less than a minute and a half old
 
@@ -237,3 +237,16 @@ Each step of the lease loop SHALL read every instance's lease state, and the man
 - **GIVEN** a cloud folder that still holds an older complete generation of `alex-laptop` beside its newest, whose manifest cannot be read
 - **WHEN** `sam-laptop` takes a lease step
 - **THEN** it SHALL not fetch the older generation's manifest, and the step SHALL succeed
+
+### Requirement: SHR-016 Alone on the cloud folder
+While no other instance has a live heartbeat, the holder SHALL look at the cloud folder and refresh its heartbeat every five minutes, half of the time to live. After a failed attempt it SHALL try again within a minute.
+
+#### Scenario: SHR-016.a Alone, the cloud folder is left in peace
+- **GIVEN** an instance holding the lease, and no other instance with a live heartbeat
+- **WHEN** an hour passes
+- **THEN** it SHALL have looked at the cloud folder at most 13 times, and its heartbeat SHALL never have been older than six minutes
+
+#### Scenario: SHR-016.b Another computer comes back
+- **GIVEN** the instance of SHR-016.a
+- **WHEN** another instance starts and stores its lease state
+- **THEN** within six minutes the holder SHALL know of it, and from then on SHALL refresh its heartbeat every minute

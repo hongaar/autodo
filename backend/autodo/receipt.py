@@ -12,7 +12,9 @@ from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
+from autodo.core.generations import PUBLISHED
 from autodo.core.mail import triage
+from autodo.core.scheduler import SYNC_JOB
 from autodo.ports.assistant import ASSISTANT, Action, State
 from autodo.ports.jobs import JobStatus
 from autodo.scopes import ActionRefused
@@ -20,9 +22,8 @@ from autodo.scopes import ActionRefused
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
-RECEIPT_JOBS = {"sync": "backup"}
-"""Jobs whose finished runs are a line on the receipt, with their name code: the nightly backup
-publishes a generation to storage."""
+BACKUP = "backup"
+"""The name code of a ``sync`` run that made a backup."""
 OWN, ASKED = "own", "asked"
 CAN, DONE, NEVER = "can", "done", "never"
 LIMIT = 5000
@@ -193,6 +194,7 @@ class Receipt:
         return lines
 
     def _job_lines(self) -> list[ReceiptLine]:
+        """Each run that made a backup; one that found nothing changed is no line (ACT-009.d)."""
         with self.instance.store.session() as session:
             runs = session.list_job_runs()
         return [
@@ -202,7 +204,7 @@ class Receipt:
                 None,
                 None,
                 OWN,
-                RECEIPT_JOBS[run.job],
+                BACKUP,
                 (),
                 1,
                 "",
@@ -210,7 +212,9 @@ class Receipt:
                 None,
             )
             for run in runs
-            if run.job in RECEIPT_JOBS and run.status is JobStatus.SUCCEEDED
+            if run.job == SYNC_JOB
+            and run.status is JobStatus.SUCCEEDED
+            and run.message.startswith(PUBLISHED)
         ]
 
     def _step_lines(self) -> list[ReceiptLine]:
