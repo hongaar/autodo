@@ -6989,7 +6989,7 @@
     },
     "MTR-043.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "9ed2b169671c8b3e",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail's events on the mail, a Maybe kept right there": "2620ae2b820d36de",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_events_on_the_mail": "373dfaa042dc190e"
       },
       "text": "50e16daa53f048c5"
@@ -7022,7 +7022,7 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "dc7d46deb8413f04"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "fc207712bab28b79"
       },
       "text": "c97cc498b5b64149"
     },
@@ -7038,6 +7038,19 @@
         "tests/integration/test_step_actions.py::test_steps_written_later_get_the_link_by_number": "541ac3f891fecee3"
       },
       "text": "c1d31b73a03859ac"
+    },
+    "MTR-047.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_answer_nothing_and_undo": "67298745b7f9264f",
+        "tests/integration/web_api/test_mail_api.py::test_a_mail_answered_nothing_and_undone": "4f63dc1f64b8a721"
+      },
+      "text": "da68e59b6cd7be4f"
+    },
+    "MTR-047.b": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::answering that it is nothing closes the mail, and Undo asks again": "bd148f06db36c0e2"
+      },
+      "text": "05f5fb1597fb962a"
     },
     "NW-001.a": {
       "tests": {

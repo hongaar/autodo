@@ -162,7 +162,8 @@ export const mock: Mocks<Endpoints> = {
     asking.delete(String(params.mail));
     kinds[String(params.mail)] = body.kind;
     if (body.kind === "noise") noise.add(String(params.mail));
-    return { ok: true };
+    const undo = { was: null, before: [], had_example: false, review: "low confidence", reason: null };
+    return { undo: body.kind === "noise" ? undo : null };
   },
   "mail.make_todo": ({ params }) => {
     const m = find(params.mail);
@@ -183,10 +184,11 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.always_away": ({ params }) => {
     noise.add(String(params.mail));
-    return { was: "fyi", before: [], had_example: false };
+    return { was: "fyi", before: [], had_example: false, review: null, reason: null };
   },
-  "mail.always_away_undo": ({ params }) => {
+  "mail.always_away_undo": ({ params, body }) => {
     noise.delete(String(params.mail));
+    if (body.was === null) asking.add(String(params.mail));
     return { ok: true };
   },
   "mail.undo": ({ params }) => {

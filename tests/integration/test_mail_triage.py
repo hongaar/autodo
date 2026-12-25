@@ -16,6 +16,7 @@ import pytest
 from autodo.core.assistant.today import Card
 from autodo.core.jobs import JobStatus
 from autodo.core.llm.evals import packaged_eval_set
+from autodo.mail import ActionRefused
 from autodo.ports.assistant import State
 from tests.fixtures.triage import LABEL, MARK_READ, MOVE, Triaged, triaged
 
@@ -394,6 +395,40 @@ def test_counts_in_the_run_message(t: Triaged) -> None:
         JobStatus.SUCCEEDED,
         "imap-test: 2 new, 2 triaged, 2 actions applied, 2 proposed",
     )
+
+
+# ── the answer nothing, and Undo (MTR-047) ──────────────────────────────────
+@pytest.mark.spec("MTR-047.a")
+def test_answer_nothing_and_undo(t: Triaged) -> None:
+    bike = "Your bike is ready"
+    t.add()
+    t.decisions[bike] = ("noise", 0.5, "maybe a notice")
+    t.deliver(bike)
+    t.sweep()
+    t.level(MOVE, "act_with_undo")
+    item_id = t.mail(bike).item_id
+    mail = t.instance.mail
+    before = _triage(t, bike)
+    assert before.category is None and before.review == "low confidence"
+
+    undo = mail.answer_nothing("alex", item_id)
+    assert _triage(t, bike).category == "noise"
+    assert mail.shelved(item_id).folder is None
+    [example] = t.instance.tuning.examples(t.household, "mail.triage")
+    assert (example.item_id, example.value) == (item_id, "noise")
+    assert t.server.message("Noise", bike) is not None
+    with pytest.raises(ActionRefused):
+        mail.answer_nothing("alex", item_id)
+
+    mail.always_away_undo("alex", item_id, undo)
+    after = _triage(t, bike)
+    assert (after.category, after.review, after.reason) == (None, before.review, before.reason)
+    assert (after.extract, after.file) == (before.extract, before.file)
+    assert mail.shelved(item_id).folder == "needs_you"
+    assert f"mail:{item_id}" in [c.id for c in t.instance.today.cards(only_view=False)]
+    assert t.instance.tuning.examples(t.household, "mail.triage") == []
+    assert t.server.message("Noise", bike) is None
+    assert t.server.message("INBOX", bike) is not None
 
 
 # ── always put mail like this away (MTR-044) ───────────────────────────────

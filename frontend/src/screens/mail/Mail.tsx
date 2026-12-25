@@ -28,10 +28,8 @@ interface Note {
   text: string;
   /** Put all away (MTR-042): the mails one Undo brings back. */
   mails?: string[];
-  /** Always put mail like this away (MTR-044): what its Undo sends back. */
+  /** Always put mail like this away (MTR-044), or answered with nothing (MTR-047): what its Undo sends back. */
   always?: AlwaysAway;
-  /** Put away by the answer to its question (MTR-030), which has no Undo. */
-  answered?: boolean;
 }
 
 function isFolder(value: string | null): value is Folder {
@@ -130,12 +128,11 @@ export function Mail() {
   const here = `/mail${folder === "needs_you" ? "" : `?folder=${folder}`}`;
   const pick = (next: Folder) => navigate(`/mail${next === "needs_you" ? "" : `?folder=${next}`}`);
   const close = useCallback(() => navigate(here), [navigate, here]);
-  const putAway = (row: MailRow, subject: string, how?: AlwaysAway | "answered") => {
-    const text = how ? t("mail.always_away.line") : t("mail.put_away.line", { sender: row.sender, subject });
-    setNotes((found) => [
-      { id: row.id, text, answered: how === "answered", always: how === "answered" ? undefined : how },
-      ...found.filter((n) => n.id !== row.id),
-    ]);
+  const putAway = (row: MailRow, subject: string, always?: AlwaysAway) => {
+    const text = always
+      ? t("mail.always_away.line")
+      : t("mail.put_away.line", { sender: row.sender, subject });
+    setNotes((found) => [{ id: row.id, text, always }, ...found.filter((n) => n.id !== row.id)]);
     navigate(here);
     list.reload();
   };
@@ -190,12 +187,7 @@ export function Mail() {
       {notes.length > 0 && (
         <div className={styles.notes}>
           {notes.map((n) => (
-            <DoneLine
-              key={n.id}
-              stamp="put_away"
-              text={n.text}
-              onUndo={n.answered ? undefined : () => void undo(n)}
-            />
+            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => void undo(n)} />
           ))}
         </div>
       )}

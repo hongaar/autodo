@@ -654,3 +654,16 @@ The requests of `mail.extract_actions` and `todo.how` SHALL carry a mail's links
 - **GIVEN** a todo without steps that follows up that mail
 - **WHEN** its card is opened and `todo.how` answers a step with link 1
 - **THEN** the request SHALL NOT hold `abc123`, and the step SHALL open `https://portal.example.com/login?token=abc123`
+
+### Requirement: MTR-047 Undo an answer of nothing
+After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the opened mail SHALL close, and the screen it was opened over SHALL say `Put away. I'll put mail like it away too.` with Undo. Undo SHALL make the mail need review again, undo the mailbox actions the answer applied and forget the example it stored.
+
+#### Scenario: MTR-047.a Nothing, and undone
+- **GIVEN** a mail in `INBOX` that needs review, with no example yet, and `mail.move` at `act_with_undo`
+- **WHEN** `alex` answers `Nothing, put it away`, and then presses Undo
+- **THEN** the mail SHALL first be `noise`, in no folder, with an example of `mail.triage` holding `noise` and the mail moved to the noise folder, and then it SHALL be under `Needs you` with its question and its card on Today again, with no example, and the move to the noise folder SHALL be undone
+
+#### Scenario: MTR-047.b Nothing, answered on the opened mail
+- **GIVEN** a mail that needs review, opened over Mail or over Today
+- **WHEN** a user presses `Nothing, put it away`, and then Undo
+- **THEN** the opened mail SHALL close without an error, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, and after Undo the line SHALL be gone and the mail SHALL ask its question again

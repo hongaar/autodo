@@ -121,9 +121,9 @@ export function OpenedMail({
 }: {
   id: string;
   onClose: () => void;
-  /** The mail was put away, so its sheet closes. ``how`` is what ``Always put mail like this away`` gives its
-   * Undo, or ``answered`` when the mail's own question was answered with nothing (MTR-030). */
-  onPutAway: (row: MailRow, subject: string, how?: AlwaysAway | "answered") => void;
+  /** The mail was put away, so its sheet closes. ``always`` is what undoes ``Always put mail like this
+   * away`` (MTR-044) or the answer that it is nothing (MTR-047). */
+  onPutAway: (row: MailRow, subject: string, always?: AlwaysAway) => void;
   onMoved: () => void;
 }) {
   const t = useT();
@@ -180,10 +180,10 @@ export function OpenedMail({
   };
   const answer = async (kind: Kind) => {
     try {
-      await api.call("mail.kind", { params: { mail: id }, body: { kind } });
+      const { undo } = await api.call("mail.kind", { params: { mail: id }, body: { kind } });
       // Noise is in no folder (MTR-021), so there is no mail left to show here.
       if (kind === "noise") {
-        onPutAway(data.row, subject, "answered");
+        onPutAway(data.row, subject, undo ?? undefined);
         return;
       }
       setAnswered(kind);

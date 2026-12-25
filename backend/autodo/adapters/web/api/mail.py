@@ -19,6 +19,7 @@ from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts._common import WhereAndWhy
 from autodo.adapters.web.api.contracts.mail import (
     AlwaysAway,
+    Answered,
     Attachment,
     Counts,
     EndWait,
@@ -229,15 +230,28 @@ def always_away(mail: str, user: _deps.User, instance: Inst) -> AlwaysAway:
         done = instance.mail.always_away(user, found.mail.item_id)
     except ShelfRefused as exc:
         raise ApiError(409, exc.code) from None
-    return AlwaysAway(was=done.was, before=list(done.before), had_example=done.had_example)
+    return _undo(done)
+
+
+def _undo(done: mail_service.AlwaysAway) -> AlwaysAway:
+    return AlwaysAway(
+        was=done.was,
+        before=list(done.before),
+        had_example=done.had_example,
+        review=done.review,
+        reason=done.reason,
+    )
 
 
 @router.post("/mail/{mail}/always-away/undo", response_model=Done)
 def always_away_undo(mail: str, body: AlwaysAway, user: _deps.User, instance: Inst) -> Done:
-    """Undo Always put mail like this away (MTR-044): the mail is noise now, in no folder."""
+    """Undo Always put mail like this away (MTR-044) or the answer nothing (MTR-047): the mail is
+    noise now, in no folder."""
     if not mail.isdigit():
         raise ApiError(404, "not_found")
-    undo = mail_service.AlwaysAway(body.was, tuple(body.before), body.had_example)
+    undo = mail_service.AlwaysAway(
+        body.was, tuple(body.before), body.had_example, body.review, body.reason
+    )
     try:
         instance.mail.always_away_undo(user, int(mail), undo)
     except ActionRefused:
@@ -245,17 +259,19 @@ def always_away_undo(mail: str, body: AlwaysAway, user: _deps.User, instance: In
     return Done()
 
 
-@router.put("/mail/{mail}/kind", response_model=Done)
-def kind(mail: str, body: MailKind, user: _deps.User, instance: Inst) -> Done:
+@router.put("/mail/{mail}/kind", response_model=Answered)
+def kind(mail: str, body: MailKind, user: _deps.User, instance: Inst) -> Answered:
     """Which kind of mail is this, answered on the mail: it corrects the category (MTR-030.b)."""
     found = _shelved(instance, mail)
     if found.card is None or found.card_id is not None:
         raise ApiError(409, "refused")
     try:
+        if body.kind == tr.NOISE:
+            return Answered(undo=_undo(instance.mail.answer_nothing(user, found.mail.item_id)))
         instance.mail.set_category(user, found.mail.item_id, body.kind)
     except ActionRefused:
         raise ApiError(409, "refused") from None
-    return Done()
+    return Answered()
 
 
 @router.put("/mail/{mail}/wait", response_model=Done)
