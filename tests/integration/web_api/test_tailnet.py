@@ -3,7 +3,8 @@
 
 WEB-006.a/b/c/d/e: "Open on your tailnet" serves the app to the tailnet through autodo's own
 Tailscale, here a fake ``tailscale`` that records what it is asked and plays a tailnet device.
-WEB-007.a/b: its health check. CAL-014.e/g: tailnet devices reach the app, never the proxy, while it
+WEB-007.a/b: its health check. WEB-009.a/b/c: back after a restart, still locked. CAL-014.e/g:
+tailnet devices reach the app, never the proxy, while it
 is on, and never through the feed's device. CAL-015.b, CAL-016.b: the feed and the tailnet
 together. The app runs for real on a loopback port.
 Synthetic only.
@@ -14,13 +15,14 @@ from __future__ import annotations
 import socket
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from autodo.adapters.net.tailscale import TailscalePublisher
+from autodo.adapters.web import public_feed
 from autodo.adapters.web.public_feed import PublicFeedListener
 from autodo.core.health import Status
 from autodo.health import HealthService
@@ -326,3 +328,112 @@ def test_links_in_the_feed_lead_to_the_app_on_the_tailnet(
     assert answer.status_code == 200
     assert f"{TAILNET}/card/todo:" in answer.text and FEED_HOST not in answer.text
     assert "evil.example" not in answer.text
+
+
+# ── after a restart (WEB-009.a, WEB-009.b, WEB-009.c) ───────────────────────
+@pytest.fixture
+def restart(
+    s: Site,
+    served: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[Callable[[], PublicFeedListener]]:
+    """autodo stops and starts again, locked."""
+    monkeypatch.setattr(public_feed, "RECONNECT_SECONDS", 0.05)
+    started: list[PublicFeedListener] = []
+
+    def again() -> PublicFeedListener:
+        listener.stop()
+        s.instance.close()
+        (fake.bin / "calls.jsonl").unlink(missing_ok=True)
+        publisher = TailscalePublisher(fake.root, bin_dir=fake.bin)
+        found = PublicFeedListener(s.instance, "127.0.0.1", publisher, app_port=served)
+        s.instance.on_unlock(found.sync)
+        started.append(found)
+        found.reconnect()
+        return found
+
+    yield again
+    for found in started:
+        found.stop()
+
+
+@pytest.mark.spec("WEB-009.a")
+def test_back_while_locked(
+    s: Site,
+    app: Any,
+    served: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    restart: Callable[[], PublicFeedListener],
+) -> None:
+    store_key(s)
+    tailnet(app, True)
+    go_public(app)
+    up(listener)
+    until(lambda: listener.publisher.state().feed_host is not None, "Funnel never came up")
+    used = fake.keys()
+    fake.network(up=False)
+    again = restart()
+    until(lambda: len(fake.daemons("autodo")) > 1, "it did not try again")
+    assert again.publisher.state().tailnet_host is None
+    fake.network(up=True)
+    until(lambda: again.publisher.state().tailnet_host == HOST, "it never came back")
+    assert not s.instance.unlocked
+    assert fake.keys() == used
+    assert fake.commands("autodo")[-1] == serves_app(served)
+    assert fake.daemons("autodo-feed") == [] and not again.running
+    before = fake.commands("autodo")
+    assert status(fake.forward(served, get("/api/shell"), "autodo")) == 401
+    assert status(fake.forward(served, login(TAILNET), "autodo")) == 200
+    assert s.instance.unlocked
+    until(lambda: again.publisher.state().feed_host is not None, "the feed never came back")
+    again.wait()
+    assert fake.commands("autodo") == before
+    assert again.publisher.state().tailnet_host == HOST
+
+
+@pytest.mark.spec("WEB-009.b")
+@pytest.mark.parametrize("how", ["switch", "key"])
+def test_off_stays_off(
+    s: Site,
+    app: Any,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    restart: Callable[[], PublicFeedListener],
+    how: str,
+) -> None:
+    store_key(s)
+    tailnet(app, True)
+    up(listener)
+    if how == "switch":
+        tailnet(app, False)
+    else:
+        s.instance.calendar.set_tailscale_key("alex", None)
+    until(lambda: not listener.publisher.running, "Tailscale stayed up")
+    again = restart()
+    again.wait()
+    assert fake.daemons() == [] and not again.publisher.running
+
+
+@pytest.mark.spec("WEB-009.c")
+def test_tailscale_forgot_the_device(
+    s: Site,
+    app: Any,
+    served: int,
+    fake: FakeTailscale,
+    listener: PublicFeedListener,
+    restart: Callable[[], PublicFeedListener],
+) -> None:
+    store_key(s)
+    tailnet(app, True)
+    up(listener)
+    fake.forget()
+    again = restart()
+    again.wait()
+    assert len(fake.daemons("autodo")) == 1  # one attempt, then it waits for the key
+    assert again.publisher.state().tailnet_host is None
+    assert status(locally(served, login(f"https://{HOST}"))) == 200
+    until(lambda: again.publisher.state().tailnet_host == HOST, "it never came up with the key")
+    assert fake.keys() == [KEY, KEY]

@@ -3333,7 +3333,8 @@
     },
     "CTR-002.b": {
       "tests": {
-        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444"
+        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444",
+        "tests/integration/test_run.py::test_clean_shutdown_while_tailscale_does_not_answer": "301ac65571daaaa9"
       },
       "text": "d298490487a11d5f"
     },
@@ -11044,6 +11045,25 @@
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "7d4d61c21790a397"
       },
       "text": "d16b1a2f4f0d1956"
+    },
+    "WEB-009.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_on_the_tailnet_before_anyone_logs_in": "11cd82eb3101446b",
+        "tests/integration/web_api/test_tailnet.py::test_back_while_locked": "32368e2b5fe3bda5"
+      },
+      "text": "46e3ff4b57c6fd89"
+    },
+    "WEB-009.b": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_off_stays_off": "7a96a9f6a3a26960"
+      },
+      "text": "f9a45e7b7be42a7c"
+    },
+    "WEB-009.c": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_tailscale_forgot_the_device": "009897c319aa5b58"
+      },
+      "text": "0411d5e53b7d161d"
     },
     "WRT-001.a": {
       "tests": {

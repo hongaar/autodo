@@ -12,8 +12,8 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Iterator
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
@@ -21,6 +21,7 @@ import trustme
 import uvicorn
 
 from autodo.adapters.setup_token import SetupToken
+from autodo.adapters.state import save_settings
 from autodo.adapters.tls import certificate_names, ensure_tls, fingerprint, load_cert
 from autodo.adapters.web.app import RuntimeWeb, WebContext, create_web_app
 from autodo.adapters.web.server import build_server
@@ -28,6 +29,7 @@ from autodo.runtime import healthcheck
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import Clock, claim, new_instance
 from tests.fixtures.ports import closed_port, serving, spare_port
+from tests.fixtures.tailscale import FakeTailscale
 
 START_TIMEOUT = 30
 STOP_BUDGET = 10
@@ -82,10 +84,12 @@ class Running:
         return time.monotonic() - began
 
 
-def _start(container: FakeContainer) -> Running:
-    """Start `autodo run` on a port of this test's own."""
+def _start(container: FakeContainer, bin_dir: Path | None = None) -> Running:
+    """Start `autodo run` on a port of this test's own, with ``bin_dir`` first on its path."""
     port = spare_port()
     env = {**os.environ, **container.env()}
+    if bin_dir is not None:
+        env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
     proc = subprocess.Popen(
         [sys.executable, "-c", ENTRY, "run", "--port", str(port)],
         env=env,
@@ -183,6 +187,53 @@ def test_existing_vault_means_no_token(container: FakeContainer) -> None:
     finally:
         running.stop()
     assert not (container.state / "setup.json").exists()
+
+
+def _on_the_tailnet(container: FakeContainer) -> None:
+    """A claimed instance that was open on the tailnet when it stopped."""
+    instance = claim(container.state).instance
+    save_settings(instance.paths, replace(instance.settings, tailnet=True))
+    instance.close()
+    kept = container.state / "tailscale" / "tailscaled.state"
+    kept.parent.mkdir()
+    kept.write_text("{}")
+
+
+def _until(done: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + START_TIMEOUT
+    while not done():
+        assert time.monotonic() < deadline, what
+        time.sleep(0.05)
+
+
+@pytest.mark.spec("WEB-009.a")
+def test_on_the_tailnet_before_anyone_logs_in(container: FakeContainer, tmp_path: Path) -> None:
+    _on_the_tailnet(container)
+    fake = FakeTailscale(tmp_path)
+    running = _start(container, fake.bin)
+    serve = ["serve", "--bg", "--https=443", f"https+insecure://127.0.0.1:{running.port}"]
+    try:
+        _until(lambda: serve in fake.commands("autodo"), "the app is not on the tailnet")
+        assert fake.keys() == []
+        assert running.request("GET", "/").headers["location"] == "/login?next=/"
+    finally:
+        running.stop()
+
+
+@pytest.mark.spec("CTR-002.b")
+def test_clean_shutdown_while_tailscale_does_not_answer(
+    container: FakeContainer, tmp_path: Path
+) -> None:
+    _on_the_tailnet(container)
+    fake = FakeTailscale(tmp_path)
+    waiting = fake.silence()
+    running = _start(container, fake.bin)
+    try:
+        _until(waiting.exists, "Tailscale was not asked")
+    finally:
+        elapsed = running.stop()
+    assert elapsed < STOP_BUDGET
+    assert running.proc.returncode == 0, running.output
 
 
 @pytest.mark.spec("CTR-004.a")
