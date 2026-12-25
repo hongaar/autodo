@@ -379,7 +379,7 @@ With more than one area, an opened mail SHALL offer `Move to another area`: a li
 - **THEN** the screen SHALL first show `Moved to Business, with its paper.` and the mail and its paper SHALL belong to `Business`, and after `Undo` both SHALL belong to `Household` again
 
 ### Requirement: MTR-030 A mail's todos and its question, on the mail
-An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Tomorrow`; `Show me how` SHALL open the todo inside Mail (BRF-012), with `Back to the mail` above its title as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
+An opened mail SHALL show every open todo that follows it up, each with `Show me how`, its done button and `Later`; `Show me how` SHALL open the todo inside Mail (BRF-012), with `Back to the mail` above its title as the way back. A mail that needs review SHALL ask `Which kind of mail is this?` with `Something to do`, `For reading` and `Nothing, put it away`, which correct its category to `action`, `fyi` or `noise` (MTR-008) and take its card off Today. It SHALL NOT link to a card on Today.
 
 #### Scenario: MTR-030.a A mail's todos, done on the mail
 - **GIVEN** a mail under `Needs you` followed up by two open todos
@@ -625,7 +625,7 @@ An opened mail in `for_reading` SHALL offer `Always put mail like this away` bes
 - **THEN** the mail SHALL leave the list, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, it SHALL not be listed under `Put away`, and pressing Undo SHALL list it under `For reading` again
 
 ### Requirement: MTR-045 A todo that is not on Today yet
-A mail's open todo that is not on Today yet, because it comes up later (TDO-006) or is put off (TDO-010), SHALL NOT make its Mail row say `On Today`; the row SHALL say `On Today from <day>` with the day it comes there. The opened mail SHALL show that todo (MTR-030) with the same day, with `Show me how` and its done button, and without `Tomorrow`.
+A mail's open todo that is not on Today yet, because it comes up later (TDO-006) or is put off (TDO-010), SHALL NOT make its Mail row say `On Today`; the row SHALL say `On Today from <day>` with the day it comes there. The opened mail SHALL show that todo (MTR-030) with the same day, with `Show me how` and its done button, and without `Later`.
 
 #### Scenario: MTR-045.a A todo that comes up later
 - **GIVEN** a mail followed up by an open todo due 37 days from today with a lead time of 7 days
@@ -640,7 +640,7 @@ A mail's open todo that is not on Today yet, because it comes up later (TDO-006)
 #### Scenario: MTR-045.c Seen in Mail
 - **GIVEN** the synthetic world, with `Your tyres are stored with us` followed up by a todo that comes on Today on `2027-03-01`
 - **WHEN** a user opens Mail and opens that mail
-- **THEN** its row SHALL say `On Today from` with 1 March and not `On Today`, and the opened mail SHALL show the todo with the same words and without `Tomorrow`
+- **THEN** its row SHALL say `On Today from` with 1 March and not `On Today`, and the opened mail SHALL show the todo with the same words and without `Later`
 
 ### Requirement: MTR-046 Links are sent as numbers
 The requests of `mail.extract_actions` and `todo.how` SHALL carry a mail's links as a numbered list, at most 40, each with its words and its site, and its attachments with a number. The mail's text in them SHALL hold each link's words and number, and SHALL NOT hold a link's address beyond its site. The answer SHALL be able to give each step a link's or attachment's number, a value to copy, a phone number and a mail address (TDO-013).

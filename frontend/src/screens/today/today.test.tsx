@@ -85,11 +85,16 @@ spec(["BRF-010.c"], "in three days and next week are reachable from the keyboard
   render(<TestApp at="/" />);
   await screen.findByRole("heading", { name: "Sign the daycare renewal" });
   const user = userEvent.setup();
-  const tomorrow = screen.getByRole("button", { name: "Tomorrow: Sign the daycare renewal" });
+  const later = screen.getByRole("button", { name: "Later: Sign the daycare renewal" });
   expect(screen.queryByRole("button", { name: /Next week/ })).toBeNull();
-  while (document.activeElement !== tomorrow) await user.tab();
+  while (document.activeElement !== later) await user.tab();
+  expect(screen.queryByRole("button", { name: /Next week/ })).toBeNull();
+  await user.keyboard("{Enter}");
+  const tomorrow = screen.getByRole("button", { name: "Tomorrow: Sign the daycare renewal" });
   const three = screen.getByRole("button", { name: "In three days: Sign the daycare renewal" });
   const next = screen.getByRole("button", { name: "Next week: Sign the daycare renewal" });
+  await user.tab();
+  expect(document.activeElement).toBe(tomorrow);
   await user.tab();
   expect(document.activeElement).toBe(three);
   await user.tab();
@@ -234,8 +239,8 @@ spec(["BRF-023.b"], "the mail opens over Today and closes back to it", async () 
     "[data-card]",
   ) as HTMLElement;
   const look = within(card).getByRole("link", { name: /Look at the mail/ });
-  const tomorrow = within(card).getByRole("button", { name: /Tomorrow/ });
-  expect(look.compareDocumentPosition(tomorrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const later = within(card).getByRole("button", { name: /Later/ });
+  expect(look.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await user.click(look);
   expect(await screen.findByRole("region", { name: "Renewal 2027" })).toBeInTheDocument();
   // On Today behind it, and on the mail itself (BRF-025).
@@ -378,7 +383,7 @@ spec(["BRF-015.b"], "checking a problem again: it stays while it fails, then lea
   await screen.findByRole("heading", { name: fog.title });
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Foggy.");
   const card = cardOf(fog.title);
-  expect(within(card).queryByRole("button", { name: /Tomorrow/ })).toBeNull();
+  expect(within(card).queryByRole("button", { name: /Later/ })).toBeNull();
   await user.click(within(card).getByRole("button", { name: "Check again" }));
   expect(await screen.findByText(/It still fails/)).toBeInTheDocument();
   fixProblems();

@@ -90,7 +90,7 @@ Cards SHALL be ordered fog first, then by due date with overdue first, then the 
 - **THEN** one line SHALL take the place of the cards, and no card SHALL be shown
 
 ### Requirement: BRF-010 One next step per card
-A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Tomorrow`, with `In three days` and `Next week` reachable by holding it, resting the pointer on it, or keyboard focus.
+A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.
 
 #### Scenario: BRF-010.a A question is answered on the card
 - **GIVEN** the open question `€240 to Bakker Dakwerken. Home or business?` with the answers `Home` and `Business`
@@ -104,13 +104,18 @@ A `question` card SHALL show its answers as buttons that act right there. A `do`
 
 #### Scenario: BRF-010.c Next week without a mouse
 - **GIVEN** a card for an open todo
-- **WHEN** a user moves keyboard focus to its `Tomorrow`
-- **THEN** `In three days` and `Next week` SHALL be shown and reachable with the keyboard, and named to a screen reader
+- **WHEN** a user moves keyboard focus to its `Later` and presses Enter
+- **THEN** `Tomorrow`, `In three days` and `Next week` SHALL be shown and reachable with the keyboard, and named to a screen reader
 
 #### Scenario: BRF-010.d A plain todo opens too
 - **GIVEN** the open todo `Confirm the newsletter subscription` without open or done words
 - **WHEN** a user opens Today and presses `It's done` on its card
 - **THEN** its card SHALL have shown `Show me how` first and `It's done` second, and the todo SHALL be `done`
+
+#### Scenario: BRF-010.e Later on a touch screen
+- **GIVEN** a card for an open todo, on a phone
+- **WHEN** a user taps its `Later`, and later taps `Tomorrow`
+- **THEN** the first tap SHALL show `Tomorrow`, `In three days` and `Next week`, which stay shown, with the card still on Today, and the second SHALL put the card off until tomorrow
 
 ### Requirement: BRF-011 Done, answered, put off or dropped, with Undo
 Done, an answer, `Tomorrow`, `In three days`, `Next week` and dropping SHALL each change the thing behind the card, take the card off Today, and leave a stamped line with Undo, which SHALL restore the thing and the card, recorded with the user as actor. Done SHALL make a todo `done`; an answer SHALL close the question; dropping SHALL dismiss a todo or reject a proposal. Dropping is named `Don't make todos like this` on a todo from `mail.extract_actions`, else `This isn't for me`.
@@ -127,7 +132,7 @@ Done, an answer, `Tomorrow`, `In three days`, `Next week` and dropping SHALL eac
 
 #### Scenario: BRF-011.c Put off until tomorrow
 - **GIVEN** today is `2026-12-09` and a card for the open todo `Sign the daycare renewal`
-- **WHEN** `alex` presses `Tomorrow`
+- **WHEN** `alex` presses `Later` and then `Tomorrow`
 - **THEN** the card SHALL leave Today with a line stamped `Later`, and SHALL be back on `2026-12-10` (TDO-010)
 
 #### Scenario: BRF-011.d This isn't for me
@@ -200,7 +205,7 @@ A connection autodo cannot reach, a job whose latest run failed, and a health ch
 #### Scenario: BRF-015.a A mailbox that refuses the password
 - **GIVEN** the mail connection `alex@example.com` refused since `08:14`
 - **WHEN** a user opens Today
-- **THEN** there SHALL be one problem card first, naming the mailbox and `08:14`, with one fix that opens Connections, and no `Tomorrow`
+- **THEN** there SHALL be one problem card first, naming the mailbox and `08:14`, with one fix that opens Connections, and no `Later`
 
 #### Scenario: BRF-015.b Checking again
 - **GIVEN** that problem card

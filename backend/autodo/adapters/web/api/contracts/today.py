@@ -71,7 +71,7 @@ class Card(Model):
     area: int | None
     kind: Literal["do", "question"]
     problem: bool
-    """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
+    """A fog card (BRF-015): no Later, no "This isn't for me"; done checks again."""
     title: str
     """For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a
     question about two things: the first of them. The frontend writes the sentence for each."""

@@ -63,7 +63,7 @@ Technical details.
 | proposal that can be undone | Done, and a line under Put away with Put it back |
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A todo on Today: a thing to do, with when and where |
-| snooze | Tomorrow; holding it gives In three days and Next week |
+| snooze | Later, which gives Tomorrow, In three days and Next week |
 | dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
 | undo | Undo right after; Put it back under Put away |

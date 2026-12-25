@@ -155,7 +155,7 @@ function Pieces({ theme }: { theme: string }) {
         <Button kind="act">I've paid it</Button>
         <Button kind="go">Next</Button>
         <Button kind="open">How to sign</Button>
-        <Button kind="plain">{t("action.tomorrow")}</Button>
+        <Button kind="plain">{t("action.later")}</Button>
         <Back>{t("action.back")}</Back>
         <OpenLink to="/gallery">All details</OpenLink>
       </div>
@@ -171,7 +171,7 @@ function Pieces({ theme }: { theme: string }) {
           How to sign
         </Button>
         <Button kind="plain" disabled>
-          {t("action.tomorrow")}
+          {t("action.later")}
         </Button>
       </div>
       <Label as="h3">Busy: after 0.4s a small scribble, until the press is done</Label>
@@ -204,10 +204,10 @@ function Pieces({ theme }: { theme: string }) {
           Link a paper
         </Button>
       </div>
-      <Label as="h3">Tomorrow, with In three days and Next week</Label>
+      <Label as="h3">Later, opening Tomorrow, In three days and Next week</Label>
       <div className={styles.line}>
-        <Later title={`Tomorrow (${theme})`} onLater={() => {}} />
-        <Later title={`Tomorrow, in a bar (${theme})`} onLater={() => {}} inBar />
+        <Later title={`On a card (${theme})`} onLater={() => {}} />
+        <Later title={`In a bar (${theme})`} onLater={() => {}} inBar />
       </div>
 
       <Label as="h3">A picker on a heading line: an outlined pill, never a card</Label>
@@ -1007,7 +1007,7 @@ export function Gallery() {
           actions={
             <>
               <Button kind="act">I've read it</Button>
-              <Button kind="plain">Tomorrow</Button>
+              <Button kind="plain">Later</Button>
             </>
           }
         >

@@ -13,7 +13,7 @@ interface Props {
   onClose: () => void;
   /** Opened from another opened thing: the way back to it, in place of the meta line (and of Back on a phone). */
   back?: { label: string; onBack: () => void };
-  /** Buttons that stay at the bottom ("I've paid it", "Tomorrow"). */
+  /** Buttons that stay at the bottom ("I've paid it", "Later"). */
   actions?: ReactNode;
   /** Something to read (a mail, a paper): on a wide screen the sheet grows with the window (UIX-031). */
   reading?: boolean;

@@ -410,7 +410,7 @@ def test_duotone_icons_keep_their_line_clear_of_the_light_layer(app: App, browse
         done = page.get_by_role("button", name="I've paid it").first
         assert done.evaluate(paint) == on_card, scheme
         page.goto(f"{app.url}/gallery")
-        in_bar = page.get_by_role("button", name=re.compile(r"Tomorrow, in a bar"))
+        in_bar = page.get_by_role("button", name=re.compile(r"In a bar"))
         seen = sorted(tuple(b.evaluate(paint)) for b in in_bar.all())
         assert seen == sorted([tuple(on_light), tuple(on_dark)]), scheme
         context.close()
