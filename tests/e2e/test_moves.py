@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Browser, FloatRect, Page, expect
 
 from tests.e2e.test_app import PHONE, SETTLED, WIDE, App, app, log_in, new_context
 
@@ -54,7 +54,7 @@ def moves(page: Page, count: int) -> list[dict[str, Any]]:
     return found
 
 
-def box_of(found: dict[str, float] | None) -> list[int]:
+def box_of(found: FloatRect | None) -> list[int]:
     assert found is not None
     return [round(found[k]) for k in ("x", "y", "width", "height")]
 

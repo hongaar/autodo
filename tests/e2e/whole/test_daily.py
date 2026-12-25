@@ -8,6 +8,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests.e2e.test_app import SETTLED
 from tests.e2e.whole.conftest import PHONE, WIDE, World
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tools.world.parts.mail import shop_mail
@@ -261,6 +262,8 @@ def test_folders_in_a_row_line_up(world: World, viewport: dict[str, int]) -> Non
     tiles.first.locator("span").first.evaluate(
         "(name) => { name.textContent = 'Verzekeringen en garanties'; }"
     )
+    # The tiles are dealt one after another; they are measured once they lie still.
+    page.wait_for_function(SETTLED)
     rows: dict[int, set[int]] = {}
     for tile in tiles.all():
         box = tile.bounding_box()

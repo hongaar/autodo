@@ -729,7 +729,7 @@
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
         "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1",
-        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "491aa9ae6dc6b0be"
+        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "8eb5f943b612efdb"
       },
       "text": "7d3f8d26b6cdfd08"
     },
@@ -2158,13 +2158,13 @@
     "CFG-017.d": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::the table is the page: every setting, no short list, no area paper": "24dbe0ae5e582586",
-        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "a8f7d27a05933c94"
       },
       "text": "40f2526e67b5d54a"
     },
     "CFG-017.e": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "a8f7d27a05933c94"
       },
       "text": "8f5c658ef125c2c4"
     },
