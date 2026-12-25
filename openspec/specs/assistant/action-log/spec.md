@@ -212,7 +212,7 @@ SHALL be written as a day in the user's language, not as an ISO date.
 - **THEN** the section SHALL start with the place line that gives the reason, SHALL show `A newsletter.` only once, and SHALL say the item was put off until December 17, 2026, not `2026-12-17`
 
 ### Requirement: ACT-020 Counted since yesterday
-The receipt SHALL also count, per place, what the assistant applied since the start of yesterday and has not been put back. The summary of the receipt screen SHALL say those counts, while its tabs count every line listed.
+The receipt SHALL also count, per place, what the assistant applied since the start of yesterday and has not been put back. Under Mail each mail SHALL count once, and a todo SHALL NOT count. The summary of the receipt screen SHALL say those counts, while its tabs count every line listed.
 
 #### Scenario: ACT-020.a An older paper
 - **GIVEN** the assistant filed one paper three days ago, one yesterday and one today
@@ -223,3 +223,8 @@ The receipt SHALL also count, per place, what the assistant applied since the st
 - **GIVEN** 2 papers put away since yesterday and one last week
 - **WHEN** a user opens the receipt screen
 - **THEN** the summary SHALL say 2 papers since yesterday, and the Papers tab SHALL count 3
+
+#### Scenario: ACT-020.c One mail, several actions
+- **GIVEN** a mail the assistant labelled, marked read and moved today, and made a todo from
+- **WHEN** a user opens the receipt
+- **THEN** Mail SHALL count 1 since yesterday

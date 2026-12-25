@@ -35,7 +35,7 @@ from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
 from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
-from autodo.receipt import start_of_yesterday
+from autodo.receipt import per_place, start_of_yesterday
 from autodo.todos import ActionRefused as TodoGone
 from autodo.tuning import HERE
 
@@ -727,17 +727,19 @@ class TodayService:
         instance = self.instance
         now = instance.clock()
         since = start_of_yesterday(now)
-        counts = {"mail": 0, "papers": 0, "money": 0}
         noise = 0
         tools = instance.assistant.tools
         with instance.store.session() as session:
             applied = session.actions(
                 states=[State.APPLIED], actor=ASSISTANT, since=since, limit=10000
             )
-            for action in applied:
-                tool = tools.get(action.tool)
-                if tool is not None and tool.place is not None and view.keeps(action.scope_id):
-                    counts[tool.place.value] += 1
+            counts = per_place(
+                (action, tool.place.value)
+                for action in applied
+                if (tool := tools.get(action.tool)) is not None
+                and tool.place is not None
+                and view.keeps(action.scope_id)
+            )
             for mail in session.mails(None, None, 0, 10000, category="noise"):
                 triage = session.triage(mail.item_id)
                 at = None if triage is None else triage.triaged_at
