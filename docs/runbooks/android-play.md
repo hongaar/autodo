@@ -21,9 +21,10 @@ Google Play takes uploads from a workflow only after a first one by hand.
 
 ## 2. Passkeys in the Play version
 
-Google Play signs the app again with its own key, so autodo has to know that key too. In Play Console, find the
-**app signing key certificate** under App integrity and copy its **SHA-256** fingerprint (not the upload key's).
-It is public. Add it to `FINGERPRINTS` in `backend/autodo/core/android_app.py`. Passkeys work in the Play version once
+Google Play signs the app again with its own keys, so autodo has to know those too. A new app gets three: a classical
+and a post-quantum key for Android 17 and later, and another classical key for Android 16 and earlier. In Play Console,
+open **Protected with Play → Play Store distribution → Go to Play app signing** and, under **App signing
+key** (not the upload key), choose **Copy all certificate fingerprints**. They are public. Add them to `FINGERPRINTS` in `backend/autodo/core/android_app.py`. Passkeys work in the Play version once
 the instance runs a release that has it; logging in with a password works before that.
 
 A phone with a test APK must uninstall it before installing from Google Play, because the signatures differ.

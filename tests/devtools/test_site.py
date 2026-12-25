@@ -564,6 +564,8 @@ def _docs(tmp: Path, articles: dict[str, str], order: list[str] | None = None) -
     shutil.copytree(SOURCES, sources)
     shutil.rmtree(sources / "docs")
     (sources / "docs").mkdir()
+    base = sources / "templates" / "base.html"  # its footer links to an article left out here
+    base.write_text(base.read_text(encoding="utf-8").replace("/docs/privacy/", "/docs/"), "utf-8")
     listed = ", ".join(f'"{s}"' for s in (order if order is not None else list(articles)))
     (sources / "docs" / "docs.toml").write_text(f"articles = [{listed}]\n", encoding="utf-8")
     for slug, body in articles.items():
@@ -594,6 +596,21 @@ def test_docs_index_and_articles(tmp_path: Path) -> None:
     steps = {attr(a, "href") for a in select(page, "[data-docs-nav] a")}
     assert {"/docs/first/", "/docs/second/", "#key", "#what-the-warnings-mean"} <= steps
     assert "{#key}" not in page
+
+
+@pytest.mark.spec("WWW-015.a")
+def test_every_page_links_to_the_privacy_policy(tmp_path: Path) -> None:
+    files = render(_inputs(tmp_path, record("1.0.0", "stable")))
+    pages = [name for name in files if name.endswith(".html")]
+    assert "docs/privacy/index.html" in pages
+    for name in pages:
+        links = {attr(a, "href") for a in select(_page(files, name), "footer a")}
+        assert "/docs/privacy/" in links, name
+    policy = _page(files, "docs/privacy/index.html")
+    assert text(one(policy, "h1")) == "Privacy policy"
+    assert "autodo: the Android app" in policy
+    asked = {attr(a, "href") for a in select(policy, "[data-article] a")}
+    assert "https://github.com/hongaar/autodo/issues" in asked
 
 
 @pytest.mark.spec("WWW-012.a")
