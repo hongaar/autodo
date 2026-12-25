@@ -148,17 +148,35 @@ def test_one_timeline(rig: Rig) -> None:
 def test_filtered_by_place_and_by_how(rig: Rig) -> None:
     svc(rig).set_kind("alex", "example.flag", "do")
     _a_day_and_today(rig)
-    counts, days = receipt(rig).view(lambda _scope: True, place="papers", how=None)
+    counts, _, days = receipt(rig).view(lambda _scope: True, place="papers", how=None)
     assert counts["papers"] == 2 and counts["mail"] == 1
     assert [line.code for _day, lines in days for line in lines] == [
         "rename_paper",
         "file_paper",
     ]
-    counts, days = receipt(rig).view(lambda _scope: True, place="papers", how="own")
+    counts, _, days = receipt(rig).view(lambda _scope: True, place="papers", how="own")
     assert counts["papers"] == 1
     assert [line.code for _day, lines in days for line in lines] == ["file_paper"]
-    _, days = receipt(rig).view(lambda _scope: True, place=None, how="asked")
+    _, _, days = receipt(rig).view(lambda _scope: True, place=None, how="asked")
     assert [line.code for _day, lines in days for line in lines] == ["rename_paper"]
+
+
+@pytest.mark.spec("ACT-020.a")
+def test_counted_since_yesterday(rig: Rig) -> None:
+    household = scope(rig)
+    file(rig, household.id, item(rig, household.id, "Old bill"))
+    rig.claimed.clock.advance(days=2)
+    file(rig, household.id, item(rig, household.id, "Yesterday's bill"))
+    rig.claimed.clock.advance(days=1)
+    wrong = file(rig, household.id, item(rig, household.id, "Today's bill"))
+    counts, recent, days = receipt(rig).view(lambda _scope: True, place=None, how=None)
+    assert (counts["papers"], recent["papers"], len(days)) == (3, 2, 3)
+    receipt(rig).put_back("alex", f"a{wrong}")
+    counts, recent, _ = receipt(rig).view(lambda _scope: True, place=None, how=None)
+    assert (counts["papers"], recent["papers"]) == (2, 1)
+    receipt(rig).undo("alex", f"a{wrong}")
+    _, recent, _ = receipt(rig).view(lambda _scope: True, place=None, how=None)
+    assert recent["papers"] == 2
 
 
 @pytest.mark.spec("ACT-009.c")

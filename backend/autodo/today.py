@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
 
 from autodo.assistant import ActionRefused as AssistantRefused
@@ -35,6 +35,7 @@ from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
 from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
+from autodo.receipt import start_of_yesterday
 from autodo.todos import ActionRefused as TodoGone
 from autodo.tuning import HERE
 
@@ -725,7 +726,7 @@ class TodayService:
         view = view or Everywhere()
         instance = self.instance
         now = instance.clock()
-        since = datetime.combine(now.date() - timedelta(days=1), time(0), tzinfo=now.tzinfo)
+        since = start_of_yesterday(now)
         counts = {"mail": 0, "papers": 0, "money": 0}
         noise = 0
         tools = instance.assistant.tools

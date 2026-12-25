@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
@@ -28,6 +28,10 @@ LIMIT = 5000
 PLACES = ("mail", "papers", "money")
 
 
+def start_of_yesterday(now: datetime) -> datetime:
+    return datetime.combine(now.date() - timedelta(days=1), time(), now.tzinfo)
+
+
 @dataclass(frozen=True, slots=True)
 class Member:
     """One action of a line, with what it touched."""
@@ -36,6 +40,10 @@ class Member:
     current: Action
     """The action that holds its effect now: itself, or the newest one that applied it again."""
     title: str
+
+    @property
+    def at(self) -> datetime:
+        return self.action.decided_at or self.action.created_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,19 +89,27 @@ class Receipt:
 
     def view(
         self, keep: Callable[[int | None], bool], place: str | None, how: str | None
-    ) -> tuple[dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
-        """The lines kept for the area in view and ``how``, by day, narrowed to ``place``; and
-        per place what was put away and not put back (ACT-009)."""
+    ) -> tuple[dict[str, int], dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
+        """Per place what was put away and not put back, in all and since the start of yesterday;
+        and the lines kept for the area in view and ``how``, by day, narrowed to ``place``
+        (ACT-009)."""
         lines = [line for line in self.lines() if keep(line.scope_id) and how in (None, line.how)]
         counts: dict[str, int] = dict.fromkeys(PLACES, 0)
         for line in lines:
             if line.place in counts and line.undo != DONE:
                 counts[line.place] += line.count
+        since = start_of_yesterday(self.instance.clock())
+        recent: dict[str, int] = dict.fromkeys(PLACES, 0)
+        for line in lines:
+            if line.place in recent:
+                recent[line.place] += sum(
+                    m.current.state is State.APPLIED and m.at >= since for m in line.members
+                )
         days: dict[date, list[ReceiptLine]] = {}
         for line in lines:
             if place in (None, line.place):
                 days.setdefault(line.at.date(), []).append(line)
-        return counts, list(days.items())
+        return counts, recent, list(days.items())
 
     def line(self, line_id: str) -> ReceiptLine:
         found = next((line for line in self.lines() if line.id == line_id), None)
@@ -145,7 +161,7 @@ class Receipt:
             lines.append(
                 ReceiptLine(
                     f"a{first.id}",
-                    max(a.decided_at or a.created_at for a in group),
+                    max(m.at for m in members),
                     tool.place.value if tool.place else None,
                     first.scope_id,
                     ASKED if first.decided_by is not None else OWN,

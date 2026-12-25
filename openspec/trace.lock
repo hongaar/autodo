@@ -95,7 +95,7 @@
     "ACT-009.b": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
-        "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "251cf6a508f797e0",
+        "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "c9e8fac15a9284ce",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
       "text": "9128ca80001827c1"
@@ -186,6 +186,18 @@
         "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "106de1a405021e6a"
       },
       "text": "b3cb1cfd3868bfad"
+    },
+    "ACT-020.a": {
+      "tests": {
+        "tests/integration/assistant/test_receipt.py::test_counted_since_yesterday": "871ba0e82b08c021"
+      },
+      "text": "cacb8bda01150a66"
+    },
+    "ACT-020.b": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::the summary counts since yesterday and the tab counts every line": "16c3b8fe127c629b"
+      },
+      "text": "06b1e2b63e72ae4e"
     },
     "API-002.a": {
       "tests": {
@@ -11041,7 +11053,7 @@
     },
     "WEB-008.c": {
       "tests": {
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "bf8c63ab028ce16d"
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "7d4d61c21790a397"
       },
       "text": "d16b1a2f4f0d1956"
     },

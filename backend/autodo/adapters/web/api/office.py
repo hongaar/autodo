@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Sequence
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -200,6 +200,7 @@ from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Fact
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
+from autodo.receipt import start_of_yesterday
 from autodo.restore import RestoreFailed, unsaved
 from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
@@ -241,10 +242,6 @@ def place_of(instance: Instance, tool: str) -> Literal["mail", "papers", "money"
 def how_of(action: Action) -> How:
     """An action that was proposed and approved was done after asking (design)."""
     return "after_asking" if action.decided_by is not None else "on_my_own"
-
-
-def start_of_yesterday(now: datetime) -> datetime:
-    return datetime.combine(now.astimezone(UTC).date() - timedelta(days=1), time(), UTC)
 
 
 def done_actions(instance: Instance) -> list[Action]:
