@@ -266,14 +266,18 @@ class MadeTodo:
 
 @dataclass(frozen=True, slots=True)
 class AlwaysAway:
-    """A mail for reading put away for good as noise, and what undoes it (MTR-044)."""
+    """A mail put away for good as noise, and what undoes it (MTR-044, MTR-047)."""
 
-    was: str
-    """The mail's category before."""
+    was: str | None
+    """The mail's category before; ``None`` when it needed review."""
     before: tuple[int, ...]
     """The mail's actions before the press: the ones after it are the press's own."""
     had_example: bool
     """Whether the mail was an example of ``mail.triage`` before."""
+    review: str | None = None
+    """Why it needed review before (MTR-047)."""
+    reason: str | None = None
+    """The model's reason then."""
 
 
 class MailService:
@@ -2054,17 +2058,33 @@ class MailService:
             raise ShelfRefused("has_card")
         with self._session() as session:
             triage = session.triage(item_id)
-            before = tuple(session.mail_action_ids(item_id))
         if found.folder != sh.FOR_READING or triage is None:
             raise ShelfRefused("not_for_reading")
+        return self._to_noise(by, item_id, AlwaysAway(triage.category or tr.FYI, (), False))
+
+    def answer_nothing(self, by: str, item_id: int) -> AlwaysAway:
+        """Answer that a mail needing review is nothing: it becomes noise (MTR-030, MTR-047)."""
+        with self._session() as session:
+            triage = session.triage(item_id)
+        if triage is None or triage.review is None or triage.category is not None:
+            raise ActionRefused("this mail does not need review")
+        undo = AlwaysAway(None, (), False, triage.review, triage.reason)
+        return self._to_noise(by, item_id, undo)
+
+    def _to_noise(self, by: str, item_id: int, undo: AlwaysAway) -> AlwaysAway:
+        """Make a mail noise; ``undo`` gets the actions and the example it had before."""
+        with self._session() as session:
+            before = tuple(session.mail_action_ids(item_id))
         had = self.instance.tuning.example_of(tr.MAIL_TRIAGE.name, item_id) is not None
-        was = triage.category or tr.FYI
         self.set_category(by, item_id, tr.NOISE)
-        return AlwaysAway(was, before, had)
+        return dataclasses.replace(undo, before=before, had_example=had)
 
     def always_away_undo(self, by: str, item_id: int, undo: AlwaysAway) -> None:
-        """Undo ``always_away``: the press's applied mailbox actions are undone, newest first, the
-        category comes back, and the example it stored is forgotten (MTR-044)."""
+        """Undo ``always_away`` or ``answer_nothing``: the press's applied mailbox actions are
+        undone, newest first, the category or the need for review comes back, and the example it
+        stored is forgotten (MTR-044, MTR-047)."""
+        if undo.was is None and undo.review is None:
+            raise ActionRefused("this mail had no category and no question")
         assistant = self.instance.assistant
         with self._session() as session:
             found = session.triage(item_id)
@@ -2074,11 +2094,45 @@ class MailService:
         for action_id in sorted(ids, reverse=True):
             if assistant.action(action_id).state is State.APPLIED:
                 assistant.undo(by, action_id)
-        self.set_category(by, item_id, undo.was)
+        if undo.was is None:
+            self._review_again(by, item_id, undo)
+        else:
+            self.set_category(by, item_id, undo.was)
         if not undo.had_example:
             example = self.instance.tuning.example_of(tr.MAIL_TRIAGE.name, item_id)
             if example is not None:
                 self.instance.tuning.forget(by, example.id)
+
+    def _review_again(self, by: str, item_id: int, undo: AlwaysAway) -> None:
+        """The mail asks its question again, as before ``answer_nothing`` (MTR-047)."""
+        mail = self._record(item_id)
+        with self._session() as session:
+            found = session.triage(item_id)
+            c = session.get_mail_connection(mail.connection_id)
+        if found is None or c is None:
+            raise ActionRefused("this mail is not triaged")
+        old = found.category or tr.REVIEW
+        found = dataclasses.replace(found, category=None, review=undo.review, reason=undo.reason)
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.add_episode(
+                self.instance.scopes.item(item_id).scope_id,
+                item_id,
+                f"mail “{mail.subject or '(no subject)'}”: {tr.IN_WORDS[old]}",
+                f"{by} took that answer back",
+                Outcome.UNDONE,
+                at,
+            )
+            session.save_triage(found)
+            session.add_event(
+                at,
+                "mail-category",
+                "mail.category",
+                {"title": mail.subject, "old": old, "category": tr.REVIEW},
+                str(item_id),
+            )
+            action_ids = session.mail_action_ids(item_id)
+        self._propose_again(by, item_id, action_ids, found, c, "the answer was taken back")
 
     def _propose_again(
         self,

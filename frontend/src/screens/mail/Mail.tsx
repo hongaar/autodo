@@ -28,7 +28,7 @@ interface Note {
   text: string;
   /** Put all away (MTR-042): the mails one Undo brings back. */
   mails?: string[];
-  /** Always put mail like this away (MTR-044): what its Undo sends back. */
+  /** Always put mail like this away (MTR-044), or answered with nothing (MTR-047): what its Undo sends back. */
   always?: AlwaysAway;
 }
 

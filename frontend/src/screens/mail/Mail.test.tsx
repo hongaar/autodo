@@ -133,6 +133,29 @@ spec(["MTR-030.b"], "which kind of mail is this, answered on the mail", async ()
   expect(kinds.smit).toBe("fyi");
 });
 
+spec(["MTR-047.b"], "answering that it is nothing closes the mail, and Undo asks again", async () => {
+  askKind("smit");
+  const user = userEvent.setup();
+  for (const at of ["/mail/smit?folder=put_away", "/?mail=smit"]) {
+    const { unmount } = render(<TestApp at={at} />);
+    const name = "Free slots in January";
+    const opened = await screen.findByRole("region", { name });
+    await user.click(within(opened).getByRole("button", { name: "Nothing, put it away" }));
+    const line = await screen.findByRole("status");
+    expect(line).toHaveTextContent("Put away. I'll put mail like it away too.");
+    expect(kinds.smit).toBe("noise");
+    await waitFor(() => expect(screen.queryByRole("region", { name })).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(within(line).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount();
+    const again = render(<TestApp at={at} />);
+    expect(await screen.findByText("Which kind of mail is this?")).toBeInTheDocument();
+    again.unmount();
+  }
+});
+
 spec(["MTR-033.a", "MTR-033.b"], "make a todo from a mail for reading, and undo it", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail/regenboog?folder=for_reading" />);

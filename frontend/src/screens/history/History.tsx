@@ -27,7 +27,12 @@ const ACTIONS = new Set([
 const THINGS = new Set(["mail", "document", "inbox_file", "todo", "event", "transaction", "subscription"]);
 const CAME = new Set(["mail", "document", "todo", "event", "transaction", "subscription"]);
 const LINKS = new Set(["follows_up", "filed_from", "pays"]);
-const FOLDERS: Record<string, string> = { action: "needs_you", fyi: "for_reading", document: "for_reading" };
+const FOLDERS: Record<string, string> = {
+  "needs review": "needs_you",
+  action: "needs_you",
+  fyi: "for_reading",
+  document: "for_reading",
+};
 const CODES = new Set([
   "document.fields",
   "document.moved",

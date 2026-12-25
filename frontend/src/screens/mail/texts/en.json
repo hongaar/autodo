@@ -47,7 +47,6 @@
   "mail.kind.noise": "Nothing, put it away",
   "mail.kind.line.action": "Something to do. I'll make a todo of it.",
   "mail.kind.line.fyi": "For reading. I moved it there, and I'll put mail like it there too.",
-  "mail.kind.line.noise": "Put away. I'll put mail like it away too.",
   "mail.kind.why": "I could not tell from the mail.",
   "mail.make": "Make a todo from this",
   "mail.make.why": "No todo: I read it as nothing to do.",

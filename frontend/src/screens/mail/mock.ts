@@ -1,3 +1,4 @@
+import { ApiError } from "../../app/api";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
@@ -121,7 +122,9 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.get": ({ params }) => {
     const m = find(params.mail);
-    const folder = folderOf(m) ?? "put_away";
+    const folder = folderOf(m);
+    // Noise is in no folder, and the instance does not open it (MTR-021).
+    if (folder === null) throw new ApiError(404, "not_found");
     return {
       row: row(m),
       folder,
@@ -158,7 +161,9 @@ export const mock: Mocks<Endpoints> = {
   "mail.kind": ({ params, body }) => {
     asking.delete(String(params.mail));
     kinds[String(params.mail)] = body.kind;
-    return { ok: true };
+    if (body.kind === "noise") noise.add(String(params.mail));
+    const undo = { was: null, before: [], had_example: false, review: "low confidence", reason: null };
+    return { undo: body.kind === "noise" ? undo : null };
   },
   "mail.make_todo": ({ params }) => {
     const m = find(params.mail);
@@ -179,10 +184,11 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.always_away": ({ params }) => {
     noise.add(String(params.mail));
-    return { was: "fyi", before: [], had_example: false };
+    return { was: "fyi", before: [], had_example: false, review: null, reason: null };
   },
-  "mail.always_away_undo": ({ params }) => {
+  "mail.always_away_undo": ({ params, body }) => {
     noise.delete(String(params.mail));
+    if (body.was === null) asking.add(String(params.mail));
     return { ok: true };
   },
   "mail.undo": ({ params }) => {

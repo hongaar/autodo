@@ -121,6 +121,8 @@ export function OpenedMail({
 }: {
   id: string;
   onClose: () => void;
+  /** The mail was put away, so its sheet closes. ``always`` is what undoes ``Always put mail like this
+   * away`` (MTR-044) or the answer that it is nothing (MTR-047). */
   onPutAway: (row: MailRow, subject: string, always?: AlwaysAway) => void;
   onMoved: () => void;
 }) {
@@ -129,7 +131,7 @@ export function OpenedMail({
   const shell = useShell();
   const { data, error, reload } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
   const [refused, setRefused] = useState<string>();
-  const [answered, setAnswered] = useState<Kind>();
+  const [answered, setAnswered] = useState<Exclude<Kind, "noise">>();
   const [made, setMade] = useState<MadeTodo>();
   const [ended, setEnded] = useState<Ended>();
   const [making, setMaking] = useState(false);
@@ -178,7 +180,12 @@ export function OpenedMail({
   };
   const answer = async (kind: Kind) => {
     try {
-      await api.call("mail.kind", { params: { mail: id }, body: { kind } });
+      const { undo } = await api.call("mail.kind", { params: { mail: id }, body: { kind } });
+      // Noise is in no folder (MTR-021), so there is no mail left to show here.
+      if (kind === "noise") {
+        onPutAway(data.row, subject, undo ?? undefined);
+        return;
+      }
       setAnswered(kind);
       changed();
     } catch (found) {

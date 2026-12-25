@@ -14,6 +14,8 @@ import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
+import { api as mailApi } from "../mail/api";
+import type { AlwaysAway } from "../mail/contract";
 import { OpenedMail } from "../mail/OpenedMail";
 import { api } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
@@ -26,10 +28,13 @@ import { TodayEvents } from "./TodayEvents";
 const SHOWN = 3;
 
 interface Line {
-  card: Card;
+  /** The pressed card's id, or ``away:<mail>`` for a mail put away from its sheet. */
+  id: string;
   stamp: StampWord;
   text: string;
   undo: boolean;
+  /** A mail put away for good from its sheet (MTR-047): what its Undo sends back. */
+  away?: { mail: string; always: AlwaysAway };
   /** Just added: it opens a little after the card's stamp lands (guidelines §4 Motion). */
   fresh?: boolean;
   /** Undone: it folds shut while its card opens back in its place. */
@@ -221,7 +226,7 @@ export function Today() {
     }
   };
 
-  const press = async (card: Card, call: () => Promise<Pressed>, line: Omit<Line, "card"> | null) => {
+  const press = async (card: Card, call: () => Promise<Pressed>, line: Omit<Line, "id"> | null) => {
     if (pressing) return;
     setError(undefined);
     setPressing(card.id);
@@ -240,10 +245,10 @@ export function Today() {
       }
       // The stamp lands on the card, its line opens where the cards end, then the card folds shut (§4 Motion).
       setLeaving({ id: card.id, stamp: line.stamp });
-      setLines((now) => [{ card, ...line, fresh: true }, ...now.filter((l) => l.card.id !== card.id)]);
+      setLines((now) => [{ id: card.id, ...line, fresh: true }, ...now.filter((l) => l.id !== card.id)]);
       after(LEAVE_MS, () => {
         setLeaving(undefined);
-        setLines((now) => now.map((l) => (l.card.id === card.id ? { ...l, fresh: false } : l)));
+        setLines((now) => now.map((l) => (l.id === card.id ? { ...l, fresh: false } : l)));
         take(pressed);
       });
     } catch (found) {
@@ -295,9 +300,13 @@ export function Today() {
   const undo = async (line: Line) => {
     setError(undefined);
     try {
-      take(await api.call("today.undo", { params: { card: line.card.id }, query }), [line.card.id]);
+      if (line.away) {
+        const { mail, always } = line.away;
+        await mailApi.call("mail.always_away_undo", { params: { mail }, body: always });
+        loaded.reload();
+      } else take(await api.call("today.undo", { params: { card: line.id }, query }), [line.id]);
       setLines((now) => now.map((l) => (l === line ? { ...l, folding: true } : l)));
-      after(UNDO_MS, () => setLines((now) => now.filter((l) => l.card.id !== line.card.id || !l.folding)));
+      after(UNDO_MS, () => setLines((now) => now.filter((l) => l.id !== line.id || !l.folding)));
     } catch {
       setError(t("error.failed"));
     }
@@ -375,7 +384,7 @@ export function Today() {
             </p>
           )}
           {lines.map((line) => (
-            <Fold key={line.card.id} state={line.folding ? "shutNow" : line.fresh ? "openLate" : undefined}>
+            <Fold key={line.id} state={line.folding ? "shutNow" : line.fresh ? "openLate" : undefined}>
               <DoneLine
                 stamp={line.stamp}
                 text={line.text}
@@ -404,7 +413,16 @@ export function Today() {
           key={mailId}
           id={mailId}
           onClose={close}
-          onPutAway={() => {
+          onPutAway={(row, _subject, always) => {
+            if (always) {
+              const id = `away:${row.id}`;
+              const text = t("mail.always_away.line");
+              const away = { mail: row.id, always };
+              setLines((now) => [
+                { id, stamp: "put_away", text, undo: true, away },
+                ...now.filter((l) => l.id !== id),
+              ]);
+            }
             close();
             loaded.reload();
           }}

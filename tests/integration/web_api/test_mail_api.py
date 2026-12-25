@@ -337,6 +337,27 @@ def test_which_kind_of_mail_answered_on_the_mail(m: Mail) -> None:
     assert again.status_code == 409
 
 
+@pytest.mark.spec("MTR-047.a")
+def test_a_mail_answered_nothing_and_undone(m: Mail) -> None:
+    t = m.t
+    t.decisions["Your bike is ready"] = ("noise", 0.5, "maybe a notice")
+    t.deliver("Your bike is ready")
+    t.sweep()
+    mail = m.id("Your bike is ready")
+    origin = {"Origin": ORIGIN}
+    answer = m.client.put(f"/api/mail/{mail}/kind", json={"kind": "noise"}, headers=origin)
+    assert answer.status_code == 200, answer.text
+    assert m.client.get(f"/api/mail/{mail}").status_code == 404
+    assert f"mail:{mail}" not in [c["id"] for c in m.client.get("/api/today").json()["cards"]]
+    undo = m.client.post(
+        f"/api/mail/{mail}/always-away/undo", json=answer.json()["undo"], headers=origin
+    )
+    assert undo.json() == {"ok": True}
+    found = m.client.get(f"/api/mail/{mail}").json()
+    assert (found["folder"], found["asks_kind"]) == ("needs_you", True)
+    assert f"mail:{mail}" in [c["id"] for c in m.client.get("/api/today").json()["cards"]]
+
+
 # ── MTR-033 make a todo from a mail ──────────────────────────────────────────
 SLOTS = "Free slots in January"
 EXTRACT = "mail.extract_actions"
