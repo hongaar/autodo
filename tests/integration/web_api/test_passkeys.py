@@ -156,9 +156,10 @@ def test_a_passkey_signed_for_another_page_is_refused(named: Site) -> None:
 
 
 @pytest.mark.spec("WEB-008.c")
-def test_a_passkey_signed_by_the_autodo_app(named: Site) -> None:
+@pytest.mark.parametrize("fingerprint", android_app.FINGERPRINTS)
+def test_a_passkey_signed_by_the_autodo_app(named: Site, fingerprint: str) -> None:
     """Android signs for the app, not for the page: the origin is the hash of its certificate."""
-    [app] = android_app.ORIGINS
+    app = android_app.origin(fingerprint)
     client = logged_in(named)
     key = Authenticator()
     answer = add_passkey(client, key, "Phone", origin=app)
