@@ -90,7 +90,7 @@
         "tests/integration/assistant/test_receipt.py::test_one_timeline": "a6eb3e26280e4d1b",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
-      "text": "a3c0dee9aa9552e0"
+      "text": "2b2cdfbeef378eb3"
     },
     "ACT-009.b": {
       "tests": {
@@ -105,6 +105,12 @@
         "tests/integration/assistant/test_receipt.py::test_a_users_own_presses_are_not_autodos": "351c74620992daed"
       },
       "text": "cf70de6850d4f8ba"
+    },
+    "ACT-009.d": {
+      "tests": {
+        "tests/integration/assistant/test_receipt.py::test_only_a_real_backup_is_a_line": "558dbe7345e5e332"
+      },
+      "text": "bc0d7ce8eee64eab"
     },
     "ACT-010.a": {
       "tests": {
@@ -2142,7 +2148,7 @@
     },
     "CFG-017.a": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::search covers keys, names and help": "c43c485bc9167f31",
+        "frontend/src/screens/settings/settings.test.tsx::search covers keys, names and help": "9f54261457911738",
         "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
       },
       "text": "77b282015a0f3b87"
@@ -3403,10 +3409,10 @@
     },
     "CTR-006.a": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_intervals": "f5c180fd4fff833f",
-        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "ea891995c8081eb9"
+        "tests/integration/test_scheduler.py::test_intervals": "b83231102adc0115",
+        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "57f35414d31864a2"
       },
-      "text": "2a4e8c9d3ff5f24a"
+      "text": "d49837cc9ffd24d7"
     },
     "CTR-006.b": {
       "tests": {
@@ -8531,7 +8537,7 @@
       "tests": {
         "tests/integration/test_sharing.py::test_heartbeat": "43e13512faa9e74b"
       },
-      "text": "69015ce611fed4f1"
+      "text": "32e89e433f1b680a"
     },
     "SHR-003.b": {
       "tests": {
@@ -8712,6 +8718,19 @@
         "tests/integration/test_sharing.py::test_older_generations_are_not_read": "8467567393e20e92"
       },
       "text": "3d21bf569cf9de0b"
+    },
+    "SHR-016.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_alone_a_failed_look_is_tried_again_at_once": "c877b5f4ec8500fb",
+        "tests/integration/test_sharing.py::test_alone_the_cloud_folder_is_left_in_peace": "44b327cc5bb13a38"
+      },
+      "text": "b6eb52dd4ba16a04"
+    },
+    "SHR-016.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_alone_the_cloud_folder_is_left_in_peace": "44b327cc5bb13a38"
+      },
+      "text": "5eaf31c996e8b567"
     },
     "SMT-001.a": {
       "tests": {
@@ -9558,6 +9577,18 @@
         "tests/integration/web_api/test_office.py::test_a_sign_in_tool_that_cant_run_here": "0464bd07aa334e7f"
       },
       "text": "082adbd99ca303a2"
+    },
+    "STO-027.a": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_how_often_the_backup_runs_is_a_setting": "c1c63e4ae26c8e45"
+      },
+      "text": "1fc72f916b5c66db"
+    },
+    "STO-028.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_looking_for_mail_publishes_no_backup": "7a735a11c7951445"
+      },
+      "text": "37ab232d3cab5a7b"
     },
     "SUB-001.a": {
       "tests": {

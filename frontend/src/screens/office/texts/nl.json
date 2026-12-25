@@ -959,7 +959,7 @@
   "connections.drives.empty": "Nog geen cloudopslag. Voeg er een toe om een back-up te bewaren.",
   "connections.drives.account": "Ingelogd als {account}.",
   "connections.drives.add": "Cloudopslag toevoegen",
-  "connections.storage.cloud_line": "Elke nacht, in “{folder}”. Op slot, zodat alleen autodo het kan lezen.",
+  "connections.storage.cloud_line": "Als er iets is veranderd, in “{folder}”. Op slot, zodat alleen autodo het kan lezen.",
   "connections.storage.none": "Geen back-up",
   "connections.storage.choose": "Kies waar",
   "connections.tailscale": "Agendafeed",

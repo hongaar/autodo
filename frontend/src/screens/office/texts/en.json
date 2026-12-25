@@ -959,7 +959,7 @@
   "connections.drives.empty": "No cloud storage yet. Add one to keep a backup.",
   "connections.drives.account": "Signed in as {account}.",
   "connections.drives.add": "Add cloud storage",
-  "connections.storage.cloud_line": "Every night, in “{folder}”. Locked, so only autodo can read it.",
+  "connections.storage.cloud_line": "Whenever something changed, in “{folder}”. Locked, so only autodo can read it.",
   "connections.storage.none": "No backup",
   "connections.storage.choose": "Choose where",
   "connections.tailscale": "Calendar feed",
