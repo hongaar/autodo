@@ -2,6 +2,16 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.5.1 (2026-12-25)
+
+### Better
+- Moving around the app is more playful. Another place lands like a new sheet on a pile, another area spreads its colour like ink, and the Back office is on the back of the page. A mail, paper or todo now grows out of the row you press.
+- "Hide names first" now leaves ordinary words alone, so an online AI service gets readable text. Names, addresses, email addresses and amounts are still hidden. A name in lower case is hidden only when autodo already knows it.
+
+### Fixed
+- "Tomorrow" on a todo is now "Later". It opens "Tomorrow", "In three days" and "Next week", so on a phone the choices stay open until you pick one.
+- Answering "Which kind of mail is this?" with "Nothing, put it away" now closes the mail and says it was put away, with Undo, instead of saying the mail can't be found.
+
 ## 1.5.0 (2026-12-24)
 
 ### New
