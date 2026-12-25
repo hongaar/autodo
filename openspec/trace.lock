@@ -11041,7 +11041,7 @@
     },
     "WEB-008.c": {
       "tests": {
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "bf8c63ab028ce16d"
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "7d4d61c21790a397"
       },
       "text": "d16b1a2f4f0d1956"
     },
@@ -11190,13 +11190,13 @@
       "tests": {
         "tests/devtools/test_site.py::test_workflow_contract": "e590b48c11675011"
       },
-      "text": "172113ed7c880491"
+      "text": "a53f2f27ce5c0660"
     },
     "WWW-009.b": {
       "tests": {
         "tests/devtools/test_site.py::test_other_triggers_fail_the_contract": "69ad0f8b1a469fed"
       },
-      "text": "e3fcae91f87375f8"
+      "text": "e26f06e01531b1dc"
     },
     "WWW-010.a": {
       "tests": {
