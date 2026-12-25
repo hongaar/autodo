@@ -133,6 +133,19 @@ spec(["MTR-030.b"], "which kind of mail is this, answered on the mail", async ()
   expect(kinds.smit).toBe("fyi");
 });
 
+spec(["MTR-030.b"], "answering that it is nothing puts the mail away and closes it", async () => {
+  askKind("smit");
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/smit?folder=put_away" />);
+  const opened = await screen.findByRole("region", { name: "Free slots in January" });
+  await user.click(within(opened).getByRole("button", { name: "Nothing, put it away" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Put away. I'll put mail like it away too.");
+  expect(kinds.smit).toBe("noise");
+  // It is in no folder now, so the sheet closes instead of looking for it (MTR-021).
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Free slots in January" })).toBeNull());
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 spec(["MTR-033.a", "MTR-033.b"], "make a todo from a mail for reading, and undo it", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail/regenboog?folder=for_reading" />);

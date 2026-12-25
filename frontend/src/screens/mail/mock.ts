@@ -1,3 +1,4 @@
+import { ApiError } from "../../app/api";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
@@ -121,7 +122,9 @@ export const mock: Mocks<Endpoints> = {
   },
   "mail.get": ({ params }) => {
     const m = find(params.mail);
-    const folder = folderOf(m) ?? "put_away";
+    const folder = folderOf(m);
+    // Noise is in no folder, and the instance does not open it (MTR-021).
+    if (folder === null) throw new ApiError(404, "not_found");
     return {
       row: row(m),
       folder,
@@ -158,6 +161,7 @@ export const mock: Mocks<Endpoints> = {
   "mail.kind": ({ params, body }) => {
     asking.delete(String(params.mail));
     kinds[String(params.mail)] = body.kind;
+    if (body.kind === "noise") noise.add(String(params.mail));
     return { ok: true };
   },
   "mail.make_todo": ({ params }) => {
