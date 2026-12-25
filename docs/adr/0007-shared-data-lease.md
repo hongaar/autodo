@@ -127,3 +127,7 @@ Built on the cloud drivers (owner approval Q74 to Q78, PR #145). Where this diff
 - **Same account only:** instances share a folder only when they sign in to the same cloud account (owner answer
   Q75). Spike #146 found sharing between accounts not viable with Google Drive's `drive.file`, and the owner
   kept both drivers to one account (Q108 A, Q109 A).
+
+## Amendment (2026-12-25, change `hourly-backups`)
+- **A holder alone** (no other instance with a live heartbeat) looks at the folder and beats every five minutes
+  instead of every minute, half of the time to live. Each look costs a cloud call, on Proton Drive a run of its CLI.

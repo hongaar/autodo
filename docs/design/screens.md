@@ -91,7 +91,7 @@ It is a child of Today, not a place.
 - Similar lines are one line ("Put away 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.
-- A line with nothing to put back (the nightly backup) says "Nothing to put back."
+- A line with nothing to put back (a backup) says "Nothing to put back."
 
 ## 4. Mail
 ![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)

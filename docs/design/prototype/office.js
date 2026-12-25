@@ -555,7 +555,7 @@ class Component extends DCLogic {
             ? { title: 'Where your papers are kept', lines: ['I always keep your papers locked away, and you open them in Papers. I can also keep each one as an ordinary file, sorted in folders, so you can open them without autodo. Those files are not locked: anyone who can open the folder can read them.'],
                 groups: [{ name: '', rows: [...there, opt('here', 'In a folder on your computer', 'Ordinary files in ~/autodo-papers, to open with any app.'), opt('none', 'Not outside the autodo app', 'Locked away with everything else. You open them in Papers, and add new ones there too.')] }],
                 buttons: [{ label: 'Add cloud storage', go: open('cloud') }] }
-            : { title: 'Where the backup goes', lines: ['Every night I put a copy of everything there, locked so that only autodo can read it. If this computer breaks, nothing is lost.'],
+            : { title: 'Where the backup goes', lines: ['I keep a fresh copy of everything there, locked so that only autodo can read it. If this computer breaks, nothing is lost.'],
                 groups: [{ name: '', rows: [...there, opt('none', 'No backup', 'If this computer breaks, everything is lost.')] }],
                 buttons: [{ label: 'Add cloud storage', go: open('cloud') }] };
         }
@@ -637,9 +637,9 @@ class Component extends DCLogic {
                 : papers === 'here' ? { title: 'Papers are also kept in a folder on your computer', line: 'Ordinary files in ~/autodo-papers, sorted in folders, to open with any app. Put a file in its Inbox folder and I take it in. Move, rename, change or remove a file there and I do the same here; files you add there come in too.', status: 'Fine' }
                 : { title: 'Papers are not available outside the autodo app', line: 'Locked away: you open them, and add new ones, in Papers. Want to open them with other apps too, or drop new ones in an Inbox folder? Keep them as ordinary files in a folder as well.', status: 'Off' }) }),
             bk
-              ? R({ id: 'c7', title: 'Backup, to your ' + DV[bk].name, line: 'Every night at 3, kept for 30 days, in “' + backOf(bk) + '”. Locked, so only autodo can read it.', ...saved('c7'), links: [B('Change', open('backup')), B('Change the folder', open('folder:backup:' + bk))],
-                  ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
-                    : { meta: F('backup') === 'done' ? 'Last made just now' : F('backup') === 'busy' || fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
+              ? R({ id: 'c7', title: 'Backup, to your ' + DV[bk].name, line: 'Whenever something changed, in “' + backOf(bk) + '”. Locked, so only autodo can read it.', ...saved('c7'), links: [B('Change', open('backup')), B('Change the folder', open('folder:backup:' + bk))],
+                  ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
+                    : { meta: F('backup') === 'done' ? 'Last made just now' : F('backup') === 'busy' || fresh ? 'First copy being made' : 'Last made today at 09:00', ...acting('backup', 'Make one now', 'Made') }) })
               : R({ id: 'c7', title: 'No backup', line: 'Everything is kept on this computer only. If it breaks, everything is lost.', status: 'Needs you', warn: true,
                   ...(drives.length ? { actLabel: 'Choose where', act: open('backup') } : { actLabel: 'Add cloud storage', act: open('cloud') }) }),
             ...(bk ? [share()] : [])

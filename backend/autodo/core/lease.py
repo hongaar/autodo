@@ -24,6 +24,9 @@ from typing import cast
 
 SETTLE = timedelta(seconds=30)
 HEARTBEAT = timedelta(minutes=1)
+ALONE_EVERY = timedelta(minutes=5)
+"""How often a holder looks at the folder and beats while no other instance is live (SHR-016.a):
+half of :data:`TTL`, so one that comes back always finds a live holder."""
 TTL = timedelta(minutes=10)
 HANDOVER_LAPSE = timedelta(hours=1)
 """An unanswered handover request lapses after this long (SHR-005.b)."""
@@ -119,6 +122,14 @@ def instance_of(name: str) -> str | None:
 
 def live(record: LeaseRecord, now: datetime) -> bool:
     return now - record.heartbeat <= TTL
+
+
+def step_due(others: Iterable[LeaseRecord], stepped: datetime | None, now: datetime) -> bool:
+    """Whether a holder's next step is due: at every turn of the loop while another instance is
+    live or its latest step failed (``stepped`` is ``None``), else every :data:`ALONE_EVERY`."""
+    if stepped is None or any(live(r, now) for r in others):
+        return True
+    return not timedelta(0) <= now - stepped < ALONE_EVERY
 
 
 def _claim_key(record: LeaseRecord) -> tuple[datetime, str]:

@@ -51,7 +51,8 @@ changes and removals come back.
 
 ## When the backup runs {#when}
 
-Every 15 minutes, when something changed, while you are logged in after a restart. **Make one now** under
+Every hour, when something changed, while you are logged in after a restart. **How often I make a backup** under
+**Settings** in the Back office changes that, from every 15 minutes to once a day. **Make one now** under
 **Connections** starts one straight away. When the last backup is more than two days old, I warn on Today and in
 **How I am doing**.
 
@@ -63,9 +64,10 @@ Several computers can use the same data when they sign in to the **same** cloud 
 second one with **Use your existing data** ([Restore](/docs/restore/) has the steps) and log in with your own
 name and password.
 
-One computer at a time makes changes; the others only read and follow along within a few minutes.
+One computer at a time makes changes; the others only read, and follow along after each backup.
 
-- **Ask to take over** asks the computer that makes the changes to hand over. It makes a copy first. An
+- **Ask to take over** asks the computer that makes the changes to hand over. It makes a copy first. It
+  can take a few minutes before that computer sees the question. An
   unanswered request runs out after an hour.
 - **Take over** shows up when that computer hasn't been seen for ten minutes, such as a laptop that was shut.
   Use it only when that computer is really off: if it made changes since its last copy, you get two versions.

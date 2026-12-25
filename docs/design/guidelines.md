@@ -36,7 +36,7 @@ colour dot (top left on the phone, above your name in the rail on desktop) and o
 areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
 `#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
 lines of Put away, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
-belongs to no area (the nightly backup) has no edge. Inside one area the page takes that area's paper and
+belongs to no area (a backup) has no edge. Inside one area the page takes that area's paper and
 the edges go.
 
 ### Today, top to bottom
