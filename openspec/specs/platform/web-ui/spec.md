@@ -190,8 +190,8 @@ instant.
 
 #### Scenario: UIX-029.a Reduced motion
 - **GIVEN** a browser that emulates `prefers-reduced-motion: reduce`
-- **WHEN** the user opens and closes an item and picks an area
-- **THEN** no element SHALL have a running animation or transition
+- **WHEN** the user opens and closes an item, picks an area, goes to Mail and opens the Back office
+- **THEN** no element SHALL have a running animation or transition, and the page SHALL NOT move as a whole
 
 ### Requirement: UIX-030 The look applies at once
 A change to the look (`look.*`) or `region.language`, wherever it is made, SHALL
@@ -245,3 +245,37 @@ fetch every view on screen once.
 - **GIVEN** Mail open and its stream broken
 - **WHEN** the stream opens again
 - **THEN** the app SHALL fetch Mail again once
+
+### Requirement: UIX-033 The page moves like a pile of paper
+Another place SHALL come in as a sheet laid on the page, and going back up the menu SHALL take it off, while the menu
+and the find field stay. Another area SHALL spread its paper from the area switch. The Back office SHALL be the back of
+the page. The browser's back button SHALL move the page like a press in the app. A browser that cannot move the page as a
+whole SHALL show the next page without it.
+
+#### Scenario: UIX-033.a Another place
+- **GIVEN** a user on Today on a wide screen, and one on a phone
+- **WHEN** each goes to Mail, and then presses the browser's back button
+- **THEN** Mail SHALL come in on top of Today, Today SHALL show again as Mail is taken off, and the find field SHALL
+  NOT move
+
+#### Scenario: UIX-033.b Another area
+- **WHEN** a user picks `Business` in the area switch
+- **THEN** its paper SHALL spread over the whole page from the area switch, and the page SHALL then be on that paper
+
+#### Scenario: UIX-033.c The Back office
+- **WHEN** a user opens the Back office from the menu and goes back to Today
+- **THEN** the page SHALL turn over one way, and then the other way
+
+#### Scenario: UIX-033.d A press during a move
+- **GIVEN** a user on Today who presses Mail
+- **WHEN** the user presses Papers while Mail is still coming in
+- **THEN** Papers SHALL open
+
+### Requirement: UIX-034 A sheet grows out of its row
+An opened item SHALL grow out of the row that was pressed, and closing it SHALL shrink it back into that row. An item
+opened from its address alone SHALL slide in.
+
+#### Scenario: UIX-034.a A row becomes its sheet
+- **WHEN** a user presses a mail in the list and then closes it
+- **THEN** the sheet SHALL start at the place and size of the row and end at its own, and SHALL go back to the row,
+  which has focus again

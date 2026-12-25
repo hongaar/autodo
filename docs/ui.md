@@ -213,7 +213,10 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 3. One solid ink (primary) button per sheet. Undo is a done line under the card, not a dialog.
 4. Every screen works with the keyboard, and respects reduced motion and "Things move when they change: off"
    (`data-motion="off"`). Waits that change what is on the page go through `after()` in `ui/motion.ts`, so they
-   are instant when the page keeps still; timings follow guidelines §4 Motion.
+   are instant when the page keeps still; timings follow guidelines §4 Motion. The page as a whole moves in
+   `app/moves.ts` and `ui/moves.css` (another place, another area, the Back office); a screen does nothing for it.
+   A list that changes with a tab or section takes `data-deal={useStep(position)}`, and `Opened` grows out of the
+   row that had focus by itself.
 5. No spec IDs or code names on screen.
 6. Hover follows the table in guidelines §4 Hover, inside `@media (hover: hover)`, and never moves or resizes
    anything. A look setting takes effect through `relook()` in the shell state, at once (UIX-030).

@@ -28,6 +28,9 @@ kit (the component page at `/gallery`) is a board too.
   `project/`, and merge `proto-layout.json` into `project/canvas.json` with page `proto`, keeping the other
   pages' boards and notes.
 
+The moves between screens (guidelines §4 Motion) are not on the canvas: each screen is a board of its own. The app
+itself and `/gallery` show them.
+
 Before regenerating, read the boards from the canvas and compare: the owner edits them by hand there (for
 example the default of the `situation` tweak). Carry such edits into these files first.
 

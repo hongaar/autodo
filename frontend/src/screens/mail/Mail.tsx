@@ -10,6 +10,7 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
+import { useStep } from "../../ui/motion";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { Title } from "../../ui/Type";
@@ -120,6 +121,7 @@ export function Mail() {
   const [search] = useSearchParams();
   const asked = search.get("folder");
   const folder: Folder = isFolder(asked) ? asked : "needs_you";
+  const step = useStep(FOLDERS.indexOf(folder));
   const [notes, setNotes] = useState<Note[]>([]);
   const list = useAnswer(
     () => api.call("mail.list", { query: { folder, area: shell.area } }),
@@ -210,7 +212,7 @@ export function Mail() {
       {list.error && <p role="alert">{t(`error.${list.error.code}`)}</p>}
       {data && data.rows.length === 0 && <p className={styles.empty}>{t(`mail.empty.${folder}`)}</p>}
       {data && data.rows.length > 0 && (
-        <ul className={styles.rows} aria-label={t(`mail.folder.${folder}`)}>
+        <ul className={styles.rows} data-deal={step} aria-label={t(`mail.folder.${folder}`)}>
           {data.rows.map((row) => (
             <Row
               key={row.id}
