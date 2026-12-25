@@ -2,6 +2,14 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.5.2 (2026-12-25)
+
+### Better
+- The Android app now tells Android's web view to send Google no usage reports and no page checks, and autodo.now has a privacy policy.
+
+### Fixed
+- Passkeys work in the Android app installed from Google Play.
+
 ## 1.5.1 (2026-12-25)
 
 ### Better
