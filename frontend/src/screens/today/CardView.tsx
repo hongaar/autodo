@@ -90,7 +90,7 @@ export function useWhy(): (card: Card, today: string) => string {
 }
 
 /** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
- * done words second, beside Tomorrow, both plain with an icon (#323). Buttons with a fill or an edge come
+ * done words second, beside Later, both plain with an icon (#323). Buttons with a fill or an edge come
  * first, the plain ones without a border last. */
 export function CardView({
   card,

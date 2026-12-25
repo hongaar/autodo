@@ -57,8 +57,8 @@ These came out of the owner's feedback and apply everywhere.
 - A question that came from a mail has "Look at the mail →" beside its answers. It opens the mail in a side sheet
   over Today, so Today stays where it was.
 - Buttons with a fill or an edge come first on a card, plain ones without a border last.
-- "Tomorrow" (with an alarm clock) on a card moves it to tomorrow. Holding it (or hovering, on a wide screen)
-  offers "In three days" and "Next week".
+- "Later" (with an alarm clock) on a card opens "Tomorrow", "In three days" and "Next week"; a press on one of
+  those moves it there.
 - **Today**, a short list of today's events (time, or "Day 2 of 3" for a stay; title, place; a Maybe with Keep
   and Not right) and a link to the Calendar: after the cards on a phone, at the top of the right column on a wide screen. Not shown on a day
   without events.
@@ -74,8 +74,8 @@ These came out of the owner's feedback and apply everywhere.
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
   "Improve this" with the drop beside it.
-- Actions: one solid ink button that says the thing is done, in the card's own words, and "Tomorrow" (hold for
-  "In three days" and "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
+- Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
+  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
   which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
   settings behind this". Beside it: "Don't make todos like this" on a todo from a mail, else "This isn't for
   me".
@@ -104,7 +104,7 @@ It is a child of Today, not a place.
   wait by itself. With no answer after the days in Settings ("Follow up on mail you sent", 5 by default, or
   Off), a todo "Follow up: …" comes on Today and the mail moves to Needs you.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
-  wrote a summary); its question from Today, the same card, answered right there; its todos, each a todo card with "Show me how →", its done words and "Tomorrow" ("Show me
+  wrote a summary); its question from Today, the same card, answered right there; its todos, each a todo card with "Show me how →", its done words and "Later" ("Show me
   how" opens the todo in the same sheet, with "Back to the mail" above its title, in place of the line with its kind and area); or, for a mail autodo was unsure
   of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; for a
   mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as

@@ -67,7 +67,7 @@ export interface Card {
   id: string;
   area: number | null;
   kind: "do" | "question";
-  /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
+  /** A fog card (BRF-015): no Later, no "This isn't for me"; done checks again. */
   problem: boolean;
   /** For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a question about two things: the first of them. The frontend writes the sentence for each. */
   title: string;

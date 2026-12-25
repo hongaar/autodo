@@ -1182,7 +1182,7 @@
     },
     "BRF-007.e": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "ebc1ab004fbc728b",
+        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "220046ba04624855",
         "tests/unit/test_today_rules.py::test_fog_wins_and_names_the_rest": "5763664fa50ce1d2"
       },
       "text": "fc5b4c12fcac2a8c"
@@ -1215,7 +1215,7 @@
     },
     "BRF-009.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "ebc1ab004fbc728b",
+        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "220046ba04624855",
         "tests/integration/test_today.py::test_the_order": "dbe4db3c9cf77220"
       },
       "text": "17ec0905cd180516"
@@ -1250,16 +1250,23 @@
     },
     "BRF-010.c": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::in three days and next week are reachable from the keyboard and named": "277821da8a615eb8",
-        "tests/e2e/whole/test_today.py::test_next_week_without_a_mouse": "2df9c24b93a6f14b"
+        "frontend/src/screens/today/today.test.tsx::in three days and next week are reachable from the keyboard and named": "7878e534e0019330",
+        "tests/e2e/whole/test_today.py::test_next_week_without_a_mouse": "e88e88bf509fadf4"
       },
-      "text": "3bf8856e3781942d"
+      "text": "380347c0751319d5"
     },
     "BRF-010.d": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "33c5dc85d5356f09"
       },
       "text": "28557f287bcc01f2"
+    },
+    "BRF-010.e": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_later_in_a_phone_sheet_stays_on_the_screen": "62be488f60c44a2e",
+        "tests/e2e/whole/test_today.py::test_later_on_a_touch_screen": "7b17ba2289b27831"
+      },
+      "text": "71d07aa1feab740a"
     },
     "BRF-011.a": {
       "tests": {
@@ -1278,10 +1285,10 @@
     },
     "BRF-011.c": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "2b4f66caf6484aea",
+        "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "40cf7f3cfe6018fd",
         "tests/integration/test_today.py::test_put_off_until_tomorrow": "e0adf186016c3bc9"
       },
-      "text": "41c41b4db9bba9f5"
+      "text": "f04af5461c778e91"
     },
     "BRF-011.d": {
       "tests": {
@@ -1302,7 +1309,7 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
-        "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "d3c98097f95766de",
+        "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "548a7ad9eb7d1814",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "21c6ef7f641d218c"
@@ -1364,14 +1371,14 @@
     "BRF-015.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_a_failed_job_is_one_plain_sentence": "d0d624e50a6032f5",
-        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "ebc1ab004fbc728b",
+        "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "220046ba04624855",
         "tests/integration/test_mail_sweep.py::test_a_mailbox_that_refuses_is_one_fog_card": "74b3e92b12ac535f"
       },
-      "text": "77bedab071447a72"
+      "text": "aac4aaffd7dfb97b"
     },
     "BRF-015.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::checking a problem again: it stays while it fails, then leaves": "0065fb25071a1d72",
+        "frontend/src/screens/today/today.test.tsx::checking a problem again: it stays while it fails, then leaves": "e2551df0d66d5708",
         "tests/e2e/whole/test_today.py::test_checking_a_problem_again": "b2daab3a31af46fc",
         "tests/integration/test_mail_sweep.py::test_a_mailbox_that_refuses_is_one_fog_card": "74b3e92b12ac535f"
       },
@@ -1495,7 +1502,7 @@
     },
     "BRF-023.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::the mail opens over Today and closes back to it": "332567cfd828dcb3"
+        "frontend/src/screens/today/today.test.tsx::the mail opens over Today and closes back to it": "2c1b25002f997684"
       },
       "text": "c82cb511fad855bb"
     },
@@ -7022,9 +7029,9 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "fc207712bab28b79"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "258acc5ce0751a97"
       },
-      "text": "c97cc498b5b64149"
+      "text": "9eb0346804dc7b85"
     },
     "MTR-046.a": {
       "tests": {
@@ -9857,14 +9864,14 @@
     },
     "TDO-010.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "2b4f66caf6484aea",
+        "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "40cf7f3cfe6018fd",
         "tests/integration/test_today.py::test_put_off_until_tomorrow": "e0adf186016c3bc9"
       },
       "text": "2332c4ebd016d92e"
     },
     "TDO-010.b": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_next_week_and_undone": "ed60d26c205a2301",
+        "tests/e2e/whole/test_today.py::test_next_week_and_undone": "5d2c9715aaccfc1d",
         "tests/integration/test_today.py::test_next_week_and_undone": "ff90a2e279a2b7ba"
       },
       "text": "0cacac13d493ad06"

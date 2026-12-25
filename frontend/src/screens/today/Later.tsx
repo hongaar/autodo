@@ -1,16 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../../app/i18n";
 import { Icon } from "../../ui/Icon";
 import styles from "./Today.module.css";
 
 export type Until = "tomorrow" | "three_days" | "next_week";
 
-const HOLD_MS = 480;
-const REST_MS = 700;
+const EDGE_PX = 8;
+const CHOICES: Until[] = ["tomorrow", "three_days", "next_week"];
 
 /**
- * "Tomorrow", with "In three days" and "Next week" shown by holding it, resting the pointer on it, or
- * keyboard focus (BRF-010, guidelines §2). They follow "Tomorrow" in the page, so Tab reaches them.
+ * "Later": a press shows "Tomorrow", "In three days" and "Next week", and only a press on one of those puts
+ * the card off (BRF-010, guidelines §2). The choices follow "Later" in the page, so Tab reaches them. A second
+ * press, Escape, or a press or focus elsewhere closes them.
  */
 export function Later({
   onLater,
@@ -24,73 +25,71 @@ export function Later({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const held = useRef(false);
-  const wait = (ms: number, then: () => void) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(then, ms);
-  };
-  const stop = () => window.clearTimeout(timer.current);
+  const group = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const choices = menu.current;
+    if (!open || !choices) return;
+    // Near the right edge of a phone the choices move left, so they stay on the screen.
+    const over = choices.getBoundingClientRect().right + EDGE_PX - document.documentElement.clientWidth;
+    if (over > 0) choices.style.translate = `${-over}px 0`;
+    choices.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!group.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", outside);
+    return () => window.removeEventListener("pointerdown", outside);
+  }, [open]);
   return (
     <span
+      ref={group}
       role="group"
       aria-label={t("today.later.label")}
       className={`${styles.later} ${inBar ? styles.laterInBar : ""}`}
-      onPointerLeave={() => {
-        stop();
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        // Only the choices close, not the sheet they are in.
+        event.stopPropagation();
         setOpen(false);
+        button.current?.focus();
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+        // Safari gives a pressed button no focus, so a blur to nowhere can be a press on a choice.
+        const to = event.relatedTarget as Node | null;
+        if (to && !event.currentTarget.contains(to)) setOpen(false);
       }}
     >
       <button
+        ref={button}
         type="button"
         className={inBar ? styles.barButton : styles.cardAction}
         aria-expanded={open}
-        aria-label={`${t("action.tomorrow")}: ${title}`}
-        onFocus={() => setOpen(true)}
-        onPointerEnter={(event) => {
-          if (event.pointerType === "mouse") wait(REST_MS, () => setOpen(true));
-        }}
-        onPointerDown={() => {
-          held.current = false;
-          wait(HOLD_MS, () => {
-            held.current = true;
-            setOpen(true);
-          });
-        }}
-        onPointerUp={stop}
-        onContextMenu={(event) => event.preventDefault()}
-        onClick={() => {
-          if (held.current) {
-            held.current = false;
-            return;
-          }
-          onLater("tomorrow");
-        }}
+        aria-label={`${t("action.later")}: ${title}`}
+        onClick={() => setOpen(!open)}
       >
         <Icon name="alarm" size={inBar ? 18 : 17} />
-        {t("action.tomorrow")}
+        {t("action.later")}
       </button>
       {open && (
-        <span className={styles.laterMenu} data-pop>
-          <button
-            type="button"
-            className={styles.laterChoice}
-            aria-label={`${t("action.three_days")}: ${title}`}
-            onClick={() => onLater("three_days")}
-          >
-            {t("action.three_days")}
-          </button>
-          <button
-            type="button"
-            className={styles.laterChoice}
-            aria-label={`${t("action.next_week")}: ${title}`}
-            onClick={() => onLater("next_week")}
-          >
-            {t("action.next_week")}
-          </button>
+        <span ref={menu} className={styles.laterMenu} data-pop>
+          {CHOICES.map((until) => (
+            <button
+              key={until}
+              type="button"
+              className={styles.laterChoice}
+              aria-label={`${t(`action.${until}`)}: ${title}`}
+              onClick={() => {
+                setOpen(false);
+                onLater(until);
+              }}
+            >
+              {t(`action.${until}`)}
+            </button>
+          ))}
         </span>
       )}
     </span>

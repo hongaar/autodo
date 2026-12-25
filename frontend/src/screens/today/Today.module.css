@@ -146,7 +146,7 @@
   align-items: center;
 }
 
-/* A todo card's done and Tomorrow: plain words with an icon, side by side, no border (#323). */
+/* A todo card's done and Later: plain words with an icon, side by side, no border (#323). */
 .cardActions {
   /* Its words, not its press area, line up with the card's. */
   margin-left: -6px;
@@ -182,7 +182,7 @@
   transform: scale(0.96);
 }
 
-/* Done and Tomorrow in an opened sheet's bar: one filled style (#323). */
+/* Done and Later in an opened sheet's bar: one filled style (#323). */
 .barButton {
   display: inline-flex;
   align-items: center;
@@ -213,6 +213,8 @@
   left: 0;
   top: calc(100% + 4px);
   z-index: 5;
+  /* Scrolled into view when it opens, clear of the phone's bottom bar. */
+  scroll-margin: 8px 0 96px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -225,6 +227,8 @@
 .laterInBar .laterMenu {
   top: auto;
   bottom: calc(100% + 6px);
+  /* The choices are a sheet, not part of the bar, so they take the page's ink. */
+  --ink: var(--bar);
 }
 
 .laterChoice {

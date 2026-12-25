@@ -66,7 +66,7 @@ class Component extends DCLogic {
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
-    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, ev: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
+    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, ev: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
@@ -88,7 +88,7 @@ class Component extends DCLogic {
     if (s.leaving) return;
     const start = () => {
       const c = this.cur();
-      this.put({ leaving: { id, stamp }, laterFor: null, notes: [{ id, stamp, text }, ...c.notes], fresh: { ['note:' + id]: true } });
+      this.put({ leaving: { id, stamp }, notes: [{ id, stamp, text }, ...c.notes], fresh: { ['note:' + id]: true } });
       this.after(1000, () => {
         const d = this.cur();
         const before = this.shown(d).map((x) => x.id);
@@ -107,7 +107,7 @@ class Component extends DCLogic {
     this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
     this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
   }
-  open(id) { this.put({ open: id, opening: true, whole: false, menu: false, copied: null, laterFor: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
+  open(id) { this.put({ open: id, opening: true, whole: false, menu: false, copied: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
   note(key, text, patch, back) {
     const s = this.cur();
     this.put({ ...patch, lines: [...s.lines.filter((x) => x.key !== key), { key, text, back }] });
@@ -161,11 +161,8 @@ class Component extends DCLogic {
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
         isTask: task, openLabel: c.detail || 'Open', doneLabel: c.done,
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
-        canLater: task && !c.noLater, laterOpen: s.laterFor === c.id,
-        pressStart: () => { clearTimeout(this._t); this._long = false; this._t = setTimeout(() => { this._long = true; this.put({ laterFor: c.id }); }, 480); },
-        pressEnd: () => clearTimeout(this._t),
-        noMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
-        tomorrowClick: () => { if (this._long) { this._long = false; return; } this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'); },
+        canLater: task && !c.noLater,
+        tomorrow: () => this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'),
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
         answers: (c.answers || []).map((label) => ({ label, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
@@ -189,7 +186,7 @@ class Component extends DCLogic {
       hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
       isEmpty: n === 0,
       notes: s.notes.map((note) => ({ ...note, cls: s.noteLeaving === note.id ? 'a-fold-now' : s.fresh['note:' + note.id] ? 'a-unfold-late' : '', stampCls: s.fresh['note:' + note.id] ? 'a-thump-late' : '', undo: () => this.undo(note.id) })),
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null, amenu: false }) })),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, amenu: false }) })),
       areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
       ...this.histVals(open ? 'todo:' + open.id : 'none', open ? this.history(open, s) : []),
@@ -200,11 +197,7 @@ class Component extends DCLogic {
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
       openGo: open ? open.go : '', openSources: open ? open.sources.map((label) => ({ label })) : [], openCanLater: open ? !open.noLater : false,
       finishOpen: () => open && this.remove(open.id, open.stamp, open.said), closeSheet: () => this.close(),
-      openLaterOpen: s.laterFor === '@open',
-      openPressStart: () => { clearTimeout(this._t); this._long = false; this._t = setTimeout(() => { this._long = true; this.put({ laterFor: '@open' }); }, 480); },
-      openPressEnd: () => clearTimeout(this._t),
-      openNoMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
-      openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
+      openTomorrow: () => open && this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'),
       openThreeDays: () => open && this.remove(open.id, 'Later', 'Back in three days: ' + lower(open.title) + '.'),
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
       changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
