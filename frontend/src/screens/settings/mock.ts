@@ -126,6 +126,17 @@ function definitions(): Def[] {
       options: world.areas.map((a) => a.key),
     }),
     def({
+      key: "backup.every_minutes",
+      group: "Papers",
+      kind: "number",
+      name: "How often I make a backup",
+      help: "I upload a copy only when something changed since the last one.",
+      default: 60,
+      low: 15,
+      high: 1440,
+      unit: "minutes",
+    }),
+    def({
       key: "money.exchange_rates",
       group: "Money",
       kind: "switch",

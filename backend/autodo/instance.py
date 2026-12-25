@@ -34,7 +34,6 @@ from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
 from autodo.core.scheduler import (
     BANK_INTERVAL,
     BANK_JOB,
-    CLOUD_INTERVALS,
     DEADLINES_JOB,
     FX_INTERVAL,
     FX_JOB,
@@ -43,12 +42,14 @@ from autodo.core.scheduler import (
     INTERVALS,
     PAPER_COPY_INTERVAL,
     PAPER_COPY_JOB,
+    PAPER_COPY_SERVICE_INTERVAL,
     RELEASE_INTERVAL,
     RELEASE_JOB,
     SEARCH_EMBED_INTERVAL,
     SEARCH_EMBED_JOB,
     SEARCH_REINDEX_JOB,
     SWEEP_JOB,
+    SYNC_JOB,
 )
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
 from autodo.notices import TOPICS, Notices, job_topics
@@ -903,10 +904,10 @@ class Instance:
         """Each job's interval; ``mail-sweep`` only while this instance has a mailbox (MIN-002)."""
         if self.unlocked and self.cloud.connected() and not self.holds_lease():
             # a reader runs only the import (SHR-004, STO-008.d)
-            return {"sync": CLOUD_INTERVALS["sync"]}
+            return {SYNC_JOB: self.cloud.interval()}
         intervals = dict(INTERVALS)
         if self.unlocked and self.cloud.connected():
-            intervals.update(CLOUD_INTERVALS)
+            intervals[SYNC_JOB] = self.cloud.interval()
         if self.unlocked and self.mail.sweeps():
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
         if self.unlocked and self.inbox.sweeps():
@@ -914,7 +915,7 @@ class Instance:
         if self.unlocked and self.paper_copy.place() == "this_computer":
             intervals[PAPER_COPY_JOB] = PAPER_COPY_INTERVAL
         elif self.unlocked and self.paper_copy.on_service() is not None:
-            intervals[PAPER_COPY_JOB] = CLOUD_INTERVALS["sync"]  # ARC-014.d
+            intervals[PAPER_COPY_JOB] = PAPER_COPY_SERVICE_INTERVAL  # ARC-014.d
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.banks.fetching():

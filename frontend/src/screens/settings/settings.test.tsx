@@ -29,7 +29,7 @@ spec(["CFG-017.a"], "search covers keys, names and help", async () => {
   const total = (await api.call("settings.list")).settings.length;
   await user.type(search, "minutes");
   expect(screen.getByText("mail.check_minutes")).toBeInTheDocument();
-  expect(screen.getByText(`1 of ${total} settings.`)).toBeInTheDocument();
+  expect(screen.getByText(`2 of ${total} settings.`)).toBeInTheDocument();
   await user.clear(search);
   await user.type(search, "newsletter");
   const rows = document.querySelectorAll("[data-row]");

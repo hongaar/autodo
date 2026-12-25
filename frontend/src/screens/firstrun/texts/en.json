@@ -55,7 +55,7 @@
   "firstrun.ai.connected": "I use {name}.",
   "firstrun.ai.failed": "That did not work. Check the key, or try again.",
   "firstrun.backup.title": "Where shall I keep a backup?",
-  "firstrun.backup.line": "Every night I put a copy of everything in cloud storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.",
+  "firstrun.backup.line": "I keep a fresh copy of everything in cloud storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.",
   "firstrun.backup.drive": "Cloud storage",
   "firstrun.backup.sign_in": "Sign in at {label}",
   "firstrun.backup.sign_in_line": "You sign in there yourself. I only use a folder of my own there.",

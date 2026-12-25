@@ -378,3 +378,19 @@ autodo SHALL offer only the cloud storage services this install can sign in to. 
 - **GIVEN** a fake Proton Drive CLI that quits before its sign-in link, killed for an instruction the processor lacks or saying "CPU lacks AVX support"
 - **WHEN** a user chooses Proton Drive in Connections
 - **THEN** the app SHALL say Proton Drive can't run on this computer, without asking to try again, the log SHALL hold how the CLI ended and what it printed, and nothing SHALL be stored in the vault or `/state`
+
+### Requirement: STO-027 How often the backup runs
+The interval of the `sync` job SHALL be the setting `backup.every_minutes`, 60 minutes by default, between 15 and 1440 minutes.
+
+#### Scenario: STO-027.a The interval is a setting
+- **GIVEN** an instance with cloud storage connected
+- **WHEN** a user sets `backup.every_minutes` to `120`
+- **THEN** the scheduler SHALL start `sync` 120 minutes after its latest run started and not before, and the audit log SHALL record the change; the values `5` and `2000` SHALL be refused
+
+### Requirement: STO-028 Looking is not a change
+When a mailbox, a bank or a calendar feed was last looked at, and the job runs themselves, SHALL NOT count as a change of the database for STO-008.
+
+#### Scenario: STO-028.a No new mail, no new backup
+- **GIVEN** a synced instance with a mail connection
+- **WHEN** `mail-sweep` runs and finds no new mail, a calendar app fetches the calendar feed, and then the `sync` job runs
+- **THEN** no new generation SHALL be published, and after a mail does come in the next `sync` run SHALL publish one

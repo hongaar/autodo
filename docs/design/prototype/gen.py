@@ -2952,7 +2952,7 @@ def runbody(big, px, today):
       <sc-if value="{{{{isS3}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
           <h1 style="{Q}">Where shall I keep a backup?</h1>
-          <p style="{P}">Every night I put a copy of everything in cloud storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.</p>
+          <p style="{P}">I keep a fresh copy of everything in cloud storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.</p>
           {pills("drives")}
           <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
             <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
@@ -2967,7 +2967,7 @@ def runbody(big, px, today):
             <div class="a-in" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: {{{{sheet}}}}; border-radius: 16px; padding: 14px 16px">
               <div style="display: flex; flex-direction: column; gap: 2px">
                 <div style="font-size: 18px; font-weight: 600">{{{{bkTitle}}}}</div>
-                <div style="font-size: 15px">A backup every night at 3. <button onClick="{{{{bkOff}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; font-size: 15px; text-decoration: underline">Take it off</button></div>
+                <div style="font-size: 15px">A backup whenever something changed. <button onClick="{{{{bkOff}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; font-size: 15px; text-decoration: underline">Take it off</button></div>
               </div>
               <span class="a-thump" style="{H(STAMP)}">Connected</span>
             </div>
