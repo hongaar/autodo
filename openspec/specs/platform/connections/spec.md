@@ -300,6 +300,11 @@ A user SHALL be able to connect OpenRouter by signing in: autodo SHALL open Open
 - **WHEN** a user opens every section of the Back office
 - **THEN** no API answer, audit entry or log line SHALL contain `sk-or-test-0123456789`
 
+#### Scenario: CON-017.e Coming back from OpenRouter's own site
+- **GIVEN** a logged-in user whose browser is on OpenRouter's site
+- **WHEN** that site sends the browser to autodo's callback
+- **THEN** autodo SHALL handle the callback without asking to log in again
+
 ### Requirement: CON-018 A guided key
 For a service that has no sign-in autodo may use (`Anthropic`, `OpenAI`), adding it SHALL open a guide: a button that opens the provider's key page in a new tab, a sentence advising a monthly spend limit there, and the key field. A pasted key SHALL be checked at once by fetching the model list (CON-021), and only a key that lists at least one model SHALL be stored.
 

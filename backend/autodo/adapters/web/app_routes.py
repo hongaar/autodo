@@ -27,6 +27,7 @@ from fastapi.responses import (
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.phone import asset_links as app_link_statement
+from autodo.adapters.web.returns import RETURNS
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -39,11 +40,13 @@ NOT_BUILT = "The app is not built. Run `npm run build` in frontend/."  # text-ok
 
 def safe_next(target: str) -> str | None:
     """``target`` when it is an address of the app, else ``None`` (no open redirect).
-    Never an open page such as the login itself, so a login always leaves it."""
+    Never an open page such as the login itself, so a login always leaves it. Of the API, only
+    the addresses a sign-in elsewhere comes back to (API-010.b)."""
+    path = target.split("?")[0]
     if (
         target.startswith("/")
-        and target.split("?")[0].strip("/") not in (*OPEN, "setup")
-        and not target.startswith(("//", "/api/"))
+        and path.strip("/") not in (*OPEN, "setup")
+        and (path in RETURNS or not target.startswith(("//", "/api/")))
         and "\\" not in target
         and "//" not in target
     ):

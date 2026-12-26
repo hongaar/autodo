@@ -167,6 +167,7 @@ from autodo.adapters.web.api.contracts.office import (
 from autodo.adapters.web.phone import PhoneCode as PhoneCodeOf
 from autodo.adapters.web.phone import phone_code as phone_code_of_settings
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
+from autodo.adapters.web.returns import without_session
 from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.banks import REVOLUT, links_by_account
 from autodo.banks import ActionRefused as BankActionRefused
@@ -1162,8 +1163,10 @@ def bank_address(body: BankAddress, user: _deps.User, instance: Inst) -> BankCon
 
 # A page the browser comes back to, not a JSON endpoint: it has no contract (API-004).
 @router.get("/connections/bank/back", name="bank_back", include_in_schema=False)
-def bank_came_back(request: Request, user: _deps.User, instance: Inst) -> RedirectResponse:
-    """The bank's return address: open the session, then the accounts' areas (SEB-002.a)."""
+def bank_came_back(request: Request, user: _deps.Visitor, instance: Inst) -> Response:
+    """The bank's return address: open the session, then the accounts' areas (SEB-002.a, .d)."""
+    if user is None:
+        return without_session(request)
     try:
         made = instance.banks.finish(user, str(request.url))
     except BankActionRefused as exc:
@@ -1235,9 +1238,11 @@ def sign_in_code(body: SignInCode, user: _deps.User, instance: Inst) -> Added:
 # A page the browser comes back to, not a JSON endpoint: it has no contract (API-004).
 @router.get("/connections/ai/openrouter/done", name="sign_in_done", include_in_schema=False)
 def sign_in_done(
-    user: _deps.User, instance: Inst, code: str = "", state: str = ""
-) -> RedirectResponse:
-    """OpenRouter's callback: exchange the code once, then back to Connections (CON-017.a, .c)."""
+    request: Request, user: _deps.Visitor, instance: Inst, code: str = "", state: str = ""
+) -> Response:
+    """OpenRouter's callback: exchange the code once, then to Connections (CON-017.a, .c, .e)."""
+    if user is None:
+        return without_session(request)
     try:
         made = instance.llm.finish_sign_in(user, code, state)
     except ModelRefused:

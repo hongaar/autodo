@@ -351,6 +351,20 @@
       },
       "text": "4222adf1218b981a"
     },
+    "API-010.a": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_back_from_the_banks_own_site": "30c454a8759bd6ac",
+        "tests/integration/web_api/test_bank_api.py::test_a_return_address_puts_nothing_of_its_own_in_the_page": "7614d63018d6b549",
+        "tests/integration/web_api/test_bank_api.py::test_back_from_the_bank_without_a_session": "a0903bde6984a23a"
+      },
+      "text": "16898e5d4ff60f5b"
+    },
+    "API-010.b": {
+      "tests": {
+        "tests/integration/web_api/test_bank_api.py::test_back_from_the_bank_without_a_session": "a0903bde6984a23a"
+      },
+      "text": "25fb900c77f77ab8"
+    },
     "APP-001.a": {
       "tests": {
         "android/core/src/test/kotlin/now/autodo/core/ConnectTest.kt::ConnectTest::a code with the fingerprint of the instance's own certificate": "7c3758dbd1053d91",
@@ -3261,6 +3275,12 @@
         "tests/integration/web_api/test_connections.py::test_the_signed_in_key_stays_hidden": "be323b4275a16308"
       },
       "text": "b14f728e51567af4"
+    },
+    "CON-017.e": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_back_from_openrouters_own_site": "05dd2da2d605341e"
+      },
+      "text": "c674c6f5d6fcb368"
     },
     "CON-018.a": {
       "tests": {
@@ -8359,6 +8379,12 @@
         "tests/integration/test_banks.py::test_an_address_that_answers_another_request": "fb0fd6a8ae098ec9"
       },
       "text": "b5e394b2d86a61b0"
+    },
+    "SEB-002.d": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_back_from_the_banks_own_site": "30c454a8759bd6ac"
+      },
+      "text": "e15a212007a99dd9"
     },
     "SEB-003.a": {
       "tests": {

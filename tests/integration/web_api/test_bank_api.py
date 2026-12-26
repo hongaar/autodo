@@ -7,6 +7,8 @@ Enable Banking and Revolut Business are fakes; every IBAN is made at runtime wit
 
 from __future__ import annotations
 
+import html
+import re
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -17,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
 from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, Tx
+from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
 from tests.fixtures.synthetic.camt import Statement, camt053
 
@@ -174,6 +177,44 @@ def test_a_return_address_that_answers_nothing(site: Site, app: TestClient) -> N
     back = app.get("/api/office/connections/bank/back?state=nobody&code=x")
     assert back.status_code == 303
     assert back.headers["location"] == "/office/connections?bank_error=state"
+
+
+@pytest.mark.spec("API-010.a", "API-010.b")
+def test_back_from_the_bank_without_a_session(site: Site, app: TestClient) -> None:
+    eb, _ = fakes(site)
+    eb.with_bank("Fakebank", Account("Current account"))
+    set_up(app)
+    start = ok(send(app, "POST", "/connections/bank/start", {"name": "Fakebank"}))
+    landed = urlsplit(eb.sign_in(start["url"]))
+    out = site.client()
+    page = out.get(f"{landed.path}?{landed.query}")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    refresh = re.search(r'http-equiv="refresh" content="0;url=([^"]+)"', page.text)
+    assert refresh is not None
+    again = html.unescape(refresh[1])
+    assert again.startswith(f"{landed.path}?{landed.query}")
+    asked = out.get(again)
+    assert asked.status_code == 303
+    login = urlsplit(asked.headers["location"])
+    assert login.path == "/login"
+    assert ok(send(app, "GET", "/connections"))["bank_connections"] == []
+    answer = out.post(
+        "/api/firstrun/login",
+        json={"user": "alex", "password": PASSWORD, "next": parse_qs(login.query)["next"][0]},
+        headers={"Origin": ORIGIN},
+    )
+    back = out.get(ok(answer)["to"])
+    assert back.headers["location"].startswith("/office/connections?bank=")
+    assert len(ok(send(app, "GET", "/connections"))["bank_connections"]) == 1
+
+
+@pytest.mark.spec("API-010.a")
+def test_a_return_address_puts_nothing_of_its_own_in_the_page(site: Site) -> None:
+    for path in ("bank/back", "ai/openrouter/done"):
+        page = site.client().get(f'/api/office/connections/{path}?state="><script>x</script>')
+        assert page.status_code == 200
+        assert "<script" not in page.text
 
 
 def test_remove(site: Site, app: TestClient) -> None:
