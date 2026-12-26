@@ -197,7 +197,6 @@ export function OpenedCard({
             <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
               <ChangeHow
                 card={card.id}
-                area={area}
                 start={detail.choices}
                 onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
               />

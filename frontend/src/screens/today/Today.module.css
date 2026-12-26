@@ -349,34 +349,52 @@
   margin-top: 0;
 }
 
-/* The choices "Improve this" unfolds in the sheet's foot (BRF-021). */
+/* The choices "Improve this" unfolds in the sheet's foot, lined up with the words of its row (BRF-021). */
 .change {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 2px solid var(--ink);
-  border-radius: 18px;
-  font-size: 15px;
+  gap: 6px;
+  padding: 0 0 4px 28px;
 }
 
-.change section h2 {
-  margin-top: 0;
-}
-
-/* A long address wraps: its words start at the left, like the labels. */
-.change section button {
+/* One correction: what it does, and under it what comes of it or whom it is about. */
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--control);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
   text-align: left;
+}
+
+.choice span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.choice small {
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .tell {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .field {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   min-height: var(--control);
   padding: 0 12px;
   border: 2px solid var(--ink);
