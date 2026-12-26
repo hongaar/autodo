@@ -218,6 +218,8 @@ CHANGE_CODES = frozenset(
         "tuning.example_back",
         "tuning.example_forgotten",
         "tuning.set",
+        "update.not_wanted",
+        "update.wanted",
         "user.added",
         "user.password",
         "user.recovered",

@@ -10,7 +10,7 @@ from typing import Any, Literal
 from pydantic import Field
 
 from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money, Stock
-from autodo.adapters.web.api.contracts._common import Place
+from autodo.adapters.web.api.contracts._common import Place, Update
 
 Trust = Literal["ask_first", "when_sure", "whenever_can"]
 """How much I do on my own (AUT-009)."""
@@ -965,6 +965,7 @@ class Version(Model):
     checked_at: datetime | None
     newer: str | None
     failed: bool
+    update: Update | None
 
 
 class Said(Model):
@@ -1420,6 +1421,7 @@ ENDPOINTS = [
     Endpoint("office.health", "GET", "/office/installation/health", InstallationHealth),
     Endpoint("office.check_release", "POST", "/office/installation/check", Version),
     Endpoint("office.release_check", "PUT", "/office/installation/check", Done, body=Switch),
+    Endpoint("office.update", "PUT", "/office/installation/update", Done, body=Switch),
     Endpoint("office.rename", "PUT", "/office/installation/name", Done, body=Name),
     Endpoint("office.network", "PUT", "/office/installation/network", Done, body=Network),
     Endpoint("office.add_login", "POST", "/office/installation/logins", Done, body=NewLogin),

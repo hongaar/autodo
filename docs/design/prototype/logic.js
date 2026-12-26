@@ -48,6 +48,16 @@ class Component extends DCLogic {
         meta: 'Car · Household', body: 'Last year you went to Garage Smit. They have slots in the last week of January.', facts: 'Expires  14 Feb 2027\nLast     Garage Smit, € 59', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }
     };
   }
+  // A new version of autodo (#540): last on Today, and it never counts for the weather. `news` says how this page can
+  // update: 'launcher' (opened on the computer autodo runs on), 'nas' (the nightly task) or 'steps' (anywhere else).
+  update(s) {
+    const c = { id: 'update', area: null, kind: 'question', due: 99, title: 'Version 0.9.3 is out', stamps: { 'Not now': 'Put away' },
+      said: { 'Not now': "I'll tell you about the next version.", 'Update tonight': "I'll update tonight. Log in again tomorrow.", 'Update': 'autodo is now version 0.9.3.' } };
+    if (s.news === 'nas') return { ...c, why: 'I can update tonight. Tomorrow you log in again, and everything is where you left it.', answers: ['Update tonight', 'Not now'] };
+    if (s.news === 'steps') return { ...c, why: 'You update me on the computer I run on.', answers: ['Show me how', 'Not now'], go: 'Show me how' };
+    if (s.upd) return { ...c, title: 'Updating to version 0.9.3', why: 'Your browser asks to open autodo. Allow it, and answer y in the window that opens. This page comes back by itself.', answers: ['Try again', 'Stop waiting'] };
+    return { ...c, why: 'I can update now. After that you log in again, and everything is where you left it.', answers: ['Update', 'Not now'] };
+  }
   // What happened to a todo (#450): what autodo made it from and why, and what you did since.
   history(t, s) {
     const src = t.mail ? 'the mail "' + t.mail.subject + '" from ' + t.mail.from : t.sources && t.sources[0] ? t.sources[0].replace(/, in (Papers|Money)$/, '') : '';
@@ -68,13 +78,20 @@ class Component extends DCLogic {
     const sit = this.props.situation ?? 'Mostly clear';
     return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, ev: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
   }
+  pickUpdate(c, label) {
+    if (label === 'Update') this.put({ upd: true });
+    else if (label === 'Stop waiting') this.put({ upd: false });
+    else if (label === 'Show me how') { try { location.href = '__COMP__'; } catch (e) {} }
+    else if (label !== 'Try again') this.remove(c.id, label === 'Not now' ? 'Put away' : 'Noted', c.said[label]);
+  }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   live(s) {
     const all = this.all();
-    return this.initial(s.sit).filter((id) => !s.gone[id]).map((id) => all[id]).filter((c) => s.area === 'Everything' || !c.area || c.area === s.area);
+    const list = this.initial(s.sit).filter((id) => !s.gone[id]).map((id) => all[id]).filter((c) => s.area === 'Everything' || !c.area || c.area === s.area);
+    return s.news && !s.gone.update ? [...list, this.update(s)] : list;
   }
-  word(list) { return list.some((c) => c.due <= 0) ? 'Rain today.' : (list.length >= 3 || list.some((c) => c.due <= 1)) ? 'Clouding over.' : list.length ? 'Mostly clear.' : 'All clear.'; }
+  word(every) { const list = every.filter((c) => c.id !== 'update'); return list.some((c) => c.due <= 0) ? 'Rain today.' : (list.length >= 3 || list.some((c) => c.due <= 1)) ? 'Clouding over.' : list.length ? 'Mostly clear.' : 'All clear.'; }
   head(s) { const l = this.live(s); return l.some((c) => c.id === 'fog') ? 'Foggy.' : this.word(l); }
   change(patch) {
     const s = this.cur();
@@ -82,7 +99,8 @@ class Component extends DCLogic {
     this.put({ ...patch, flash });
     this.after(800, () => this.put({ fresh: {}, flash: false }));
   }
-  shown(s) { const l = this.live(s); return s.more ? l : l.slice(0, 3); }
+  // The first three, and a new version always after them.
+  shown(s) { const l = this.live(s); return s.more ? l : [...l.filter((c) => c.id !== 'update').slice(0, 3), ...l.filter((c) => c.id === 'update')]; }
   remove(id, stamp, text) {
     const s = this.cur();
     if (s.leaving) return;
@@ -139,7 +157,7 @@ class Component extends DCLogic {
     const ink = night ? '#FFDDE4' : '#1F2DBA';
     const stamp = night ? '#FF9A90' : '#C2271D';
     const inArea = this.live(s);
-    const n = inArea.length;
+    const n = inArea.filter((c) => c.id !== 'update').length;
     const rest = inArea.filter((c) => c.id !== 'fog');
     const names = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
     const headline = this.head(s);
@@ -151,7 +169,7 @@ class Component extends DCLogic {
       'Foggy.': "I can't see your mail right now. Otherwise: " + this.word(rest).toLowerCase()
     };
     const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-    const shown = s.more ? inArea : inArea.slice(0, 3);
+    const shown = this.shown(s);
     const cards = shown.map((c, i) => {
       const leaving = !!s.leaving && s.leaving.id === c.id;
       const task = c.kind === 'task';
@@ -165,7 +183,7 @@ class Component extends DCLogic {
         tomorrow: () => this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'),
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
-        answers: (c.answers || []).map((label) => ({ label, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
+        answers: (c.answers || []).map((label, i) => ({ label, main: c.id !== 'update' || i === 0, quiet: c.id === 'update' && i > 0, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => c.id === 'update' ? this.pickUpdate(c, label) : this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
       };
     });
     // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).
@@ -183,8 +201,8 @@ class Component extends DCLogic {
         keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }) })),
       paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       headline, sub: subs[headline], headCls: s.flash ? 'a-sweep' : '', subCls: s.flash ? 'a-in' : '', cards,
-      hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
-      isEmpty: n === 0,
+      hasMore: !s.more && n > 3, moreLabel: 'and ' + (n - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
+      isEmpty: inArea.length === 0,
       notes: s.notes.map((note) => ({ ...note, cls: s.noteLeaving === note.id ? 'a-fold-now' : s.fresh['note:' + note.id] ? 'a-unfold-late' : '', stampCls: s.fresh['note:' + note.id] ? 'a-thump-late' : '', undo: () => this.undo(note.id) })),
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, amenu: false }) })),
       areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],

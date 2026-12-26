@@ -11,8 +11,9 @@ import type { Step } from "../../screens/history/contract";
 import { Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { CardView, type Presses } from "../../screens/today/CardView";
-import type { Card as TodayCard } from "../../screens/today/contract";
+import type { Update as NewerUpdate, Card as TodayCard } from "../../screens/today/contract";
 import { Later } from "../../screens/today/Later";
+import { UpdateNotice } from "../../screens/today/UpdateNotice";
 import { AreaMark } from "../AreaMark";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Back, Button, OpenLink } from "../Button";
@@ -209,6 +210,11 @@ function Pieces({ theme }: { theme: string }) {
         <Later title={`On a card (${theme})`} onLater={() => {}} />
         <Later title={`In a bar (${theme})`} onLater={() => {}} inBar />
       </div>
+
+      <Label as="h3">A newer version, under Today's cards</Label>
+      {NEWER.map((update) => (
+        <UpdateNotice key={update.way} update={update} onTonight={() => {}} onNotNow={() => {}} />
+      ))}
 
       <Label as="h3">A picker on a heading line: an outlined pill, never a card</Label>
       <GalleryPicker areaId={areaId} />
@@ -597,6 +603,15 @@ const sheetEvent = (id: string, title: string, day: string, place: string): Even
   link: null,
 });
 const NO_PRESSES: Presses = { open: () => {}, done: () => {}, answer: () => {}, later: () => {} };
+/** A newer version on Today, as each install can get it (REL-024 to REL-026). */
+const NEWER: NewerUpdate[] = (["link", "tonight", "steps"] as const).map((way) => ({
+  version: "1.2.0",
+  changelog: null,
+  way,
+  wanted: false,
+  went_back: false,
+}));
+
 /** Today's question on the item it is about, right under In short (BRF-025). */
 const SHEET_QUESTION: TodayCard = {
   id: "gallery-question",

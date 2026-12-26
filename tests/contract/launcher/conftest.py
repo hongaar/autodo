@@ -228,6 +228,7 @@ class Host:
             env.update(
                 APPDATA=str(self.home / ".config"),
                 LOCALAPPDATA=str(self.localappdata),
+                AUTODO_LINK_KEY="NOWHERE:\\autodo",  # never this computer's own link (LCH-025)
                 POWERSHELL_TELEMETRY_OPTOUT="1",
                 POWERSHELL_UPDATECHECK="Off",
                 DOTNET_CLI_TELEMETRY_OPTOUT="1",

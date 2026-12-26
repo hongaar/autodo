@@ -196,10 +196,10 @@ My data and your settings stay: they live on the `state` volume, which is in eve
 `state`, and an update replaces only the program around it. Afterwards you
 [log in](/docs/getting-started/#after-restart) and carry on where you were.
 
-- **autodo:** open **Project**, then `autodo`, then **Action**, then **Stop**. Then **Action**, then **Build**,
-  which fetches my newest version. That works because of the line `pull_policy: always` under my `image:` line in
-  the project file. If yours doesn't have it, add it under **YAML Configurations** before you build. Container
-  Manager shows no update button for me under **Image**.
+- **autodo:** [let me update at night](#nightly), when you ask me to. Or do it by hand: open **Project**, then `autodo`,
+  then **Action**, then **Stop**. Then **Action**, then **Build**, which fetches my newest version. That works because
+  of the line `pull_policy: always` under my `image:` line in the project file. If yours doesn't have it, add it under
+  **YAML Configurations** before you build. Container Manager shows no update button for me under **Image**.
 
 ::: with ollama
 - **Ollama:** put the new version in its `image:` line and **Build**. The model stays, because its volume stays.
@@ -210,9 +210,103 @@ My data and your settings stay: they live on the `state` volume, which is in eve
   put its tag and digest in the project file and **Build**. Bridge stays logged in, because its volume stays.
 :::
 
-An update can't be undone: once a new version has opened my data, an older one refuses it. Never delete the
+Once a new version has opened my data, an older one refuses it, so you can't go back by hand. Never delete the
 `state` volume: that does delete my data on the NAS. Keep a copy in your [online storage](/docs/cloud-storage/) in
 case the NAS or its disk breaks.
+
+### Let me update at night {#nightly}
+
+With one task in DSM, you press **Update tonight** on Today or under **This installation**, and the NAS does the rest.
+The task looks once a night. It does nothing unless someone pressed the button.
+
+1. In DSM, open **Control Panel**, then **Task Scheduler**. Choose **Create**, **Scheduled Task**, **User-defined
+   script**.
+2. Under **General**, name it `Update autodo` and choose the user `root`, which Docker needs.
+3. Under **Schedule**, choose **Daily**, at a quiet time such as 03:30.
+4. Under **Task Settings**, paste this script. To hear about it when an update fails, tick **Send run details by
+   email**, and only when the script ends abnormally.
+
+```
+#!/bin/sh
+# Updates autodo, only when someone pressed Update tonight. autodo.now/docs/nas#nightly
+PATH=$PATH:/usr/local/bin
+C=autodo
+COPY=autodo-before-update
+
+docker exec "$C" autodo update-wanted >/dev/null 2>&1 || exit 0
+
+label() { docker inspect -f "{{index .Config.Labels \"com.docker.compose.$1\"}}" "$C"; }
+PROJECT=$(label project) DIR=$(label project.working_dir)
+FILE=$(label project.config_files) SERVICE=$(label service)
+STATE=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/state"}}{{.Name}}{{end}}{{end}}' "$C")
+TAG=$(docker inspect -f '{{.Config.Image}}' "$C")
+OLD=$(docker inspect -f '{{.Image}}' "$C")
+[ -n "$PROJECT" ] && [ -n "$FILE" ] && [ -n "$SERVICE" ] && [ -n "$STATE" ] && [ -n "$OLD" ] ||
+  { echo "autodo does not run in a Container Manager project"; exit 1; }
+
+start() {
+  docker compose -p "$PROJECT" --project-directory "$DIR" -f "$FILE" \
+    up -d --no-deps --pull never "$SERVICE"
+}
+healthy() {
+  n=0
+  until docker exec "$C" autodo healthcheck >/dev/null 2>&1; do
+    n=$((n + 1))
+    [ "$n" -le 60 ] || return 1
+    sleep 5
+  done
+}
+copy() { # from, to
+  docker run --rm --network none --user 0:0 --entrypoint sh -v "$1:/from:ro" -v "$2:/to" "$OLD" \
+    -c 'find /to -mindepth 1 -delete && cp -a /from/. /to/'
+}
+
+if ! docker pull -q "$TAG"; then
+  docker tag "$OLD" "$TAG"
+  echo "the new version could not be fetched; nothing changed"
+  exit 1
+fi
+NEW=$(docker image inspect -f '{{.Id}}' "$TAG")
+[ "$NEW" != "$OLD" ] || { echo "no newer version yet"; exit 0; }
+VERSION=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$NEW")
+
+docker stop "$C"
+docker volume rm "$COPY" >/dev/null 2>&1
+if ! copy "$STATE" "$COPY"; then
+  docker volume rm "$COPY" >/dev/null 2>&1
+  docker tag "$OLD" "$TAG"
+  docker start "$C"
+  echo "no copy could be made, perhaps because the disk is full; nothing changed"
+  exit 1
+fi
+
+if start && healthy; then
+  docker image rm "$OLD" >/dev/null 2>&1
+  echo "updated to $VERSION"
+  exit 0
+fi
+
+echo "$VERSION did not start; going back"
+docker stop "$C"
+docker tag "$OLD" "$TAG"
+if copy "$COPY" "$STATE" && { start || docker start "$C"; } && healthy; then
+  docker exec "$C" autodo update-wanted --went-back "$VERSION"
+  echo "went back, and nothing is lost"
+else
+  echo "going back failed too; the volume $COPY holds the data from before the update"
+fi
+exit 1
+```
+
+5. Select the task and choose **Run** once. That tells me the NAS looks every night. From then on I show **Update
+   tonight** when a new version is out.
+
+To update right away, press **Update tonight**, then **Run** in Task Scheduler.
+
+The task fetches the new version, stops me, copies my data to the volume `autodo-before-update`, and starts the new
+version. If that doesn't start, it puts my data and the version from before back, and I tell you so. It keeps one
+such copy, which takes as much room as my data does, and leaves Ollama and Proton Bridge alone. I only ever tell the
+task that an update is wanted: which version comes, and how, is up to the NAS.
 
 ## Keep it safe {#safety}
 

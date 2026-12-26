@@ -25,6 +25,8 @@ MOUNT_ROOT_ENV = "AUTODO_MOUNT_ROOT"
 """Formerly the root of the optional ``/backup`` and ``/shared`` mounts; no longer read."""
 RUNTIME_ENV = "AUTODO_RUNTIME"
 """Set by the Windows launcher to ``wslc`` (CTR-005.c); not set by the other runtimes."""
+UPDATE_LINK_ENV = "AUTODO_UPDATE_LINK"
+"""``1`` when the launcher registered its update link on this computer (LCH-025)."""
 DEFAULT_STATE = Path("/state")
 _OCTAL = re.compile(r"\\([0-7]{3})")
 
@@ -73,6 +75,8 @@ class ContainerLayout:
     routes: Path = Path("/proc/net/route")
     runtime: str = ""
     """The runtime the launcher reported (``AUTODO_RUNTIME``), or empty."""
+    update_link: bool = False
+    """The launcher registered its update link (``AUTODO_UPDATE_LINK``)."""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> ContainerLayout:
@@ -82,6 +86,7 @@ class ContainerLayout:
             mountinfo=Path(environ.get(MOUNTINFO_ENV) or "/proc/self/mountinfo"),
             routes=Path(environ.get(ROUTES_ENV) or "/proc/net/route"),
             runtime=environ.get(RUNTIME_ENV) or "",
+            update_link=environ.get(UPDATE_LINK_ENV) == "1",
         )
 
     def is_mount(self, path: Path) -> bool:

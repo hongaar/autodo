@@ -116,6 +116,11 @@
   padding-left: 18px;
 }
 
+/* A newer version, under the cards: a sheet of its own, without an area's edge (REL-024). */
+.notice {
+  margin-bottom: 8px;
+}
+
 .cardTitle {
   margin: 0;
   font-size: 18px;

@@ -63,6 +63,7 @@ FAMILIES: Mapping[str, Kind] = {
     "subject": ITEMS,
     "todo": ITEMS,
     "tuning": SETTINGS,
+    "update": SETTINGS,
     "user": LOGINS,
     "vat": ITEMS,
 }

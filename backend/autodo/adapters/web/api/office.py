@@ -20,6 +20,7 @@ from autodo.adapters.tls import load_cert
 from autodo.adapters.web import cookies
 from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._updates import update_of
 from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts.office import (
     Added,
@@ -198,6 +199,7 @@ from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Fact
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
+from autodo.release_check import NothingToUpdate
 from autodo.restore import RestoreFailed, unsaved
 from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
@@ -260,7 +262,7 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
     needs = sum(1 for _ in instance.mail.unreachable())
     backup_at, sync_failed = sync_state(instance)
     report = health(web)
-    release = instance.release_check.result()
+    release = instance.release_check.newer()
     return Home(
         logbook=LogbookState(since_yesterday=lines, last=last),
         know=KnowState(
@@ -282,7 +284,7 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
         installation=InstallationState(
             name=instance.instance_name(),
             version=running(instance),
-            newer=release.available,
+            newer=None if release is None else str(release[0]),
             needs_you=0
             if report is None
             else sum(r.status is not Status.OK for r in report.results),
@@ -1913,15 +1915,17 @@ def running(instance: Instance) -> str:
     return "" if found is None else str(found)
 
 
-def version(instance: Instance) -> Version:
+def version(request: Request, instance: Instance) -> Version:
     check = instance.release_check
     result = check.result()
+    update = update_of(check.update(_deps.page(request)[0]))
     return Version(
         running=running(instance),
         check=check.enabled(),
         checked_at=result.checked_at,
-        newer=result.available,
+        newer=None if update is None else update.version,
         failed=result.checked_at is not None and not result.ok,
+        update=update,
     )
 
 
@@ -1961,7 +1965,7 @@ def installation(request: Request, user: _deps.User, instance: Inst, web: WebApp
         hostnames=hostnames,
         tailnet=instance.calendar.published().tailnet_url if settings.tailnet else None,
         certificate=certificate(web),
-        version=version(instance),
+        version=version(request, instance),
         logins=logins(instance, user),
     )
 
@@ -1996,17 +2000,30 @@ def health_answer(report: HealthReport | None) -> InstallationHealth:
 
 
 @router.post("/installation/check", response_model=Version)
-def check_release(user: _deps.User, instance: Inst) -> Version:
+def check_release(request: Request, user: _deps.User, instance: Inst) -> Version:
     """Check now (REL-019): one check, run and recorded as a job, only while the check is on."""
     if not instance.release_check.enabled():
         raise ApiError(409, "check_off")
     instance.run_job(RELEASE_JOB, started_by=f"user:{user}")
-    return version(instance)
+    return version(request, instance)
 
 
 @router.put("/installation/check", response_model=Done)
 def set_release_check(body: Switch, user: _deps.User, instance: Inst) -> Done:
     instance.release_check.set_enabled(user, body.on)
+    return Done()
+
+
+@router.put("/installation/update", response_model=Done)
+def update(request: Request, body: Switch, user: _deps.User, instance: Inst) -> Done:
+    """Update tonight, or not after all (REL-026). The app only leaves a note (constitution P1)."""
+    if not body.on:
+        instance.release_check.dont(user)
+        return Done()
+    try:
+        instance.release_check.want(user, _deps.page(request)[0])
+    except NothingToUpdate:
+        raise ApiError(409, "conflict") from None
     return Done()
 
 

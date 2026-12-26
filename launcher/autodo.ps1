@@ -12,6 +12,9 @@
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
+# Install and upgrade also register the link that the Update button in the web page opens, for the
+# current user. It runs `autodo update-link`, which asks before it upgrades.
+#
 # Environment: AUTODO_INSTANCE (default autodo), AUTODO_SITE (default https://autodo.now),
 # AUTODO_HEALTH_TIMEOUT (seconds, default 180).
 #
@@ -44,12 +47,15 @@ $Tty = Get-Env 'AUTODO_TTY' ''
 $Label = 'now.autodo.launcher'
 $State = "$Instance-state"
 $Pre = "$Instance-state-pre-"
+# The update link (LCH-025): what registers the scheme `autodo` for this user. Tests give another key.
+$LinkKey = Get-Env 'AUTODO_LINK_KEY' 'HKCU:\Software\Classes\autodo'
 $InstallPage = 'https://autodo.now/#windows'
 # The release workflow's keyless signing identity (LCH-013); the same values as /install shows.
 $Signer = 'https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main'
 $Issuer = 'https://token.actions.githubusercontent.com'
 $Runtime = 'wslc'
 $Work = $null
+$HoldWindow = $false  # the update link's window stays open until the user closes it (LCH-026)
 
 function Say([string]$Text = '') { [Console]::Out.WriteLine($Text) }
 function Warn([string]$Text) { [Console]::Error.WriteLine("autodo: $Text") }
@@ -58,6 +64,12 @@ function Die([string]$Text) {
     Exit-Launcher 1
 }
 function Exit-Launcher([int]$Code) {
+    if ($script:HoldWindow) {
+        $script:HoldWindow = $false
+        [Console]::Out.Write('Press Enter to close this window. ')
+        $null = Read-Confirmation
+        Say
+    }
     if ($script:Work -and (Test-Path -LiteralPath $script:Work)) {
         Remove-Item -LiteralPath $script:Work -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -252,12 +264,43 @@ function Compare-Version([string]$A, [string]$B) {
 # -- the container ------------------------------------------------------------
 function Get-Url { return "https://localhost:$($S.port)/" }
 
+# -- the update link (LCH-025, P14) ---------------------------------------------
+# Only the default instance has the link, so another one never takes it over.
+function Test-Link {
+    return (($Instance -ceq 'autodo') -and $OnWindows -and (Test-Path -LiteralPath "$LinkKey\shell\open\command"))
+}
+
+# The command holds no %1: the link's text never reaches the launcher (LCH-026.c).
+function Register-Link {
+    $launcher = Join-Path $LauncherDir 'autodo.ps1'
+    if ($Instance -cne 'autodo' -or -not $OnWindows -or -not (Test-Path -LiteralPath $launcher -PathType Leaf)) { return }
+    $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    try {
+        $null = New-Item -Force -Path "$LinkKey\shell\open\command"
+        Set-ItemProperty -LiteralPath $LinkKey -Name '(default)' -Value 'URL:Update autodo'
+        Set-ItemProperty -LiteralPath $LinkKey -Name 'URL Protocol' -Value ''
+        Set-ItemProperty -LiteralPath "$LinkKey\shell\open\command" -Name '(default)' -Value "`"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$launcher`" update-link"
+    } catch {
+        Remove-Link
+        Say "Updating from the web page isn't available: the link for it could not be registered. ``autodo upgrade`` works."
+    }
+}
+
+function Remove-Link {
+    if ($Instance -ceq 'autodo' -and $OnWindows -and (Test-Path -LiteralPath $LinkKey)) {
+        Remove-Item -LiteralPath $LinkKey -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Start-Container([string]$Ref) {
     if ($S.lan -eq '1') { $publish = "$($S.port):8443" } else { $publish = "127.0.0.1:$($S.port):8443" }
     # AUTODO_RUNTIME tells the app that wslc delivers this computer's connections from a link-local
     # address (CTR-005.c). wslc has no --security-opt to turn new privileges off with (LCH-017).
     $runArgs = @('run', '-d', '--name', $Instance, '--label', "$Label=$Instance", '--restart', 'always',
-        '--cap-drop', 'ALL', '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
+        '--cap-drop', 'ALL', '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc')
+    # Tells the app that the link is there, so it can offer Update (REL-025).
+    if (Test-Link) { $runArgs += @('-e', 'AUTODO_UPDATE_LINK=1') }
+    $runArgs += @('-v', "${State}:/state")
     if ($S.papers) {
         # The one host folder (LCH-022, P14): the readable copy of the papers.
         $runArgs += @('-v', "$($S.papers):/papers", '-e', "AUTODO_PAPERS_HOST_PATH=$($S.papers)")
@@ -366,6 +409,7 @@ function Invoke-Install([string[]]$Options) {
 
     $S.runtime = $Runtime; $S.channel = $channel; $S.port = $port; $S.lan = $lan; $S.papers = $papers
     $S.image = $N.image; $S.version = $N.version; $S.digest = $N.digest
+    Register-Link
     Start-Container $ref
     Save-Settings
     if (-not (Wait-Healthy)) {
@@ -545,6 +589,7 @@ function Invoke-Upgrade([string[]]$Options) {
         Die "could not copy the state before upgrading; autodo $oldVersion is running again, nothing was changed"
     }
     Remove-Container
+    Register-Link
     Start-Container $newRef
     if (Wait-Healthy) {
         $dropped = $S.previous_digest
@@ -571,6 +616,32 @@ function Invoke-Upgrade([string[]]$Options) {
         Die "autodo $($N.version) did not start, and $oldVersion did not come back either. The state from before is in volume $copy; see ``autodo logs``."
     }
     Die "autodo $($N.version) did not start, so autodo $oldVersion is running again with the state from before the upgrade."
+}
+
+# LCH-026: what the update link runs. It takes nothing from the link and asks before it upgrades.
+function Invoke-UpdateLink {
+    if (-not (Test-Terminal)) {
+        Die "this opens from the Update button in autodo's web page; in a terminal, use ``autodo upgrade``"
+    }
+    $script:HoldWindow = $true
+    try { Confirm-Upgrade } catch { Die "the update stopped: $_" }
+}
+
+function Confirm-Upgrade {
+    Read-Settings
+    Read-Newest $S.channel
+    if ((Compare-Version $S.version $N.version) -ge 0) {
+        Say "autodo $($S.version) is up to date ($($S.channel))."
+        return
+    }
+    Say "autodo on this computer: $($S.version)"
+    Say "The newest version:      $($N.version)"
+    Say "What's new: $($N.changelog)"
+    Say
+    Say 'Updating takes a few minutes. After that you log in to autodo again.'
+    [Console]::Out.Write('Update now? [y/N] ')
+    $answer = Read-Confirmation
+    if ($answer -in @('y', 'yes')) { Invoke-Upgrade @() } else { Say 'Nothing was changed.' }
 }
 
 # Keep the two newest pre-upgrade copies.
@@ -606,14 +677,18 @@ function Invoke-Rollback {
     Say "autodo $($S.version) is running again with the state from before the upgrade: $(Get-Url)"
 }
 
+function Test-Terminal {
+    if ($Tty) { return (Test-Path -LiteralPath $Tty -PathType Leaf) }
+    return (-not [Console]::IsInputRedirected -and [Environment]::UserInteractive)
+}
+
 function Read-Confirmation {
+    if (-not (Test-Terminal)) { return $null }
     if ($Tty) {
-        if (-not (Test-Path -LiteralPath $Tty -PathType Leaf)) { return $null }
         $lines = @([IO.File]::ReadAllLines($Tty))
         if ($lines.Count -eq 0) { return '' }
         return $lines[0]
     }
-    if ([Console]::IsInputRedirected -or -not [Environment]::UserInteractive) { return $null }
     return [Console]::ReadLine()
 }
 
@@ -649,6 +724,7 @@ function Invoke-Uninstall([string[]]$Options) {
         Say "Your data is kept in volume $State. ``autodo install`` uses it again;"
         Say "``wslc volume rm $State`` deletes it, as does ``autodo uninstall --purge``."
     }
+    Remove-Link
     Remove-Item -LiteralPath $Settings -Force
     # The launcher goes too, unless another instance still uses it.
     if (-not (Get-ChildItem -LiteralPath $ConfigDir -Filter '*.env' -ErrorAction SilentlyContinue)) {
@@ -707,6 +783,7 @@ switch -CaseSensitive ($command) {
     'stop' { Invoke-Stop }
     'open' { Invoke-Open }
     'upgrade' { Invoke-Upgrade $rest }
+    'update-link' { Invoke-UpdateLink }
     'rollback' { Invoke-Rollback }
     'papers' { Invoke-Papers $rest }
     'lan' { Invoke-Lan $rest }

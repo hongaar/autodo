@@ -115,5 +115,13 @@
   "today.change.remember": "Onthoud dit",
   "today.change.failed": "Dat lukte niet. Probeer het nog eens.",
   "today.change.line.mute": "Geen todo's meer van {sender}.",
-  "today.change.line.how": "Onthouden: {text}"
+  "today.change.line.how": "Onthouden: {text}",
+  "today.update": "Versie {version} is uit",
+  "today.update.waiting": "Bijwerken naar versie {version}",
+  "today.update.link": "Ik kan nu bijwerken. Daarna log je opnieuw in en staat alles waar je het liet.",
+  "today.update.tonight": "Ik kan vannacht bijwerken. Morgen log je opnieuw in en staat alles waar je het liet.",
+  "today.update.steps": "Je werkt mij bij op de computer waar ik op draai.",
+  "today.update.went_back": "Ik probeerde versie {version}, maar die startte niet. Ik ben terug en er is niets kwijt.",
+  "today.line.update.not_now": "Ik vertel je over de volgende versie.",
+  "today.line.update.tonight": "Ik werk vannacht bij. Log morgen opnieuw in."
 }

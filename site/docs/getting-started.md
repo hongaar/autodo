@@ -77,6 +77,16 @@ At first only this computer can open me. To open me from your phone or another c
 I only ever answer devices on your own network. To open me away from home too, put me on your own tailnet:
 see [Open me from anywhere](/docs/nas/#tailnet), which works the same on this computer.
 
+## Update me {#update}
+
+When a new version is out, I say so on Today and in the Back office, under **This installation**. Press **Update** there
+on the computer I run on. Your browser asks to open autodo: allow it, and answer `y` in the window that opens. I copy
+your data first, and go back by myself when the new version doesn't start. It takes a few minutes, and then you log in
+again.
+
+No **Update** button? It shows only at `https://localhost`, on the computer I run on. From another device, or when I run
+in WSL, run `autodo upgrade` on that computer. On a NAS, [let me update at night](/docs/nas/#nightly).
+
 ## Without the autodo command {#by-hand}
 
 You can also run me with Docker or Podman yourself:

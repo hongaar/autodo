@@ -12,6 +12,9 @@
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
+# On a computer with a desktop, install and upgrade also register the link that the Update button in
+# the web page opens. It runs `autodo update-link`, which asks before it upgrades.
+#
 # Environment: AUTODO_INSTANCE (default autodo), AUTODO_RUNTIME (docker or podman),
 # AUTODO_SITE (default https://autodo.now), AUTODO_HEALTH_TIMEOUT (seconds, default 180).
 #
@@ -30,6 +33,10 @@ TTY=${AUTODO_TTY:-/dev/tty}
 LABEL=now.autodo.launcher
 STATE=$INSTANCE-state
 PRE=$INSTANCE-state-pre-
+# The update link (LCH-025): what registers the scheme `autodo` for this user.
+APPS_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+LINK_NAME=autodo-update.desktop
+LINK_FILE=$APPS_DIR/$LINK_NAME
 INSTALL_PAGE=https://autodo.now/#install
 # The release workflow's keyless signing identity (LCH-013); the same values as /install shows.
 SIGNER=https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main
@@ -224,12 +231,60 @@ run_container() { # image reference
     */snap/bin/*) ;;
     *) set -- "$@" --security-opt no-new-privileges ;;
   esac
-  set -- "$@" -p "$publish" -v "$STATE:/state"
+  set -- "$@" -p "$publish"
+  # Tells the app that the link is there, so it can offer Update (REL-025).
+  if has_link; then set -- "$@" -e AUTODO_UPDATE_LINK=1; fi
+  set -- "$@" -v "$STATE:/state"
   if [ -n "$S_PAPERS" ]; then
     # The one host folder (LCH-022, P14): the readable copy of the papers.
     set -- "$@" -v "$S_PAPERS:/papers" -e "AUTODO_PAPERS_HOST_PATH=$S_PAPERS"
   fi
   rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped "$@" "$image" >/dev/null
+}
+
+# ── the update link (LCH-025, P14) ───────────────────────────────────────────
+in_wsl() { [ -n "${WSL_DISTRO_NAME:-}" ] || [ -e /proc/sys/fs/binfmt_misc/WSLInterop ]; }
+
+# Only the default instance has the link, so another one never takes it over.
+has_link() { [ "$INSTANCE" = autodo ] && ! in_wsl && [ -f "$LINK_FILE" ]; }
+
+# Without a desktop there is no browser here to open the link. An upgrade over SSH sees no display,
+# but keeps the link an earlier one registered.
+wants_link() {
+  [ "$INSTANCE" = autodo ] && ! in_wsl && [ -x "$BIN_DIR/autodo" ] && command -v xdg-mime >/dev/null 2>&1 || return 1
+  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || [ -f "$LINK_FILE" ]
+}
+
+# The command holds no %u: the link's text never reaches the launcher (LCH-026.c).
+write_link() {
+  case $BIN_DIR in *[\"\`\$\\%]*) return 1 ;; esac
+  mkdir -p "$APPS_DIR" || return 1
+  {
+    say "[Desktop Entry]"
+    say "Type=Application"
+    say "Name=Update autodo"
+    say "Exec=\"$BIN_DIR/autodo\" update-link"
+    say "Terminal=true"
+    say "NoDisplay=true"
+    say "MimeType=x-scheme-handler/autodo;"
+  } >"$LINK_FILE" || return 1
+  xdg-mime default "$LINK_NAME" x-scheme-handler/autodo || return 1
+  if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database "$APPS_DIR" || true; fi
+}
+
+register_link() {
+  wants_link || return 0
+  if ! (write_link) >/dev/null 2>&1; then
+    rm -f "$LINK_FILE" 2>/dev/null || true
+    say "Updating from the web page isn't available: the link for it could not be registered. \`autodo upgrade\` works."
+  fi
+}
+
+remove_link() {
+  if [ "$INSTANCE" = autodo ] && [ -f "$LINK_FILE" ]; then
+    rm -f "$LINK_FILE"
+    if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true; fi
+  fi
 }
 
 papers_folder() { # dir: its absolute path, or stop when it is not a folder
@@ -315,6 +370,7 @@ cmd_install() {
 
   S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan S_PAPERS=$papers
   S_IMAGE=$N_IMAGE S_VERSION=$N_VERSION S_DIGEST=$N_DIGEST
+  register_link
   run_container "$ref"
   save
   if ! wait_healthy; then
@@ -386,7 +442,7 @@ cmd_open() {
   load
   u=$(url)
   say "$u"
-  if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -e /proc/sys/fs/binfmt_misc/WSLInterop ]; then
+  if in_wsl; then
     if command -v wslview >/dev/null 2>&1; then
       wslview "$u" >/dev/null 2>&1 || true
     elif command -v explorer.exe >/dev/null 2>&1; then
@@ -441,6 +497,7 @@ cmd_upgrade() {
     die "could not copy the state before upgrading; autodo $old_version is running again, nothing was changed"
   fi
   remove_container
+  register_link
   run_container "$new_ref"
   if wait_healthy; then
     dropped=$S_PREVIOUS_DIGEST
@@ -463,6 +520,44 @@ cmd_upgrade() {
   run_container "$old_ref"
   wait_healthy || die "autodo $N_VERSION did not start, and $old_version did not come back either. The state from before is in volume $copy; see \`autodo logs\`."
   die "autodo $N_VERSION did not start, so autodo $old_version is running again with the state from before the upgrade."
+}
+
+# LCH-026: what the update link runs. It takes nothing from the link and asks before it upgrades.
+# The upgrade runs in a subshell, so the window stays open whatever happens in it.
+cmd_update_link() {
+  (: <"$TTY") 2>/dev/null || die "this opens from the Update button in autodo's web page; in a terminal, use \`autodo upgrade\`"
+  exec <"$TTY"
+  # `set -e` has to hold inside the subshell, which `|| code=$?` would switch off.
+  set +e
+  (set -e; ask_and_upgrade)
+  code=$?
+  set -e
+  printf 'Press Enter to close this window. '
+  read -r _ || true
+  say
+  return "$code"
+}
+
+ask_and_upgrade() {
+  trap cleanup EXIT
+  load
+  newest "$S_CHANNEL"
+  if [ "$(compare "$S_VERSION" "$N_VERSION")" != -1 ]; then
+    say "autodo $S_VERSION is up to date ($S_CHANNEL)."
+    return 0
+  fi
+  say "autodo on this computer: $S_VERSION"
+  say "The newest version:      $N_VERSION"
+  say "What's new: $N_CHANGELOG"
+  say
+  say "Updating takes a few minutes. After that you log in to autodo again."
+  printf 'Update now? [y/N] '
+  answer=
+  read -r answer || true
+  case $answer in
+    y | Y | yes | Yes | YES) cmd_upgrade ;;
+    *) say "Nothing was changed." ;;
+  esac
 }
 
 # Keep the two newest pre-upgrade copies.
@@ -545,6 +640,7 @@ cmd_uninstall() {
     say "Your data is kept in volume $STATE. \`autodo install\` uses it again;"
     say "\`$RUNTIME volume rm $STATE\` deletes it, as does \`autodo uninstall --purge\`."
   fi
+  remove_link
   rm -f "$SETTINGS"
   # The launcher goes too, unless another instance still uses it.
   if ! ls "$CONFIG_DIR"/*.env >/dev/null 2>&1; then
@@ -630,6 +726,7 @@ case $command in
   stop) cmd_stop ;;
   open) cmd_open ;;
   upgrade) cmd_upgrade "$@" ;;
+  update-link) cmd_update_link ;;
   rollback) cmd_rollback ;;
   papers) cmd_papers "$@" ;;
   lan) cmd_lan "$@" ;;

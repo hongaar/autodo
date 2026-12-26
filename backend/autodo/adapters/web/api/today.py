@@ -5,13 +5,15 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api._events import event_line
 from autodo.adapters.web.api._mailtext import from_mail
-from autodo.adapters.web.api.contracts._common import Fact
+from autodo.adapters.web.api._updates import update_of
+from autodo.adapters.web.api.contracts import Done
+from autodo.adapters.web.api.contracts._common import Fact, Update
 from autodo.adapters.web.api.contracts.today import (
     AnswerChoice,
     Card,
@@ -21,6 +23,7 @@ from autodo.adapters.web.api.contracts.today import (
     Choices,
     Later,
     Pressed,
+    ShowUpdate,
     Today,
     Wrote,
 )
@@ -37,6 +40,14 @@ router = APIRouter()
 REFUSED = (CardGone, PressRefused, ActionRefused, TodoRefused)
 Inst = Annotated[Instance, Depends(_deps.instance)]
 WebApp = Annotated[Web, Depends(_deps.web)]
+
+
+def _news(request: Request, user: _deps.User, instance: Inst) -> Update | None:
+    """A newer version of autodo for this user, on the page they opened (REL-024)."""
+    return update_of(instance.release_check.notice(user, _deps.page(request)[0]))
+
+
+News = Annotated[Update | None, Depends(_news)]
 
 
 def _health(web: Web) -> Health:
@@ -76,7 +87,7 @@ def card_of(c: Found) -> Card:
     )
 
 
-def _today(instance: Instance, report: Report, areas: _deps.Areas) -> Today:
+def _today(instance: Instance, report: Report, areas: _deps.Areas, news: Update | None) -> Today:
     return Today.model_validate(
         {
             "today": report.today,
@@ -103,6 +114,7 @@ def _today(instance: Instance, report: Report, areas: _deps.Areas) -> Today:
             ],
             "outlook_more": report.outlook_more,
             "events": [event_line(instance, e, areas) for e in report.events],
+            "update": news,
             "put_away": {
                 "mail": report.put_away.mail,
                 "papers": report.put_away.papers,
@@ -113,9 +125,11 @@ def _today(instance: Instance, report: Report, areas: _deps.Areas) -> Today:
     )
 
 
-def _pressed(instance: Instance, web: Web, areas: _deps.Areas, done: bool = True) -> Pressed:
+def _pressed(
+    instance: Instance, web: Web, areas: _deps.Areas, news: Update | None, done: bool = True
+) -> Pressed:
     return Pressed(
-        today=_today(instance, instance.today.report(areas, _health(web)), areas), done=done
+        today=_today(instance, instance.today.report(areas, _health(web)), areas, news), done=done
     )
 
 
@@ -155,8 +169,10 @@ def asking_about(instance: Instance, item_id: int, *, pays: bool = True) -> list
 
 
 @router.get("/today", response_model=Today)
-def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter) -> Today:
-    return _today(instance, instance.today.report(areas, _health(web)), areas)
+def today(
+    _user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter, news: News
+) -> Today:
+    return _today(instance, instance.today.report(areas, _health(web)), areas, news)
 
 
 def _choices(found: FoundChoices | None) -> Choices | None:
@@ -239,13 +255,13 @@ def change(card: str, choice: Change, user: _deps.User, instance: Inst) -> Chang
 
 @router.post("/today/cards/{card}/done", response_model=Pressed)
 def done(
-    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter, news: News
 ) -> Pressed:
     try:
         worked = instance.today.done(user, card, _health(web))
     except REFUSED as exc:
         raise _refused(exc) from None
-    return _pressed(instance, web, areas, worked)
+    return _pressed(instance, web, areas, news, worked)
 
 
 @router.post("/today/cards/{card}/answer", response_model=Pressed)
@@ -256,12 +272,13 @@ def answer(
     instance: Inst,
     web: WebApp,
     areas: _deps.AreaFilter,
+    news: News,
 ) -> Pressed:
     try:
         instance.today.answer(user, card, choice.answer)
     except REFUSED as exc:
         raise _refused(exc) from None
-    return _pressed(instance, web, areas)
+    return _pressed(instance, web, areas, news)
 
 
 @router.post("/today/cards/{card}/later", response_model=Pressed)
@@ -272,31 +289,42 @@ def later(
     instance: Inst,
     web: WebApp,
     areas: _deps.AreaFilter,
+    news: News,
 ) -> Pressed:
     try:
         instance.today.later(user, card, choice.until)
     except REFUSED as exc:
         raise _refused(exc) from None
-    return _pressed(instance, web, areas)
+    return _pressed(instance, web, areas, news)
 
 
 @router.post("/today/cards/{card}/not-for-me", response_model=Pressed)
 def not_for_me(
-    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter, news: News
 ) -> Pressed:
     try:
         instance.today.not_for_me(user, card)
     except REFUSED as exc:
         raise _refused(exc) from None
-    return _pressed(instance, web, areas)
+    return _pressed(instance, web, areas, news)
 
 
 @router.post("/today/cards/{card}/undo", response_model=Pressed)
 def undo(
-    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter, news: News
 ) -> Pressed:
     try:
         instance.today.undo(user, card)
     except REFUSED as exc:
         raise _refused(exc) from None
-    return _pressed(instance, web, areas)
+    return _pressed(instance, web, areas, news)
+
+
+@router.put("/today/update", response_model=Done)
+def show_update(body: ShowUpdate, user: _deps.User, instance: Inst) -> Done:
+    """Not now on the notice of a newer version, and its Undo (REL-024.c)."""
+    if body.show:
+        instance.release_check.undismiss(user)
+    else:
+        instance.release_check.dismiss(user)
+    return Done()

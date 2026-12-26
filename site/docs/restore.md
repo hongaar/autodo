@@ -31,6 +31,8 @@ password.
 start. When something is wrong later, `autodo rollback` goes back to the version before the last upgrade, with
 the data from then. Changes made since the upgrade are lost.
 
+On a NAS, the [nightly update](/docs/nas/#nightly) copies your data and goes back by itself in the same way.
+
 ## Keep the backup folders {#keep-folders}
 
 Don't delete or rename my folders in your cloud storage. A restore needs them. To move one, use **Change the

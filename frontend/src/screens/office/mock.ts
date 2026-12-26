@@ -5,6 +5,7 @@ import { world } from "../../world";
 import { areaId, eur } from "../../world/answers";
 import { pauseMock, TAILNET, tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
+import { updateAsked } from "../today/mock";
 import type {
   AiChoice,
   BankConnectionRow,
@@ -23,6 +24,7 @@ import type {
   Sharing,
   Subject,
   Summary,
+  Update,
   Warranty,
 } from "./contract";
 
@@ -142,6 +144,8 @@ const state = {
   tidy: new Map<string, Editable["tidy"]>(),
   bringingIn: new Map<string, number>(),
   recorder: null as { by: string; calls: RecordedCallView[] } | null,
+  running: "0.9.2",
+  update: null as Update | null,
 };
 
 type Recorded = Pick<
@@ -492,6 +496,24 @@ export function bankFetchOff(): void {
   if (first) Object.assign(first, { state: "needs_you", reason: "off", off: eur(5) });
 }
 
+/** A newer version is out, with the update that fits the install (REL-025, REL-026). */
+export function newerOut(update: Partial<Update> = {}): void {
+  state.update = {
+    version: "0.9.3",
+    changelog: "https://autodo.now/changelog/#v0.9.3",
+    way: "steps",
+    wanted: false,
+    went_back: false,
+    ...update,
+  };
+}
+
+/** The update is done: autodo answers as the new version (REL-025.b). */
+export function updated(): void {
+  if (state.update) state.running = state.update.version;
+  state.update = null;
+}
+
 export function resetOfficeMock(): void {
   tailnetOn = false;
   bank.ready = true;
@@ -501,6 +523,8 @@ export function resetOfficeMock(): void {
   state.byHand.clear();
   state.hideNames = true;
   state.recorder = null;
+  state.running = "0.9.2";
+  state.update = null;
   state.model = "ai:1/haiku";
   state.search = "ai:2/embed";
   state.services = ["ai:1", "ai:2"];
@@ -1435,11 +1459,12 @@ export const mock: Mocks<Endpoints> = {
     tailnet: tailnetOn ? TAILNET : null,
     certificate: { until: "2027-03-14T00:00:00Z", fingerprint: "AB:CD" },
     version: {
-      running: "0.9.2",
+      running: state.running,
       check: state.check,
       checked_at: state.checked ?? at(today, "06:00"),
-      newer: null,
+      newer: state.update?.version ?? null,
       failed: false,
+      update: state.update,
     },
     logins: state.logins.map((name) =>
       name === "alex"
@@ -1482,10 +1507,22 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.check_release": () => {
     state.checked = at(today, "09:30");
-    return { running: "0.9.2", check: true, checked_at: state.checked, newer: null, failed: false };
+    return {
+      running: state.running,
+      check: true,
+      checked_at: state.checked,
+      newer: null,
+      failed: false,
+      update: null,
+    };
   },
   "office.release_check": ({ body }) => {
     state.check = body.on;
+    return ok;
+  },
+  "office.update": ({ body }) => {
+    if (state.update) state.update = { ...state.update, wanted: body.on, went_back: false };
+    updateAsked(body.on);
     return ok;
   },
   "office.rename": () => ok,
