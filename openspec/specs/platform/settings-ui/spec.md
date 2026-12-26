@@ -7,35 +7,17 @@ Makes every setting and administrative action of an instance available in the we
 ## Requirements
 
 ### Requirement: CFG-007 The Back office home
-The Back office (`/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list nine sections in this order: What I did, What I may do, What I know, Connections, Areas, Regional settings, Privacy, This installation, Settings, each with one state line that the API works out from data the instance already keeps.
+The Back office (`/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list nine sections in this order: What I may do, What I know, Connections, Areas, Regional settings, Privacy, This installation, Logbook, Settings, each with one state line that the API works out from data the instance already keeps.
 
 #### Scenario: CFG-007.a State at a glance
-- **GIVEN** an instance with 38 actions applied since yesterday and none undone, the mailbox `alex@example.com` reachable and `studio@example.com` needing a new sign-in, and 3 settings that differ from their defaults
+- **GIVEN** an instance with 12 logbook lines since yesterday, the last one today at `11:36`, the mailbox `alex@example.com` reachable and `studio@example.com` needing a new sign-in, and 3 settings that differ from their defaults
 - **WHEN** `alex` opens the Back office from the avatar menu
-- **THEN** the nine sections SHALL be listed in order, What I did SHALL say 38 things since yesterday and nothing put back, Connections SHALL say that one mailbox needs you, and Settings SHALL say that 3 settings differ from how they came
+- **THEN** the nine sections SHALL be listed in order, Logbook SHALL say 12 lines since yesterday and when the last one was, Connections SHALL say that one mailbox needs you, and Settings SHALL say that 3 settings differ from how they came
 
 #### Scenario: CFG-007.b Plain and apart from the daily app
 - **GIVEN** the area `Household` chosen in the area switch
 - **WHEN** a user opens the Back office on a phone and on a wide screen
 - **THEN** the page SHALL have the `sheet` background and no area paper, the bottom bar and the rail SHALL NOT be shown, the sections SHALL be a list on the phone and a menu on the left on the wide screen, and "Back to Today" SHALL return to Today with `Household` still chosen
-
-### Requirement: CFG-008 What I did
-What I did SHALL list every action of the action log, newest first, grouped by day, each with its time, place (Mail, Papers or Money), whether it was done on my own or after asking, "Why?" that unfolds the reason, and "Put it back" where the action can be undone (ACT-005). Filters for place and for how SHALL narrow the list.
-
-#### Scenario: CFG-008.a Filtering by place and by how
-- **GIVEN** three Mail actions applied on autodo's own, one Mail action applied after a user approved it, and two Money actions
-- **WHEN** a user picks Mail and then "After asking"
-- **THEN** the list SHALL show only that one Mail action, marked "after asking"
-
-#### Scenario: CFG-008.b Why and put it back
-- **GIVEN** an applied `example.tag` action with the reason `A rule you confirmed`
-- **WHEN** a user presses "Why?" and then "Put it back"
-- **THEN** the reason SHALL unfold in place, the action SHALL become `undone` by that user, the line SHALL be struck through with the stamp "Put back" and an Undo, and the receipt SHALL show the same state
-
-#### Scenario: CFG-008.c Nothing to put back
-- **GIVEN** an applied action of an `external_irreversible` test tool
-- **WHEN** a user opens What I did
-- **THEN** its line SHALL say that it cannot be put back and SHALL offer no "Put it back"
 
 ### Requirement: CFG-009 What I may do
 What I may do SHALL show the trust setting on top with its three positions and a sentence for the chosen one, then every kind of action grouped by Mail, Papers and Money with its level in words. It SHALL show and set the levels that the autonomy change of #199 defines, and SHALL NOT allow a level that change or AUT-005 forbids.
@@ -155,7 +137,7 @@ Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), with
 - **THEN** it SHALL show the time, the task in words, the fields sent and the count of masked items, and SHALL NOT show any input or output text
 
 ### Requirement: CFG-013 This installation
-This installation SHALL show the instance name, the address to open it at, whether the home network can reach it, the certificate with its end date and its CA download, the running version with "Check now" while the release check is on, the health checks (HLT-012), who can log in, each with their picture or initial (USR-011) and how many passkeys they have (USR-010), and the audit log (USR-009).
+This installation SHALL show the instance name, the address to open it at, whether the home network can reach it, the certificate with its end date and its CA download, the running version with "Check now" while the release check is on, the health checks (HLT-012), and who can log in, each with their picture or initial (USR-011) and how many passkeys they have (USR-010). What changed is in the Logbook (CFG-049).
 
 #### Scenario: CFG-013.a Check now
 - **GIVEN** the release check is on, `0.9.2` runs, and a fake `autodo.now` lists `0.9.2` as newest
@@ -717,3 +699,20 @@ Privacy SHALL show, for the chosen model over the last 30 days and per task, how
 - **GIVEN** another model that answered in the last 30 days, before the user chose the current one
 - **WHEN** a user opens Privacy
 - **THEN** the numbers SHALL be those of the current model only
+
+### Requirement: CFG-049 Logbook
+The Logbook section SHALL show the logbook (USR-015) by day, newest first, each line with its time and its kind, with a filter for the kind (All, Settings, Connections, Logins, Backups, and Mail, papers, todos), Show older while there are older days, and a link to Put away for what autodo did. A filter with nothing to show SHALL say so.
+
+#### Scenario: CFG-049.a Filtering by kind
+- **GIVEN** `alex` logged in, turned on access from the home network and marked a todo done
+- **WHEN** a user opens the Logbook and picks Logins
+- **THEN** only the login SHALL be shown, and picking All SHALL show the three lines newest first
+
+#### Scenario: CFG-049.b Older days
+- **GIVEN** more logbook lines than one answer holds
+- **WHEN** a user presses Show older until it is gone
+- **THEN** every line SHALL have been shown once, down to the first day
+
+#### Scenario: CFG-049.c To what autodo did
+- **WHEN** a user presses Open Put away in the Logbook
+- **THEN** the receipt SHALL open
