@@ -3339,7 +3339,8 @@
     },
     "CTR-002.b": {
       "tests": {
-        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444"
+        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444",
+        "tests/integration/test_run.py::test_clean_shutdown_while_tailscale_does_not_answer": "301ac65571daaaa9"
       },
       "text": "d298490487a11d5f"
     },
@@ -6845,6 +6846,20 @@
         "tests/integration/web_api/test_item_questions.py::test_no_todo_offered_while_one_is_proposed": "6e5c4ae50513d01c"
       },
       "text": "ffab0c7d8a846e7c"
+    },
+    "MTR-033.e": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "169957c679111264"
+    },
+    "MTR-033.f": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "40d7622d1e2c3f04"
     },
     "MTR-034.a": {
       "tests": {
@@ -11093,6 +11108,25 @@
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "7d4d61c21790a397"
       },
       "text": "d16b1a2f4f0d1956"
+    },
+    "WEB-009.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_on_the_tailnet_before_anyone_logs_in": "11cd82eb3101446b",
+        "tests/integration/web_api/test_tailnet.py::test_back_while_locked": "32368e2b5fe3bda5"
+      },
+      "text": "46e3ff4b57c6fd89"
+    },
+    "WEB-009.b": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_off_stays_off": "7a96a9f6a3a26960"
+      },
+      "text": "f9a45e7b7be42a7c"
+    },
+    "WEB-009.c": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_tailscale_forgot_the_device": "009897c319aa5b58"
+      },
+      "text": "0411d5e53b7d161d"
     },
     "WRT-001.a": {
       "tests": {

@@ -64,6 +64,29 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     expect(page.get_by_role("region", name="De Kleine Beer, renewal 2027")).to_be_visible()
 
 
+@pytest.mark.spec("MTR-033.e", "MTR-033.f")
+@pytest.mark.parametrize("press", ["done", "dropped"])
+def test_one_to_do_section_after_its_todo_is_closed(world: World, press: str) -> None:
+    page = world.open("/mail")
+    page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
+    mail = page.get_by_role("region", name="Renewal 2027")
+    todos = mail.get_by_role("region", name="To do")
+    if press == "done":
+        todos.get_by_role("button", name=re.compile("I've signed it|It's done")).click()
+    else:
+        todos.get_by_role("button", name="How to sign").click()
+        page.get_by_role("button", name="Don't make todos like this").click()
+    expect(todos.get_by_role("status").get_by_role("button", name="Undo")).to_be_visible()
+    # The answer that follows the press is in: the mail no longer waits for its todos.
+    expect(mail).not_to_contain_text("I put it away when its todos are done.")
+    expect(todos).to_have_count(1)
+    make = mail.get_by_role("button", name="Make a todo from this")
+    expect(make).to_have_count(0)
+    page.reload()
+    expect(mail.get_by_role("region", name="The mail")).to_be_visible()
+    expect(make).to_have_count(0 if press == "done" else 1)
+
+
 @pytest.mark.spec("MTR-024.b", "MTR-030.a")
 def test_from_a_mail_to_its_todo(world: World) -> None:
     page = world.open("/mail")

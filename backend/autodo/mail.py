@@ -1748,14 +1748,15 @@ class MailService:
 
     # ── a todo the user asks for (MTR-033) ──────────────────────────────────
     def can_make_todo(self, item_id: int) -> bool:
-        """A mail without an open todo can get one on request (MTR-033)."""
-        return not any(not t.closed for t in self.instance.todos.following(item_id))
+        """A mail without an open or done todo can get one on request (MTR-033)."""
+        following = self.instance.todos.following(item_id)
+        return all(t.state is TodoState.DISMISSED for t in following)
 
     def make_todo(self, by: str, item_id: int) -> MadeTodo:
         """Make one todo from a mail, as the user asks: the model writes it whatever the area's
         todo choices, the mail becomes an action mail and an example with it (MTR-033)."""
         if not self.can_make_todo(item_id):
-            raise ActionRefused("this mail has an open todo")
+            raise ActionRefused("this mail has a todo")
         mail = self._record(item_id)
         with self._session() as session:
             found = session.triage(item_id)
