@@ -8,7 +8,7 @@ import { SheetEvents } from "../../screens/calendar/SheetEvents";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
-import { fineLink, Story } from "../../screens/history/History";
+import { Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { CardView, type Presses } from "../../screens/today/CardView";
 import type { Card as TodayCard } from "../../screens/today/contract";
@@ -27,7 +27,7 @@ import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
-import { InShort, MailText, Related, Section, SheetFoot } from "../Side";
+import { Correction, Improve, InShort, MailText, Related, Section, SheetFoot } from "../Side";
 import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
@@ -687,17 +687,17 @@ function GalleryStory() {
     );
   return (
     <SheetFoot>
+      <Improve>
+        <Correction
+          label="Move to another area"
+          line="I learn from it: mail like this goes there next time."
+          onClick={() => {}}
+        />
+      </Improve>
       <Story
         steps={steps}
         shown="A newsletter from the municipality."
-        where={
-          <>
-            <p>Household, For reading. A newsletter from the municipality.</p>
-            <button type="button" className={fineLink}>
-              Move to another area
-            </button>
-          </>
-        }
+        where={<p>Household, For reading. A newsletter from the municipality.</p>}
         onPress={press}
       />
     </SheetFoot>

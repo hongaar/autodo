@@ -304,3 +304,14 @@ the app SHALL NOT show an answer from before it. The app SHALL keep these answer
 - **GIVEN** a user who saw Mail, went to Today and then picked another area and All areas again
 - **WHEN** the user goes to Mail while the instance does not answer
 - **THEN** the mails from before SHALL NOT show
+
+### Requirement: UIX-036 Improve this on every sheet that can be put right
+The side sheet of a mail, a paper and a subscription SHALL have `Improve this` above What happened, closed until
+opened, with the ways to put right what autodo did with it: `Move to another area` on a mail (MTR-029), `Move` and
+`Remove`, or until when it is kept, on a paper (ARC-025, ARC-027), and `Not a subscription` and `It has stopped` on a
+subscription (SUB-007). Each SHALL say what comes of it. What happened SHALL NOT offer them.
+
+#### Scenario: UIX-036.a Moving a mail is in Improve this
+- **GIVEN** the areas `Household` and `Business`, and an opened mail in `Household`
+- **WHEN** a user opens What happened, and then `Improve this`
+- **THEN** What happened SHALL say where the mail is without offering to move it, and `Improve this` SHALL offer `Move to another area`

@@ -110,6 +110,7 @@
   "money.plan.up": "Omhoog",
   "money.plan.stopped": "Het is gestopt",
   "money.plan.not_one": "Geen abonnement",
+  "money.plan.not_one.line": "Ik laat het weg uit wat terugkomt.",
   "money.plan.cannot_cancel": "Ik kan niets voor je opzeggen. Zeg het bij hen op; ik zie het als de betalingen stoppen.",
   "money.plan.line.stopped": "{who} is gestopt. Het verdwijnt uit Komt terug tot het weer geld afschrijft.",
   "money.plan.line.not_one": "{who} is geen abonnement. Ik stel het niet meer voor.",

@@ -24,12 +24,15 @@ These came out of the owner's feedback and apply everywhere.
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **What happened.** Every opened mail, paper, todo, calendar event, payment and subscription ends with "What
   happened": the last row of the tinted block at the sheet's end, closed until you open it. Opened, it is fine print,
-  smaller words in the ink at 80%. It starts with where the item is and why, and its ways to move it as quiet links (Move to another area on a mail;
-  Move and Remove on a paper, with how long it is kept). Below a fainter rule comes its whole story,
+  smaller words in the ink at 80%. It starts with where the item is and why. Below a fainter rule comes its whole story,
   newest first. Each step has its day and time, who did it in bold (autodo,
   or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
   earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
   stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
+- **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo, a mail, a paper and a
+  subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
+  another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Not a subscription" and "It has
+  stopped" on a subscription. A payment has none: its area is its account's, and its category has its own "Change".
 - **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
   words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
   all as words, the find field on top of the page.
@@ -121,7 +124,7 @@ It is a child of Today, not a place.
   web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
-- With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
+- With more than one area, an opened mail has "Move to another area" in "Improve this": a box that says what goes along (its
   papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
   at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
@@ -167,7 +170,7 @@ It is a child of Today, not a place.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.
-- What happened starts with where the paper is and why, then "Move" and "Remove". With more than one area, "Move" starts with the areas
+- What happened starts with where the paper is and why. "Improve this" has "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
@@ -197,8 +200,8 @@ It is a child of Today, not a place.
   right there, such as "Compare offers"), then Contract when a contract set its terms (Kind, Fixed until,
   Notice, After that, Phone paid off, where they came from, which todos come, "Change the contract"), else
   Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
-  the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
-  subscription" with "I can't cancel anything for you", and What happened (its area, when it was found). Each answer leaves a line with Undo.
+  the latest four Payments with a rise marked Up, Related (its contract), "Improve this" with "Not a
+  subscription" and "It has stopped" ("I can't cancel anything for you"), and What happened (its area, when it was found). Each answer leaves a line with Undo.
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
 - Beside "In and out" a round filter button (funnel icon) lists "Every category" and this month's categories
   with their amounts. A chosen category shows as a highlighted chip with × under the heading, with what went out

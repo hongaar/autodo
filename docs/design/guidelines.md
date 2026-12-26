@@ -119,8 +119,8 @@ itself (the mail's text, the paper), Related, "Improve this", and What happened,
 and why. "Improve this", "This isn't for me" and What happened are the sheet's foot: one block in a 6% tint of the ink, with more
 room above it than between sections, so it stands apart from Related. Each is a row of 48px with its icon and words
 in the display type, a hairline between them, and a caret on a row that opens in place. All rows start closed.
-Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); a picker it
-opens (Move) keeps full ink. A calendar event's sheet has its Change, Cancel and Remove below the foot.
+Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); it only tells;
+what puts something right (Move, Remove, Not a subscription) is in Improve this. A calendar event's sheet has its Change, Cancel and Remove below the foot.
 - A card or box on a sheet is always the other surface, so it stands out: in the side sheet (light) it takes the
   paper's colour, on a phone's full screen (paper) the light one.
 - A section's label is always above its box: the words in the mono label style with one icon, never inside

@@ -9,7 +9,6 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import {
   FootAction,
-  FootFold,
   InShort,
   MailText,
   PLACE_ICON,
@@ -194,13 +193,11 @@ export function OpenedCard({
         <Related items={related(t, detail.sources, mail)} />
         <SheetFoot>
           {detail.choices && (
-            <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
-              <ChangeHow
-                card={card.id}
-                start={detail.choices}
-                onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
-              />
-            </FootFold>
+            <ChangeHow
+              card={card.id}
+              start={detail.choices}
+              onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
+            />
           )}
           {card.can_drop && !fromMail && (
             <FootAction icon="x" label={t("reply.not_for_me")} onClick={() => onDrop(card, false)} />

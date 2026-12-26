@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import { Correction, Improve } from "../../ui/Side";
 import { useBusy } from "../../ui/useBusy";
 import { api } from "./api";
 import type { Change, Choices } from "./contract";
@@ -69,24 +70,22 @@ export function ChangeHow({
 
   const muted = lines.some((l) => l.key === "mute");
   return (
-    <div className={styles.change} data-change>
+    <Improve>
       {onDrop && (
-        <button type="button" className={styles.choice} onClick={onDrop}>
-          <span>{t("reply.no_todos_like_this")}</span>
-          <small>{t("today.change.drop.line")}</small>
-        </button>
+        <Correction
+          label={t("reply.no_todos_like_this")}
+          line={t("today.change.drop.line")}
+          onClick={onDrop}
+        />
       )}
       {choices.from_mail && !muted && (
-        <button
-          type="button"
-          className={styles.choice}
+        <Correction
+          label={t("today.change.mute")}
+          line={sender}
           onClick={() =>
             void make("mute", { what: "mute", value: "" }, t("today.change.line.mute", { sender }))
           }
-        >
-          <span>{t("today.change.mute")}</span>
-          <small>{sender}</small>
-        </button>
+        />
       )}
       <form
         className={styles.tell}
@@ -113,6 +112,6 @@ export function ChangeHow({
       {lines.map((line) => (
         <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => void undo(line)} />
       ))}
-    </div>
+    </Improve>
   );
 }

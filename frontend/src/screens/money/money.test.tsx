@@ -246,6 +246,7 @@ spec(["SUB-009.a"], "a subscription opened: its question, dates, payments with t
   expect(items[1]).not.toHaveTextContent("Up");
   const dates = within(opened).getByRole("region", { name: "Dates" });
   expect(dates).toHaveTextContent("A monthly plan gets no todo for these dates.");
+  await userEvent.click(within(opened).getByRole("button", { name: "Improve this" }));
   expect(within(opened).getByText(/I can't cancel anything for you/)).toBeInTheDocument();
 });
 
@@ -254,6 +255,7 @@ spec(["SUB-007.a"], "Not a subscription takes it out of Comes back, and Undo bri
   const user = userEvent.setup();
   render(<TestApp at="/money/plan-vodafone" />);
   const opened = await screen.findByRole("region", { name: "Vodafone" });
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
   await user.click(within(opened).getByRole("button", { name: "Not a subscription" }));
   expect(
     await within(opened).findByText("Vodafone is not a subscription. I won't suggest it again."),

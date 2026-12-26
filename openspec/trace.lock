@@ -815,21 +815,21 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "c39f60ed7036603e",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "6feff4b63c8ca0bb",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
       "text": "8baddcf147ba6c1f"
     },
     "ARC-025.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "4047f60f853ab255",
+        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "1143adf1b5dca268",
         "tests/integration/web_api/test_papers.py::test_the_api_removes_a_letter_and_undoes_it": "58f95b382ac34419"
       },
       "text": "e109983b631bf914"
     },
     "ARC-025.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "300c2d9bb868b425",
+        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "2388cc1c8ff5ee2a",
         "tests/integration/web_api/test_papers.py::test_a_business_record_says_until_when_it_is_kept": "6f4fbfdf7f342152"
       },
       "text": "a02b95379d5ddae5"
@@ -855,7 +855,7 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "5cdaf58d247a4b81"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "a08ef2020a5d9d05"
       },
       "text": "66bc1012792cd8b9"
     },
@@ -6821,7 +6821,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "6d5637150c53fd67"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "5d0067d4f5160930"
       },
       "text": "334358b734066a6f"
     },
@@ -9732,7 +9732,7 @@
     },
     "SUB-007.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::Not a subscription takes it out of Comes back, and Undo brings it back": "0d9b91df4e696f7f",
+        "frontend/src/screens/money/money.test.tsx::Not a subscription takes it out of Comes back, and Undo brings it back": "5774ea28c6b013aa",
         "tests/integration/test_subscriptions.py::test_not_a_subscription_then_undo": "60b9950bcb8f6501"
       },
       "text": "b174399ada5ed8bc"
@@ -9768,7 +9768,7 @@
     },
     "SUB-009.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "cf390daa98650376",
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "30b7c550063d5ce9",
         "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
@@ -10475,6 +10475,12 @@
         "tests/e2e/test_moves.py::test_an_old_answer_is_not_shown_after_a_change": "eea4ae8ad749680c"
       },
       "text": "da4818a4b165d44a"
+    },
+    "UIX-036.a": {
+      "tests": {
+        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "87e165e1ae92107d"
+      },
+      "text": "3d6469a2014b287e"
     },
     "USR-001.a": {
       "tests": {
