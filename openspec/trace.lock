@@ -182,16 +182,16 @@
     },
     "ACT-018.a": {
       "tests": {
-        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened: the newest step, all after Show all": "6ac73c3961e13573",
-        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "11a5e1bfd72ac161"
+        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened, closed until you open it": "0ccb0f588ff9c7ec",
+        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "0f4c085c08f47bc1"
       },
-      "text": "f91c9df6f8660bdf"
+      "text": "6bb85c7d5f759d06"
     },
     "ACT-019.a": {
       "tests": {
-        "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "106de1a405021e6a"
+        "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "e1ecbb45bad8c726"
       },
-      "text": "b3cb1cfd3868bfad"
+      "text": "6847ff447027de31"
     },
     "ACT-020.a": {
       "tests": {
@@ -776,7 +776,7 @@
     },
     "ARC-021.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "b4b45eb4fb4408c1",
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "d757970f006fb69a",
         "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "1d8b7b91c6e7025e"
       },
       "text": "0401ddc62c4c4394"
@@ -784,7 +784,7 @@
     "ARC-022.a": {
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
-        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "d41ec8fef87732d1",
+        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "c4d2b27b5849907a",
         "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "8eb5f943b612efdb"
       },
       "text": "7d3f8d26b6cdfd08"
@@ -815,21 +815,21 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "19bb33bb1e7350da",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "c39f60ed7036603e",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
       "text": "8baddcf147ba6c1f"
     },
     "ARC-025.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "3eae741dbb9dfdf2",
+        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "4047f60f853ab255",
         "tests/integration/web_api/test_papers.py::test_the_api_removes_a_letter_and_undoes_it": "58f95b382ac34419"
       },
       "text": "e109983b631bf914"
     },
     "ARC-025.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "558782d47b026cbf",
+        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "300c2d9bb868b425",
         "tests/integration/web_api/test_papers.py::test_a_business_record_says_until_when_it_is_kept": "6f4fbfdf7f342152"
       },
       "text": "a02b95379d5ddae5"
@@ -855,7 +855,7 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "d5e21067b5a289b8"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "5cdaf58d247a4b81"
       },
       "text": "66bc1012792cd8b9"
     },
@@ -1348,7 +1348,7 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "2e970d889fecbb73",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "6fac3331410a83a8",
         "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "a6d285e34844b4a0",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
@@ -1356,8 +1356,8 @@
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "4a83bb0b06b605f3",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
       },
       "text": "9395123c558934b3"
     },
@@ -1538,10 +1538,10 @@
     },
     "BRF-021.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "4a83bb0b06b605f3",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "409576601a17b7f0"
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
       },
-      "text": "822a1d0b5652ef56"
+      "text": "3592e1f173290283"
     },
     "BRF-022.a": {
       "tests": {
@@ -5214,7 +5214,7 @@
     "LED-022.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "6518a5cf492fd06c",
-        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "82a855b6947fa88c"
+        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "376c46ec767d2e70"
       },
       "text": "83e46f1bfa6dfb5e"
     },
@@ -6736,7 +6736,7 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
         "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "22e0d317cbbc20f2"
       },
       "text": "52d2892571e8ea38"
@@ -6756,7 +6756,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -6820,7 +6820,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "2a231b54a97e3ba1"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "6d5637150c53fd67"
       },
       "text": "334358b734066a6f"
     },
@@ -6897,14 +6897,14 @@
     },
     "MTR-033.e": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "169957c679111264"
     },
     "MTR-033.f": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "40d7622d1e2c3f04"

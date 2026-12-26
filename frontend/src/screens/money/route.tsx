@@ -24,7 +24,7 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
-import { InShort, Related, Section } from "../../ui/Side";
+import { InShort, Related, Section, SheetFoot } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -1382,12 +1382,14 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
         </div>
       )}
       {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
-      <WhatHappened
-        item={id}
-        seen={p}
-        onChange={() => setRound((n) => n + 1)}
-        where={<p data-plan-where>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</p>}
-      />
+      <SheetFoot>
+        <WhatHappened
+          item={id}
+          seen={p}
+          onChange={() => setRound((n) => n + 1)}
+          where={<p data-plan-where>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</p>}
+        />
+      </SheetFoot>
     </Opened>
   );
 }
@@ -1488,12 +1490,14 @@ function Payment({
           onChanged();
         }}
       />
-      <WhatHappened
-        item={row.id}
-        seen={p}
-        onChange={found.reload}
-        where={<p data-payment-where>{where}</p>}
-      />
+      <SheetFoot>
+        <WhatHappened
+          item={row.id}
+          seen={p}
+          onChange={found.reload}
+          where={<p data-payment-where>{where}</p>}
+        />
+      </SheetFoot>
     </Opened>
   );
 }

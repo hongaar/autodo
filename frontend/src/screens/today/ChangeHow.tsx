@@ -27,17 +27,21 @@ function settingsPath(choices: Choices): string {
 
 /**
  * "Improve this" on a todo's card (BRF-021): the choices right on the card, each made through the
- * Today API and noted on a line with Undo. Dropping the card sits beside it, not in it (BRF-021.d).
+ * Today API and noted on a line with Undo. A todo from a mail is dropped here too, since autodo learns
+ * from it (BRF-021.d).
  */
 export function ChangeHow({
   card,
   area,
   start,
+  onDrop,
 }: {
   card: string;
   area: string | undefined;
   /** The choices of a todo. */
   start: Choices;
+  /** Drops a todo from a mail, and learns from it (BRF-011.e). */
+  onDrop?: () => void;
 }) {
   const t = useT();
   const [choices, setChoices] = useState<Choices>(start);
@@ -82,6 +86,14 @@ export function ChangeHow({
     <div className={styles.change} data-change>
       {choices?.from_mail && (
         <>
+          {onDrop && (
+            <section>
+              <Label>{t("today.change.this")}</Label>
+              <Button kind="plain" onClick={onDrop}>
+                {t("reply.no_todos_like_this")}
+              </Button>
+            </section>
+          )}
           <section>
             <Label>{t("today.change.mode", { area: where })}</Label>
             <FilterRow<TodoMode>

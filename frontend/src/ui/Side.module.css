@@ -118,6 +118,63 @@
   flex: none;
 }
 
+/* The end of a sheet: one tinted block of rows, apart from the sections above it. */
+.foot {
+  margin: 28px 0 20px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.foot:empty {
+  display: none;
+}
+
+.foot > :not(:first-child) {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.footRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .footRow:hover .footLabel {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.footLabel {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.footCaret {
+  display: flex;
+  transition: transform var(--quick) var(--ease);
+}
+
+.footRow[aria-expanded="true"] .footCaret {
+  transform: rotate(180deg);
+}
+
+.footOpen {
+  padding: 2px 0 14px;
+}
+
 /* A mail's own text: framed, in the device's sans, so it reads apart from autodo's words (MTR-027). */
 .frame {
   display: flex;

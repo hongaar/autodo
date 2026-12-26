@@ -23,10 +23,10 @@ These came out of the owner's feedback and apply everywhere.
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **What happened.** Every opened mail, paper, todo, calendar event, payment and subscription ends with "What
-  happened", set as fine print: a hairline under its label (as under Related), then smaller words in the ink at 80%, no box. It
-  starts with where the item is and why, and its ways to move it as quiet links (Move to another area on a mail;
-  Move and Remove on a paper, with how long it is kept). Below a fainter rule comes its story, newest first,
-  folded to the newest step with "Show all N steps". Each step has its day and time, who did it in bold (autodo,
+  happened": the last row of the tinted block at the sheet's end, closed until you open it. Opened, it is fine print,
+  smaller words in the ink at 80%. It starts with where the item is and why, and its ways to move it as quiet links (Move to another area on a mail;
+  Move and Remove on a paper, with how long it is kept). Below a fainter rule comes its whole story,
+  newest first. Each step has its day and time, who did it in bold (autodo,
   or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
   earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
   stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
@@ -73,12 +73,11 @@ These came out of the owner's feedback and apply everywhere.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
-  "Improve this" with the drop beside it.
+  the tinted block at the end: "Improve this", "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
   ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
-  which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
-  settings behind this". Beside it: "Don't make todos like this" on a todo from a mail, else "This isn't for
-  me".
+  "Don't make todos like this", which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
+  settings behind this". On any other card "This isn't for me" is the row under it.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt

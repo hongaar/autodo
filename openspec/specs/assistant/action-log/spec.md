@@ -198,14 +198,14 @@ for that action alone while it can be undone (ACT-011), and an undo of that whil
 
 ### Requirement: ACT-018 What happened on a sheet
 The side sheet of a mail, a paper, a todo, a calendar event, a payment and a subscription SHALL end with one section
-"What happened", set as fine print. It SHALL say where the item is now and why, with the ways to move it that the
-item has, and then show the newest step of its history, and all steps, newest first, after Show all. A learned step
-SHALL say so, and a step that offers Put it back SHALL have it there.
+"What happened", closed until the user opens it. Opened, it SHALL say where the item is now and why, with the ways to
+move it that the item has, and then show every step of its history, newest first. A learned step SHALL say so, and a
+step that offers Put it back SHALL have it there.
 
 #### Scenario: ACT-018.a What happened on a sheet
 - **GIVEN** the synthetic world with a mail that was triaged and put away
-- **WHEN** a user opens the mail and presses Show all under What happened
-- **THEN** the section SHALL say where the mail is, and show the put away first and every step of its history below it
+- **WHEN** a user opens the mail, and then presses What happened
+- **THEN** the section SHALL first show only its name, and then SHALL say where the mail is, and show the put away first and every step of its history below it
 
 ### Requirement: ACT-019 Said once, in plain days
 In What happened, a step's reason that the place line already gives SHALL NOT be shown again, and a day in a step
@@ -213,7 +213,7 @@ SHALL be written as a day in the user's language, not as an ISO date.
 
 #### Scenario: ACT-019.a The place line first, said once
 - **GIVEN** an item in `Household` triaged with the reason `A newsletter.`, and put off until `2026-12-17`
-- **WHEN** a user opens What happened and presses Show all
+- **WHEN** a user opens What happened
 - **THEN** the section SHALL start with the place line that gives the reason, SHALL show `A newsletter.` only once, and SHALL say the item was put off until December 17, 2026, not `2026-12-17`
 
 ### Requirement: ACT-020 Counted since yesterday

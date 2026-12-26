@@ -107,18 +107,20 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
 5. "Improve this", with a graduation cap: it unfolds the choices on the card itself (see "Change this from
-   where you are"). Beside it, never inside it, the card's drop: "Don't make todos like this" on a todo from a
-   mail (autodo was wrong; it drops the card and learns), "This isn't for me" on any other card. A card with
-   nothing to improve shows only the drop.
+   where you are"). On a todo from a mail, "Don't make todos like this" is the first choice in it (autodo was
+   wrong; it drops the card and learns). Any other card has "This isn't for me" in the row under it: it drops the card
+   and teaches nothing. A card with nothing to improve shows only that row.
 6. A bar with the done button in the user's words ("I've signed it") and "Later".
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where
 they apply: In short, the question from Today, the todos, In Calendar (the events it made), how to do it, the thing
 itself (the mail's text, the paper), Related, "Improve this", and What happened, which starts with where it is
-and why. A calendar event's sheet has What happened above its Change, Cancel and Remove. What happened is fine
-print: a hairline under its label, as under Related, and smaller words in the ink at 80% (4.5:1 on every stock and at night), with
-no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
+and why. "Improve this", "This isn't for me" and What happened are the sheet's foot: one block in a 6% tint of the ink, with more
+room above it than between sections, so it stands apart from Related. Each is a row of 48px with its icon and words
+in the display type, a hairline between them, and a caret on a row that opens in place. All rows start closed.
+Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); a picker it
+opens (Move) keeps full ink. A calendar event's sheet has its Change, Cancel and Remove below the foot.
 - A card or box on a sheet is always the other surface, so it stands out: in the side sheet (light) it takes the
   paper's colour, on a phone's full screen (paper) the light one.
 - A section's label is always above its box: the words in the mono label style with one icon, never inside

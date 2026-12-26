@@ -200,7 +200,7 @@ class Component extends DCLogic {
       openTomorrow: () => open && this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'),
       openThreeDays: () => open && this.remove(open.id, 'Later', 'Back in three days: ' + lower(open.title) + '.'),
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
-      changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
+      changeOpen: !!s.change, changeOpenNot: !s.change, changePad: s.change ? '14px' : '0', toggleChange: () => this.put({ change: !s.change }),
       line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
       withRows: open ? this.withRows(open) : [], hasWith: !!open && this.withRows(open).length > 0,
       openHasMail: !!(open && open.mail), mailFrom: open && open.mail ? open.mail.from : '', mailDate: open && open.mail ? open.mail.date : '', mailSubject: open && open.mail ? open.mail.subject : '',
@@ -216,7 +216,7 @@ class Component extends DCLogic {
       rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleOp: (s.rule || '').trim() ? 1 : 0.5,
       saveRule: () => { const r = (s.rule || '').trim(); if (r) this.note('rule', 'From now on, for todos like this: ' + r, { rule: '' }, {}); },
       changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
-      changeMore: open ? !!open.sender : false, dropLabel: open && open.sender ? "Don't make todos like this" : "This isn't for me",
+      changeMore: open ? !!open.sender : false, dropIn: open ? !!open.sender : false, dropRow: open ? !open.sender : false,
       dropOpen: () => open && this.remove(open.id, 'Removed', open.sender ? 'Removed. Mail like this gets no todo next time.' : "Removed. I won't bring this one up again.")
     };
   }

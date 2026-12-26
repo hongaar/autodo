@@ -1,6 +1,6 @@
   // What happened to an item, newest first (#450): who did what, autodo's reason, and whether it learned it. A
   // reason the place line above it (`shown`) already gives is left out.
-  // `lines`: { when, who: 'autodo' | 'You' | a name, what, why?, learned?, back? }. Folded to the latest line
+  // `lines`: { when, who: 'autodo' | 'You' | a name, what, why?, learned?, back? }. Closed
   // until opened; a line autodo can undo has Put it back, after which it is struck through and stamped.
   histVals(key, lines, shown) {
     const s = this.cur();
@@ -18,11 +18,8 @@
         undoBack: () => { const next = { ...back }; delete next[id]; this.put({ histBack: next }); } };
     });
     rows.reverse();
-    const last = rows[0];
     return {
-      hasHistory: rows.length > 0, histMore: rows.length > 1, histOpen: open, histShut: !open,
-      histRows: open ? rows : [], histLast: last ? [last] : [],
-      histToggle: open ? 'Show less' : 'Show all ' + rows.length + ' steps',
+      hasHistory: rows.length > 0, histOpen: open, histOpenNot: !open, histRows: rows,
       toggleHist: () => this.put({ histOpen: { ...(s.histOpen || {}), [key]: !open } })
     };
   }

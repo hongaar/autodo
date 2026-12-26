@@ -230,15 +230,12 @@ def test_dont_make_todos_like_this(world: World) -> None:
     title = "Sign the daycare renewal"
     card(page, title).get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name=title)
-    improve = opened.locator("[data-improve]")
+    improve = opened.locator("[data-sheet-foot]")
     expect(improve.get_by_role("button", name="Improve this")).to_be_visible()
-    expect(improve.get_by_role("button", name="Don't make todos like this")).to_be_visible()
+    expect(opened.get_by_role("button", name="Don't make todos like this")).to_have_count(0)
     expect(opened.get_by_role("button", name="This isn't for me")).to_have_count(0)
     improve.get_by_role("button", name="Improve this").click()
-    expect(
-        opened.locator("[data-change]").get_by_role("button", name="Don't make todos like this")
-    ).to_have_count(0)
-    improve.get_by_role("button", name="Don't make todos like this").click()
+    opened.locator("[data-change]").get_by_role("button", name="Don't make todos like this").click()
     dropped = page.get_by_role("status").filter(has_text="Mail like this gets no todo next time.")
     expect(dropped).to_be_visible()
     expect(dropped.get_by_role("button", name="Undo")).to_be_visible()

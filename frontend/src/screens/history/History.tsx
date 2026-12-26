@@ -5,7 +5,7 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { useClock, useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Icon } from "../../ui/Icon";
-import { Section } from "../../ui/Side";
+import { FootFold } from "../../ui/Side";
 import { Stamp } from "../../ui/Stamp";
 import { type Endpoints, endpoints, type Step } from "./contract";
 import styles from "./History.module.css";
@@ -160,10 +160,9 @@ function Row({
 export const fineLink = styles.link;
 
 /**
- * Where an item is and what happened to it (ACT-018.a): the fine print at the end of a side sheet, under a hairline
- * in smaller, softer ink. `where` is the place line and the ways to move it; a step's reason that `shown` (the place
- * line's words) already gives is left out. The steps are folded to the newest until Show all. The gallery shows it
- * as is.
+ * Where an item is and what happened to it (ACT-018.a): a closed row in a side sheet's foot, with fine print in it.
+ * `where` is the place line and the ways to move it, then every step, newest first; a step's reason that `shown` (the
+ * place line's words) already gives is left out. The gallery shows it as is.
  */
 export function Story({
   steps,
@@ -179,43 +178,28 @@ export function Story({
   onPress: (step: Step, how: "put_back" | "undo") => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   if (steps.length === 0 && !where) return null;
-  const listed = open ? steps : steps.slice(0, 1);
   return (
-    <Section icon="clock-counter-clockwise" label={t("history.title")} data-history>
+    <FootFold icon="clock-counter-clockwise" label={t("history.title")} data-history>
       <div className={styles.fine}>
         {where && <div className={styles.where}>{where}</div>}
         {steps.length > 0 && (
-          <div className={styles.story}>
-            <ul className={styles.steps}>
-              {listed.map((step) => (
-                <Row key={step.id} step={step} shown={shown} onPress={(how) => onPress(step, how)} />
-              ))}
-            </ul>
-            {steps.length > 1 && (
-              <button
-                type="button"
-                className={styles.link}
-                aria-expanded={open}
-                onClick={() => setOpen(!open)}
-              >
-                {open ? t("history.show_less") : t("history.show_all", { count: steps.length })}
-              </button>
-            )}
-          </div>
+          <ul className={styles.steps}>
+            {steps.map((step) => (
+              <Row key={step.id} step={step} shown={shown} onPress={(how) => onPress(step, how)} />
+            ))}
+          </ul>
         )}
         {failed && <p role="alert">{t("history.failed")}</p>}
       </div>
-    </Section>
+    </FootFold>
   );
 }
 
 /**
- * Where an item is and what happened to it (ACT-018.a), at the end of every side sheet: the place line and its ways
- * to move it, then its newest step, and every step, newest first, after Show all. A step autodo can undo has Put it
- * back; a step it learned from you says so. `seen` is the sheet's own answer: when it changes, the story is fetched
- * again.
+ * Where an item is and what happened to it (ACT-018.a), the last row of every side sheet's foot. A step autodo can
+ * undo has Put it back; a step it learned from you says so. `seen` is the sheet's own answer: when it changes, the
+ * story is fetched again.
  */
 export function WhatHappened({
   item,
