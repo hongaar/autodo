@@ -96,7 +96,7 @@ class MailDetail(Model):
     can_put_away: bool
     """``False`` while the mail has a card: that happens on the card."""
     can_make_todo: bool
-    """No open todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
+    """No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
     waits: Waits | None = None
     """It waits for an answer: They answered and No answer needed are offered (MTR-039)."""
 

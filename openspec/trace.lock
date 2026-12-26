@@ -6847,6 +6847,20 @@
       },
       "text": "ffab0c7d8a846e7c"
     },
+    "MTR-033.e": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "169957c679111264"
+    },
+    "MTR-033.f": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "40d7622d1e2c3f04"
+    },
     "MTR-034.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::which area a mail is for, each answer with its area's colour": "eae2e8a72e49649b",
