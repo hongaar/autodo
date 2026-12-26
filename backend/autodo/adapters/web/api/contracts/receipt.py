@@ -26,6 +26,9 @@ class Counts(Model):
 
 class Receipt(Model):
     counts: Counts
+    """Of every line, for the tabs."""
+    since_yesterday: Counts
+    """Of what was applied since the start of yesterday, for the summary."""
     days: list[Day]
 
 

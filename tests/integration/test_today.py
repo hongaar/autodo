@@ -20,8 +20,10 @@ from autodo.core.assistant.tools import InvalidInput
 from autodo.ports.assistant import ASSISTANT, NewAction, State
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
+from autodo.receipt import Receipt
 from autodo.today import Everywhere
 from autodo.todos import ActionRefused
+from tests.fixtures.assistant import item
 from tests.fixtures.llm import Rig, make_rig
 from tests.fixtures.synthetic.assistant import EXAMPLE, REMOVED
 from tests.fixtures.triage import Triaged, triaged
@@ -337,12 +339,16 @@ def test_the_vat_return_in_the_outlook(tmp_path: Path) -> None:
 
 
 # ── BRF-014 put away ────────────────────────────────────────────────────────
-def applied(rig: Rig, tool: str, at: datetime, state: State = State.APPLIED) -> None:
+def applied(
+    rig: Rig, tool: str, at: datetime, state: State = State.APPLIED, mail: int | None = None
+) -> None:
     with rig.instance.store.session() as session:
         action_id = session.add_action(
             NewAction(area(rig), tool, "internal", "act", ASSISTANT, {}, "", (), (), state),
             rig.instance.attribution(ASSISTANT),
         )
+        if mail is not None:
+            session.finish_action(action_id, state, {"item_id": mail}, None, mail)
         session.c.execute(_at(action_id, at))
 
 
@@ -357,14 +363,25 @@ def _at(action_id: int, at: datetime) -> Any:
 @pytest.mark.spec("BRF-014.a", "BRF-014.c")
 def test_counts_per_place(rig: Rig) -> None:
     since = datetime(2026, 12, 8, 0, 0, tzinfo=UTC)
-    for _ in range(3):
-        applied(rig, "mail.move", since.replace(hour=10))
+    for n in range(3):
+        applied(rig, "mail.move", since.replace(hour=10), mail=item(rig, area(rig), f"Mail {n}"))
     applied(rig, "archive.file", since.replace(hour=11))
     applied(rig, "archive.file", since.replace(hour=12), State.UNDONE)
     applied(rig, "reconciliation.match", since.replace(hour=13))
     applied(rig, "mail.move", datetime(2026, 12, 7, 23, 50, tzinfo=UTC))
     put = rig.instance.today.put_away(Everywhere())
     assert (put.mail, put.papers, put.money) == (3, 1, 1)
+
+
+@pytest.mark.spec("BRF-014.d", "ACT-020.c")
+def test_a_mail_counts_once(rig: Rig) -> None:
+    at = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
+    letter = item(rig, area(rig), "School trip")
+    for tool in ("mail.label", "mail.mark_read", "mail.move", "todo.create"):
+        applied(rig, tool, at, mail=letter)
+    assert rig.instance.today.put_away(Everywhere()).mail == 1
+    _, recent, _ = Receipt(rig.instance).view(lambda _scope: True, place=None, how=None)
+    assert recent["mail"] == 1
 
 
 @pytest.mark.spec("BRF-014.b")

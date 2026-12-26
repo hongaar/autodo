@@ -46,7 +46,10 @@ export interface Members {
 }
 
 export interface Receipt {
+  /** Of every line, for the tabs. */
   counts: Counts;
+  /** Of what was applied since the start of yesterday, for the summary. */
+  since_yesterday: Counts;
   days: Day[];
 }
 

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
+import { world } from "../../world";
 
 function papersTab() {
   return screen.findByRole("radio", { name: /Papers/ });
@@ -32,4 +33,15 @@ test("a line with nothing to put back says so, and a grouped line shows its memb
   const news = (await screen.findByText("Put 14 mails away.")).closest("article") as HTMLElement;
   await user.click(within(news).getByRole("button", { name: "Show them" }));
   expect(await within(news).findByText("LinkedIn: 3 notifications")).toBeInTheDocument();
+});
+
+spec(["ACT-020.b"], "the summary counts since yesterday and the tab counts every line", async () => {
+  const paper = world.receipt.find((l) => l.place === "papers") as (typeof world.receipt)[number];
+  world.receipt.push({ ...paper, id: "last-week", at: "2026-12-02T10:00:00" });
+  onTestFinished(() => {
+    world.receipt.pop();
+  });
+  render(<TestApp at="/receipt" />);
+  expect(await screen.findByText(/^Since yesterday I put away 20 mails and 2 papers/)).toBeInTheDocument();
+  expect(await papersTab()).toHaveTextContent("3");
 });

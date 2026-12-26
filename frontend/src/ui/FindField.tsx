@@ -86,27 +86,6 @@ export function FindField({
   const text = shared ? shared.text : own;
   const setText = shared ? shared.setText : setOwn;
   const placeholder = t(place ? `find.placeholder.${place}` : "find.placeholder");
-  // The field holds what is typed itself. While Find opens, the page moves in a view transition and React holds
-  // its commits until it ends; a controlled value would put the old text back and lose the first keys (SRH-017).
-  // So the field shows `text` only when it changes from elsewhere: Clear, a link with words in it.
-  const box = useRef<HTMLInputElement | null>(null);
-  const typed = useRef(new Set<string>());
-  useLayoutEffect(() => {
-    const input = box.current;
-    if (!input) return;
-    if (input.value === text)
-      typed.current.clear(); // caught up with the typing
-    else if (!typed.current.has(text)) {
-      input.value = text;
-      typed.current.clear();
-    }
-  }, [text]);
-  // React hears no events while the browser takes its picture for that view transition, so keys pressed then are
-  // in the field only. Once Find is open, the text catches up with the field.
-  useLayoutEffect(() => {
-    const held = box.current?.value;
-    if (finding && held && held !== text) setText(held);
-  }, [finding]);
   // Focusing the field opens Find at once, with the recent chats and things to try. The field stays focused, with
   // the caret where it was. Find's Close goes back to this screen (SRH-017).
   const go = (q: string) => {
@@ -148,7 +127,6 @@ export function FindField({
       </svg>
       <input
         ref={(input) => {
-          box.current = input;
           if (shared) shared.input.current = input;
         }}
         name="q"
@@ -157,13 +135,12 @@ export function FindField({
         placeholder={placeholder}
         aria-label={finding ? t("find.field") : placeholder}
         autoComplete="off"
-        defaultValue={text}
+        value={text}
         onFocus={() => {
           if (!finding) go(text.trim());
         }}
         onChange={(event) => {
           const next = event.target.value;
-          typed.current.add(next);
           const find = driver();
           if (find) find.change(next);
           else setText(next);

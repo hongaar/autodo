@@ -95,7 +95,7 @@
     "ACT-009.b": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
-        "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "251cf6a508f797e0",
+        "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "c9e8fac15a9284ce",
         "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
       },
       "text": "9128ca80001827c1"
@@ -192,6 +192,24 @@
         "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "106de1a405021e6a"
       },
       "text": "b3cb1cfd3868bfad"
+    },
+    "ACT-020.a": {
+      "tests": {
+        "tests/integration/assistant/test_receipt.py::test_counted_since_yesterday": "871ba0e82b08c021"
+      },
+      "text": "cacb8bda01150a66"
+    },
+    "ACT-020.b": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::the summary counts since yesterday and the tab counts every line": "bd330d98818583e8"
+      },
+      "text": "06b1e2b63e72ae4e"
+    },
+    "ACT-020.c": {
+      "tests": {
+        "tests/integration/test_today.py::test_a_mail_counts_once": "51d58aaea02ed7ef"
+      },
+      "text": "a0e197a308cb49e2"
     },
     "API-002.a": {
       "tests": {
@@ -1364,7 +1382,7 @@
     "BRF-014.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "c3522ea86711d542",
-        "tests/integration/test_today.py::test_counts_per_place": "e2e06d339413e52d"
+        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
       },
       "text": "15931e49036c3100"
     },
@@ -1376,9 +1394,15 @@
     },
     "BRF-014.c": {
       "tests": {
-        "tests/integration/test_today.py::test_counts_per_place": "e2e06d339413e52d"
+        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
       },
       "text": "1759de64d6e8e2ca"
+    },
+    "BRF-014.d": {
+      "tests": {
+        "tests/integration/test_today.py::test_a_mail_counts_once": "51d58aaea02ed7ef"
+      },
+      "text": "0019c64dba1a2553"
     },
     "BRF-015.a": {
       "tests": {
@@ -3339,7 +3363,8 @@
     },
     "CTR-002.b": {
       "tests": {
-        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444"
+        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444",
+        "tests/integration/test_run.py::test_clean_shutdown_while_tailscale_does_not_answer": "301ac65571daaaa9"
       },
       "text": "d298490487a11d5f"
     },
@@ -6846,6 +6871,20 @@
       },
       "text": "ffab0c7d8a846e7c"
     },
+    "MTR-033.e": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "169957c679111264"
+    },
+    "MTR-033.f": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
+      },
+      "text": "40d7622d1e2c3f04"
+    },
     "MTR-034.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::which area a mail is for, each answer with its area's colour": "eae2e8a72e49649b",
@@ -9128,7 +9167,7 @@
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a word finds in groups, a question offers to ask and gets an answer": "02613113f2cb70bd",
         "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "c392e6347567006a",
-        "tests/e2e/test_find_browser.py::test_words_typed_while_find_opens_are_searched": "31c9364d7d7a514e"
+        "tests/e2e/test_find_browser.py::test_words_typed_while_find_opens_are_searched": "476d349154170aaa"
       },
       "text": "42396acae281fca6"
     },
@@ -10311,7 +10350,7 @@
     },
     "UIX-029.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_reduced_motion": "f77e59e602fcb84c"
+        "tests/e2e/test_app.py::test_reduced_motion": "5b6ff9e505567561"
       },
       "text": "d58acf181541fab2"
     },
@@ -10360,33 +10399,51 @@
     },
     "UIX-033.a": {
       "tests": {
-        "tests/e2e/test_moves.py::test_another_place_is_a_sheet_on_the_pile": "768beadf99af6ded"
+        "tests/e2e/test_moves.py::test_another_place_is_a_sheet_on_the_pile": "1e3b597e30cac3f5"
       },
       "text": "401e81ba7a7d3c5b"
     },
     "UIX-033.b": {
       "tests": {
-        "tests/e2e/test_moves.py::test_another_area_spreads_like_ink": "4df5375f6d325f39"
+        "tests/e2e/test_moves.py::test_another_area_spreads_like_ink": "8be338494e667484"
       },
-      "text": "2f33085358880e0c"
+      "text": "02971e18d5277a02"
     },
     "UIX-033.c": {
       "tests": {
-        "tests/e2e/test_moves.py::test_the_back_office_is_the_back_of_the_page": "4c0cef9bb6a72a87"
+        "tests/e2e/test_moves.py::test_the_back_office_is_the_back_of_the_page": "bf3f0ce2c7eb9063"
       },
       "text": "0a6f624bbbe98420"
     },
     "UIX-033.d": {
       "tests": {
-        "tests/e2e/test_moves.py::test_a_press_during_a_move_counts": "f8c7c685353cdd55"
+        "tests/e2e/test_moves.py::test_a_press_during_a_move_counts": "007a511ab1697817"
       },
-      "text": "28e8235b05fa77e2"
+      "text": "63e8f150ef4e2875"
     },
     "UIX-034.a": {
       "tests": {
-        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "e7bef138270792a3"
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b"
       },
       "text": "beb727a8dda90bdd"
+    },
+    "UIX-034.b": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b"
+      },
+      "text": "3dba749348d7517c"
+    },
+    "UIX-035.a": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_page_you_come_back_to_is_there_at_once": "5f1d31385f3d0cf3"
+      },
+      "text": "a9e23c55e2082a2d"
+    },
+    "UIX-035.b": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_an_old_answer_is_not_shown_after_a_change": "eea4ae8ad749680c"
+      },
+      "text": "da4818a4b165d44a"
     },
     "USR-001.a": {
       "tests": {
@@ -11075,6 +11132,25 @@
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_by_the_autodo_app": "7d4d61c21790a397"
       },
       "text": "d16b1a2f4f0d1956"
+    },
+    "WEB-009.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_on_the_tailnet_before_anyone_logs_in": "11cd82eb3101446b",
+        "tests/integration/web_api/test_tailnet.py::test_back_while_locked": "32368e2b5fe3bda5"
+      },
+      "text": "46e3ff4b57c6fd89"
+    },
+    "WEB-009.b": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_off_stays_off": "7a96a9f6a3a26960"
+      },
+      "text": "f9a45e7b7be42a7c"
+    },
+    "WEB-009.c": {
+      "tests": {
+        "tests/integration/web_api/test_tailnet.py::test_tailscale_forgot_the_device": "009897c319aa5b58"
+      },
+      "text": "0411d5e53b7d161d"
     },
     "WRT-001.a": {
       "tests": {

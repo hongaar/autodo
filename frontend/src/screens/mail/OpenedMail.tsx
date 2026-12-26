@@ -316,7 +316,7 @@ export function OpenedMail({
           onUndo={() => void unmakeTodo(made)}
         />
       )}
-      {data.can_make_todo && !made && (
+      {data.can_make_todo && !made && todos.lines.length === 0 && (
         <Section icon="check-circle" label={t("side.todo")} data-make-todo>
           {making ? (
             <p className={styles.make} aria-busy="true">

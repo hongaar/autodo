@@ -182,7 +182,7 @@ The Today API SHALL return the outlook: the open todos with a due date that have
 - **THEN** the outlook SHALL list `Museum trip` on `2026-12-17`, and SHALL NOT list the other two
 
 ### Requirement: BRF-014 Put away
-The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. A user's own actions SHALL NOT be counted.
+The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. Under Mail each mail SHALL count once, and a todo SHALL NOT count. A user's own actions SHALL NOT be counted.
 
 #### Scenario: BRF-014.a Counts per place
 - **GIVEN** today is `2026-12-09`, and since `2026-12-08 00:00` the assistant filed 3 mails, filed 2 papers and matched 1 payment, and put back one of the filed papers
@@ -198,6 +198,11 @@ The Today API SHALL return what autodo applied since the start of yesterday and 
 - **GIVEN** today is `2026-12-09` and a mail the assistant filed on `2026-12-07 23:50`
 - **WHEN** a user opens Today
 - **THEN** `Put away` SHALL NOT count it
+
+#### Scenario: BRF-014.d One mail, several actions
+- **GIVEN** a mail the assistant labelled, marked read and moved today, and made a todo from
+- **WHEN** a user opens Today
+- **THEN** `Put away` SHALL count 1 for Mail
 
 ### Requirement: BRF-015 Problems are fog, shown once
 A connection autodo cannot reach, a job whose latest run failed, and a health check that fails SHALL each be one card of kind `do` with the area of the thing, or none, naming the problem since when and one fix that opens the Back office section where it is fixed. Problems with the same cause SHALL be one card (JOB-006). A problem card SHALL NOT be put off or dropped; its done button SHALL run the check again, for a failed job by running that job again, and keep the card while it fails.

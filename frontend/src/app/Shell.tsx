@@ -1,21 +1,14 @@
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  ViewTransition,
-} from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Outlet, useLocation, useMatches, useSearchParams } from "react-router";
+import { Link, Outlet, useLocation, useMatches, useNavigationType, useSearchParams } from "react-router";
 import { FindField, FindFieldProvider } from "../ui/FindField";
+import { StepsContext } from "../ui/useDeal";
 import { useHop } from "../ui/useHop";
 import { useWide } from "../ui/useWide";
 import { useT } from "./i18n";
 import { ScreenTopic, type Topic } from "./live";
 import { AreaSwitch, YourMenu } from "./Menus";
-import { canMove, isMoving } from "./moves";
+import { Moves } from "./Moves";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
@@ -91,56 +84,26 @@ export function TopNote({ children }: { children: ReactNode }) {
 }
 
 /**
- * One screen; another place or section makes a new one, while opening an item inside the same place (a card, a
- * mail) does not. It keeps still when the page moves as a whole (`moves.ts`, and `Moving` for Find) and in the Back
- * office, which deals its sections out itself; otherwise it fades in (guidelines §4 Motion).
+ * One screen; another place makes a new one, while opening an item inside the same place (a card, a mail) or another
+ * section of the Back office does not. It remembers where its rows of choices were, so a step in it is dealt from the
+ * side you go to and arriving is not (`useDeal`).
  */
-function Screen({ children, moving = false }: { children: ReactNode; moving?: boolean }) {
+function Screen({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const route = useMatches().at(-1)?.handle as ScreenRoute | undefined;
-  const office = pathname.match(/^\/(office|settings)(\/[^/]+)?/)?.[0];
+  const office = /^\/(office|settings)(\/|$)/.test(pathname) ? "office" : undefined;
   // An item opened in a screen changes the address below its first part (/gallery/vos, /mail/12): same screen.
-  const key = route?.place ?? office ?? `/${pathname.split("/")[1] ?? ""}`;
   return (
-    <Page key={key} calm={moving || isMoving() || (office !== undefined && canMove())}>
-      {children}
-    </Page>
+    <Remembering key={route?.place ?? office ?? `/${pathname.split("/")[1] ?? ""}`}>{children}</Remembering>
   );
 }
 
-/** Whether it fades in is settled when it is made, so it never fades again when a move ends. */
-function Page({ calm, children }: { calm: boolean; children: ReactNode }) {
-  const [still] = useState(calm);
+function Remembering({ children }: { children: ReactNode }) {
+  const [steps] = useState(() => new Map<string, number | string>());
   return (
-    <div className={still ? undefined : styles.screen} data-screen-change>
-      {children}
-    </div>
-  );
-}
-
-/** Whether this render opens or leaves Find. */
-function useFindMove(finding: boolean): boolean {
-  const last = useRef(finding);
-  const moving = last.current !== finding;
-  useEffect(() => {
-    last.current = finding;
-  });
-  return moving;
-}
-
-/**
- * The page under the find field (SRH-017). Opening or leaving Find, the page you were on leaves and the next one
- * comes in, while the field stays where it is: it is outside this boundary. Without view transitions in the
- * browser, or when the page is to keep still, the change is instant.
- */
-function Moving({ finding, children }: { finding: boolean; children: ReactNode }) {
-  const moving = useFindMove(finding) && typeof document !== "undefined" && "startViewTransition" in document;
-  return (
-    <ViewTransition default="none" update={moving ? "find-move" : "none"}>
-      <div className={styles.moving}>
-        <Screen moving={moving}>{children}</Screen>
-      </div>
-    </ViewTransition>
+    <StepsContext.Provider value={steps}>
+      <div data-screen-change>{children}</div>
+    </StepsContext.Provider>
   );
 }
 
@@ -149,9 +112,27 @@ export function Shell() {
   return (
     <FindFieldProvider>
       <WithTopic>
-        <Frame />
+        <Moving>
+          <Frame />
+        </Moving>
       </WithTopic>
     </FindFieldProvider>
+  );
+}
+
+/** Tells the page where it is, so it moves when that changes (UIX-033). */
+function Moving({ children }: { children: ReactNode }) {
+  const { shell, area, stock } = useShell();
+  const { pathname } = useLocation();
+  return (
+    <Moves
+      path={pathname}
+      pushed={useNavigationType() === "PUSH"}
+      area={shell ? area : undefined}
+      stock={stock}
+    >
+      {children}
+    </Moves>
   );
 }
 
@@ -195,16 +176,17 @@ function Frame() {
             <YourMenu wide />
           </div>
         </aside>
-        <div className={styles.page} data-fill={route?.fill || undefined}>
-          <div className={styles.findTop}>
+        <div className={styles.page} data-frame data-fill={route?.fill || undefined}>
+          <div className={styles.findTop} data-strip>
             <FindField place={findIn} finding={finding} />
             <div ref={setNote} className={styles.topNote} />
           </div>
           <main className={styles.main} data-page>
+            <span data-sheet-edge aria-hidden="true" />
             <TopNoteContext.Provider value={note}>
-              <Moving finding={finding}>
+              <Screen>
                 <Outlet />
-              </Moving>
+              </Screen>
             </TopNoteContext.Provider>
           </main>
         </div>
@@ -212,17 +194,18 @@ function Frame() {
     );
   }
   return (
-    <div className={`${styles.phone} ${several ? "" : styles.oneArea}`}>
-      <header className={styles.top} data-top>
+    <div className={`${styles.phone} ${several ? "" : styles.oneArea}`} data-frame>
+      <header className={styles.top} data-strip>
         <AreaSwitch />
         <YourMenu wide={false} />
       </header>
       <main className={styles.main} data-page>
-        <Moving finding={finding}>
+        <span data-sheet-edge aria-hidden="true" />
+        <Screen>
           <Outlet />
-        </Moving>
+        </Screen>
       </main>
-      <footer className={styles.bar} data-phone-bar>
+      <footer className={styles.bar} data-strip data-phone-bar>
         <Places current={place} wide={false} />
         <FindField place={findIn} finding={finding} />
       </footer>

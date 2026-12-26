@@ -295,20 +295,25 @@ height; nothing jumps.
 | A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
 | The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
 | Undo | The card opens back in its place while its line folds shut |
-| A row, card or event opens | Its sheet grows out of it (0.45s), to the full screen on a phone and the side sheet on a wide one, and shrinks back into it on closing (0.3s). Opened from its address alone, it slides in from the right |
+| A row, card or event opens | It becomes its sheet: a frame runs from its place to the sheet's (0.4s), the full screen on a phone and the side sheet on a wide one, with the row on top giving way to what is in it. However it closes, also by the browser's Back, it goes back into the row (0.3s). Opened from its address alone, it slides in from the right (0.3s) |
 | "and 2 more", the menu, "In three days" and "Next week" | They drop in next to the thing that was pressed |
-| An area is picked | Its paper spreads like a blot of ink from the area switch over the whole page (0.45s) |
+| An area is picked | Its ink runs from the area switch over the whole page and leaves its paper behind (0.45s) |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
-| Find opens or closes | The find field stays where it is; the page under it sinks away (0.15s) and the next one rises in (0.25s) |
-| Another place opens | Going down the menu lays its page on the pile: a sheet with an ink edge comes in a little crooked, from below on a wide screen and from the right on a phone, and straightens (0.45s). Going up takes the sheet off again. The menu and the find field stay where they are. Opening an item inside the same place does not move the page under it |
-| The Back office opens or closes | It is the back of the sheet: the page turns over, one way in and the other way out (0.45s) |
-| A folder tab or a Back office section | Its rows are dealt one after another from the side you go to (0.25s each, all within 0.45s). A week slides in from that side as a whole |
-| Another place, folder tab or section is current | The ink behind it stretches to the next one and snaps in (0.38s) |
-| After logging in, or in a browser that cannot move the page as a whole | The page fades in and rises 6px (0.25s) |
+| Find opens or closes | The find field stays where it is; the page under it fades out and the next one rises in 6px (0.3s) |
+| Another place opens | Going down the menu lays its page on the pile: a sheet with an ink edge comes in a little crooked, from below on a wide screen and from the right on a phone, and straightens (0.4s), while the page under it fades. Going up takes the sheet off again (0.35s). The menu and the find field stay where they are. Opening an item inside the same place does not move the page under it |
+| The Back office opens or closes | It is the back of the sheet: the page turns over, one way in and the other way out (0.4s) |
+| A folder tab, a folder, a week or a Back office section | What is in it is dealt from the side you go to, one after another but close together (all within 0.35s) |
+| Another place, folder tab or section is current | The ink behind it stretches to the next one and snaps in (0.3s). The words it passes stay readable |
+| After logging in | The page fades in and rises 6px (0.3s) |
 | Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A press waits on the server | After 0.4s, a small scribble (the waiting mark's first three loops, half size) follows the busy button's words, until the press is done |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
+
+A move never holds you up. The next page is there and works from the press on: what moves over or under it is a
+picture of the page you leave, and what is still loading shows when it comes. Only one thing moves at a time: a page
+that comes in brings its rows with it, and a press during a move ends it. A page you come back to shows what it last
+showed, and is brought up to date quietly.
 
 With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
 every change is instant. The waiting mark, and the small one on a busy button, then show their loops drawn and keep still.

@@ -46,10 +46,11 @@ def receipt(
     place: Annotated[Literal["mail", "papers", "money"] | None, Query()] = None,
     how: Annotated[Literal["own", "asked"] | None, Query()] = None,
 ) -> Receipt:
-    counts, days = Lines(instance).view(areas.keeps, place, how)
+    counts, recent, days = Lines(instance).view(areas.keeps, place, how)
     return Receipt.model_validate(
         {
             "counts": {"all": sum(counts.values()), **counts},
+            "since_yesterday": {"all": sum(recent.values()), **recent},
             "days": [
                 {"day": day, "lines": [_line(line, areas) for line in lines]} for day, lines in days
             ],

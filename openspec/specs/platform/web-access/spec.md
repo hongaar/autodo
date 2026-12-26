@@ -156,3 +156,21 @@ for that app, by its certificate's hash, SHALL count as signed on the page; one 
 - **GIVEN** `alex` is logged in in the app on `https://autodo.example.com`
 - **WHEN** `alex` adds a passkey that the phone signed for `now.autodo.app` with a certificate the file names, and later logs in with it
 - **THEN** both SHALL work, and the same signed for an app with any other certificate SHALL be refused
+
+### Requirement: WEB-009 Back on the tailnet after a restart
+While "Open on your tailnet" (WEB-006) is on, a restarted autodo SHALL serve the app on the tailnet while it is still locked, with the sign-in Tailscale kept and no key. It SHALL try again until the app is served there or someone logs in.
+
+#### Scenario: WEB-009.a Back while locked
+- **GIVEN** "Open on your tailnet" was on when autodo stopped, and Tailscale cannot be reached at first
+- **WHEN** autodo starts, Tailscale can be reached again, and `alex` logs in over the tailnet
+- **THEN** Tailscale SHALL be started with no key and the app served on the tailnet while autodo is locked, the calendar feed SHALL not be, the login SHALL unlock autodo, and it SHALL not interrupt the app on the tailnet
+
+#### Scenario: WEB-009.b Off stays off
+- **GIVEN** "Open on your tailnet" was turned off, or the Tailscale key was removed, before autodo stopped
+- **WHEN** autodo starts
+- **THEN** Tailscale SHALL not be started
+
+#### Scenario: WEB-009.c Tailscale forgot the device
+- **GIVEN** "Open on your tailnet" is on and the device was removed in Tailscale
+- **WHEN** autodo starts, and `alex` logs in over the home network
+- **THEN** the app SHALL not be on the tailnet before the login and autodo SHALL stop trying, and after it the app SHALL be served there with the stored key
