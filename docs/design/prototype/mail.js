@@ -158,7 +158,7 @@ class Component extends DCLogic {
       openThreeDays: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'); back(); } },
       openNextWeek: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'); back(); } },
       backToMail: back, todoBack: 'Back to the mail', changeOpen: !!s.change, changeOpenNot: !s.change, changePad: s.change ? '14px' : '0', toggleChange: () => this.put({ change: !s.change }), fromMail: false, modes: [], changeLines: [],
-      changeMore: false, dropLabel: "Don't make todos like this",
+      changeMore: true, dropIn: true, dropRow: false,
       dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Removed', 'Removed. Mail like this gets no todo next time.'); back(); } }
     };
   }

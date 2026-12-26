@@ -108,6 +108,7 @@
   "today.how.title": "Zo pak je het aan",
   "today.how.writing": "Ik schrijf op hoe je dit aanpakt…",
   "today.how.failed": "Ik kon niet opschrijven hoe je dit aanpakt. Kijk hieronder waar het vandaan komt.",
+  "today.change.this": "Deze todo",
   "today.change.mode": "Todo's uit mail in {area}",
   "today.change.mode.clear": "Alleen duidelijke verzoeken",
   "today.change.mode.every": "Elke mail die jou nodig heeft",

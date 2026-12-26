@@ -229,6 +229,12 @@ STEPACTS=f'''<sc-if value="{{{{step.has}}}}" hint-placeholder-val="{{{{true}}}}"
               <sc-if value="{{{{step.warn}}}}" hint-placeholder-val="{{{{false}}}}"><span data-step-warn style="display: flex; align-items: flex-start; gap: 6px; font-weight: 600; font-size: 14px; line-height: 1.4">{ico(I_WARN, 18)}<span>{{{{step.warn}}}}</span></span></sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{{{dropIn}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="{M}">This todo</div>
+            {btn("line","dropOpen","<span>Don't make todos like this</span>","align-self: flex-start")}
+          </div>
+          </sc-if>
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
@@ -315,7 +321,7 @@ def detail(panel_bg, drop=True, head=True):
     """An opened todo (BRF-012): what to do, then the mail it came from, what goes with it, what I read (#323)."""
     line = "border-top: 1px solid color-mix(in srgb, {{ink}} 15%, transparent)"
     tail = (f'<sc-if value="{{{{changeMore}}}}" hint-placeholder-val="{{{{true}}}}"><div>{footrow(I_LEARN, "Improve this", "toggleChange", "changeOpen")}<div style="padding-bottom: {{{{changePad}}}}">{CHANGE}</div></div></sc-if>'
-            f'<div style="{line}">{footrow(I_CLOSE, "{{dropLabel}}", "dropOpen")}</div>')
+            f'<sc-if value="{{{{dropRow}}}}" hint-placeholder-val="{{{{false}}}}"><div style="{line}">{footrow(I_CLOSE, "This isn&#39;t for me", "dropOpen")}</div></sc-if>')
     top = H_TODO if head else ""
     return f'''{top}
         {inshort("openWhy")}

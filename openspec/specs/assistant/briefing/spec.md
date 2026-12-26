@@ -289,7 +289,7 @@ The Today API SHALL return today's events (EVT) of the area in view that are `pl
 - **THEN** no Today block SHALL be shown
 
 ### Requirement: BRF-021 Improve this, on the card
-`Improve this` on an opened todo SHALL show its choices on the card: `How I do this from now on`, a rule of the area (MEM-002), and for a todo from mail its area's `Todos from mail` (MTR-016) and `No more todos from <sender>` (TUN-010). Each SHALL go through the Today API, be audited, and leave a line with Undo. Dropping (BRF-011) SHALL sit beside `Improve this`, never inside it; a card without choices SHALL show only dropping.
+`Improve this` on an opened todo SHALL show its choices on the card: `How I do this from now on`, a rule of the area (MEM-002), and for a todo from mail its area's `Todos from mail` (MTR-016) and `No more todos from <sender>` (TUN-010). Each SHALL go through the Today API, be audited, and leave a line with Undo. For a todo from mail, dropping (BRF-011) SHALL be one of these choices; any other card SHALL show dropping beside `Improve this`, or alone when it has no choices.
 
 #### Scenario: BRF-021.a Never for this area, and back
 - **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`, with `Todos from mail` at its default
@@ -306,10 +306,10 @@ The Today API SHALL return today's events (EVT) of the area in view that are `pl
 - **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
 - **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
 
-#### Scenario: BRF-021.d Dropping beside Improve this
+#### Scenario: BRF-021.d Dropping a todo from a mail, in Improve this
 - **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
 - **WHEN** a user opens its card, and then `Improve this`
-- **THEN** the card SHALL show `Don't make todos like this` beside `Improve this`, and not among the choices `Improve this` shows
+- **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened
 
 ### Requirement: BRF-022 One card for a mail's mailbox steps
 The proposed mailbox steps of one mail (`mail.label`, `mail.mark_read`, `mail.move`; MTR-006) SHALL be one card on

@@ -756,7 +756,7 @@
     },
     "ARC-021.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "b4b45eb4fb4408c1",
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "d757970f006fb69a",
         "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "1d8b7b91c6e7025e"
       },
       "text": "0401ddc62c4c4394"
@@ -1336,8 +1336,8 @@
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "e4ccbaad23c3932b",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "e9b0a6c716442ffa"
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
       },
       "text": "9395123c558934b3"
     },
@@ -1518,10 +1518,10 @@
     },
     "BRF-021.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, beside improve this": "e4ccbaad23c3932b",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "e9b0a6c716442ffa"
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
       },
-      "text": "822a1d0b5652ef56"
+      "text": "3592e1f173290283"
     },
     "BRF-022.a": {
       "tests": {
@@ -5196,7 +5196,7 @@
     "LED-022.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "6518a5cf492fd06c",
-        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "82a855b6947fa88c"
+        "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "376c46ec767d2e70"
       },
       "text": "83e46f1bfa6dfb5e"
     },
@@ -6718,7 +6718,7 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
         "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "22e0d317cbbc20f2"
       },
       "text": "52d2892571e8ea38"
@@ -6738,7 +6738,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "4533ab9ff512a4e8",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -6802,7 +6802,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "b8af7bb5342258c0"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "6d5637150c53fd67"
       },
       "text": "334358b734066a6f"
     },
@@ -6879,14 +6879,14 @@
     },
     "MTR-033.e": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "169957c679111264"
     },
     "MTR-033.f": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "597701342dddcf87",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "40d7622d1e2c3f04"

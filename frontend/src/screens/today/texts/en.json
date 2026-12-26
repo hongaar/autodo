@@ -108,6 +108,7 @@
   "today.how.title": "How to do it",
   "today.how.writing": "I'm writing down how to do this…",
   "today.how.failed": "I couldn't write down how to do this. See where it came from, below.",
+  "today.change.this": "This todo",
   "today.change.mode": "Todos from mail in {area}",
   "today.change.mode.clear": "Only clear requests",
   "today.change.mode.every": "Every mail that needs you",

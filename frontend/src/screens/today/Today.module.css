@@ -349,9 +349,7 @@
   margin-top: 0;
 }
 
-/* "Improve this", a quiet link with the learning icon that unfolds the choices under it, and dropping
-   beside it, another quiet link (BRF-021). */
-/* Improve this and Not for me, with a section's space under them before What happened. */
+/* The choices "Improve this" unfolds in the sheet's foot (BRF-021). */
 .change {
   display: flex;
   flex-direction: column;
@@ -364,6 +362,11 @@
 
 .change section h2 {
   margin-top: 0;
+}
+
+/* A long address wraps: its words start at the left, like the labels. */
+.change section button {
+  text-align: left;
 }
 
 .tell {

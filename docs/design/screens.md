@@ -73,12 +73,11 @@ These came out of the owner's feedback and apply everywhere.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
-  the tinted block at the end: "Improve this", the drop in the row under it, and What happened.
+  the tinted block at the end: "Improve this", "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
   ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
-  which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
-  settings behind this". Beside it: "Don't make todos like this" on a todo from a mail, else "This isn't for
-  me".
+  "Don't make todos like this", which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
+  settings behind this". On any other card "This isn't for me" is the row under it.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt

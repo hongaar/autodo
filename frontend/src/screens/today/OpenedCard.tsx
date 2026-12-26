@@ -97,7 +97,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Improve this" with dropping beside it (BRF-021, BRF-011). In Mail it opens over
+ * Related, and "Improve this" (BRF-021), with dropping in it or in the row under it (BRF-011). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
@@ -195,15 +195,16 @@ export function OpenedCard({
         <SheetFoot>
           {detail.choices && (
             <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
-              <ChangeHow card={card.id} area={area} start={detail.choices} />
+              <ChangeHow
+                card={card.id}
+                area={area}
+                start={detail.choices}
+                onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
+              />
             </FootFold>
           )}
-          {card.can_drop && (
-            <FootAction
-              icon="x"
-              label={t(fromMail ? "reply.no_todos_like_this" : "reply.not_for_me")}
-              onClick={() => onDrop(card, fromMail)}
-            />
+          {card.can_drop && !fromMail && (
+            <FootAction icon="x" label={t("reply.not_for_me")} onClick={() => onDrop(card, false)} />
           )}
           {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}
         </SheetFoot>
