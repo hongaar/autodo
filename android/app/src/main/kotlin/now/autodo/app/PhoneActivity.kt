@@ -32,6 +32,7 @@ class PhoneActivity : AppCompatActivity() {
         findViewById<Button>(R.id.phone_notices_act).setOnClickListener { notices() }
         findViewById<Button>(R.id.phone_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.phone_log_out).setOnClickListener { logOut() }
+        policyLink(R.id.phone_policy)
     }
 
     override fun onResume() {

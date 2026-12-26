@@ -49,6 +49,7 @@ class ConnectActivity : AppCompatActivity() {
             (action == EditorInfo.IME_ACTION_GO).also { if (it) go.performClick() }
         }
         findViewById<Button>(R.id.type_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        policyLink(R.id.connect_policy)
         onBackPressedDispatcher.addCallback(this, backToCode)
         show(typing = savedInstanceState?.getBoolean(EXTRA_TYPE) ?: intent.getBooleanExtra(EXTRA_TYPE, false))
     }

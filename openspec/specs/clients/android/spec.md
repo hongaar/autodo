@@ -165,3 +165,11 @@ question for this, the app SHALL ask it once, after the first login.
 - **GIVEN** notifications are on
 - **WHEN** the app connects to another address
 - **THEN** the app SHALL forget the key and the marks of the old one and never send that key to the new address
+
+### Requirement: APP-010 Privacy policy
+Connect and This phone SHALL link to the privacy policy at `https://autodo.now/docs/privacy/`. The page SHALL open in
+the phone's browser; the app itself SHALL request nothing from that address.
+
+#### Scenario: APP-010.a The link
+- **WHEN** the user taps Privacy policy on Connect, before any autodo is connected, or on This phone
+- **THEN** the app SHALL open `https://autodo.now/docs/privacy/` in the phone's browser
