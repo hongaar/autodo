@@ -67,7 +67,8 @@ def test_the_week_as_a_list_on_a_phone(world: World) -> None:
     expect(page.get_by_role("button", name="Calendar app link")).to_be_visible()
     expect(page.get_by_role("button", name="New event")).to_be_visible()
     places = page.get_by_role("navigation", name="Places")
-    expect(places.get_by_role("link")).to_have_count(4)
+    expect(places.get_by_role("link")).to_have_count(5)
+    expect(places.get_by_role("link", name="Calendar")).to_have_attribute("aria-current", "page")
 
 
 @pytest.mark.spec("EVT-007.c")

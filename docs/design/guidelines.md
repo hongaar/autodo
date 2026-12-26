@@ -270,8 +270,8 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Sheets** (cards) have an 18px radius, controls 12px, the bottom bar 26px on its top corners. No shadows,
   no gradients, no outlines on cards. Depth comes from paper on paper.
 - **Marks, not pictograms.** The icon set is pen marks: a tick, a circle around a word, an underline, a
-  strike-through, a margin arrow, an asterisk, a paperclip. Navigation uses words. An icon never stands
-  alone without a label, except search and close.
+  strike-through, a margin arrow, an asterisk, a paperclip. An icon never stands alone without a label, except
+  search, close, and Mail, Papers and Money in the phone's bottom bar.
 - **Text for a machine** (what went to an AI model and what came back) is DM Mono 13 on a light tint of the ink,
   wrapped and never scrolled sideways. A word that was hidden is under the highlighter, and a press shows what it
   stands for.
@@ -340,8 +340,9 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 Hover never changes size or position, so nothing under the pointer moves.
 
 ### Layout
-- Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then
-  Mail, Papers, Money; the current one is a filled pill) and the find-or-ask field, with the same padding above
+- Phone first. One column, 20px gutters. The bottom bar holds five tabs (Today and Calendar as words, then
+  Mail, Papers and Money as their icon: envelope, paper file, coins. The icons take the words' colour; the current
+  tab is a filled pill, where an icon also shows its yellow layer) and the find-or-ask field, with the same padding above
   the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
   ("Put away") has one.
   Today is where the app opens and where the wordmark leads.

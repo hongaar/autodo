@@ -393,21 +393,23 @@ def board(name, title, group, body, w, h, js=None, props=None, views=None):
     open(f"{out}/{name}.dc.html", "w").write(page(title, body, w, h, js, props, views))
     BOARDS.append({"file": f"{name}.dc.html", "title": title, "group": group, "w": w, "h": h})
 SEARCH='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>'
-HOME='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.6C5.6 8.3 8.3 5.8 11.2 3.1c2.5 2.3 5.1 4.7 7.7 7.3"/><path d="M5.4 9.4c-.2 3.1-.1 6.1.1 9 3.7.3 7.4.2 11.2-.1.2-3 .2-5.9 0-8.8"/><path d="M9.3 18.2c-.1-1.9-.1-3.7.1-5.4 1.2-.2 2.4-.2 3.5 0 .2 1.8.2 3.6.1 5.3"/></svg>'
 def bottombar(cur=None, find='Find anything, or ask'):
     on = 'background: {{barText}}; color: {{bar}}; border-radius: 10px; font-weight: 500'
-    def it(label, href):
+    def it(label, href, icon=None):
+        """A place: a word, or its icon, which takes the words' colour and shows its light layer when current."""
         st = on if cur == label else ''
         ac = 'aria-current="page" ' if cur == label else ''
+        if icon:
+            look = f'--il: currentColor; --io: {1 if cur == label else 0}'
+            return f'<a href="{href}" aria-label="{label}" {ac}style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; {look}; {st}">{ico(icon, 24)}</a>'
         return f'<a href="{href}" {ac}style="flex: 1 1 0; text-decoration: none; text-align: center; padding: 13px 0; {st}">{label}</a>'
-    st = on if cur == 'Today' else ''
-    ac = 'aria-current="page" ' if cur == 'Today' else ''
     return f"""<div style="padding: 14px 20px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
     <nav aria-label="Main" style="display: flex; gap: 6px; align-items: stretch; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
-      <a href="Today.dc.html" aria-label="Today" {ac}style="flex: 0 0 52px; display: flex; align-items: center; justify-content: center; text-decoration: none; {st}">{HOME}</a>
-      {it("Mail","Mail.dc.html")}
-      {it("Papers","Papers.dc.html")}
-      {it("Money","Money.dc.html")}
+      {it("Today","Today.dc.html")}
+      {it("Calendar","Calendar.dc.html")}
+      {it("Mail","Mail.dc.html",I_MAIL)}
+      {it("Papers","Papers.dc.html",I_PAPER)}
+      {it("Money","Money.dc.html",I_MONEY)}
     </nav>
     <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
       {SEARCH}
@@ -2130,7 +2132,7 @@ cphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {calnotes()}
     {weeklist(16)}
   </div>
-  {bottombar(None,"Find anything, or ask")}
+  {bottombar("Calendar")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">

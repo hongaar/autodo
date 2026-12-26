@@ -3747,9 +3747,9 @@
     },
     "EVT-007.b": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "8b322880230c7aeb"
+        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "21a758b1110939cc"
       },
-      "text": "8685ae7bec7b3d75"
+      "text": "29bbca0852b61057"
     },
     "EVT-007.c": {
       "tests": {
@@ -10275,9 +10275,9 @@
     },
     "UIX-025.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_on_a_phone": "4a344d4016e823ec"
+        "tests/e2e/test_app.py::test_on_a_phone": "59a063aef2b8a36b"
       },
-      "text": "8e08cf4f95f6f97f"
+      "text": "fab09158b7618af1"
     },
     "UIX-025.b": {
       "tests": {
@@ -10298,6 +10298,12 @@
       },
       "text": "a8dcea4a1bb3c4ee"
     },
+    "UIX-025.e": {
+      "tests": {
+        "tests/e2e/test_app.py::test_the_tabs_fit_a_small_phone": "366a17bdc9a915b9"
+      },
+      "text": "ccee710a231ff8b5"
+    },
     "UIX-026.a": {
       "tests": {
         "frontend/src/app/Shell.test.tsx::picking Business recolours the paper and is stored": "f6a76861ca27a585"
@@ -10312,7 +10318,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "1ba8a14480258d2d"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "369e62bf56653cf5"
       },
       "text": "7166aadf88705ab3"
     },
