@@ -689,8 +689,7 @@ def test_a_sorted_mail_goes_by_the_names_of_the_mail_page(world: World) -> None:
         re.compile(rf"^I put mail like “{re.escape(subject)}” from .* away\.$")
     )
     expect(learned).to_be_visible()
-    page.goto(f"{world.url}/office/installation")
-    page.get_by_role("button", name="Show the changes").click()
+    page.goto(f"{world.url}/office/logbook")
     change = page.get_by_text(
         f"alex changed the mail “{subject}” from “Not sorted yet” to “Put away”"
     )

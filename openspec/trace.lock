@@ -5872,9 +5872,9 @@
     },
     "LNG-013.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "67bb894a674c7962"
+        "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "40468c46fba3fb97"
       },
-      "text": "331540ae209dcba6"
+      "text": "d7edf4eb6750db79"
     },
     "LNG-014.a": {
       "tests": {

@@ -181,7 +181,7 @@ Wherever a user reads how a mail was sorted, it SHALL go by the names of the Mai
 
 #### Scenario: LNG-013.c Learned examples and changes
 - **GIVEN** a mail whose category a user changed from `needs review` to `noise`
-- **WHEN** a user opens What I know, and the changes on This installation
+- **WHEN** a user opens What I know, and the Logbook
 - **THEN** What I know SHALL say that mail like it is put away, the change SHALL say `Not sorted yet` and `Put away`, and neither SHALL show `noise` or `needs review`
 
 ### Requirement: LNG-014 One word for one thing
