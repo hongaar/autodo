@@ -227,35 +227,20 @@ STEPACTS=f'''<sc-if value="{{{{step.has}}}}" hint-placeholder-val="{{{{true}}}}"
                 </sc-for>
               </span></sc-if>
               <sc-if value="{{{{step.warn}}}}" hint-placeholder-val="{{{{false}}}}"><span data-step-warn style="display: flex; align-items: flex-start; gap: 6px; font-weight: 600; font-size: 14px; line-height: 1.4">{ico(I_WARN, 18)}<span>{{{{step.warn}}}}</span></span></sc-if>'''
+CHOICE="background: transparent; color: {{ink}}; border: 0; padding: 4px 0; min-height: 48px; font-family: inherit; font-size: 16px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px"
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+        <div class="a-in" data-change style="padding: 0 0 4px 28px; display: flex; flex-direction: column; gap: 6px">
           <sc-if value="{{{{dropIn}}}}" hint-placeholder-val="{{{{true}}}}">
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">This todo</div>
-            {btn("line","dropOpen","<span>Don't make todos like this</span>","align-self: flex-start")}
-          </div>
+          <button onClick="{{{{dropOpen}}}}" style="{CHOICE}"><span style="text-decoration: underline; text-underline-offset: 3px">Don't make todos like this</span><span style="font-size: 14px; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent)">This one goes away, and I learn from it.</span></button>
           </sc-if>
-          <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
-            <div role="radiogroup" aria-label="Todos from mail" style="display: flex; gap: 6px; flex-wrap: wrap">
-              <sc-for list="{{{{modes}}}}" as="m" hint-placeholder-count="3">
-                <button role="radio" aria-checked="{{{{m.on}}}}" onClick="{{{{m.pick}}}}" style="background: {{{{m.bg}}}}; color: {{{{m.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 7px 12px; min-height: 40px; font-weight: 600; font-size: 14px">{{{{m.label}}}}</button>
-              </sc-for>
-            </div>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">Mail from {{{{openSender}}}}</div>
-            {btn("line","muteSender","<span>No more todos from {{openSender}}</span>","align-self: flex-start")}
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 6px">
-            <div style="{M}">How I do this from now on</div>
-            <div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
-              <input type="text" aria-label="How I do this from now on" value="{{{{rule}}}}" onChange="{{{{typeRule}}}}" placeholder="Sign in the portal, never by mail" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
-              <button onClick="{{{{saveRule}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{ruleOp}}}}">Remember</button>
-            </div>
-          </div>
+          <sc-if value="{{{{canMute}}}}" hint-placeholder-val="{{{{true}}}}">
+          <button onClick="{{{{muteSender}}}}" style="{CHOICE}"><span style="text-decoration: underline; text-underline-offset: 3px">No more todos from this sender</span><span style="font-size: 14px; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent)">{{{{openSender}}}}</span></button>
           </sc-if>
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px">
+            <div>Do it like this from now on</div>
+            <input type="text" aria-label="Do it like this from now on" value="{{{{rule}}}}" onChange="{{{{typeRule}}}}" placeholder="Always through the portal" style="width: 100%; box-sizing: border-box; min-height: 48px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 0 12px; background: transparent; font: inherit; font-size: 16px; color: inherit">
+            <sc-if value="{{{{ruleTyped}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{saveRule}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; --il: {{{{solidLine}}}}; --io: {{{{solidOp}}}}; border: 0; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-weight: 600; font-size: 15px">Remember this</button></sc-if>
+          </div>
           <sc-for list="{{{{changeLines}}}}" as="cl" hint-placeholder-count="0">
             <div class="a-in" style="display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.35">
               <span style="rotate: -5deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px; flex-shrink: 0">Noted</span>
@@ -263,7 +248,6 @@ CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}
               {quiet("cl.undo","Undo")}
             </div>
           </sc-for>
-          <a href="#" style="font-size: 15px; padding: 6px 0">All settings behind this</a>
         </div>
       </sc-if>'''
 def mailtext(lst, head=False):

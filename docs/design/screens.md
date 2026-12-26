@@ -75,9 +75,9 @@ These came out of the owner's feedback and apply everywhere.
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
   the tinted block at the end: "Improve this", "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
-  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
-  "Don't make todos like this", which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
-  settings behind this". On any other card "This isn't for me" is the row under it.
+  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
+  "Don't make todos like this" and "No more todos from this sender" on a todo from a mail, and "Do it like this from now
+  on", one sentence kept as a rule. On any other card "This isn't for me" is the row under it.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt
@@ -353,7 +353,7 @@ sections are a plain menu on the left.
 - One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and
   "Default" on the default area. "Add an area" sits below the rows.
 - Opening an area shows its name and "What this area is about" (earlier versions listed under it), its paper
-  as rows with a swatch each, "Make this the default" and "Remove this area". Removing is refused, with the
+  as rows with a swatch each, which mail becomes a todo in it ("Todos from mail", as pills that apply at once), "Make this the default" and "Remove this area". Removing is refused, with the
   reason, for the default area and for an area that still holds things.
 
 **Regional settings**

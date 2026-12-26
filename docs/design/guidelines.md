@@ -411,12 +411,15 @@ a wrong value is refused in a line under the sentence, which says what was kept.
   line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
   and the text always round-trip.
 
-**Change this from where you are.** An opened todo card that came from a mail has "Improve this", which unfolds
-the choices right there, each recorded at once with a line and Undo:
-- which mail becomes a todo: "Only when clear", "Every request", "Never";
-- "Mail from <sender> needs no todo";
-- "How I do this": a sentence, kept as a rule of the card's area and used for the next such todo;
-- "All settings behind this", the full view filtered to them.
+**Change this from where you are.** An opened todo card has "Improve this", which unfolds only the corrections
+that are about this todo, in the tinted foot, lined up with the words of its row. No box and no headings: each is an
+underlined line with a smaller line under it that says what comes of it or whom it is about.
+- "Don't make todos like this", on a todo from a mail: it drops the card and learns from it;
+- "No more todos from this sender", with the address under it, noted at once on a line with Undo;
+- "Do it like this from now on": one sentence, kept as a rule of the card's area and used for the next such todo. Its
+  "Remember this" shows once something is typed.
+
+What is about a whole area is not here: "Todos from mail" is on the area's page in the Back office.
 
 An opened mail without an open todo works the other way round: under To do, one quiet line says why it has no
 todo, with "Make a todo from this" as an underlined link (no icon: the label has it). autodo writes the todo
