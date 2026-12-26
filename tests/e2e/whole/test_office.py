@@ -610,9 +610,11 @@ def test_all_settings(world: World) -> None:
     page.get_by_role("button", name="Reset Things move when they change").click()
     expect(page.get_by_role("button", name=f"Changed only ({count})")).to_be_visible()
     page.get_by_role("button", name=f"Changed only ({count})").click()
-    page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
-        "radio", name="Off"
-    ).click()
+    # Leaving the page would cut off a save that is still on its way.
+    with page.expect_response(re.compile("/api/settings/look.motion")):
+        page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
+            "radio", name="Off"
+        ).click()
     page.goto(f"{world.url}/profile")
     motion = page.get_by_role("radiogroup", name="Things move when they change")
     expect(motion.get_by_role("radio", name="Off")).to_be_checked()

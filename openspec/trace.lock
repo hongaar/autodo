@@ -2179,21 +2179,21 @@
     "CFG-017.a": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::search covers keys, names and help": "9f54261457911738",
-        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
+        "tests/e2e/whole/test_office.py::test_all_settings": "91665992b0cdb70f"
       },
       "text": "77b282015a0f3b87"
     },
     "CFG-017.b": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::changed only, and reset": "7d520f86e3b366b2",
-        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
+        "tests/e2e/whole/test_office.py::test_all_settings": "91665992b0cdb70f"
       },
       "text": "7e10dbe49205577a"
     },
     "CFG-017.c": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::one store, every view": "93c27f3a131f69f4",
-        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
+        "tests/e2e/whole/test_office.py::test_all_settings": "91665992b0cdb70f"
       },
       "text": "73997e0a94ae2a78"
     },
