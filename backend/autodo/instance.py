@@ -379,7 +379,7 @@ class Instance:
         facts: Facts | None = None,
         subject: str | None = None,
     ) -> None:
-        """An audit entry: what happened as a code with its facts (USR-009)."""
+        """An audit entry: what happened as a code with its facts (USR-015)."""
         with self.store.session() as session:
             session.add_event(self.attribution(actor), kind, code, facts, subject)
 

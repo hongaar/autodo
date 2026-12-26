@@ -10,7 +10,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
@@ -46,10 +46,8 @@ from autodo.adapters.web.api.contracts.office import (
     BankStart,
     Certificate,
     CertificateTrust,
-    Change,
     ChangeKnown,
     ChangePaper,
-    Changes,
     ChangeWarranty,
     CharterView,
     Checked,
@@ -60,11 +58,6 @@ from autodo.adapters.web.api.contracts.office import (
     ConnectionChange,
     Connections,
     ConnectionsState,
-    Did,
-    DidDay,
-    DidLine,
-    DidQuery,
-    DidState,
     Editable,
     Example,
     FeedPause,
@@ -73,7 +66,6 @@ from autodo.adapters.web.api.contracts.office import (
     HiddenValue,
     HidingView,
     Home,
-    How,
     IdPaper,
     IdPapers,
     Installation,
@@ -83,6 +75,11 @@ from autodo.adapters.web.api.contracts.office import (
     KnownItem,
     KnowState,
     LevelChoice,
+    LogbookDay,
+    LogbookDays,
+    LogbookLine,
+    LogbookQuery,
+    LogbookState,
     Login,
     Mailbox,
     MailCertificate,
@@ -173,7 +170,6 @@ from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.banks import REVOLUT, links_by_account
 from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
-from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
@@ -188,19 +184,17 @@ from autodo.core.warranties import BOUGHT_ON, UNTIL
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
+from autodo.logbook import Logbook
 from autodo.mail import ActionRefused as MailRefused
 from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.phones import UnknownPhone
-from autodo.ports.assistant import ASSISTANT, Action
-from autodo.ports.assistant import State as ActionState
 from autodo.ports.cloud import finds_by_path, inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Fact
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
-from autodo.receipt import start_of_yesterday
 from autodo.restore import RestoreFailed, unsaved
 from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
@@ -218,8 +212,6 @@ router = APIRouter(prefix="/office")
 Inst = Annotated[Instance, Depends(_deps.instance)]
 WebApp = Annotated["Web", Depends(_deps.web)]
 
-PAGE = 100
-SCAN = 1000
 REACHABLE = "reachable"
 CERTIFICATE_STATES = ("certificate not trusted", "certificate changed")
 SYNC_JOB = "sync"
@@ -231,26 +223,6 @@ def minor(micro: int, currency: str) -> Money:
     """Micro-units of the LLM currency as minor units, rounded up (P10, LLM-008)."""
     per_minor = MICRO // 100
     return Money(minor=-(-micro // per_minor), currency=currency)
-
-
-def place_of(instance: Instance, tool: str) -> Literal["mail", "papers", "money"] | None:
-    """Where an action shows: the place its tool declares (AUT-008)."""
-    found = instance.assistant.tools.get(tool)
-    return None if found is None or found.place is None else found.place.value
-
-
-def how_of(action: Action) -> How:
-    """An action that was proposed and approved was done after asking (design)."""
-    return "after_asking" if action.decided_by is not None else "on_my_own"
-
-
-def done_actions(instance: Instance) -> list[Action]:
-    """autodo's own applied or undone actions, newest first."""
-    with instance.store.session() as session:
-        found = session.actions(
-            actor=ASSISTANT, states=[ActionState.APPLIED, ActionState.UNDONE], limit=SCAN
-        )
-    return sorted(found, key=lambda a: (a.created_at, a.id), reverse=True)
 
 
 def health(web: Web, fresh: bool = False) -> HealthReport | None:
@@ -271,8 +243,7 @@ def sync_state(instance: Instance) -> tuple[datetime | None, bool]:
 # ── the home (CFG-007) ───────────────────────────────────────────────────────────
 @router.get("", response_model=Home)
 def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
-    since = start_of_yesterday(instance.clock())
-    recent = [a for a in done_actions(instance) if a.created_at >= since]
+    lines, last = Logbook(instance).since_yesterday()
     areas = instance.scopes.areas()
     view = [instance.scopes.memory(a.id) for a in areas]
     week = instance.clock() - timedelta(days=7)
@@ -288,10 +259,7 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
     report = health(web)
     release = instance.release_check.result()
     return Home(
-        did=DidState(
-            since_yesterday=len(recent),
-            put_back=sum(a.state is ActionState.UNDONE for a in recent),
-        ),
+        logbook=LogbookState(since_yesterday=lines, last=last),
         know=KnowState(
             facts=sum(len(v.facts) + sum(len(s.facts) for s in v.subjects) for v in view),
             rules=sum(len(v.rules) for v in view),
@@ -321,93 +289,6 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
             default=next((a.name for a in areas if a.is_default), None),
         ),
     )
-
-
-# ── What I did (CFG-008) ─────────────────────────────────────────────────────────
-@router.get("/did", response_model=Did)
-def did(
-    _user: _deps.User,
-    instance: Inst,
-    areas: _deps.AreaFilter,
-    query: Annotated[DidQuery, Depends()],
-) -> Did:
-    assistant = instance.assistant
-    kept = [
-        a
-        for a in done_actions(instance)
-        if areas.keeps(a.scope_id)
-        and (query.place is None or place_of(instance, a.tool) == query.place)
-        and (query.how is None or how_of(a) == query.how)
-        and (query.before is None or a.created_at < query.before)
-    ]
-    shown, rest = kept[:PAGE], kept[PAGE:]
-    with instance.store.session() as session:
-        titles = {
-            a.item_id: item.title
-            for a in shown
-            if a.item_id is not None and (item := session.get_item(a.item_id)) is not None
-        }
-    days: dict[date, list[DidLine]] = {}
-    for a in shown:
-        tool = assistant.tools.get(a.tool)
-        undoable = tool is not None and tool.undoable
-        days.setdefault(a.created_at.date(), []).append(
-            DidLine(
-                id=str(a.id),
-                area=areas.area_of(a.scope_id),
-                place=place_of(instance, a.tool),
-                at=a.created_at,
-                code=tool.name_code if tool is not None else "other",
-                titles=[t for t in [titles.get(a.item_id or 0, "")] if t],
-                how=how_of(a),
-                why=a.reason,
-                undo="done" if a.state is ActionState.UNDONE else "can" if undoable else "never",
-            )
-        )
-    return Did(
-        days=[DidDay(day=d, lines=lines) for d, lines in days.items()],
-        more=shown[-1].created_at if rest and shown else None,
-    )
-
-
-def action_of(instance: Instance, line: str) -> Action:
-    try:
-        return instance.assistant.action(int(line))
-    except (ValueError, ActionRefused):
-        raise ApiError(404, "not_found") from None
-
-
-@router.post("/did/{line}/put-back", response_model=Done)
-def put_back(line: str, user: _deps.User, instance: Inst) -> Done:
-    """Put it back: the tool's inverse, through the action log (ACT-005)."""
-    action = action_of(instance, line)
-    tool = instance.assistant.tools.get(action.tool)
-    if tool is None or not tool.undoable:
-        raise ApiError(409, "cannot_undo")
-    try:
-        instance.assistant.undo(user, action.id)
-    except ActionRefused:
-        raise ApiError(409, "conflict") from None
-    return Done()
-
-
-@router.post("/did/{line}/undo", response_model=Done)
-def undo_put_back(line: str, user: _deps.User, instance: Inst) -> Done:
-    """Undo a put back: the same action again, as a new action of the user (#199, design D7)."""
-    action = action_of(instance, line)
-    if action.state is not ActionState.UNDONE:
-        raise ApiError(409, "conflict")
-    try:
-        instance.assistant.request(
-            action.tool,
-            action.scope_id,
-            action.inputs,
-            rs.reason("undo.put_back", instance.language()),
-            actor=f"user:{user}",
-        )
-    except ActionRefused:
-        raise ApiError(409, "conflict") from None
-    return Done()
 
 
 # ── What I may do (AUT-009 to AUT-012) ──────────────────────────────────────────
@@ -2140,16 +2021,6 @@ def network(body: Network, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
-@router.get("/installation/changes", response_model=Changes)
-def changes(_user: _deps.User, instance: Inst) -> Changes:
-    """Changes made here: the audit log, newest first (USR-006)."""
-    with instance.store.session() as session:
-        events = session.list_events(0, PAGE)
-    return Changes(
-        changes=[Change(at=e.at, actor=e.actor, code=e.code, facts=e.facts) for e in events]
-    )
-
-
 @router.post("/installation/logins", response_model=Done)
 def add_login(body: NewLogin, user: _deps.User, instance: Inst) -> Done:
     try:
@@ -2410,3 +2281,33 @@ def remove_passkey(passkey: str, user: _deps.User, instance: Inst) -> Done:
     except PasskeyRefused:
         raise ApiError(404, "not_found") from None
     return Done()
+
+
+# ── Logbook (USR-015 to USR-018, CFG-049) ────────────────────────────────────────
+@router.get("/logbook", response_model=LogbookDays)
+def logbook(
+    _user: _deps.User, instance: Inst, query: Annotated[LogbookQuery, Depends()]
+) -> LogbookDays:
+    """What changed in autodo itself and what people did, in whole days, newest first."""
+    days, more = Logbook(instance).view(query.kind, query.before)
+    return LogbookDays(
+        days=[
+            LogbookDay(
+                day=day,
+                lines=[
+                    LogbookLine(
+                        id=e.id,
+                        at=e.at,
+                        actor=e.actor,
+                        kind=e.kind,
+                        code=e.code,
+                        facts=e.facts,
+                        count=e.count,
+                    )
+                    for e in lines
+                ],
+            )
+            for day, lines in days
+        ],
+        older=days[-1][0] if more else None,
+    )

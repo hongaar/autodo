@@ -185,17 +185,6 @@ export interface CertificateTrust {
   fingerprint: string;
 }
 
-/** One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``. */
-export interface Change {
-  at: string;
-  /** ``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``. */
-  actor: string;
-  /** What happened, e.g. ``todo.added``. */
-  code: string;
-  /** Who, what and which, as the sentence names them. */
-  facts: Record<string, string>;
-}
-
 /** Change of a fact or rule: its text and its area, saved together (CFG-035). */
 export interface ChangeKnown {
   text: string;
@@ -212,10 +201,6 @@ export interface ChangePaper {
 export interface ChangeWarranty {
   bought_on: string;
   until?: string | null;
-}
-
-export interface Changes {
-  changes: Change[];
 }
 
 export interface CharterView {
@@ -300,46 +285,6 @@ export interface ConnectionsState {
   backup_at: string | null;
 }
 
-export interface Did {
-  days: DidDay[];
-  /** Pass as ``before`` for older lines; ``None`` at the end. */
-  more: string | null;
-}
-
-export interface DidDay {
-  day: string;
-  lines: DidLine[];
-}
-
-export interface DidLine {
-  id: string;
-  area: number | null;
-  place: "mail" | "papers" | "money" | null;
-  at: string;
-  /** The tool's name code; the frontend writes the sentence, as on the receipt (ADR 0018). */
-  code: string;
-  /** The title of the item it was about, when there is one. */
-  titles: string[];
-  how: "on_my_own" | "after_asking";
-  why: string;
-  undo: "can" | "done" | "never";
-}
-
-export interface DidQuery {
-  area?: number | null;
-  place?: "mail" | "papers" | "money" | null;
-  how?: "on_my_own" | "after_asking" | null;
-  /** The next page: actions older than this. */
-  before?: string | null;
-}
-
-export interface DidState {
-  /** Actions autodo applied since the start of yesterday. */
-  since_yesterday: number;
-  /** Of those, how many were put back. */
-  put_back: number;
-}
-
 /** The answer of a change that returns nothing else. */
 export interface Done {
   ok: true;
@@ -400,12 +345,12 @@ export interface HidingView {
 
 /** The state lines worked out by the instance. What I may do takes its line from ``office.may`` and Settings from ``settings.list``, the answers those sections already give. */
 export interface Home {
-  did: DidState;
   know: KnowState;
   connections: ConnectionsState;
   privacy: PrivacyState;
   installation: InstallationState;
   areas: AreasState;
+  logbook: LogbookState;
 }
 
 /** One ID paper of a person or thing (CFG-040). */
@@ -493,6 +438,45 @@ export interface KnownItem {
 export interface LevelChoice {
   /** ``None`` follows the setting on top again. */
   level: "ask" | "do" | null;
+}
+
+export interface LogbookDay {
+  day: string;
+  lines: LogbookLine[];
+}
+
+export interface LogbookDays {
+  days: LogbookDay[];
+  /** Pass as ``before`` for the older days; ``None`` at the first day (USR-017). */
+  older: string | null;
+}
+
+/** One line: the frontend writes the sentence from ``code``, ``count`` and ``facts``. */
+export interface LogbookLine {
+  id: string;
+  /** In the user's time zone; the last time for what is counted per day (USR-016). */
+  at: string;
+  /** ``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``. */
+  actor: string;
+  kind: "settings" | "connections" | "logins" | "backups" | "items";
+  /** What happened: an audit code such as ``todo.added``, ``backup.made`` or ``backup.failed``. */
+  code: string;
+  /** Who, what and which, as the sentence names them. */
+  facts: Record<string, string>;
+  count: number;
+}
+
+export interface LogbookQuery {
+  kind?: "settings" | "connections" | "logins" | "backups" | "items" | null;
+  /** The older days: those before this one. */
+  before?: string | null;
+}
+
+export interface LogbookState {
+  /** Lines of yesterday and today. */
+  since_yesterday: number;
+  /** When the last line of all was, in the user's time zone. */
+  last: string | null;
 }
 
 export interface Login {
@@ -1110,23 +1094,11 @@ export interface Endpoints {
     body: undefined;
     answer: Home;
   };
-  "office.did": {
+  "office.logbook": {
     params: undefined;
-    query: DidQuery;
+    query: LogbookQuery;
     body: undefined;
-    answer: Did;
-  };
-  "office.put_back": {
-    params: { line: string | number };
-    query: undefined;
-    body: undefined;
-    answer: Done;
-  };
-  "office.undo_put_back": {
-    params: { line: string | number };
-    query: undefined;
-    body: undefined;
-    answer: Done;
+    answer: LogbookDays;
   };
   "office.may": {
     params: undefined;
@@ -1638,12 +1610,6 @@ export interface Endpoints {
     body: Network;
     answer: Done;
   };
-  "office.changes": {
-    params: undefined;
-    query: undefined;
-    body: undefined;
-    answer: Changes;
-  };
   "office.add_login": {
     params: undefined;
     query: undefined;
@@ -1780,9 +1746,7 @@ export interface Endpoints {
 
 export const endpoints = {
   "office.home": { method: "GET", path: "/office" },
-  "office.did": { method: "GET", path: "/office/did" },
-  "office.put_back": { method: "POST", path: "/office/did/{line}/put-back" },
-  "office.undo_put_back": { method: "POST", path: "/office/did/{line}/undo" },
+  "office.logbook": { method: "GET", path: "/office/logbook" },
   "office.may": { method: "GET", path: "/office/may" },
   "office.trust": { method: "PUT", path: "/office/may/trust" },
   "office.level": { method: "PUT", path: "/office/may/kinds/{kind}" },
@@ -1868,7 +1832,6 @@ export const endpoints = {
   "office.release_check": { method: "PUT", path: "/office/installation/check" },
   "office.rename": { method: "PUT", path: "/office/installation/name" },
   "office.network": { method: "PUT", path: "/office/installation/network" },
-  "office.changes": { method: "GET", path: "/office/installation/changes" },
   "office.add_login": { method: "POST", path: "/office/installation/logins" },
   "office.password": { method: "PUT", path: "/office/installation/logins/{name}" },
   "office.remove_login": { method: "DELETE", path: "/office/installation/logins/{name}" },

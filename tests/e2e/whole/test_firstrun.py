@@ -200,7 +200,7 @@ def test_nothing_is_loaded_from_elsewhere(fresh: Fresh) -> None:
     for at in ("/", "/mail", "/papers", "/money", "/find", "/office"):
         page.goto(f"{fresh.url}{at}")
         page.wait_for_load_state("networkidle")
-    for section in ("did", "may", "know", "connections", "privacy", "installation"):
+    for section in ("may", "know", "connections", "privacy", "installation", "logbook"):
         page.goto(f"{fresh.url}/office/{section}")
         page.wait_for_load_state("networkidle")
     page.goto(f"{fresh.url}/profile")

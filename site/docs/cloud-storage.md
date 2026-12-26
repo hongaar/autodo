@@ -45,7 +45,7 @@ The readable copy of your papers works both ways. Every 15 minutes I look at the
   way: I pick the area and folder.
 - A folder at the top that isn't one of your areas I leave alone. Areas are made and renamed in the Back office.
 
-Each change shows in **What I did** with **Put it back**. When you change the same paper in autodo before I
+Each change shows in **Put away** with **Put it back**. When you change the same paper in autodo before I
 looked, autodo's version wins. On Google Drive I can't see files you add yourself, so only moves, renames,
 changes and removals come back.
 

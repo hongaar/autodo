@@ -44,11 +44,11 @@ def lines(client: Any, **query: str) -> list[dict[str, Any]]:
     return [line for day in answer.json()["days"] for line in day["lines"]]
 
 
-@pytest.mark.spec("ACT-009.a", "ACT-009.b", "ACT-011.a", "ACT-011.c", "ACT-012.a")
+@pytest.mark.spec("ACT-009.a", "ACT-009.b", "ACT-011.a", "ACT-012.a")
 def test_the_receipt_over_the_api(world: TestClient) -> None:
     every = lines(world)
     codes = {(line["code"], line["undo"]) for line in every}
-    assert {("file_paper", "can"), ("backup", "never")} <= codes
+    assert ("file_paper", "can") in codes and "backup" not in {code for code, _ in codes}
     [paper] = lines(world, place="papers")
     assert (paper["titles"], paper["how"], paper["stamp"]) == (
         ["De Regenboog, trip form"],
@@ -63,8 +63,6 @@ def test_the_receipt_over_the_api(world: TestClient) -> None:
     assert post(world, f"/api/receipt/lines/{paper['id']}/undo").status_code == 200
     assert lines(world, place="papers")[0]["undo"] == "can"
     assert all(line["how"] == "asked" for line in lines(world, how="asked"))
-    backup = next(line for line in every if line["code"] == "backup")
-    assert post(world, f"/api/receipt/lines/{backup['id']}/put-back").status_code == 409
     assert post(world, "/api/receipt/lines/a999/put-back").status_code == 404
     members = world.get(f"/api/receipt/lines/{paper['id']}/members").json()["lines"]
     assert [m["titles"] for m in members] == [["De Regenboog, trip form"]]

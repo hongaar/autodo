@@ -232,7 +232,7 @@ function CallParts({ call }: { call: RecordedCallView }) {
               title={t("call.instructions")}
               links={
                 <TextButton aria-expanded={instructions} onClick={() => setInstructions(!instructions)}>
-                  {t(instructions ? "did.close" : "call.instructions.show")}
+                  {t(instructions ? "office.close" : "call.instructions.show")}
                 </TextButton>
               }
             >
@@ -276,7 +276,7 @@ function CallParts({ call }: { call: RecordedCallView }) {
                 title={t("call.thinking")}
                 links={
                   <TextButton aria-expanded={thinking} onClick={() => setThinking(!thinking)}>
-                    {t(thinking ? "did.close" : "call.thinking.show")}
+                    {t(thinking ? "office.close" : "call.thinking.show")}
                   </TextButton>
                 }
               >

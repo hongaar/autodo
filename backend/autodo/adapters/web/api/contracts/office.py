@@ -1,4 +1,4 @@
-"""The Back office (screens.md 8, change ``back-office``): seven plain sections, each with one line
+"""The Back office (screens.md 8, change ``back-office``): nine plain sections, each with one line
 of state. Numbers, states and codes only; the frontend's catalogue holds the sentences. Text that
 autodo itself wrote (a reason, a fact) comes as it is."""
 
@@ -15,16 +15,15 @@ from autodo.adapters.web.api.contracts._common import Place
 Trust = Literal["ask_first", "when_sure", "whenever_can"]
 """How much I do on my own (AUT-009)."""
 Level = Literal["ask", "do", "never"]
-How = Literal["on_my_own", "after_asking"]
 State = Literal["fine", "needs_you"]
 
 
 # ── the home (CFG-007) ───────────────────────────────────────────────────────────
-class DidState(Model):
+class LogbookState(Model):
     since_yesterday: int
-    """Actions autodo applied since the start of yesterday."""
-    put_back: int
-    """Of those, how many were put back."""
+    """Lines of yesterday and today."""
+    last: datetime | None
+    """When the last line of all was, in the user's time zone."""
 
 
 class KnowState(Model):
@@ -68,46 +67,12 @@ class Home(Model):
     """The state lines worked out by the instance. What I may do takes its line from
     ``office.may`` and Settings from ``settings.list``, the answers those sections already give."""
 
-    did: DidState
     know: KnowState
     connections: ConnectionsState
     privacy: PrivacyState
     installation: InstallationState
     areas: AreasState
-
-
-# ── What I did (CFG-008) ─────────────────────────────────────────────────────────
-class DidQuery(Model):
-    area: int | None = None
-    place: Place | None = None
-    how: How | None = None
-    before: datetime | None = None
-    """The next page: actions older than this."""
-
-
-class DidLine(Model):
-    id: str
-    area: int | None
-    place: Place | None
-    at: datetime
-    code: str
-    """The tool's name code; the frontend writes the sentence, as on the receipt (ADR 0018)."""
-    titles: list[str]
-    """The title of the item it was about, when there is one."""
-    how: How
-    why: str
-    undo: Literal["can", "done", "never"]
-
-
-class DidDay(Model):
-    day: date
-    lines: list[DidLine]
-
-
-class Did(Model):
-    days: list[DidDay]
-    more: datetime | None
-    """Pass as ``before`` for older lines; ``None`` at the end."""
+    logbook: LogbookState
 
 
 # ── What I may do (CFG-009, AUT-012) ─────────────────────────────────────────────
@@ -1048,22 +1013,6 @@ class InstallationHealth(Model):
     """Checks that need you first."""
 
 
-class Change(Model):
-    """One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``."""
-
-    at: datetime
-    actor: str
-    """``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``."""
-    code: str
-    """What happened, e.g. ``todo.added``."""
-    facts: dict[str, str]
-    """Who, what and which, as the sentence names them."""
-
-
-class Changes(Model):
-    changes: list[Change]
-
-
 class Name(Model):
     name: str
 
@@ -1190,11 +1139,47 @@ class NewPasskey(Model):
     label: str
 
 
+# ── Logbook (USR-015 to USR-018, CFG-049) ────────────────────────────────────────
+LogbookKind = Literal["settings", "connections", "logins", "backups", "items"]
+
+
+class LogbookQuery(Model):
+    kind: LogbookKind | None = None
+    before: date | None = None
+    """The older days: those before this one."""
+
+
+class LogbookLine(Model):
+    """One line: the frontend writes the sentence from ``code``, ``count`` and ``facts``."""
+
+    id: str
+    at: datetime
+    """In the user's time zone; the last time for what is counted per day (USR-016)."""
+    actor: str
+    """``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``."""
+    kind: LogbookKind
+    code: str
+    """What happened: an audit code such as ``todo.added``, ``backup.made`` or
+    ``backup.failed``."""
+    facts: dict[str, str]
+    """Who, what and which, as the sentence names them."""
+    count: int
+
+
+class LogbookDay(Model):
+    day: date
+    lines: list[LogbookLine]
+
+
+class LogbookDays(Model):
+    days: list[LogbookDay]
+    older: date | None
+    """Pass as ``before`` for the older days; ``None`` at the first day (USR-017)."""
+
+
 ENDPOINTS = [
     Endpoint("office.home", "GET", "/office", Home),
-    Endpoint("office.did", "GET", "/office/did", Did, query=DidQuery),
-    Endpoint("office.put_back", "POST", "/office/did/{line}/put-back", Done),
-    Endpoint("office.undo_put_back", "POST", "/office/did/{line}/undo", Done),
+    Endpoint("office.logbook", "GET", "/office/logbook", LogbookDays, query=LogbookQuery),
     Endpoint("office.may", "GET", "/office/may", May),
     Endpoint("office.trust", "PUT", "/office/may/trust", Done, body=TrustChoice),
     Endpoint("office.level", "PUT", "/office/may/kinds/{kind}", Done, body=LevelChoice),
@@ -1428,7 +1413,6 @@ ENDPOINTS = [
     Endpoint("office.release_check", "PUT", "/office/installation/check", Done, body=Switch),
     Endpoint("office.rename", "PUT", "/office/installation/name", Done, body=Name),
     Endpoint("office.network", "PUT", "/office/installation/network", Done, body=Network),
-    Endpoint("office.changes", "GET", "/office/installation/changes", Changes),
     Endpoint("office.add_login", "POST", "/office/installation/logins", Done, body=NewLogin),
     Endpoint("office.password", "PUT", "/office/installation/logins/{name}", Done, body=Password),
     Endpoint("office.remove_login", "DELETE", "/office/installation/logins/{name}", Done),

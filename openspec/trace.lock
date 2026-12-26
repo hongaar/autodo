@@ -56,9 +56,9 @@
     },
     "ACT-005.b": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_nothing_to_undo_for_irreversible_actions": "993f7f86ed6e5e62"
+        "tests/integration/assistant/test_executor.py::test_nothing_to_undo_for_irreversible_actions": "fdfab014d84b8587"
       },
-      "text": "d5118ee5903db942"
+      "text": "c5d5f066f1399215"
     },
     "ACT-005.c": {
       "tests": {
@@ -86,17 +86,17 @@
     },
     "ACT-009.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
-        "tests/integration/assistant/test_receipt.py::test_one_timeline": "a6eb3e26280e4d1b",
-        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
+        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "94d458126c14cb5a",
+        "tests/integration/assistant/test_receipt.py::test_one_timeline": "2f960ee11cf35909",
+        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "dd1c96572e9f681f"
       },
-      "text": "2b2cdfbeef378eb3"
+      "text": "5c735e18c8babd72"
     },
     "ACT-009.b": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143",
         "tests/integration/assistant/test_receipt.py::test_filtered_by_place_and_by_how": "c9e8fac15a9284ce",
-        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
+        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "dd1c96572e9f681f"
       },
       "text": "9128ca80001827c1"
     },
@@ -108,9 +108,10 @@
     },
     "ACT-009.d": {
       "tests": {
-        "tests/integration/assistant/test_receipt.py::test_only_a_real_backup_is_a_line": "558dbe7345e5e332"
+        "tests/integration/assistant/test_logbook.py::test_backups_of_a_day": "1d5a84d7f23b507a",
+        "tests/integration/assistant/test_receipt.py::test_only_a_real_backup_is_a_line": "6801d87651c64673"
       },
-      "text": "bc0d7ce8eee64eab"
+      "text": "2fe982900958c1d7"
     },
     "ACT-010.a": {
       "tests": {
@@ -120,9 +121,9 @@
     },
     "ACT-011.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143",
         "tests/integration/assistant/test_receipt.py::test_put_back_and_listed": "b2be6a5ad7e6a19e",
-        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
+        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "dd1c96572e9f681f"
       },
       "text": "09431f4636226f0e"
     },
@@ -134,17 +135,16 @@
     },
     "ACT-011.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_receipt_is_one_timeline": "d2b4fe9c82977712",
-        "tests/integration/assistant/test_receipt.py::test_nothing_to_put_back": "639aff0ab604c4bb",
-        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
+        "frontend/src/screens/receipt/Receipt.test.tsx::a line with nothing to put back says so": "d433ae0647b899d9",
+        "tests/integration/assistant/test_receipt.py::test_nothing_to_put_back": "08ccb5430413cb67"
       },
-      "text": "26d15be294a8b39a"
+      "text": "00dc91250102b0e1"
     },
     "ACT-012.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143",
         "tests/integration/assistant/test_receipt.py::test_back_again": "960de254e174eff1",
-        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "4d6875088801bb1f"
+        "tests/integration/web_api/test_receipt_api.py::test_the_receipt_over_the_api": "dd1c96572e9f681f"
       },
       "text": "ed9e84b60fd4d0cb"
     },
@@ -152,7 +152,7 @@
       "tests": {
         "frontend/src/screens/receipt/Receipt.test.tsx::a filed paper is put back, stamped, and its undo restores it": "ad0cce9bc680f1e3",
         "tests/e2e/test_receipt_browser.py::test_put_back_from_the_receipt": "2801515318231e93",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e"
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143"
       },
       "text": "2d2ce77457e9b9c5"
     },
@@ -210,6 +210,26 @@
         "tests/integration/test_today.py::test_a_mail_counts_once": "51d58aaea02ed7ef"
       },
       "text": "a0e197a308cb49e2"
+    },
+    "ACT-021.a": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::opened on a place, it shows that place": "0768b37f2f476316",
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143"
+      },
+      "text": "ba8d1df33e8acde6"
+    },
+    "ACT-021.b": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::only what was asked first": "0e03f49ff3c1d04d",
+        "tests/e2e/whole/test_office.py::test_put_back_on_the_receipt": "35e67eaaeff1b143"
+      },
+      "text": "a3052b4383c33db7"
+    },
+    "ACT-021.c": {
+      "tests": {
+        "tests/integration/test_words.py::test_every_acting_tool_has_a_line_on_the_receipt": "ee588970864183b7"
+      },
+      "text": "3f7a5cdb5f7fd74a"
     },
     "API-002.a": {
       "tests": {
@@ -951,9 +971,9 @@
     },
     "ARC-038.b": {
       "tests": {
-        "tests/integration/test_paper_copy_back.py::test_putting_a_change_back": "d8884f9b094c186b"
+        "tests/integration/test_paper_copy_back.py::test_putting_a_change_back": "bfdf54db18bac01c"
       },
-      "text": "9198f6878836cd0a"
+      "text": "14652fb17004290b"
     },
     "ARC-039.a": {
       "tests": {
@@ -1772,7 +1792,7 @@
     },
     "CAL-010.b": {
       "tests": {
-        "tests/integration/web_api/test_public_feed.py::test_the_key_is_never_shown": "3c03a775515ebf11"
+        "tests/integration/web_api/test_public_feed.py::test_the_key_is_never_shown": "79ab40118f44b0ec"
       },
       "text": "e414b7a2ee1f5fa8"
     },
@@ -1953,42 +1973,19 @@
     },
     "CFG-007.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1",
+        "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "fad028f5c6406a8e",
         "tests/integration/web_api/test_office.py::test_home_with_no_area_yet": "7e1d8e0c39d97e59",
-        "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a",
+        "tests/integration/web_api/test_office.py::test_state_at_a_glance": "7c6e63843238932c",
         "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
       },
-      "text": "07a79fc72688a574"
+      "text": "6ec41b4ffbc7320a"
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "d4e408acc7daf263",
-        "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "c7dd25eaf561f3fe",
+        "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "fad028f5c6406a8e"
       },
       "text": "a54f835f7a62aa7b"
-    },
-    "CFG-008.a": {
-      "tests": {
-        "frontend/src/screens/office/Office.test.tsx::filtering What I did by place and by how": "051edb4eeae55776",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
-        "tests/integration/web_api/test_office.py::test_filtering_by_place_and_how": "0cb6f022e65110f4"
-      },
-      "text": "768766dda4f63860"
-    },
-    "CFG-008.b": {
-      "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "b3d4bbc0ffcc38f3",
-        "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "8e4b3cf39ca93a1e",
-        "tests/integration/web_api/test_office.py::test_why_and_put_it_back": "fa34b373ec617c94"
-      },
-      "text": "d3e20685ad8249d2"
-    },
-    "CFG-008.c": {
-      "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "b3d4bbc0ffcc38f3",
-        "tests/integration/web_api/test_office.py::test_nothing_to_put_back": "7a5160fad9cbc4dd"
-      },
-      "text": "3f9fee7d36dab56c"
     },
     "CFG-009.a": {
       "tests": {
@@ -2747,6 +2744,27 @@
         "tests/integration/llm/test_recorder.py::test_how_the_model_does_per_task": "eb2e0696c1a66659"
       },
       "text": "28ae358cf1fcdcdb"
+    },
+    "CFG-049.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the Logbook, filtered by kind": "9371c6ba4aaa85ee",
+        "tests/e2e/whole/test_office.py::test_the_logbook": "f516b335a75a7d84"
+      },
+      "text": "0030300001753bd4"
+    },
+    "CFG-049.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Show older goes on to the first day, each line once": "ffbf9f8ada98585d",
+        "tests/integration/assistant/test_logbook.py::test_no_day_is_cut_in_two": "be43a55e3efd42c2"
+      },
+      "text": "ed19ce0300f6ccd1"
+    },
+    "CFG-049.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::from the Logbook to what I did": "ac413da7674a23c9",
+        "tests/e2e/whole/test_office.py::test_the_logbook": "f516b335a75a7d84"
+      },
+      "text": "6574ae78d4392e9d"
     },
     "CHT-001.a": {
       "tests": {
@@ -5854,9 +5872,9 @@
     },
     "LNG-013.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "67bb894a674c7962"
+        "tests/e2e/whole/test_office.py::test_a_sorted_mail_goes_by_the_names_of_the_mail_page": "40468c46fba3fb97"
       },
-      "text": "331540ae209dcba6"
+      "text": "d7edf4eb6750db79"
     },
     "LNG-014.a": {
       "tests": {
@@ -10530,7 +10548,7 @@
     },
     "USR-005.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "2bbd235847763a9f"
+        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "0811ccc86fe4878d"
       },
       "text": "060c562c0c58c2e3"
     },
@@ -10564,19 +10582,6 @@
         "tests/integration/test_instance.py::test_instance_identity_is_kept": "6d2d831cf597d8f4"
       },
       "text": "51e03d477bbdd963"
-    },
-    "USR-009.a": {
-      "tests": {
-        "tests/integration/web_api/test_access.py::test_listing_events": "c17cf97c95503d7a"
-      },
-      "text": "4e77a0b0d8e38f18"
-    },
-    "USR-009.b": {
-      "tests": {
-        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "17dee45385349e8f",
-        "tests/integration/test_words.py::test_every_change_has_words": "9250df0deee7e4f4"
-      },
-      "text": "8b94a4e9484934c3"
     },
     "USR-010.a": {
       "tests": {
@@ -10714,6 +10719,58 @@
         "tests/integration/web_api/test_phones.py::test_removing_a_user_removes_their_phones": "3dc644bdb3ea27d8"
       },
       "text": "c71e27873d1013a6"
+    },
+    "USR-015.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the Logbook, filtered by kind": "9371c6ba4aaa85ee",
+        "tests/integration/web_api/test_access.py::test_listing_events": "8d14a4e44605bbbd"
+      },
+      "text": "37f39129aa5e440b"
+    },
+    "USR-015.b": {
+      "tests": {
+        "tests/e2e/whole/test_dutch.py::test_the_logbook_in_dutch": "270c29eb3a526533",
+        "tests/integration/test_words.py::test_every_change_has_words": "622a9ece64e14e6a"
+      },
+      "text": "69e3699a19bde339"
+    },
+    "USR-016.a": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_the_logbook": "f516b335a75a7d84",
+        "tests/integration/assistant/test_logbook.py::test_a_day_is_one_of_the_users_time_zone": "be86fbdb87fad185",
+        "tests/integration/assistant/test_logbook.py::test_backups_of_a_day": "1d5a84d7f23b507a"
+      },
+      "text": "ac2c7083ae0c03ef"
+    },
+    "USR-016.b": {
+      "tests": {
+        "tests/integration/assistant/test_logbook.py::test_calendar_fetches_of_a_day": "d87ecdb1cc90f50c"
+      },
+      "text": "f1864ef5a3f5ba50"
+    },
+    "USR-017.a": {
+      "tests": {
+        "tests/integration/assistant/test_logbook.py::test_a_busy_day_hides_nothing": "ae4285d56622649d"
+      },
+      "text": "bf47f79351456b11"
+    },
+    "USR-017.b": {
+      "tests": {
+        "tests/integration/assistant/test_logbook.py::test_no_day_is_cut_in_two": "be43a55e3efd42c2"
+      },
+      "text": "b1c9622fbb79ad52"
+    },
+    "USR-018.a": {
+      "tests": {
+        "tests/integration/assistant/test_logbook.py::test_autodos_own_work_is_not_repeated": "5a9ae7d3428556fb"
+      },
+      "text": "4cc3cb7e3267a40e"
+    },
+    "USR-018.b": {
+      "tests": {
+        "tests/integration/assistant/test_logbook.py::test_every_code_has_its_place": "336baa6d0dc7145e"
+      },
+      "text": "7c257bc47afec71a"
     },
     "VAT-002.a": {
       "tests": {
@@ -11045,7 +11102,7 @@
     },
     "WEB-003.b": {
       "tests": {
-        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "a2ee6e68844eefe5"
+        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "b7ef3c0f500df496"
       },
       "text": "19973e7cf52eb75c"
     },

@@ -35,7 +35,7 @@ export function moveBetween(from: string, to: string): Move | undefined {
   if (a !== b || a === "plain") return from === to ? undefined : { kind: "fade", dir: "on" };
   if (a !== "daily" || placeOf(from) === placeOf(to)) return undefined;
   const [i, j] = [ORDER.indexOf(placeOf(from)), ORDER.indexOf(placeOf(to))];
-  // A page outside the menu (What I did) is opened from a place, so it lies on top of it.
+  // A page outside the menu (Put away) is opened from a place, so it lies on top of it.
   return { kind: "place", dir: j === -1 || (i !== -1 && j > i) ? "on" : "off" };
 }
 

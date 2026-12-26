@@ -12,7 +12,7 @@ class ReceiptQuery(Model):
     area: int | None = None
     place: Literal["mail", "papers", "money"] | None = None
     how: Literal["own", "asked"] | None = None
-    """What I did in the Back office filters on how a line came about."""
+    """How a line came about: on autodo's own, or after the person said yes."""
 
 
 class Counts(Model):

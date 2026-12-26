@@ -238,7 +238,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
               }
               meta={
                 made
-                  ? t("connections.storage.backup", { when: t("did.today") })
+                  ? t("connections.storage.backup", { when: t("connections.storage.today") })
                   : c.storage.cloud && c.storage.backup_at
                     ? t("connections.storage.backup", {
                         when: `${f.day(c.storage.backup_at)} ${f.time(c.storage.backup_at)}`,

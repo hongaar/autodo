@@ -99,7 +99,7 @@ def test_screens_and_the_api_require_a_session(site: Site) -> None:
         "/api/shell",
         "/api/today",
         "/api/office/installation",
-        "/api/office/installation/changes",
+        "/api/office/logbook",
     ):
         response = client.get(path)
         assert response.status_code == 401, path
@@ -207,7 +207,7 @@ def test_the_port_in_a_cookie_name(host: str, port: str) -> None:
     assert cookies.name(request, cookies.SESSION) == f"{cookies.SESSION}_{port}"
 
 
-# ── logins in This installation (USR-001 to USR-003, USR-009) ───────────────────────
+# ── logins in This installation (USR-001 to USR-003) ───────────────────────
 def add_login(client: TestClient, name: str, password: str, again: str) -> Any:
     body = {"name": name, "password": password, "password2": again}
     return client.post("/api/office/installation/logins", json=body, headers=HEADERS)
@@ -296,7 +296,7 @@ def test_the_last_user_stays(site: Site) -> None:
     assert _shell(alex) == 200
 
 
-@pytest.mark.spec("USR-009.a")
+@pytest.mark.spec("USR-015.a")
 def test_listing_events(site: Site) -> None:
     alex = site.logged_in("alex")
     add_login(alex, "kim", PASSWORD, PASSWORD)
@@ -304,11 +304,12 @@ def test_listing_events(site: Site) -> None:
     alex.put(
         "/api/office/installation/network", json={"lan": True, "hostnames": []}, headers=HEADERS
     )
-    changes = alex.get("/api/office/installation/changes").json()["changes"]
+    changes = alex.get("/api/office/logbook").json()["days"][0]["lines"]
     codes = [c["code"] for c in changes[:3]]
     assert codes == ["lan.on", "user.added", "login"]
     assert changes[1]["facts"] == {"name": "kim"}
     assert {c["actor"] for c in changes[:3]} == {"user:alex"}
+    assert [c["kind"] for c in changes[:3]] == ["settings", "logins", "logins"]
     assert [c["at"] for c in changes] == sorted((c["at"] for c in changes), reverse=True)
     assert PASSWORD not in str(changes)
 
