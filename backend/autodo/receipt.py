@@ -6,13 +6,14 @@ frontend writes the sentences (ADR 0018).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
 from autodo.core.generations import PUBLISHED
+from autodo.core.mail import triage
 from autodo.core.scheduler import SYNC_JOB
 from autodo.ports.assistant import ASSISTANT, Action, State
 from autodo.ports.jobs import JobStatus
@@ -27,6 +28,24 @@ OWN, ASKED = "own", "asked"
 CAN, DONE, NEVER = "can", "done", "never"
 LIMIT = 5000
 PLACES = ("mail", "papers", "money")
+ON_A_MAIL = (triage.MARK_READ, triage.LABEL, triage.MOVE)
+
+
+def start_of_yesterday(now: datetime) -> datetime:
+    return datetime.combine(now.date() - timedelta(days=1), time(), now.tzinfo)
+
+
+def per_place(applied: Iterable[tuple[Action, str]]) -> dict[str, int]:
+    """How much the actions did in each place: under Mail the mails they touched, each once and
+    without the todos made from them, and elsewhere every action (ACT-020, BRF-014)."""
+    counts: dict[str, int] = dict.fromkeys(PLACES, 0)
+    mails: set[int | None] = set()
+    for action, place in applied:
+        if place != "mail":
+            counts[place] += 1
+        elif action.tool in ON_A_MAIL:
+            mails.add(action.item_id)
+    return {**counts, "mail": len(mails)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +56,10 @@ class Member:
     current: Action
     """The action that holds its effect now: itself, or the newest one that applied it again."""
     title: str
+
+    @property
+    def at(self) -> datetime:
+        return self.action.decided_at or self.action.created_at
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,19 +105,28 @@ class Receipt:
 
     def view(
         self, keep: Callable[[int | None], bool], place: str | None, how: str | None
-    ) -> tuple[dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
-        """The lines kept for the area in view and ``how``, by day, narrowed to ``place``; and
-        per place what was put away and not put back (ACT-009)."""
+    ) -> tuple[dict[str, int], dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
+        """Per place what was put away and not put back, in all and since the start of yesterday;
+        and the lines kept for the area in view and ``how``, by day, narrowed to ``place``
+        (ACT-009)."""
         lines = [line for line in self.lines() if keep(line.scope_id) and how in (None, line.how)]
         counts: dict[str, int] = dict.fromkeys(PLACES, 0)
         for line in lines:
             if line.place in counts and line.undo != DONE:
                 counts[line.place] += line.count
+        since = start_of_yesterday(self.instance.clock())
+        recent = per_place(
+            (m.action, line.place)
+            for line in lines
+            if line.place is not None
+            for m in line.members
+            if m.current.state is State.APPLIED and m.at >= since
+        )
         days: dict[date, list[ReceiptLine]] = {}
         for line in lines:
             if place in (None, line.place):
                 days.setdefault(line.at.date(), []).append(line)
-        return counts, list(days.items())
+        return counts, recent, list(days.items())
 
     def line(self, line_id: str) -> ReceiptLine:
         found = next((line for line in self.lines() if line.id == line_id), None)
@@ -146,7 +178,7 @@ class Receipt:
             lines.append(
                 ReceiptLine(
                     f"a{first.id}",
-                    max(a.decided_at or a.created_at for a in group),
+                    max(m.at for m in members),
                     tool.place.value if tool.place else None,
                     first.scope_id,
                     ASKED if first.decided_by is not None else OWN,

@@ -88,6 +88,8 @@ It is a child of Today, not a place.
 
 - Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
   card.
+- The sentence on top, and the counts beside the lines on a wide screen, say what autodo did since yesterday. The
+  tabs count every line listed.
 - Similar lines are one line ("Put away 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.

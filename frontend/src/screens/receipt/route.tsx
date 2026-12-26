@@ -143,6 +143,7 @@ function Receipt() {
     [area, tab],
   );
   const counts = answer.data?.counts;
+  const recent = answer.data?.since_yesterday;
   const days = answer.data?.days ?? [];
   const language = shell.shell?.language ?? "en";
   return (
@@ -165,12 +166,12 @@ function Receipt() {
           {t("receipt.back")}
         </Link>
         <Title>{t("receipt.title")}</Title>
-        {counts && (
+        {recent && (
           <Prose>
             {t("receipt.summary", {
-              mail: t("receipt.summary.mail", { count: counts.mail }),
-              papers: t("receipt.summary.papers", { count: counts.papers }),
-              money: t("receipt.summary.money", { count: counts.money }),
+              mail: t("receipt.summary.mail", { count: recent.mail }),
+              papers: t("receipt.summary.papers", { count: recent.papers }),
+              money: t("receipt.summary.money", { count: recent.money }),
             })}
           </Prose>
         )}
@@ -197,13 +198,13 @@ function Receipt() {
           </div>
         ))}
       </div>
-      {counts && (
+      {recent && (
         <aside className={styles.side} data-receipt-counts>
           <Label>{t("receipt.since")}</Label>
           {(["mail", "papers", "money"] as const).map((place) => (
             <p key={place} className={styles.count}>
-              <span className={styles.big}>{counts[place]}</span>{" "}
-              {t(`receipt.count.${place}`, { count: counts[place] })}
+              <span className={styles.big}>{recent[place]}</span>{" "}
+              {t(`receipt.count.${place}`, { count: recent[place] })}
             </p>
           ))}
           <p className={styles.closing}>{t("receipt.closing")}</p>
