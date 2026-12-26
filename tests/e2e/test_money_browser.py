@@ -33,5 +33,6 @@ def test_how_so_one_account_and_a_payment(app: App, browser: Browser) -> None:
     expect(opened).to_contain_text("Matched")
     expect(opened).to_contain_text("What the bank says")
     expect(opened).to_contain_text("Card payment, order 48213")
+    opened.get_by_role("button", name="What happened").click()
     expect(opened).to_contain_text("Business")
     assert page.locator("canvas").count() == 0

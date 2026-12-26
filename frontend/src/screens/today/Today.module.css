@@ -352,35 +352,10 @@
 /* "Improve this", a quiet link with the learning icon that unfolds the choices under it, and dropping
    beside it, another quiet link (BRF-021). */
 /* Improve this and Not for me, with a section's space under them before What happened. */
-.improve {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  margin-bottom: 20px;
-}
-
-.changeLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--control);
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
 .change {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 12px;
   padding: 14px 16px;
   border: 2px solid var(--ink);
   border-radius: 18px;

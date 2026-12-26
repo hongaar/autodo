@@ -50,27 +50,34 @@ def histrow(var):
             </span>
           </span>
         </div>"""
-def historypart(panel, where=""):
-    """Where it is and what happened to it, newest first (#450, #461): the fine print at the end of a sheet, so
-    it sits under a hairline below its label, as Related does, in smaller, softer ink (80%, 4.5:1 on every stock).
-    ``where`` is the place line and the ways to move it; a step's reason that the place line already gives is left out. Folded to its latest step."""
-    return f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">
-      <div data-history style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
-        {sec(I_HIST, "What happened")}
-        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.42; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent); padding-top: 10px; border-top: 1px solid color-mix(in srgb, {{{{ink}}}} 15%, transparent)">
+FOOTROW = "width: 100%; box-sizing: border-box; background: transparent; color: {{ink}}; border: 0; padding: 0; min-height: 48px; font-family: inherit; font-size: 16px; text-align: left; display: flex; align-items: center; gap: 10px"
+def footrow(icon, label, press, opened=""):
+    """A row in a sheet's foot: its icon and words, and a caret when it opens in place (``opened`` is its state)."""
+    caret = (f'<sc-if value="{{{{{opened}}}}}" hint-placeholder-val="{{{{false}}}}"><span style="display: flex; rotate: 180deg">{ico(I_DOWN)}</span></sc-if>'
+             f'<sc-if value="{{{{{opened}Not}}}}" hint-placeholder-val="{{{{true}}}}"><span style="display: flex">{ico(I_DOWN)}</span></sc-if>') if opened else ""
+    state = f'aria-expanded="{{{{{opened}}}}}" ' if opened else ""
+    return f'<button {state}onClick="{{{{{press}}}}}" style="{FOOTROW}">{ico(icon, 18)}<span style="flex-grow: 1">{label}</span>{caret}</button>'
+def foot(rows):
+    """The end of a side sheet: one tinted block of rows, apart from the sections above it."""
+    return f"""<div data-sheet-foot style="margin-top: 16px; padding: 0 14px; border-radius: 14px; background: color-mix(in srgb, {{{{ink}}}} 6%, transparent); display: flex; flex-direction: column">{rows}</div>"""
+def historypart(panel, where="", before=""):
+    """The foot of a sheet: ``before``, its own rows, then where it is and what happened to it (#450, #461), closed until
+    opened: fine print in softer ink (80%, 4.5:1 on every stock), every step, newest first. ``where`` is the place line
+    and the ways to move it; a step's reason that the place line already gives is left out."""
+    line = "border-top: 1px solid color-mix(in srgb, {{ink}} 15%, transparent)"
+    history = f"""<div data-history style="{line if before else ''}">
+        {footrow(I_HIST, "What happened", "toggleHist", "histOpen")}
+        <sc-if value="{{{{histOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.42; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent); padding: 2px 0 14px">
         {where}
-        <div style="display: flex; flex-direction: column; gap: 8px; {'border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 10px; margin-top: 4px' if where else ''}">
-          <sc-if value="{{{{histShut}}}}" hint-placeholder-val="{{{{true}}}}">
-          <sc-for list="{{{{histLast}}}}" as="hl1" hint-placeholder-count="1">{histrow("hl1")}</sc-for>
-          </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 8px; {'border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 10px' if where else ''}">
           <sc-for list="{{{{histRows}}}}" as="hr" hint-placeholder-count="0">{histrow("hr")}</sc-for>
-          <sc-if value="{{{{histMore}}}}" hint-placeholder-val="{{{{true}}}}">
-          <button aria-expanded="{{{{histOpen}}}}" onClick="{{{{toggleHist}}}}" style="align-self: flex-start; background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 40px; font-family: inherit; font-size: 14px; text-decoration: underline">{{{{histToggle}}}}</button>
-          </sc-if>
         </div>
         </div>
-      </div>
-      </sc-if>"""
+        </sc-if>
+      </div>"""
+    shown = f"""<sc-if value="{{{{hasHistory}}}}" hint-placeholder-val="{{{{true}}}}">{history if before else foot(history)}</sc-if>"""
+    return foot(before + shown) if before else shown
 HEAD='''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,1&family=DM+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
@@ -306,10 +313,9 @@ def views(a, ha, b, hb):
     return f'<sc-if value="{{{{{a}}}}}" hint-placeholder-val="{{{{true}}}}">{ha}</sc-if><sc-if value="{{{{{b}}}}}" hint-placeholder-val="{{{{false}}}}">{hb}</sc-if>'
 def detail(panel_bg, drop=True, head=True):
     """An opened todo (BRF-012): what to do, then the mail it came from, what goes with it, what I read (#323)."""
-    link = "background: transparent; color: {{ink}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px"
-    tail = (f'<div style="display: flex; gap: 4px 20px; flex-wrap: wrap; align-items: center">'
-            f'<sc-if value="{{{{changeMore}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="{link}">{ico(I_LEARN, 20)}Improve this</button></sc-if>'
-            f'<button onClick="{{{{dropOpen}}}}" style="{link}">{{{{dropLabel}}}}</button></div>' + CHANGE)
+    line = "border-top: 1px solid color-mix(in srgb, {{ink}} 15%, transparent)"
+    tail = (f'<sc-if value="{{{{changeMore}}}}" hint-placeholder-val="{{{{true}}}}"><div>{footrow(I_LEARN, "Improve this", "toggleChange", "changeOpen")}<div style="padding-bottom: {{{{changePad}}}}">{CHANGE}</div></div></sc-if>'
+            f'<div style="{line}">{footrow(I_CLOSE, "{{dropLabel}}", "dropOpen")}</div>')
     top = H_TODO if head else ""
     return f'''{top}
         {inshort("openWhy")}
@@ -341,8 +347,7 @@ def detail(panel_bg, drop=True, head=True):
           {withrows()}
         </div>
         </sc-if>
-        {tail}
-      {historypart(panel_bg)}'''
+      {historypart(panel_bg, before=tail)}'''
 def donebar(text_on):
     return f'''<button onClick="{{{{finishOpen}}}}" style="background: {{{{barText}}}}; color: {{{{bar}}}}; --il: {{{{iconLine}}}}; --io: {{{{iconOp}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{ico(I_CHECK, 18)}{{{{openDone}}}}</button>
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">

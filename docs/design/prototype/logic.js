@@ -200,7 +200,7 @@ class Component extends DCLogic {
       openTomorrow: () => open && this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'),
       openThreeDays: () => open && this.remove(open.id, 'Later', 'Back in three days: ' + lower(open.title) + '.'),
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
-      changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
+      changeOpen: !!s.change, changeOpenNot: !s.change, changePad: s.change ? '14px' : '0', toggleChange: () => this.put({ change: !s.change }),
       line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
       withRows: open ? this.withRows(open) : [], hasWith: !!open && this.withRows(open).length > 0,
       openHasMail: !!(open && open.mail), mailFrom: open && open.mail ? open.mail.from : '', mailDate: open && open.mail ? open.mail.date : '', mailSubject: open && open.mail ? open.mail.subject : '',

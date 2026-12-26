@@ -29,6 +29,50 @@ export function Section({
   );
 }
 
+/**
+ * The end of a side sheet, after what it is about: one tinted block of rows for what goes with every sheet
+ * (Improve this, dropping it, What happened), so they stand apart from its sections.
+ */
+export function SheetFoot({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.foot} data-sheet-foot>
+      {children}
+    </div>
+  );
+}
+
+/** A row in a sheet's foot that does something at once. */
+export function FootAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={styles.footRow} onClick={onClick}>
+      <Icon name={icon} />
+      <span className={styles.footLabel}>{label}</span>
+    </button>
+  );
+}
+
+/** A row in a sheet's foot that opens in place; it starts closed. */
+export function FootFold({
+  icon,
+  label,
+  children,
+  ...rest
+}: { icon: IconName; label: string; children: ReactNode } & Record<`data-${string}`, unknown>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label={label} {...rest}>
+      <button type="button" className={styles.footRow} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name={icon} />
+        <span className={styles.footLabel}>{label}</span>
+        <span className={styles.footCaret} aria-hidden="true">
+          <Icon name="caret-down" size={16} />
+        </span>
+      </button>
+      {open && <div className={styles.footOpen}>{children}</div>}
+    </section>
+  );
+}
+
 /** autodo's own summary, first in a sheet, on yellow. */
 export function InShort({ children }: { children: ReactNode }) {
   const t = useT();

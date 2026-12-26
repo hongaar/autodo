@@ -230,7 +230,7 @@ def test_dont_make_todos_like_this(world: World) -> None:
     title = "Sign the daycare renewal"
     card(page, title).get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name=title)
-    improve = opened.locator("[data-improve]")
+    improve = opened.locator("[data-sheet-foot]")
     expect(improve.get_by_role("button", name="Improve this")).to_be_visible()
     expect(improve.get_by_role("button", name="Don't make todos like this")).to_be_visible()
     expect(opened.get_by_role("button", name="This isn't for me")).to_have_count(0)

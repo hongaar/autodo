@@ -1,14 +1,12 @@
 /*
- * Where an item is and what happened to it (ACT-018.a, #461): the fine print at the end of every side sheet. No box:
- * a hairline under its label, as under Related, then smaller words in the stock's own ink at 80%, which keeps
- * 4.5:1 on every stock and at night (UIX-024). A picker it opens (Move) keeps full ink, since it acts.
+ * Where an item is and what happened to it (ACT-018.a, #461), opened in a side sheet's foot: smaller words in the
+ * stock's own ink at 80%, which keeps 4.5:1 on every stock and at night (UIX-024). A picker it opens (Move) keeps
+ * full ink, since it acts.
  */
 .fine {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  gap: 10px;
   color: color-mix(in srgb, var(--ink) 80%, transparent);
   font-size: 14px;
   line-height: 1.42;
@@ -24,29 +22,19 @@
   margin: 0;
 }
 
-/* The steps under the place line, below a fainter rule. */
-.story {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.where + .story {
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  align-self: stretch;
-}
-
 .steps {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  align-self: stretch;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The steps under the place line, below a fainter rule. */
+.where + .steps {
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .step {

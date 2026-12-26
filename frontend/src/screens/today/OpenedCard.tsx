@@ -7,7 +7,17 @@ import { CopyRow, GoLink } from "../../ui/Copy";
 import { HowSteps } from "../../ui/HowSteps";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
-import { InShort, MailText, PLACE_ICON, Related, type RelatedItem, Section } from "../../ui/Side";
+import {
+  FootAction,
+  FootFold,
+  InShort,
+  MailText,
+  PLACE_ICON,
+  Related,
+  type RelatedItem,
+  Section,
+  SheetFoot,
+} from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { api } from "./api";
@@ -110,7 +120,6 @@ export function OpenedCard({
   const { areaById } = useShell();
   const found = useAnswer(() => api.call("today.card", { params: { card: id } }), [id]);
   const [detail, writing] = useHow(id, found.data);
-  const [changing, setChanging] = useState(false);
   if (!detail) {
     return (
       <Opened title={found.error ? t("today.opened.gone") : t("loading")} onClose={onClose} back={back}>
@@ -133,11 +142,7 @@ export function OpenedCard({
   const area = areaById(card.area)?.name;
   const meta = [t(`today.meta.${card.problem ? "problem" : card.kind}`), area].filter(Boolean).join(" · ");
   const how =
-    card.kind === "do" ||
-    detail.steps.length > 0 ||
-    detail.go ||
-    detail.copy_values.length > 0 ||
-    detail.draft;
+    writing !== null || detail.steps.length > 0 || detail.go || detail.copy_values.length > 0 || detail.draft;
   const date = (at: string) =>
     new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(at));
   return (
@@ -174,7 +179,6 @@ export function OpenedCard({
                   {detail.go.label ?? t("today.opened.go", { site: new URL(detail.go.url).hostname })}
                 </GoLink>
               )}
-              <p className={styles.small}>{t("today.opened.never")}</p>
             </div>
           </Section>
         )}
@@ -188,28 +192,21 @@ export function OpenedCard({
           </Section>
         )}
         <Related items={related(t, detail.sources, mail)} />
-        {(detail.choices || card.can_drop) && (
-          <div className={styles.improve} data-improve>
-            {detail.choices && (
-              <button
-                type="button"
-                className={styles.changeLink}
-                aria-expanded={changing}
-                onClick={() => setChanging(!changing)}
-              >
-                <Icon name="graduation-cap" size={20} />
-                {t("side.change")}
-              </button>
-            )}
-            {card.can_drop && (
-              <button type="button" className={styles.changeLink} onClick={() => onDrop(card, fromMail)}>
-                {t(fromMail ? "reply.no_todos_like_this" : "reply.not_for_me")}
-              </button>
-            )}
-          </div>
-        )}
-        {changing && detail.choices && <ChangeHow card={card.id} area={area} start={detail.choices} />}
-        {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}
+        <SheetFoot>
+          {detail.choices && (
+            <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
+              <ChangeHow card={card.id} area={area} start={detail.choices} />
+            </FootFold>
+          )}
+          {card.can_drop && (
+            <FootAction
+              icon="x"
+              label={t(fromMail ? "reply.no_todos_like_this" : "reply.not_for_me")}
+              onClick={() => onDrop(card, fromMail)}
+            />
+          )}
+          {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}
+        </SheetFoot>
       </div>
     </Opened>
   );

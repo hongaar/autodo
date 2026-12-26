@@ -222,7 +222,7 @@ class Component extends DCLogic {
       withRows: this.withRows(open), hasWith: !!open && open.links.length > 0,
       todoBack: 'Back to the paper', backToMail: () => this.put({ td: null, change: false }),
       ...(td ? { openTitle: td.title, openWhy: td.why, openDone: td.done, openSteps: td.steps.map((x, k) => this.step(x, k, s)), openCopy: [], openGo: td.go, openHasMail: false,
-        finishOpen: () => doneIt(s.td, td.stamp, td.said), openTomorrow: () => doneIt(s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'), openThreeDays: () => doneIt(s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'), openNextWeek: () => doneIt(s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'), changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }), fromMail: false, modes: [], changeLines: [], dropOpen: () => { this.put({ change: false }); doneIt(s.td, 'Removed', "Removed. I won't bring this one up again."); } } : {})
+        finishOpen: () => doneIt(s.td, td.stamp, td.said), openTomorrow: () => doneIt(s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'), openThreeDays: () => doneIt(s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'), openNextWeek: () => doneIt(s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'), changeOpen: !!s.change, changeOpenNot: !s.change, changePad: s.change ? '14px' : '0', toggleChange: () => this.put({ change: !s.change }), fromMail: false, modes: [], changeLines: [], dropOpen: () => { this.put({ change: false }); doneIt(s.td, 'Removed', "Removed. I won't bring this one up again."); } } : {})
     };
   }
   moving(s, open, ink, paper) {

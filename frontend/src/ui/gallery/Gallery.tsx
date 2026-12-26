@@ -27,7 +27,7 @@ import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
-import { InShort, MailText, Related, Section } from "../Side";
+import { InShort, MailText, Related, Section, SheetFoot } from "../Side";
 import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
@@ -676,7 +676,7 @@ const STORY: Step[] = [
 ];
 
 /**
- * What happened, the fine print at a sheet's end (#461): where it is and Move, then the steps with every kind of
+ * What happened, the closed row in a sheet's foot (#461): in it where it is and Move, then the steps with every kind of
  * mark: a learned step, Put it back, and one put back.
  */
 function GalleryStory() {
@@ -686,19 +686,21 @@ function GalleryStory() {
       now.map((s) => (s.id === pressed.id ? { ...s, undo: how === "put_back" ? "done" : "can" } : s)),
     );
   return (
-    <Story
-      steps={steps}
-      shown="A newsletter from the municipality."
-      where={
-        <>
-          <p>Household, For reading. A newsletter from the municipality.</p>
-          <button type="button" className={fineLink}>
-            Move to another area
-          </button>
-        </>
-      }
-      onPress={press}
-    />
+    <SheetFoot>
+      <Story
+        steps={steps}
+        shown="A newsletter from the municipality."
+        where={
+          <>
+            <p>Household, For reading. A newsletter from the municipality.</p>
+            <button type="button" className={fineLink}>
+              Move to another area
+            </button>
+          </>
+        }
+        onPress={press}
+      />
+    </SheetFoot>
   );
 }
 
