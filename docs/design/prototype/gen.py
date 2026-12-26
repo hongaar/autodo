@@ -3197,13 +3197,15 @@ def appbody():
     qr = QR
     page = lambda inner: f'<div style="display: flex; flex-direction: column; gap: 18px; padding: 40px 24px 32px">{inner}</div>'
     row = lambda title, line, link="": f'<div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid {{{{ink}}}}"><div style="font-size: 17px; font-weight: 500">{title}</div><div style="font-size: 15px; line-height: 1.4; opacity: .85">{line}</div>{link}</div>'
+    policy = '<a href="https://autodo.now/docs/privacy/" target="_blank" rel="noreferrer" style="color: {{ink}}; font-size: 15px; padding: 10px 0; display: inline-block">Privacy policy</a>'
     return f"""{status}
   <sc-if value="{{{{isConnect}}}}" hint-placeholder-val="{{{{true}}}}">{word}{page(f'''
       <h1 style="{Q}">Connect to your autodo</h1>
       <p style="{P}">On a computer, open autodo, go to Your profile and choose Add a phone. Then scan the code it shows.</p>
       {solid(cam + "Scan the code", "toScan")}
       {quiet("Type the address instead", "toType")}
-      <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.4; opacity: .85">Your phone has to reach autodo: at home, or from anywhere with Tailscale on.</p>''')}</sc-if>
+      <p style="margin: 8px 0 0; font-size: 15px; line-height: 1.4; opacity: .85">Your phone has to reach autodo: at home, or from anywhere with Tailscale on.</p>
+      {policy}''')}</sc-if>
   <sc-if value="{{{{isScan}}}}" hint-placeholder-val="{{{{false}}}}">
     <div style="position: absolute; inset: 0; background: #1A1A1A; color: #fff; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px">
       <a href="LogIn.dc.html" aria-label="Connect with this code" style="padding: 26px; border: 3px solid #fff; border-radius: 24px; display: block">{qr(180)}</a>
@@ -3255,7 +3257,7 @@ def appbody():
       {row("autodo is at", "https://autodo.example-tailnet.ts.net", quiet("Change", "toType"))}
       {row("Notifications", "{{notifyLine}}", '<button onClick="{{flipNotify}}" style="align-self: flex-start; background: transparent; color: {{ink}}; border: 0; padding: 6px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{notifyLabel}}</button>')}
       {row("Logged in as alex", "With the passkey on this phone: your fingerprint, face or screen lock.", '<a href="LogIn.dc.html" style="color: {{ink}}; font-size: 15px; padding: 6px 0">Log out</a>')}
-      {row("The app", "Version 1.3.0. The screens come from your autodo, version 1.3.0.")}
+      {row("The app", "Version 1.3.0. The screens come from your autodo, version 1.3.0.", policy)}
     </div>
   </sc-if>
   <sc-if value="{{{{isNote}}}}" hint-placeholder-val="{{{{false}}}}">

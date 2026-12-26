@@ -52,7 +52,10 @@ new MutationObserver((changes) => {
 
 def moving(app: App, browser: Browser, viewport: dict[str, int], at: str = "/") -> Page:
     context = new_context(browser, viewport=viewport, reduced_motion="no-preference")
-    return log_in(context, app.url, at)
+    page = log_in(context, app.url, at)
+    # The first answer about the user brings the area switch and puts the stored text size back.
+    expect(page.locator("[data-area-switch] button").first).to_be_visible()
+    return page
 
 
 def watched(page: Page, slow: int = 1) -> None:
