@@ -4,11 +4,19 @@
  * nothing to pick: the paper is that area's stock and lists are not narrowed.
  */
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import { client, OPEN_PAGES } from "./api";
 import { type Area, type Endpoints, endpoints, type Shell } from "./contract";
 import { useStale } from "./live";
-import { moveArea } from "./moves";
 
 const api = client<Endpoints>(endpoints);
 
@@ -97,7 +105,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => load(false), [load]);
   useStale("shell", refresh);
   const chooseArea = useCallback((next: number | null) => {
-    moveArea(() => setArea(next));
+    setArea(next);
     void api.call("shell.area", { body: { area: next } });
   }, []);
   const value = useMemo<ShellState>(() => {
@@ -109,7 +117,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     const stock = only?.stock ?? areaById(inView)?.stock ?? "pink";
     return { shell, area: inView, several, chooseArea, areaById, stock, relook, refresh, version };
   }, [shell, area, chooseArea, relook, refresh, version]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.stock = value.stock;
   }, [value.stock]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

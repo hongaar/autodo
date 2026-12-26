@@ -248,9 +248,9 @@ fetch every view on screen once.
 
 ### Requirement: UIX-033 The page moves like a pile of paper
 Another place SHALL come in as a sheet laid on the page, and going back up the menu SHALL take it off, while the menu
-and the find field stay. Another area SHALL spread its paper from the area switch. The Back office SHALL be the back of
-the page. The browser's back button SHALL move the page like a press in the app. A browser that cannot move the page as a
-whole SHALL show the next page without it.
+and the find field stay. Another area SHALL spread its ink from the area switch and leave its paper. The Back office
+SHALL be the back of the page. The browser's back button SHALL move the page like a press in the app. A move SHALL start
+on the press, without waiting for what is on the next page, and the next page SHALL work while it moves.
 
 #### Scenario: UIX-033.a Another place
 - **GIVEN** a user on Today on a wide screen, and one on a phone
@@ -260,7 +260,7 @@ whole SHALL show the next page without it.
 
 #### Scenario: UIX-033.b Another area
 - **WHEN** a user picks `Business` in the area switch
-- **THEN** its paper SHALL spread over the whole page from the area switch, and the page SHALL then be on that paper
+- **THEN** its ink SHALL spread over the whole page from the area switch, and the page SHALL then be on its paper
 
 #### Scenario: UIX-033.c The Back office
 - **WHEN** a user opens the Back office from the menu and goes back to Today
@@ -269,13 +269,33 @@ whole SHALL show the next page without it.
 #### Scenario: UIX-033.d A press during a move
 - **GIVEN** a user on Today who presses Mail
 - **WHEN** the user presses Papers while Mail is still coming in
-- **THEN** Papers SHALL open
+- **THEN** Papers SHALL open, and the first move SHALL end
 
 ### Requirement: UIX-034 A sheet grows out of its row
-An opened item SHALL grow out of the row that was pressed, and closing it SHALL shrink it back into that row. An item
+An opened item SHALL grow out of the row that was pressed, and SHALL go back into that row however it is closed. An item
 opened from its address alone SHALL slide in.
 
 #### Scenario: UIX-034.a A row becomes its sheet
 - **WHEN** a user presses a mail in the list and then closes it
 - **THEN** the sheet SHALL start at the place and size of the row and end at its own, and SHALL go back to the row,
   which has focus again
+
+#### Scenario: UIX-034.b Closed by the browser's back button
+- **GIVEN** a mail that was opened from the list
+- **WHEN** the user presses the browser's back button
+- **THEN** the sheet SHALL go back to the row in the same way
+
+### Requirement: UIX-035 A page you come back to is there at once
+A page that was shown before in this tab SHALL show what it last showed at once, without a loading mark, while the app
+fetches it again and then shows the new answer. After a change made in this tab or announced by the instance (API-008),
+the app SHALL NOT show an answer from before it. The app SHALL keep these answers in the tab's memory only.
+
+#### Scenario: UIX-035.a Back to Mail
+- **GIVEN** a user who saw Mail and went to Today
+- **WHEN** the user goes to Mail while the instance does not answer
+- **THEN** the mails SHALL show, and the app SHALL have asked for them again
+
+#### Scenario: UIX-035.b After a change
+- **GIVEN** a user who saw Mail, went to Today and then picked another area and All areas again
+- **WHEN** the user goes to Mail while the instance does not answer
+- **THEN** the mails from before SHALL NOT show

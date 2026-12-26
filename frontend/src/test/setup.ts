@@ -23,6 +23,9 @@ window.matchMedia = (query: string) =>
     dispatchEvent: () => false,
   }) as MediaQueryList;
 
+/** jsdom does not lay the page out, so there is nothing to scroll. */
+window.scrollTo = () => {};
+
 /** Component tests keep the page still, so waits for motion are instant (ui/motion.ts). */
 document.documentElement.dataset.motion = "off";
 mockMotion(false);
