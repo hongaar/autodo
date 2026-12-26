@@ -162,9 +162,7 @@ def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilte
 def _choices(found: FoundChoices | None) -> Choices | None:
     if found is None:
         return None
-    return Choices.model_validate(
-        {"from_mail": found.from_mail, "sender": found.sender, "mode": found.mode}
-    )
+    return Choices(from_mail=found.from_mail, sender=found.sender)
 
 
 def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
@@ -228,7 +226,7 @@ def how(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> Wrote:
 
 @router.post("/today/cards/{card}/change", response_model=Changed)
 def change(card: str, choice: Change, user: _deps.User, instance: Inst) -> Changed:
-    """One choice of ``Improve this`` (BRF-021)."""
+    """One choice of ``Improve this`` (BRF-027)."""
     try:
         what, value = instance.today.change(user, card, choice.what, choice.value)
         found = instance.today.choices(instance.today.card(card))

@@ -5,6 +5,7 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { FilterRow } from "../../ui/Pill";
 import { Swatch } from "../../ui/Swatch";
 import { useBusy } from "../../ui/useBusy";
 import type { AreaView } from "./contract";
@@ -14,6 +15,9 @@ import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 type Stock = AreaView["stock"];
 
 const PAPERS: Stock[] = ["mint", "sky", "butter", "lilac"];
+
+/** Which mail becomes a todo (MTR-016). */
+const TODOS: AreaView["todos"][] = ["clear", "every", "never"];
 
 type T = ReturnType<typeof useT>;
 
@@ -93,7 +97,7 @@ export function Areas({ onChange }: { onChange: () => void }) {
         <AreaSheet
           area={opened}
           onClose={() => setOpen(null)}
-          onPaper={() => changed()}
+          onPicked={() => changed()}
           onDone={(id) => {
             setOpen(null);
             changed(id);
@@ -180,12 +184,12 @@ function AddSheet({
 function AreaSheet({
   area,
   onClose,
-  onPaper,
+  onPicked,
   onDone,
 }: {
   area: AreaView;
   onClose: () => void;
-  onPaper: () => void;
+  onPicked: () => void;
   onDone: (id?: number) => void;
 }) {
   const t = useT();
@@ -241,7 +245,7 @@ function AreaSheet({
                     onClick={() =>
                       void attempt(
                         () => api.call("office.area_paper", { params, body: { stock: p } }),
-                        onPaper,
+                        onPicked,
                       )
                     }
                   >
@@ -251,6 +255,17 @@ function AreaSheet({
               }
             />
           ))}
+        </Group>
+        <Group name={t("areas.todos")}>
+          <FilterRow<AreaView["todos"]>
+            label={t("areas.todos")}
+            look="small"
+            value={area.todos}
+            onChange={(mode) =>
+              void attempt(() => api.call("office.area_todos", { params, body: { mode } }), onPicked)
+            }
+            choices={TODOS.map((value) => ({ value, label: t(`areas.todos.${value}`) }))}
+          />
         </Group>
         {area.earlier.length > 0 && (
           <Group name={t("areas.earlier")}>

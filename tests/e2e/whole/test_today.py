@@ -203,7 +203,7 @@ def test_put_off_until_tomorrow(world: World) -> None:
     expect(card(page, title)).to_have_count(1)
 
 
-@pytest.mark.spec("BRF-021.b")
+@pytest.mark.spec("BRF-027.a")
 def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
@@ -211,7 +211,7 @@ def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
     opened = page.get_by_role("region", name=title)
     expect(opened.get_by_role("heading", name="How to do it")).to_be_visible()
     opened.get_by_role("button", name="Improve this").click()
-    opened.get_by_role("button", name="No more todos from info@dekleinebeer.example").click()
+    opened.get_by_role("button", name=re.compile("^No more todos from this sender")).click()
     line = opened.get_by_role("status").filter(has_text="No more todos from")
     expect(line).to_be_visible()
     scope = world.instance.scopes.default_area().id
@@ -224,7 +224,7 @@ def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
     assert world.instance.tuning.lines(scope, "mail.extract_actions") == []
 
 
-@pytest.mark.spec("BRF-011.e", "BRF-021.d")
+@pytest.mark.spec("BRF-011.e", "BRF-027.c")
 def test_dont_make_todos_like_this(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
@@ -232,10 +232,14 @@ def test_dont_make_todos_like_this(world: World) -> None:
     opened = page.get_by_role("region", name=title)
     improve = opened.locator("[data-sheet-foot]")
     expect(improve.get_by_role("button", name="Improve this")).to_be_visible()
-    expect(opened.get_by_role("button", name="Don't make todos like this")).to_have_count(0)
+    expect(
+        opened.get_by_role("button", name=re.compile("^Don't make todos like this"))
+    ).to_have_count(0)
     expect(opened.get_by_role("button", name="This isn't for me")).to_have_count(0)
     improve.get_by_role("button", name="Improve this").click()
-    opened.locator("[data-change]").get_by_role("button", name="Don't make todos like this").click()
+    opened.locator("[data-change]").get_by_role(
+        "button", name=re.compile("^Don't make todos like this")
+    ).click()
     dropped = page.get_by_role("status").filter(has_text="Mail like this gets no todo next time.")
     expect(dropped).to_be_visible()
     expect(dropped.get_by_role("button", name="Undo")).to_be_visible()
@@ -253,7 +257,9 @@ def test_this_isnt_for_me(world: World) -> None:
     card(page, "Water the plants").get_by_role("button", name="Show me how").click()
     opened = page.get_by_role("region", name="Water the plants")
     expect(opened.get_by_role("button", name="Improve this")).to_be_visible()
-    expect(opened.get_by_role("button", name="Don't make todos like this")).to_have_count(0)
+    expect(
+        opened.get_by_role("button", name=re.compile("^Don't make todos like this"))
+    ).to_have_count(0)
     opened.get_by_role("button", name="This isn't for me").click()
     dropped = page.get_by_role("status").filter(
         has_text="Removed. I won't bring this one up again."

@@ -25,7 +25,7 @@ from autodo.core.health import HealthReport, Status
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.mail.offers import named_site, same_site, step_actions
 from autodo.core.mail.reading import site
-from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE, TODO_MODE
+from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
@@ -37,7 +37,6 @@ from autodo.ports.events import Event, EventState
 from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
 from autodo.receipt import per_place, start_of_yesterday
 from autodo.todos import ActionRefused as TodoGone
-from autodo.tuning import HERE
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -163,18 +162,16 @@ class Opened:
 
 @dataclass(frozen=True, slots=True)
 class Choices:
-    """What ``Improve this`` offers on a todo's card (BRF-021)."""
+    """What ``Improve this`` offers on a todo's card (BRF-027)."""
 
     from_mail: bool
     sender: str | None
     """The address of the mail it was made from."""
-    mode: str
-    """``Todos from mail`` in its area (MTR-016)."""
 
 
-MODE, MUTE, HOW, FORGET = "mode", "mute", "how", "forget"
-CHANGES = (MODE, MUTE, HOW, FORGET)
-"""The choices of BRF-021, and ``forget`` to take back a line it added."""
+MUTE, HOW, FORGET = "mute", "how", "forget"
+CHANGES = (MUTE, HOW, FORGET)
+"""The choices of BRF-027, and ``forget`` to take back a line it added."""
 
 
 Health = Callable[[bool], HealthReport | None]
@@ -853,20 +850,17 @@ class TodayService:
         return True
 
     def choices(self, card: Card) -> Choices | None:
-        """What ``Improve this`` offers on a todo's card (BRF-021)."""
+        """What ``Improve this`` offers on a todo's card (BRF-027)."""
         todo_id = card.details.get("todo")
         if not isinstance(todo_id, int):
             return None
         view = self.instance.todos.view(todo_id)
         sender = next((f.sender for f in view.followed if f.item.kind == "mail" and f.sender), None)
         from_mail = view.todo.source == MAIL_EXTRACT_ACTIONS.name and sender is not None
-        mode = self.instance.tuning.options(view.todo.scope_id, MAIL_EXTRACT_ACTIONS.name)
-        return Choices(
-            from_mail, address(sender) if from_mail and sender else None, mode[TODO_MODE]
-        )
+        return Choices(from_mail, address(sender) if from_mail and sender else None)
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
-        """One choice of ``Improve this`` (BRF-021); answers the change that undoes it."""
+        """One choice of ``Improve this`` (BRF-027); answers the change that undoes it."""
         if what not in CHANGES:
             raise PressRefused("there is no such choice")
         card = self.card(card_id)
@@ -889,14 +883,8 @@ class TodayService:
             return FORGET, str(instance.scopes.add_rule(user, scope, line))
         if not found.from_mail:
             raise PressRefused("this todo was not made from mail")
-        if what == MUTE:
-            line = f"Mail from {found.sender} needs no todo: return no todos for it."
-            return FORGET, str(instance.tuning.add_line(user, scope, workload, line))
-        before = next(
-            c for c in instance.tuning.choice_settings(scope, workload) if c.key == TODO_MODE
-        )
-        instance.tuning.set_option(user, scope, workload, TODO_MODE, value)
-        return MODE, before.option if before.origin == HERE else ""
+        line = f"Mail from {found.sender} needs no todo: return no todos for it."
+        return FORGET, str(instance.tuning.add_line(user, scope, workload, line))
 
     # ── presses (BRF-011, design D4) ──────────────────────────────────────
     def _record(

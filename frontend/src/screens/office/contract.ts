@@ -71,6 +71,8 @@ export interface AreaView {
   charter: string;
   /** How many things it holds; one that holds any cannot be removed (SCP-002). */
   items: number;
+  /** ``Todos from mail`` in it (MTR-016). */
+  todos: "clear" | "every" | "never";
   /** Earlier versions of the charter, newest first (SCP-003.b). */
   earlier: CharterView[];
 }
@@ -1057,6 +1059,10 @@ export interface Tidying {
   noise_folder: string;
 }
 
+export interface TodosChoice {
+  mode: "clear" | "every" | "never";
+}
+
 export interface TrustChoice {
   trust: "ask_first" | "when_sure" | "whenever_can";
 }
@@ -1692,6 +1698,12 @@ export interface Endpoints {
     body: PaperChoice;
     answer: Done;
   };
+  "office.area_todos": {
+    params: { area: string | number };
+    query: undefined;
+    body: TodosChoice;
+    answer: Done;
+  };
   "office.default_area": {
     params: { area: string | number };
     query: undefined;
@@ -1877,6 +1889,7 @@ export const endpoints = {
   "office.add_area": { method: "POST", path: "/office/areas" },
   "office.change_area": { method: "PUT", path: "/office/areas/{area}" },
   "office.area_paper": { method: "PUT", path: "/office/areas/{area}/paper" },
+  "office.area_todos": { method: "PUT", path: "/office/areas/{area}/todos" },
   "office.default_area": { method: "PUT", path: "/office/areas/{area}/default" },
   "office.remove_area": { method: "DELETE", path: "/office/areas/{area}" },
   "office.profile": { method: "GET", path: "/office/profile" },

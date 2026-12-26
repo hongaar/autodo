@@ -1092,6 +1092,9 @@ class CharterView(Model):
     at: datetime
 
 
+TodoMode = Literal["clear", "every", "never"]
+
+
 class AreaView(Model):
     id: int
     name: str
@@ -1101,6 +1104,8 @@ class AreaView(Model):
     """What the area is about now, empty when nothing was written."""
     items: int
     """How many things it holds; one that holds any cannot be removed (SCP-002)."""
+    todos: TodoMode
+    """``Todos from mail`` in it (MTR-016)."""
     earlier: list[CharterView]
     """Earlier versions of the charter, newest first (SCP-003.b)."""
 
@@ -1124,6 +1129,10 @@ class AreaChange(Model):
 
 class PaperChoice(Model):
     stock: Stock
+
+
+class TodosChoice(Model):
+    mode: TodoMode
 
 
 # ── Your profile (CFG-032, USR-010, USR-011) ──────────────────────────────────────────
@@ -1437,6 +1446,7 @@ ENDPOINTS = [
     Endpoint("office.add_area", "POST", "/office/areas", AreaView, body=NewArea),
     Endpoint("office.change_area", "PUT", "/office/areas/{area}", Done, body=AreaChange),
     Endpoint("office.area_paper", "PUT", "/office/areas/{area}/paper", Done, body=PaperChoice),
+    Endpoint("office.area_todos", "PUT", "/office/areas/{area}/todos", Done, body=TodosChoice),
     Endpoint("office.default_area", "PUT", "/office/areas/{area}/default", Done),
     Endpoint("office.remove_area", "DELETE", "/office/areas/{area}", Done),
     Endpoint("office.profile", "GET", "/office/profile", Profile),

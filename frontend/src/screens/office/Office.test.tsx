@@ -1046,6 +1046,21 @@ spec(["CFG-033.a"], "the list of areas, with their paper, what they are about an
   expect(row("area-add")).toHaveTextContent("Add an area");
 });
 
+spec(["CFG-033.e"], "which mail in an area becomes a todo", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/areas" />);
+  await findRow("area-1");
+  await user.click(within(row("area-1")).getByRole("button", { name: "Open Household" }));
+  const sheet = await screen.findByRole("region", { name: "Household" });
+  const never = within(sheet).getByRole("radio", { name: "Never" });
+  expect(within(sheet).getByRole("radio", { name: "Only clear requests" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await user.click(never);
+  await waitFor(() => expect(never).toHaveAttribute("aria-checked", "true"));
+});
+
 spec(["CFG-033.b"], "adding an area and changing what it is about", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/areas" />);

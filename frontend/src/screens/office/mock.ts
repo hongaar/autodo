@@ -881,7 +881,7 @@ const PAPERS = ["mint", "sky", "butter", "lilac"] as const;
 const nextStock = (areas: MockArea[]) => PAPERS.find((p) => !areas.some((a) => a.stock === p)) ?? "mint";
 
 function areaView(a: MockArea) {
-  return { ...a, items: ITEMS[a.id] ?? 0 };
+  return { ...a, todos: a.todos ?? "clear", items: ITEMS[a.id] ?? 0 };
 }
 
 /** A name as the backend checks it (SCP-013.b): not empty, at most 80 characters, not in use. */
@@ -1585,6 +1585,10 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.area_paper": ({ params, body }) => {
     changeArea(areaOf(params.area).id, { stock: body.stock });
+    return ok;
+  },
+  "office.area_todos": ({ params, body }) => {
+    changeArea(areaOf(params.area).id, { todos: body.mode });
     return ok;
   },
   "office.default_area": ({ params }) => {

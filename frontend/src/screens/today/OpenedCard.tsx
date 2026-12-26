@@ -97,7 +97,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Improve this" (BRF-021), with dropping in it or in the row under it (BRF-011). In Mail it opens over
+ * Related, and "Improve this" (BRF-027), with dropping in it or in the row under it (BRF-011). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,

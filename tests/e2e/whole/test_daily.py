@@ -77,7 +77,7 @@ def test_one_to_do_section_after_its_todo_is_closed(world: World, press: str) ->
     else:
         todos.get_by_role("button", name="How to sign").click()
         page.get_by_role("button", name="Improve this").click()
-        page.get_by_role("button", name="Don't make todos like this").click()
+        page.get_by_role("button", name=re.compile("^Don't make todos like this")).click()
     expect(todos.get_by_role("status").get_by_role("button", name="Undo")).to_be_visible()
     # The answer that follows the press is in: the mail no longer waits for its todos.
     expect(mail).not_to_contain_text("I put it away when its todos are done.")

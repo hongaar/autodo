@@ -120,24 +120,20 @@ class GoThere(Model):
     label: str | None
 
 
-TodoMode = Literal["clear", "every", "never"]
-ChangeWhat = Literal["mode", "mute", "how", "forget"]
+ChangeWhat = Literal["mute", "how", "forget"]
 
 
 class Choices(Model):
-    """``Improve this`` on a todo's card (BRF-021)."""
+    """``Improve this`` on a todo's card (BRF-027)."""
 
     from_mail: bool
     sender: str | None
-    """The address of the mail it was made from, for ``No more todos from``."""
-    mode: TodoMode
-    """``Todos from mail`` in its area (MTR-016)."""
+    """The address of the mail it was made from, for ``No more todos from this sender``."""
 
 
 class Change(Model):
-    """One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default;
-    ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a
-    choice added."""
+    """One choice: ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id
+    of a line a choice added."""
 
     what: ChangeWhat
     value: str = ""
@@ -185,7 +181,7 @@ class CardDetail(Model):
     writes_how: bool
     """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
     choices: Choices | None
-    """What ``Improve this`` offers on the card (BRF-021); ``None`` for other cards."""
+    """What ``Improve this`` offers on the card (BRF-027); ``None`` for other cards."""
 
 
 class Wrote(Model):

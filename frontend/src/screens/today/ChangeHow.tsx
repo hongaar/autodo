@@ -14,9 +14,9 @@ interface Line {
 }
 
 /**
- * "Improve this" on a todo's card (BRF-021): the choices right on the card, each made through the
+ * "Improve this" on a todo's card (BRF-027): the choices right on the card, each made through the
  * Today API and noted on a line with Undo. A todo from a mail is dropped here too, since autodo learns
- * from it (BRF-021.d).
+ * from it (BRF-027.c).
  */
 export function ChangeHow({
   card,

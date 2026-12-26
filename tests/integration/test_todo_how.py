@@ -1,5 +1,5 @@
 """Steps written for a todo when its card is opened, and the choices of ``Change how this
-works`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-021; change
+works`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-027; change
 ``actionable-todo-cards``). Synthetic mail from example.com only."""
 
 from __future__ import annotations
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, NEVER, TODO_MODE
-from autodo.today import FORGET, HOW, MODE, MUTE, PressRefused
+from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS
+from autodo.today import FORGET, HOW, MUTE, PressRefused
 from tests.fixtures.llm import make_rig
 from tests.fixtures.triage import Triaged, triaged
 
@@ -76,26 +76,11 @@ def test_no_model_no_steps(tmp_path: Path) -> None:
         rig.instance.close()
 
 
-@pytest.mark.spec("BRF-021.a")
-def test_never_for_this_area_and_back(t: Triaged) -> None:
-    card = from_mail(t)
-    today = t.instance.today
-    choices = today.choices(today.card(card))
-    assert choices is not None and choices.from_mail and choices.sender == "news@example.com"
-    assert choices.mode == "clear"
-    undo = today.change("alex", card, MODE, NEVER)
-    options = t.instance.tuning.choice_settings(t.household, MAIL_EXTRACT_ACTIONS.name)
-    mode = next(c for c in options if c.key == TODO_MODE)
-    assert (mode.option, mode.origin) == (NEVER, "here")
-    assert undo == (MODE, "")
-    today.change("alex", card, *undo)
-    options = t.instance.tuning.choice_settings(t.household, MAIL_EXTRACT_ACTIONS.name)
-    assert next(c for c in options if c.key == TODO_MODE).origin == "default"
-
-
-@pytest.mark.spec("BRF-021.b")
+@pytest.mark.spec("BRF-027.a")
 def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     card = from_mail(t)
+    choices = t.instance.today.choices(t.instance.today.card(card))
+    assert choices is not None and choices.from_mail and choices.sender == "news@example.com"
     what, line = t.instance.today.change("alex", card, MUTE, "")
     assert what == FORGET
     lines = t.instance.tuning.lines(t.household, MAIL_EXTRACT_ACTIONS.name)
@@ -108,7 +93,7 @@ def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     assert t.instance.tuning.lines(t.household, MAIL_EXTRACT_ACTIONS.name) == []
 
 
-@pytest.mark.spec("BRF-021.c")
+@pytest.mark.spec("BRF-027.b")
 def test_the_users_own_how_to(t: Triaged) -> None:
     card = from_mail(t)
     words = "Confirm newsletters only for shops I use"

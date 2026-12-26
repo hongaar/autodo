@@ -1024,6 +1024,7 @@ def test_the_list_of_areas(site: Site, app: TestClient) -> None:
         "default": False,
         "charter": "",
         "items": 0,
+        "todos": "clear",
         "earlier": [],
     }
     assert answer["areas"][0]["id"] == business.id
@@ -1037,6 +1038,19 @@ def test_the_list_of_areas(site: Site, app: TestClient) -> None:
     assert answer["next_stock"] == "butter"
     state = app.get("/api/office").json()["areas"]
     assert state == {"names": ["Business", "Household"], "default": "Household"}
+
+
+@pytest.mark.spec("CFG-033.e")
+def test_which_mail_in_an_area_becomes_a_todo(site: Site, app: TestClient) -> None:
+    home = household(site)
+    business = site.instance.scopes.add_scope("alex", "Business").id
+    assert put(app, f"/api/office/areas/{business}/todos", {"mode": "never"}).status_code == 200
+    assert area_named(app, "Business")["todos"] == "never"
+    assert area_named(app, "Household")["todos"] == "clear"
+    options = site.instance.tuning.options(business, "mail.extract_actions")
+    assert options["todos"] == "never"
+    assert put(app, f"/api/office/areas/{home}/todos", {"mode": "often"}).status_code == 422
+    assert put(app, "/api/office/areas/999/todos", {"mode": "never"}).status_code == 404
 
 
 @pytest.mark.spec("CFG-033.b")
