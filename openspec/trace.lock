@@ -490,6 +490,12 @@
       },
       "text": "c345c7d63f8a5c66"
     },
+    "APP-010.a": {
+      "tests": {
+        "android/app/src/test/kotlin/now/autodo/app/ScreensTest.kt::ScreensTest::the_privacy_policy_opens_in_the_browser": "0d4be0740794c402"
+      },
+      "text": "6ea565ad13520ccf"
+    },
     "ARC-001.a": {
       "tests": {
         "tests/integration/test_archive.py::test_a_filed_invoice": "22169259d59a4247"
