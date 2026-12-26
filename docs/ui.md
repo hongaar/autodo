@@ -305,3 +305,4 @@ lookups); when nothing fits, add a `data-*` attribute to the component.
   critical findings fail the build (UIX-023.c, LNG-006.a).
 - Everything works with the keyboard, focus is always visible, and links inside text are underlined.
 - No screen scrolls sideways at 390px wide, and no control's text overflows it, in either language (LNG-006).
+  Nor does a sheet, at any width: a long web address in it breaks onto the next line.

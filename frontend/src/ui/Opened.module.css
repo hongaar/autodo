@@ -147,6 +147,8 @@
 .body {
   flex: 1;
   overflow-y: auto;
+  /* A long web address breaks onto the next line; a sheet never scrolls sideways. */
+  overflow-wrap: break-word;
   padding: 4px var(--gutter) 20px;
 }
 
