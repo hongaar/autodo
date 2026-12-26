@@ -205,3 +205,17 @@ and the site do with personal data and how to ask about it. Every page SHALL lin
 #### Scenario: WWW-015.a Found from every page
 - **WHEN** the site is built from the repository's sources
 - **THEN** every page's footer SHALL link to `/docs/privacy/`, and that page SHALL be titled "Privacy policy", name autodo and its Android app, and give a way to ask a question
+
+### Requirement: WWW-016 Long code blocks start closed
+An article SHALL be able to put a code block behind a button with words of its own, closed when the page opens, without a
+script. A click on the opened text SHALL select all of it. The nightly script in the NAS guide (REL-027) SHALL be shown
+this way.
+
+#### Scenario: WWW-016.a A folded block
+- **GIVEN** an article with one code block marked `fold Show it` and one unmarked
+- **WHEN** the site is built
+- **THEN** the first SHALL be closed behind `Show it` with its text escaped, and the other SHALL show as before
+
+#### Scenario: WWW-016.b The nightly script
+- **WHEN** a reader opens the NAS guide, presses `Show script` and clicks in the script
+- **THEN** the script SHALL be hidden before the press, and selected from its first line to its last after the click

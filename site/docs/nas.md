@@ -223,10 +223,11 @@ The task looks once a night. It does nothing unless someone pressed the button.
    script**.
 2. Under **General**, name it `Update autodo` and choose the user `root`, which Docker needs.
 3. Under **Schedule**, choose **Daily**, at a quiet time such as 03:30.
-4. Under **Task Settings**, paste this script. To hear about it when an update fails, tick **Send run details by
+4. Under **Task Settings**, paste the script below. To copy it, press **Show script**, click anywhere in it to select
+   all of it, and press Ctrl+C, or Cmd+C on a Mac. To hear about it when an update fails, tick **Send run details by
    email**, and only when the script ends abnormally.
 
-```
+```fold Show script
 #!/bin/sh
 # Updates autodo, only when someone pressed Update tonight. autodo.now/docs/nas#nightly
 PATH=$PATH:/usr/local/bin

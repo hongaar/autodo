@@ -431,6 +431,12 @@ mark, .tale em {
 .doc td { vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 .doc tr:last-child td { border-bottom: 0; }
 .doc pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; padding: 16px 18px; border-radius: 18px; }
+/* A long code block behind a button (WWW-016): no script, and one click on the text selects all of it. */
+.fold summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 12px; font-size: 16px; font-weight: 600; list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0 12px; border: solid currentColor; border-width: 0 2.4px 2.4px 0; rotate: 45deg; }
+.fold[open] summary::after { margin-top: 4px; rotate: 225deg; }
+.fold pre { margin-top: 12px; user-select: all; cursor: text; }
 .doc blockquote { margin: 0; border-left: 6px solid var(--highlighter); padding: 4px 0 4px 16px; }
 .doc :target { border-left: 6px solid var(--highlighter); padding-left: 12px; margin-left: -18px; }
 @media (max-width: 720px) {

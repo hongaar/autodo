@@ -714,6 +714,23 @@ def test_choices_that_dont_add_up(tmp_path: Path, body: str, named: str) -> None
     assert not out.exists()
 
 
+# ── WWW-016 long code blocks ──────────────────────────────────────────────────
+@pytest.mark.spec("WWW-016.a")
+def test_a_long_block_starts_closed(tmp_path: Path) -> None:
+    body = "# First\n\nIn short.\n\n```fold Show <it>\na <b>\n```\n\n```\nshort\n```\n"
+    sources = _docs(tmp_path, {"first": body})
+    page = _page(
+        render(_inputs(tmp_path, record("1.0.0", "stable"), sources=sources)),
+        "docs/first/index.html",
+    )
+    fold = one(page, "details")
+    assert not fold.has_attr("open")
+    assert text(one(fold, "summary")) == "Show <it>"
+    folded, short = parse(page).find_all("code")
+    assert folded.find_parent("details") is not None and folded.get_text() == "a <b>\n"
+    assert short.find_parent("details") is None and short.get_text() == "short\n"
+
+
 @pytest.mark.spec("WWW-013.a")
 def test_links_from_the_app_are_checked(tmp_path: Path) -> None:
     sources = _docs(tmp_path, {"first": FIRST, "second": SECOND})
