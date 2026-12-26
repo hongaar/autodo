@@ -16,6 +16,8 @@ class Account:
     """The closing balance of the latest statement, ``None`` before any (LED-012)."""
     balance_on: date | None
     transactions: int
+    added_on: date
+    """The day it was added to the instance, in UTC."""
 
 
 @dataclass(frozen=True, slots=True)

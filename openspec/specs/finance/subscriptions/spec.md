@@ -2,7 +2,7 @@
 
 ## Purpose
 
-What comes back: subscriptions and other plans paid every month, quarter or year, found in a bank account's payments by fixed rules with no model (P5). Filed contracts give their renewal dates; the dates of plans that are not monthly become deadlines with todos; a new plan gets one todo and a price rise one question. A user can say a plan is not one, has stopped, or set its dates, each logged and undoable (ACT-005). Money shows what goes out each month and lists the plans. Nothing reaches a bank, an account or a counterparty (P3): autodo cannot cancel anything.
+What comes back: subscriptions and other plans paid every month, quarter or year, found in a bank account's payments by fixed rules with no model (P5). Filed contracts give their renewal dates; the dates of plans that are not monthly become deadlines with todos; a plan that began after its account was added gets one todo and a price rise one question. A user can say a plan is not one, has stopped, or set its dates, each logged and undoable (ACT-005). Money shows what goes out each month and lists the plans. Nothing reaches a bank, an account or a counterparty (P3): autodo cannot cancel anything.
 
 ## Requirements
 
@@ -64,12 +64,22 @@ An active subscription not paid every month SHALL keep the fact `subscription.ca
 - **THEN** exactly one todo `Decide on renewal: Example Hosting` due `2027-03-08` SHALL exist
 
 ### Requirement: SUB-005 A new subscription gets one todo
-When a subscription is found for the first time, the assistant SHALL request `todo.create` once through the executor: titled `New subscription: <counterparty>. Keep it?`, with no due date, in its area, following up the subscription. It SHALL get no second one, even after the todo is undone or dismissed.
+When a subscription found for the first time is new, the assistant SHALL request `todo.create` once: titled `New subscription: <counterparty>. Keep it?`, with no due date, in its area, following it up. It SHALL never get a second one. It is new when its group's first payment is on or after the day its account was added and the account's oldest payment is more than one period plus 20% (SUB-002) before that. One that is not new SHALL get no todo.
 
 #### Scenario: SUB-005.a First found, one todo
-- **GIVEN** `todo.create` at `act_with_undo` in `Household`
+- **GIVEN** `todo.create` at `act_with_undo` in `Household`, and the account added on `2026-09-01` with a payment on `2026-08-01`
 - **WHEN** the statement from SUB-002.a is imported twice
 - **THEN** exactly one todo `New subscription: Example Streaming. Keep it?` SHALL exist, following up the subscription
+
+#### Scenario: SUB-005.b Already running when the account is added
+- **GIVEN** `todo.create` at `act_with_undo` in `Household`, and no accounts
+- **WHEN** the statement from SUB-002.a is imported on `2026-12-15`, a later one adds a payment on `2026-12-18`, and the daily check runs
+- **THEN** the subscription SHALL be active and no todo SHALL exist
+
+#### Scenario: SUB-005.c Too little history to tell
+- **GIVEN** `todo.create` at `act_with_undo` in `Household`, and the account added on `2026-09-05` with its oldest payment on `2026-09-01`
+- **WHEN** the statement from SUB-002.a is imported and the daily check runs
+- **THEN** the subscription SHALL be active and no todo SHALL exist
 
 ### Requirement: SUB-006 A price rise asks once
 When the newest payment of an active subscription is more than 5% above the payment before it, the subscription SHALL say `Went up` with both amounts, and the assistant SHALL raise one question (CHT-006) in its area about it: `<counterparty> went up from <old> to <new> a <period>. Keep it?`, with the answers `Keep it` and `I'll cancel it`. A later rise to another amount SHALL raise a new question; the same amount SHALL not.

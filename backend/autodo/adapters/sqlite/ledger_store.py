@@ -144,6 +144,7 @@ class LedgerStoreMixin:
             None if latest is None else int(latest[0]),
             None if latest is None else _day(latest[1]),
             int(count),
+            datetime.fromisoformat(str(m["created_at"])).date(),
         )
 
     # ── statements (LED-010, LED-011, LED-012) ──────────────────────────────

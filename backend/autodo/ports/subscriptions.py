@@ -30,6 +30,7 @@ class Subscription:
     cancel_by: date | None = None
     cancel_from: str | None = None
     todo_asked: bool = False
+    """Whether it was looked at for its one todo, made only for a new one (SUB-005)."""
     rise_asked: int | None = None
     """The amount a price-rise question was raised for (SUB-006)."""
     fact_item: int | None = None

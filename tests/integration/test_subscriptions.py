@@ -147,8 +147,7 @@ def test_a_monthly_plan_gets_none(subs: Subs) -> None:
     subs.instance.run_job("deadlines")
 
     assert subs.facts(subs.named("Vodafone")) == []
-    following = subs.instance.todos.following(sub.item_id)
-    assert [t.title for t in following] == ["New subscription: Vodafone. Keep it?"]
+    assert subs.instance.todos.following(sub.item_id) == []
 
 
 @pytest.mark.spec("SUB-004.c")
@@ -173,6 +172,7 @@ def test_without_cancel_by_the_renewal(subs: Subs) -> None:
 # ── SUB-005 ─────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("SUB-005.a")
 def test_first_found_one_todo(subs: Subs) -> None:
+    subs.added("2026-09-01", since="2026-08-01")
     subs.statement("Example Streaming", *monthly(*STREAMING))
     subs.statement("Example Streaming", *monthly(*STREAMING))
     sub = subs.named("Example Streaming")
@@ -184,6 +184,27 @@ def test_first_found_one_todo(subs: Subs) -> None:
     subs.instance.subscriptions.check()
     assert subs.todos("New subscription: Example Streaming. Keep it?") == []
     assert subs.named("Example Streaming").todo_asked
+
+
+@pytest.mark.spec("SUB-005.b")
+def test_found_in_a_new_accounts_history_no_todo(subs: Subs) -> None:
+    subs.statement("Example Streaming", *monthly(*STREAMING))
+    subs.today("2026-12-19")
+    subs.statement("Example Streaming", ("13.99", "2026-12-18"))
+    subs.instance.subscriptions.check()
+
+    assert subs.named("Example Streaming").state == ACTIVE
+    assert subs.instance.todos.todos() == []
+
+
+@pytest.mark.spec("SUB-005.c")
+def test_a_history_too_short_to_tell_no_todo(subs: Subs) -> None:
+    subs.added("2026-09-05", since="2026-09-01")
+    subs.statement("Example Streaming", *monthly(*STREAMING))
+    subs.instance.subscriptions.check()
+
+    assert subs.named("Example Streaming").state == ACTIVE
+    assert subs.instance.todos.todos() == []
 
 
 # ── SUB-006 ─────────────────────────────────────────────────────────────────────

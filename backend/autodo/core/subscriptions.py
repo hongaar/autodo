@@ -170,6 +170,17 @@ def find(payments: Sequence[Payment]) -> list[Found]:
     return found
 
 
+def is_new(payments: Sequence[Payment], key: str, cadence: str, added: date) -> bool:
+    """A group that began while its account was here (SUB-005): its first payment is not before the
+    day the account was added, and the account holds an older payment from more than one period
+    before it. Without that, the first payment may only be where the history starts."""
+    first = min((p.booked for p in payments if group_key(p.name, p.iban) == key), default=None)
+    if first is None or first < added:
+        return False
+    history = (first - min(p.booked for p in payments)).days
+    return history * 100 > CADENCES[cadence] * (100 + TOLERANCE_PCT)
+
+
 def went_up(previous: int | None, latest: int) -> bool:
     """More than 5% above the payment before (SUB-006)."""
     return previous is not None and latest * 100 > previous * (100 + RISE_PCT)
