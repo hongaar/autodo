@@ -2,18 +2,18 @@ import { ApiError } from "../../app/api";
 import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } from "../../app/mock";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
-import { areaId, eur, inArea } from "../../world/answers";
+import { areaId, eur } from "../../world/answers";
 import { pauseMock, TAILNET, tailscaleMock } from "../calendar/mock";
 import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
   BankConnectionRow,
-  DidLine,
   Editable,
   Endpoints,
   HiddenValue,
   Kind,
   KnownItem,
+  LogbookLine,
   May,
   ModelPrice,
   PasskeyView,
@@ -36,99 +36,54 @@ const at = (day: string, time: string) => `${day}T${time}:00Z`;
 const today = world.today;
 const yesterday = "2026-12-08";
 
-interface MockLine extends DidLine {
-  area: number | null;
+const ALEX = "user:alex";
+
+function log(
+  id: string,
+  day: string,
+  time: string,
+  kind: LogbookLine["kind"],
+  code: string,
+  facts: Record<string, string>,
+  actor = ALEX,
+  count = 1,
+): LogbookLine {
+  return { id, at: `${day}T${time}:00+01:00`, actor, kind, code, facts, count };
 }
 
-const did: MockLine[] = [
-  {
-    id: "d1",
-    area: areaId("household"),
-    place: "mail",
-    at: at(today, "08:12"),
-    code: "mail_move",
-    titles: ["Your bill for November"],
-    how: "on_my_own",
-    why: "A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.",
-    undo: "can",
-  },
-  {
-    id: "d2",
-    area: areaId("household"),
-    place: "papers",
-    at: at(today, "08:12"),
-    code: "file_paper",
-    titles: ["Eneco, bill for November"],
-    how: "on_my_own",
-    why: "I read the amount and the dates from every paper I file. You can correct them on the paper.",
-    undo: "can",
-  },
-  {
-    id: "d3",
-    area: areaId("household"),
-    place: "money",
-    at: at(today, "08:13"),
-    code: "match_payment",
-    titles: ["Eneco, bill for November"],
-    how: "on_my_own",
-    why: "The amount is the same and the reference on the payment is on the bill.",
-    undo: "can",
-  },
-  {
-    id: "d4",
-    area: areaId("household"),
-    place: "mail",
-    at: at(today, "07:52"),
-    code: "make_card",
-    titles: ["School trip: reply by Friday"],
-    how: "after_asking",
-    why: "The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.",
-    undo: "can",
-  },
-  {
-    id: "d5",
-    area: areaId("household"),
-    place: "mail",
-    at: at(today, "07:31"),
-    code: "mail_move",
-    titles: ["Newsletter from De Regenboog"],
-    how: "on_my_own",
-    why: "They ask nothing of you, and you have not opened mail from these senders in three months.",
-    undo: "can",
-  },
-  {
-    id: "d6",
-    area: areaId("household"),
-    place: "papers",
-    at: at(yesterday, "16:05"),
-    code: "file_inbox",
-    titles: ["Parking permit"],
-    how: "after_asking",
-    why: "I was not sure about the name, so I asked. The original name is kept.",
-    undo: "can",
-  },
-  {
-    id: "d7",
-    area: areaId("business"),
-    place: "money",
-    at: at(yesterday, "11:20"),
-    code: "set_vat",
-    titles: ["Invoice 2026-029 to Studio Vos"],
-    how: "after_asking",
-    why: "It changes your VAT, so I always ask at this level. You said yes.",
-    undo: "can",
-  },
-  {
-    id: "d8",
-    area: areaId("household"),
-    place: "mail",
-    at: at(yesterday, "09:02"),
-    code: "mail_label",
-    titles: ["School trip: reply by Friday"],
-    how: "after_asking",
-    why: "You wrote yes on the card, and sending can't be taken back, so I asked first.",
-    undo: "never",
-  },
+/** The logbook of the world, newest first (USR-015): as docs/design/prototype/office.js has it. */
+const logbook: LogbookLine[] = [
+  log("l1", today, "11:36", "items", "todo.done", { title: "Sign the museum trip form" }),
+  log("l2", today, "11:00", "backups", "backup.made", {}, "job:sync", 4),
+  log(
+    "l3",
+    today,
+    "10:42",
+    "connections",
+    "calendar.fetched",
+    { name: "alex", client: "Google Calendar" },
+    ALEX,
+    11,
+  ),
+  log("l4", today, "10:20", "settings", "autonomy.trust", { old_trust: "ask_first", trust: "when_sure" }),
+  log("l5", today, "08:01", "logins", "login.passkey", { label: "Phone" }),
+  log("l6", yesterday, "21:00", "backups", "backup.made", {}, "job:sync", 9),
+  log("l7", yesterday, "20:14", "connections", "bank.connected", { bank: "Fakebank" }, "user:sam"),
+  log("l8", yesterday, "20:02", "logins", "login", {}, "user:sam"),
+  log("l9", yesterday, "14:00", "backups", "backup.failed", {}, "job:sync"),
+  log("l10", yesterday, "09:31", "items", "document.moved", { title: "Parking permit", path: "Car" }),
+  log(
+    "l11",
+    yesterday,
+    "09:12",
+    "settings",
+    "autonomy.stepped_down_area",
+    { tool: "match_payment", area: "Business", undos: "3" },
+    "assistant",
+  ),
+  log("l12", "2026-12-07", "19:40", "logins", "user.added", { name: "sam" }),
+  log("l13", "2026-12-07", "19:22", "connections", "mailbox.added", { name: "alex@example.com" }),
+  log("l14", "2026-12-07", "19:05", "settings", "area.created", { area: "Business" }),
 ];
 
 function kind(id: string, place: Kind["place"], level: Kind["level"], lock: Kind["lock"] = null): Kind {
@@ -935,7 +890,6 @@ function tailscaleRow() {
 
 export const mock: Mocks<Endpoints> = {
   "office.home": () => ({
-    did: { since_yesterday: 38, put_back: 0 },
     know: { facts: 212, rules: 18, learned_this_week: 2 },
     connections: {
       mailboxes: 2,
@@ -949,22 +903,20 @@ export const mock: Mocks<Endpoints> = {
       names: mockAreas().map((a) => a.name),
       default: mockAreas().find((a) => a.default)?.name ?? "",
     },
+    logbook: { since_yesterday: 11, last: logbook[0]?.at ?? null },
   }),
-  "office.did": ({ query }) => {
-    const shown = did.filter(
-      (l) =>
-        inArea(world.areas.find((a) => a.id === l.area)?.key ?? null, query?.area) &&
-        (!query?.place || l.place === query.place) &&
-        (!query?.how || l.how === query.how),
+  // The mocks answer two days at a time, so Show older has something to show (USR-017).
+  "office.logbook": ({ query }) => {
+    const found = logbook.filter(
+      (l) => (!query?.kind || l.kind === query.kind) && (!query?.before || l.at.slice(0, 10) < query.before),
     );
-    const days = [...new Set(shown.map((l) => l.at.slice(0, 10)))];
+    const days = [...new Set(found.map((l) => l.at.slice(0, 10)))];
+    const shown = days.slice(0, 2);
     return {
-      days: days.map((day) => ({ day, lines: shown.filter((l) => l.at.startsWith(day)) })),
-      more: null,
+      days: shown.map((day) => ({ day, lines: found.filter((l) => l.at.startsWith(day)) })),
+      older: days.length > 2 ? (shown.at(-1) ?? null) : null,
     };
   },
-  "office.put_back": () => ok,
-  "office.undo_put_back": () => ok,
   "office.may": () => may(),
   "office.trust": ({ body }) => {
     state.trust = body.trust;
@@ -1538,11 +1490,6 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.rename": () => ok,
   "office.network": () => ok,
-  "office.changes": () => ({
-    changes: [
-      { at: at(today, "08:00"), actor: "user:alex", code: "todo.added", facts: { title: "Pay the rent" } },
-    ],
-  }),
   "office.add_login": ({ body }) => {
     if (body.password.length < 12 || body.password !== body.password2 || state.logins.includes(body.name))
       throw new ApiError(422, "refused");

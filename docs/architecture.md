@@ -102,7 +102,7 @@ folder, a bank API.
 - **UI** ([ADR 0018](adr/0018-dedicated-frontend.md), [ui.md](ui.md)): a React app in `frontend/`, built to
   static files that the instance serves at its root, on the JSON API under `/api` (platform/web-api).
   - the daily screens: Today (the report and its cards), Mail, Papers, Money, and Find or ask on every screen
-  - the Back office: what I did, what I may do, what I know, connections, privacy and this computer;
+  - the Back office: what I may do, what I know, connections, privacy, this computer and the logbook;
     Settings in three views
   - setting up, logging in and First run
 

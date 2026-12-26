@@ -170,7 +170,7 @@ export interface WorldLine {
   place: Place | null;
   area: AreaKey | null;
   count: number;
-  /** The kind's name code, or `backup`; the frontend writes the sentence (ADR 0018). */
+  /** The kind's name code; the frontend writes the sentence (ADR 0018). */
   code: string;
   titles: string[];
   reason: string;

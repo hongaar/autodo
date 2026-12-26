@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from collections.abc import Collection, Generator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Connection, Engine, Row, create_engine, delete, func, select, update
+from sqlalchemy import Connection, Engine, Row, create_engine, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import QueuePool
 from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
@@ -348,6 +348,8 @@ class SqliteSession(
         kind: str | None = None,
         subject: str | None = None,
         codes: Collection[str] | None = None,
+        people_only: Collection[str] = (),
+        before: datetime | None = None,
     ) -> list[AuditEvent]:
         e, i = t.audit_event, t.instance
         where = [] if kind is None else [e.c.kind == kind]
@@ -355,6 +357,10 @@ class SqliteSession(
             where.append(e.c.subject == subject)
         if codes is not None:
             where.append(e.c.code.in_(sorted(codes)))
+        if people_only:
+            where.append(or_(e.c.code.not_in(sorted(people_only)), e.c.actor.startswith("user:")))
+        if before is not None:
+            where.append(e.c.at < _ts(before.astimezone(UTC)))
         rows = self.c.execute(
             select(e, i.c.name.label("instance_name"))
             .select_from(e.outerjoin(i, e.c.instance_id == i.c.id))

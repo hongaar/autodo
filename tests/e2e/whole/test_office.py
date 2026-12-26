@@ -24,7 +24,6 @@ from tests.fixtures.llm import stored_service
 from tests.fixtures.sharing import connect_google
 
 SECTIONS = [
-    "What I did",
     "What I may do",
     "What I know",
     "Connections",
@@ -32,6 +31,7 @@ SECTIONS = [
     "Regional settings",
     "Privacy",
     "This installation",
+    "Logbook",
     "Settings",
 ]
 
@@ -53,19 +53,21 @@ def test_the_back_office_from_your_menu(world: World) -> None:
         expect(page.get_by_role("navigation", name="Places")).to_have_count(0)
         if viewport == PHONE:
             expect(menu).to_contain_text("I act when I am sure.")
-            expect(menu).to_contain_text("Nothing was put back.")
+            expect(menu).to_contain_text("since yesterday. The last one was")
 
 
-@pytest.mark.spec("CFG-008.a", "CFG-008.b", "ACT-009.b", "ACT-011.a", "ACT-012.a", "ACT-013.a")
-def test_put_back_in_what_i_did_and_on_the_receipt(world: World) -> None:
-    page = world.open("/office/did")
-    page.get_by_role("radio", name="Papers").click()
-    lines = page.get_by_role("listitem").filter(has_text="· Papers ·")
+@pytest.mark.spec("ACT-009.b", "ACT-011.a", "ACT-012.a", "ACT-013.a", "ACT-021.a", "ACT-021.b")
+def test_put_back_on_the_receipt(world: World) -> None:
+    page = world.open("/")
+    page.locator("[data-put-away]").get_by_role("link", name=re.compile("paper")).click()
+    expect(page).to_have_url(f"{world.url}/receipt?place=papers")
+    lines = page.get_by_role("article")
     expect(lines).to_have_count(1)
+    expect(page.get_by_role("radio", name="Papers 1")).to_be_checked()
     page.get_by_role("radio", name="After asking").click()
     expect(lines).to_have_count(0)
     page.get_by_role("radio", name="Without asking").click()
-    filed = lines.filter(has_text="De Regenboog, trip form")
+    filed = lines.filter(has_text="Put De Regenboog, trip form away.")
     filed.get_by_role("button", name="Why?").click()
     expect(filed).to_contain_text("It is the form from the school")
     filed.get_by_role("button", name="Put it back").click()
@@ -74,26 +76,38 @@ def test_put_back_in_what_i_did_and_on_the_receipt(world: World) -> None:
     page.goto(f"{world.url}/")
     expect(page.locator("[data-put-away]")).not_to_contain_text("paper")
     page.goto(f"{world.url}/receipt?place=papers")
-    line = page.get_by_role("article").filter(has_text="Put De Regenboog, trip form away.")
-    expect(line.get_by_text("Put back")).to_be_visible()
-    line.get_by_role("button", name="Undo").click()
-    expect(line.get_by_role("button", name="Put it back")).to_be_visible()
+    expect(filed.get_by_text("Put back")).to_be_visible()
+    filed.get_by_role("button", name="Undo").click()
+    expect(filed.get_by_role("button", name="Put it back")).to_be_visible()
     expect(page.get_by_role("radio", name="Papers 1")).to_be_visible()
-    line.get_by_role("button", name="Put it back").click()
-    expect(line.get_by_text("Put back")).to_be_visible()
+    filed.get_by_role("button", name="Put it back").click()
+    expect(filed.get_by_text("Put back")).to_be_visible()
     expect(page.get_by_role("radio", name=re.compile(r"^Papers$|^Papers 0$"))).to_be_visible()
 
 
-@pytest.mark.spec("ACT-009.a", "ACT-011.c")
+@pytest.mark.spec("ACT-009.a")
 def test_the_receipt_is_one_timeline(world: World) -> None:
     page = world.open("/receipt")
     expect(page.get_by_role("heading", name="Put away", level=1)).to_be_visible()
-    backup = page.get_by_role("article").filter(has_text="Made a backup.")
-    expect(backup.get_by_text("Nothing to put back.")).to_be_visible()
-    expect(backup.get_by_role("button", name="Put it back")).to_have_count(0)
-    expect(
-        page.get_by_role("article").filter(has_text="Matched a payment to Eneco.")
-    ).to_be_visible()
+    lines = page.get_by_role("article")
+    expect(lines.filter(has_text="Matched a payment to Eneco.")).to_be_visible()
+    expect(lines.filter(has_text="Put new payments in categories").first).to_contain_text("Other")
+    expect(page.get_by_text("Made a backup")).to_have_count(0)
+    expect(page.get_by_text("Did one thing")).to_have_count(0)
+
+
+@pytest.mark.spec("CFG-049.a", "CFG-049.c", "USR-016.a")
+def test_the_logbook(world: World) -> None:
+    world.instance.todos.add("alex", world.area("Household"), "Pay the rent")
+    page = world.open("/office/logbook")
+    rows = page.get_by_role("main").get_by_role("listitem")
+    expect(rows.filter(has_text="alex added the todo “Pay the rent”")).to_have_count(1)
+    expect(rows.filter(has_text="I made a backup")).to_have_count(1)
+    page.get_by_role("radio", name="Logins").click()
+    expect(rows.filter(has_text="alex logged in").first).to_be_visible()
+    expect(page.get_by_text("Pay the rent")).to_have_count(0)
+    page.get_by_role("link", name="Open Put away").click()
+    expect(page.get_by_role("heading", name="Put away", level=1)).to_be_visible()
 
 
 @pytest.mark.spec("CFG-009.a", "CFG-009.b")

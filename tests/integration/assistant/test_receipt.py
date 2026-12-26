@@ -11,6 +11,7 @@ import pytest
 
 from autodo.core.generations import PUBLISHED
 from autodo.core.jobs import JobFailed, JobRunner
+from autodo.logbook import Logbook
 from autodo.ports.assistant import State
 from autodo.ports.jobs import JobStatus
 from autodo.ports.scopes import Outcome
@@ -130,6 +131,10 @@ def _a_day_and_today(rig: Rig) -> tuple[int, int, int]:
     filed = file(rig, household.id, item(rig, household.id, "Energy bill"))
     renamed = _propose_rename(rig, household.id, item(rig, household.id))
     svc(rig).approve("alex", renamed)
+    tagged = svc(rig).request(
+        "example.tag", household.id, {"item_id": item(rig, household.id), "tag": "trip"}, "A trip."
+    )
+    assert tagged.state == "applied"
     backup(rig)
     return match.action_id or 0, filed, renamed
 
@@ -142,10 +147,10 @@ def test_one_timeline(rig: Rig) -> None:
     days = sorted({line.at.date() for line in lines}, reverse=True)
     assert len(days) == 2
     today = [line for line in lines if line.at.date() == days[0]]
-    assert [(line.code, line.how, line.undo) for line in today] == [
-        ("backup", "own", "never"),
-        ("rename_paper", "asked", "can"),
-        ("file_paper", "own", "can"),
+    assert [(line.code, line.how, line.place, line.undo) for line in today] == [
+        ("example_tag", "own", None, "can"),
+        ("rename_paper", "asked", "papers", "can"),
+        ("file_paper", "own", "papers", "can"),
     ]
     assert today[2].titles == ("Energy bill",)
     [yesterday] = [line for line in lines if line.at.date() == days[1]]
@@ -203,7 +208,12 @@ def test_only_a_real_backup_is_a_line(rig: Rig) -> None:
     backup(rig)
     in_a_run(rig, "sync", lambda: None, "everything is up to date (generation 1)")
     in_a_run(rig, "sync", lambda: None, f"{PUBLISHED} 2", JobStatus.FAILED)
-    assert [line.code for line in receipt(rig).lines()] == ["backup"]
+    assert receipt(rig).lines() == []
+    days, _ = Logbook(rig.instance).view("backups")
+    assert {(e.code, e.count) for _, lines in days for e in lines} == {
+        ("backup.made", 1),
+        ("backup.failed", 1),
+    }
 
 
 # ── ACT-010 ─────────────────────────────────────────────────────────────────
@@ -247,17 +257,12 @@ def test_all_or_nothing(rig: Rig) -> None:
 @pytest.mark.spec("ACT-011.c")
 def test_nothing_to_put_back(rig: Rig) -> None:
     household = scope(rig)
-    backup(rig)
-    rig.claimed.clock.advance(seconds=1)
     sent = svc(rig).request("example.send", household.id, {}, "Reply to the school.")
     svc(rig).approve("alex", sent.action_id or 0)
     lines = receipt(rig).lines()
-    assert [(line.code, line.undo) for line in lines] == [
-        ("send_reply", "never"),
-        ("backup", "never"),
-    ]
+    assert [(line.code, line.undo) for line in lines] == [("send_reply", "never")]
     with pytest.raises(ActionRefused, match="nothing to put back"):
-        receipt(rig).put_back("alex", lines[1].id)
+        receipt(rig).put_back("alex", lines[0].id)
 
 
 # ── ACT-012 ─────────────────────────────────────────────────────────────────

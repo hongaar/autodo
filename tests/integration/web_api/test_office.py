@@ -23,7 +23,6 @@ from autodo.adapters.web.api.contracts.office import ENDPOINTS
 from autodo.adapters.web.api.contracts.today import Today
 from autodo.adapters.web.app import create_web_app
 from autodo.core import health as health_rules
-from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
 from autodo.core.health import (
     GIB,
     CheckResult,
@@ -33,7 +32,6 @@ from autodo.core.health import (
     StorageObservation,
 )
 from autodo.core.memory import update as mu
-from autodo.core.scopes.modules import Module
 from autodo.instance import Instance
 from autodo.ports.assistant import State
 from autodo.ports.cloud import CloudDriver
@@ -49,33 +47,11 @@ from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.scopes import line
 from tests.fixtures.sharing import connect_google
 from tests.fixtures.site import ORIGIN, Site, make_site
-from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
+from tests.fixtures.synthetic.assistant import EXAMPLE
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
 from tests.fixtures.synthetic.identity import number
 from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
-PLACES = Module(
-    "example_places",
-    "Synthetic tools with a place, for What I did.",
-    tools=tuple(
-        Tool(
-            name,
-            f"Synthetic {name}.",
-            TAG_SCHEMA,
-            Kind.ACT,
-            tag,
-            effect=Effect.INTERNAL,
-            default_level=Level.ACT_WITH_UNDO,
-            inverse=untag,
-            describe=lambda c: {"title": f"item {c.inputs['item_id']}"},
-            place=place,
-        )
-        for name, place in (
-            ("mail.example_file", Place.MAIL),
-            ("ledger.example_category", Place.MONEY),
-        )
-    ),
-)
 # Synthetic credentials, made at runtime so no secret-looking literal is in the source.
 SECRET_KEY = "sk-test-" + secrets.token_hex(12)
 MAIL_PASSWORD = secrets.token_urlsafe(9)
@@ -93,7 +69,7 @@ def site(tmp_path: Path, network: Network, monkeypatch: pytest.MonkeyPatch) -> I
         tmp_path / "state",
         Clock(datetime(2026, 12, 9, 9, 0, tzinfo=UTC)),
         llm_factory=FakeFactory(),
-        modules=(EXAMPLE, PLACES),
+        modules=(EXAMPLE,),
         release_feed=feed(network),
     )
     claimed.instance.close()
@@ -160,12 +136,18 @@ def lines(answer: dict[str, Any]) -> list[dict[str, Any]]:
 @pytest.mark.spec("CFG-007.a")
 def test_state_at_a_glance(site: Site, app: TestClient) -> None:
     area = household(site)
-    for _ in range(38):
-        act(site, "example.tag", area)
+    act(site, "example.tag", area)  # autodo's own work is no line of the logbook
+    before = app.get("/api/office").json()["logbook"]["since_yesterday"]
+    site.clock.advance(minutes=2)
+    for n in range(5):
+        site.instance.todos.add("alex", area, f"Todo {n}")
     mailbox(site, "alex@example.com", area, "reachable")
     mailbox(site, "studio@example.com", area, "login failed")
     home = app.get("/api/office").json()
-    assert home["did"] == {"since_yesterday": 38, "put_back": 0}
+    assert home["logbook"] == {
+        "since_yesterday": before + 7,  # and the two mailboxes
+        "last": site.clock().isoformat().replace("+00:00", "Z"),
+    }
     assert home["connections"]["mailboxes"] == 2
     assert home["connections"]["needs_you"] == 1
 
@@ -180,53 +162,6 @@ def test_home_with_no_area_yet(site: Site, app: TestClient) -> None:
     assert answer.json()["areas"] == {"names": [], "default": None}
     site.instance.scopes.add_scope("alex", "Studio")
     assert app.get("/api/office").json()["areas"] == {"names": ["Studio"], "default": "Studio"}
-
-
-# ── CFG-008 What I did ───────────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-008.a")
-def test_filtering_by_place_and_how(site: Site, app: TestClient) -> None:
-    area = household(site)
-    for _ in range(3):
-        act(site, "mail.example_file", area)
-    asked = act(site, "mail.example_file", area, asked=True)
-    for _ in range(2):
-        act(site, "ledger.example_category", area)
-    assert len(lines(app.get("/api/office/did").json())) == 6
-    assert len(lines(app.get("/api/office/did?place=mail").json())) == 4
-    assert len(lines(app.get("/api/office/did?place=money").json())) == 2
-    found = lines(app.get("/api/office/did?place=mail&how=after_asking").json())
-    assert [(x["id"], x["how"], x["place"]) for x in found] == [
-        (str(asked), "after_asking", "mail")
-    ]
-
-
-@pytest.mark.spec("CFG-008.b")
-def test_why_and_put_it_back(site: Site, app: TestClient) -> None:
-    action = act(site, "example.tag", household(site), reason="A rule you confirmed")
-    [line] = lines(app.get("/api/office/did").json())
-    assert (line["why"], line["undo"]) == ("A rule you confirmed", "can")
-    assert post(app, f"/api/office/did/{action}/put-back").status_code == 200
-    done = site.instance.assistant.action(action)
-    assert done.state is State.UNDONE and done.undone_by == "user:alex"
-    [line] = lines(app.get("/api/office/did").json())
-    assert line["undo"] == "done"
-    assert post(app, f"/api/office/did/{action}/undo").status_code == 200
-    assert site.instance.assistant.tools.get("example.tag") is not None
-
-
-@pytest.mark.spec("CFG-008.c")
-def test_nothing_to_put_back(site: Site, app: TestClient) -> None:
-    area = household(site)
-    assistant = site.instance.assistant
-    done = assistant.request("example.send", area, {"to": "someone"}, "A synthetic message")
-    assert done.action_id is not None
-    assistant.approve("alex", done.action_id)
-    [line] = lines(app.get("/api/office/did").json())
-    assert line["undo"] == "never"
-    refused = post(app, f"/api/office/did/{done.action_id}/put-back")
-    assert refused.status_code == 409
-    assert refused.json() == {"error": {"code": "cannot_undo"}}
-    assert assistant.action(done.action_id).state is State.APPLIED
 
 
 # ── CFG-010 What I know ──────────────────────────────────────────────────────────
@@ -972,9 +907,9 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
         app.delete("/api/office/installation/logins/robin", headers={"Origin": ORIGIN}).status_code
         == 200
     )
-    changes = app.get("/api/office/installation/changes").json()["changes"]
+    changes = app.get("/api/office/logbook").json()
     assert {"actor": "user:alex", "code": "user.removed", "facts": {"name": "robin"}} in [
-        {k: c[k] for k in ("actor", "code", "facts")} for c in changes
+        {k: c[k] for k in ("actor", "code", "facts")} for c in lines(changes)
     ]
 
 

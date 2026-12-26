@@ -86,14 +86,17 @@ These came out of the owner's feedback and apply everywhere.
 
 It is a child of Today, not a place.
 
-- Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
-  card.
+- The one list of everything autodo did, by day, with tabs All, Mail, Papers, Money and their counts. Things that
+  belong to no tab, such as an appointment put on the Calendar, are under All as "Other". Each line is its own card,
+  with whether autodo did it without asking or after asking.
+- A small filter under the tabs shows everything, what autodo did without asking, or what it did after asking.
+- Backups, logins and changed settings are not here: they are in the Logbook in the Back office.
 - The sentence on top, and the counts beside the lines on a wide screen, say what autodo did since yesterday. The
   tabs count every line listed.
 - Similar lines are one line ("Put away 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.
-- A line with nothing to put back (a backup) says "Nothing to put back."
+- A line with nothing to put back says "Nothing to put back."
 
 ## 4. Mail
 ![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)
@@ -255,10 +258,6 @@ name right.
 On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
 
-**What I did** ![](screens/backoffice-did-wide.png)
-- The receipt with everything: every action, its time, place, and whether it was "on my own" or "after
-  asking". Filters for place and for how. "Why?" unfolds the reason; "Put it back" works as in Put away.
-
 **What I may do** ![](screens/backoffice-may-wide.png)
 - One setting on top, "How much I do on my own": I always ask first, I act when I am sure (the default), I act
   whenever I can. One sentence explains the chosen one.
@@ -379,6 +378,13 @@ sections are a plain menu on the left.
 **This installation** ![](screens/backoffice-computer-wide.png)
 - Name, address (and, while autodo is open on the tailnet, its `ts.net` address), certificate, version with
   "Check now", four health lines, "Restart autodo" (asks first), and a report for whoever helps.
+
+**Logbook** ![](screens/backoffice-logbook-wide.png)
+- What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did
+  by hand with mail, papers and todos. A filter on top picks one kind.
+- Backups and calendar fetches that went well are one line a day, with how many there were. One that failed always has
+  a line of its own.
+- "Show older" adds earlier days. At the foot, "Looking for what I did?" opens Put away.
 
 **Settings** is the last section; see the next screen.
 

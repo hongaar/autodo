@@ -355,7 +355,9 @@ Hover never changes size or position, so nothing under the pointer moves.
 "Put away" lists everything autodo did, newest first, grouped by day, in sentences ("Put away the
 Eneco invoice under Papers, Household, Energy"). Each line has **Put it back**. Lines that cannot be undone
 say so. A line that covers several things ("Put 14 newsletters under For reading") can be unfolded to see
-them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
+them, and is put back as a whole, not one by one. It is the only list of what autodo
+did, with a small filter for what it did without asking and after asking. What changed in autodo itself (settings,
+connections, logins, backups) is in the Logbook in the Back office, never here.
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
@@ -367,13 +369,13 @@ can tell you have left the daily app.
 
 | Section | Holds |
 |---|---|
-| What I did | The receipt, with filters |
 | What I may do | The trust setting, then every kind of action |
 | What I know | Facts, rules and preferences per area; people and things |
 | Connections | Mailboxes, the AI model and AI services, storage and backups |
 | Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
-| This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
+| This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys) |
+| Logbook | What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did by hand |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks

@@ -43,7 +43,7 @@ class AuditEvent:
     instance_name: str
     kind: str
     code: str
-    """What happened, e.g. ``todo.added``; the frontend writes the sentence (USR-009)."""
+    """What happened, e.g. ``todo.added``; the frontend writes the sentence (USR-015)."""
     facts: dict[str, str]
     """Who, what and which, as the sentence names them; never a secret."""
     subject: str | None
@@ -226,7 +226,7 @@ CHANGE_CODES = frozenset(
         "vat.period",
     }
 )
-"""Every code an audit entry may have (USR-009); both languages of the frontend hold its words
+"""Every code an audit entry may have (USR-015); both languages of the frontend hold its words
 (``change.<code>`` in the office texts), and a test keeps it that way."""
 
 
@@ -290,7 +290,12 @@ class Session(JobSession, Protocol):
         kind: str | None = None,
         subject: str | None = None,
         codes: Collection[str] | None = None,
-    ) -> list[AuditEvent]: ...
+        people_only: Collection[str] = (),
+        before: datetime | None = None,
+    ) -> list[AuditEvent]:
+        """Newest first; an event with a code of ``people_only`` counts only by a person."""
+        ...
+
     def count_events(self) -> int: ...
 
     # shared settings
