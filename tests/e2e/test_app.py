@@ -185,11 +185,35 @@ def test_on_a_phone(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=PHONE)
     page = log_in(context, app.url)
     places = page.get_by_role("navigation", name="Places")
-    expect(places.get_by_role("link")).to_have_count(4)
+    tabs = places.get_by_role("link")
+    expect(tabs).to_have_text(["Today", "Calendar", "Mail", "Papers", "Money"])
     expect(places.get_by_role("link", name="Today")).to_have_attribute("aria-current", "page")
+    for at, name in enumerate(("Today", "Calendar", "Mail", "Papers", "Money")):
+        word = places.get_by_text(name, exact=True).bounding_box()
+        assert word is not None
+        # A place shown as its icon keeps its name for assistive technology only.
+        assert (word["width"] <= 1) is (at > 1), name
+        expect(tabs.nth(at).locator("svg")).to_have_count(1 if at > 1 else 0)
     expect(page.get_by_role("searchbox", name="Find or ask")).to_be_visible()
     box = places.bounding_box()
     assert box is not None and box["y"] > PHONE["height"] / 2
+    context.close()
+
+
+@pytest.mark.spec("UIX-025.e")
+@pytest.mark.parametrize(("width", "size"), [(320, "normal"), (360, "large")])
+def test_the_tabs_fit_a_small_phone(app: App, browser: Browser, width: int, size: str) -> None:
+    context = new_context(browser, viewport={"width": width, "height": 640})
+    page = log_in(context, app.url)
+    page.evaluate("s => document.documentElement.setAttribute('data-text', s)", size)
+    tabs = page.get_by_role("navigation", name="Places").get_by_role("link")
+    expect(tabs).to_have_count(5)
+    for tab in tabs.all():
+        box = tab.bounding_box()
+        assert box is not None
+        assert box["width"] >= 44 and box["height"] >= 44, box
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width, box
+        assert tab.evaluate("a => a.scrollWidth <= a.clientWidth"), box
     context.close()
 
 

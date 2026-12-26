@@ -30,9 +30,9 @@ These came out of the owner's feedback and apply everywhere.
   or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
   earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
   stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
-- **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
-  and the find field under it. On a wide screen: the blue rail on the left, with the Calendar right below
-  Today, the find field on top of the page.
+- **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
+  words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
+  all as words, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
@@ -469,7 +469,7 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   long title wraps and never runs out of its block. A stay over several
   days (a hotel, a holiday home) is one bar across its days, its title written once.
 - Phone: the days stacked as a list, a run of empty days folded into one line; a stay shows on each of its
-  days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar keeps its four tabs.
+  days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar shows Calendar as the current tab.
 - A Maybe (an event autodo is not sure of) has a dashed edge and Keep and Not right.
 - An event opens in the side sheet: in short (the mail's own note, when it gave one), the question for a Maybe, its question from
   Today (a change autodo is unsure of), the todo that goes with it,

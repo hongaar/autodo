@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, Outlet, useLocation, useMatches, useNavigationType, useSearchParams } from "react-router";
 import { FindField, FindFieldProvider } from "../ui/FindField";
+import { Icon, type IconName } from "../ui/Icon";
 import { StepsContext } from "../ui/useDeal";
 import { useHop } from "../ui/useHop";
 import { useWide } from "../ui/useWide";
@@ -13,37 +14,21 @@ import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
 
-/** The places; Calendar sits below Today in the rail only, the phone bar keeps its four tabs (UIX-025). */
-const PLACES: { name: PlaceName; to: string; wideOnly?: boolean }[] = [
+/** The places. In the phone's bar the two you open most are words, and the others are their icon (UIX-025). */
+const PLACES: { name: PlaceName; to: string; icon?: IconName }[] = [
   { name: "today", to: "/" },
-  { name: "calendar", to: "/calendar", wideOnly: true },
-  { name: "mail", to: "/mail" },
-  { name: "papers", to: "/papers" },
-  { name: "money", to: "/money" },
+  { name: "calendar", to: "/calendar" },
+  { name: "mail", to: "/mail", icon: "envelope-simple" },
+  { name: "papers", to: "/papers", icon: "file-text" },
+  { name: "money", to: "/money", icon: "coins" },
 ];
-
-/** Today's tab: a pen-drawn house, named for assistive technology (guidelines §4, Layout). */
-function House() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" className={styles.house}>
-      <path
-        d="M3.5 11.2 12 4l8.6 7.3M6 9.6v9.7h4.6v-5.4h3v5.4H18V9.4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function Places({ current, wide }: { current: PlaceName | undefined; wide: boolean }) {
   const t = useT();
   const row = useHop<HTMLElement>(current);
   return (
     <nav ref={row} aria-label={t("nav.label")} className={wide ? styles.railNav : styles.tabs}>
-      {PLACES.filter((p) => wide || !p.wideOnly).map(({ name, to }) => (
+      {PLACES.map(({ name, to, icon }) => (
         <Link
           key={name}
           to={to}
@@ -51,10 +36,10 @@ function Places({ current, wide }: { current: PlaceName | undefined; wide: boole
           data-hop={name}
           className={`${wide ? styles.railPlace : styles.tab} ${current === name ? styles.currentPlace : ""}`}
         >
-          {name === "today" && !wide ? (
+          {icon && !wide ? (
             <>
-              <House />
-              <span className="visually-hidden">{t("place.today")}</span>
+              <Icon name={icon} size={24} />
+              <span className="visually-hidden">{t(`place.${name}`)}</span>
             </>
           ) : (
             t(`place.${name}`)
