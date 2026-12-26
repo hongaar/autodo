@@ -1,41 +1,41 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError } from "./api";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { ApiError, type Asked } from "./api";
 import { useScreenTopic, useStale } from "./live";
 
 export interface Answer<T> {
   data: T | undefined;
   error: ApiError | undefined;
   loading: boolean;
+  /** The `deps` that `data` answers: they lag behind the screen's own until the next answer is in. */
+  of: readonly unknown[] | undefined;
   reload: () => void;
-}
-
-/** How many answers are on their way, so a page that moves in can wait for its content (`app/moves.ts`). */
-let loadingNow = 0;
-export function answersLoading(): boolean {
-  return loadingNow > 0;
 }
 
 /**
  * Load an answer and load it again when `deps` change: `useAnswer(() => api.call("x"), [area])`. When the screen's
  * topic is announced as stale, it loads again quietly: the answer on show stays until the new one is in, and
- * `loading` stays false (UIX-032).
+ * `loading` stays false (UIX-032). What was asked before shows at once, in the first frame, and is then loaded again
+ * just as quietly (UIX-035).
  */
-export function useAnswer<T>(load: () => Promise<T>, deps: readonly unknown[]): Answer<T> {
-  const [data, setData] = useState<T>();
+export function useAnswer<T>(load: () => Asked<T>, deps: readonly unknown[]): Answer<T> {
+  const [found, setFound] = useState<{ data: T; of: readonly unknown[] }>();
   const [error, setError] = useState<ApiError>();
   const [loading, setLoading] = useState(true);
   const [round, setRound] = useState(0);
   const quiet = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let live = true;
-    const still = quiet.current;
+    const answer = load();
+    const { known } = answer;
+    if (known !== undefined && !quiet.current) setFound({ data: known, of: deps });
+    const still = quiet.current || known !== undefined;
     quiet.current = false;
-    if (!still) setLoading(true);
-    loadingNow += 1;
-    load()
-      .then((found) => {
+    setLoading(!still);
+    if (known !== undefined) setError(undefined);
+    answer
+      .then((data) => {
         if (!live) return;
-        setData(found);
+        setFound({ data, of: deps });
         setError(undefined);
       })
       .catch((found: unknown) => {
@@ -43,7 +43,6 @@ export function useAnswer<T>(load: () => Promise<T>, deps: readonly unknown[]): 
         if (live && !still) setError(found instanceof ApiError ? found : new ApiError(0, "unreachable"));
       })
       .finally(() => {
-        loadingNow -= 1;
         if (live) setLoading(false);
       });
     return () => {
@@ -55,5 +54,5 @@ export function useAnswer<T>(load: () => Promise<T>, deps: readonly unknown[]): 
     quiet.current = true;
     setRound((n) => n + 1);
   });
-  return { data, error, loading, reload };
+  return { data: found?.data, of: found?.of, error, loading, reload };
 }

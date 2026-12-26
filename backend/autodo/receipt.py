@@ -1,31 +1,46 @@
 """The receipt: one timeline of what autodo did, with Put it back (ACT-009 to ACT-012).
 
-A query over the action log and the job runs (design D5). Lines are data and codes; the
+A query over the action log. Lines are data and codes; the
 frontend writes the sentences (ADR 0018).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
+from autodo.core.mail import triage
 from autodo.ports.assistant import ASSISTANT, Action, State
-from autodo.ports.jobs import JobStatus
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
-RECEIPT_JOBS = {"sync": "backup"}
-"""Jobs whose finished runs are a line on the receipt, with their name code: the nightly backup
-publishes a generation to storage."""
 OWN, ASKED = "own", "asked"
 CAN, DONE, NEVER = "can", "done", "never"
 LIMIT = 5000
 PLACES = ("mail", "papers", "money")
+ON_A_MAIL = (triage.MARK_READ, triage.LABEL, triage.MOVE)
+
+
+def start_of_yesterday(now: datetime) -> datetime:
+    return datetime.combine(now.date() - timedelta(days=1), time(), now.tzinfo)
+
+
+def per_place(applied: Iterable[tuple[Action, str]]) -> dict[str, int]:
+    """How much the actions did in each place: under Mail the mails they touched, each once and
+    without the todos made from them, and elsewhere every action (ACT-020, BRF-014)."""
+    counts: dict[str, int] = dict.fromkeys(PLACES, 0)
+    mails: set[int | None] = set()
+    for action, place in applied:
+        if place != "mail":
+            counts[place] += 1
+        elif action.tool in ON_A_MAIL:
+            mails.add(action.item_id)
+    return {**counts, "mail": len(mails)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +52,10 @@ class Member:
     """The action that holds its effect now: itself, or the newest one that applied it again."""
     title: str
 
+    @property
+    def at(self) -> datetime:
+        return self.action.decided_at or self.action.created_at
+
 
 @dataclass(frozen=True, slots=True)
 class ReceiptLine:
@@ -47,7 +66,7 @@ class ReceiptLine:
     how: str
     """``own`` or ``asked``: applied on its own, or after a user approved it."""
     code: str
-    """The tool's name code, ``backup``, or ``stepped_down``."""
+    """The tool's name code, or ``stepped_down``."""
     titles: tuple[str, ...]
     count: int
     reason: str
@@ -76,24 +95,33 @@ class Receipt:
     # ── lines (ACT-009, ACT-010) ────────────────────────────────────────────
     def lines(self) -> list[ReceiptLine]:
         """Every line, newest first."""
-        found = [*self._action_lines(), *self._job_lines(), *self._step_lines()]
+        found = [*self._action_lines(), *self._step_lines()]
         return sorted(found, key=lambda line: (line.at, line.id), reverse=True)
 
     def view(
         self, keep: Callable[[int | None], bool], place: str | None, how: str | None
-    ) -> tuple[dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
-        """The lines kept for the area in view and ``how``, by day, narrowed to ``place``; and
-        per place what was put away and not put back (ACT-009)."""
+    ) -> tuple[dict[str, int], dict[str, int], list[tuple[date, list[ReceiptLine]]]]:
+        """Per place what was put away and not put back, in all and since the start of yesterday;
+        and the lines kept for the area in view and ``how``, by day, narrowed to ``place``
+        (ACT-009)."""
         lines = [line for line in self.lines() if keep(line.scope_id) and how in (None, line.how)]
         counts: dict[str, int] = dict.fromkeys(PLACES, 0)
         for line in lines:
             if line.place in counts and line.undo != DONE:
                 counts[line.place] += line.count
+        since = start_of_yesterday(self.instance.clock())
+        recent = per_place(
+            (m.action, line.place)
+            for line in lines
+            if line.place is not None
+            for m in line.members
+            if m.current.state is State.APPLIED and m.at >= since and m.action.actor == ASSISTANT
+        )
         days: dict[date, list[ReceiptLine]] = {}
         for line in lines:
             if place in (None, line.place):
                 days.setdefault(line.at.date(), []).append(line)
-        return counts, list(days.items())
+        return counts, recent, list(days.items())
 
     def line(self, line_id: str) -> ReceiptLine:
         found = next((line for line in self.lines() if line.id == line_id), None)
@@ -119,9 +147,9 @@ class Receipt:
         groups: dict[tuple[str, int, int] | int, list[Action]] = {}
         for action in sorted(actions, key=lambda a: a.id):
             tool = self.assistant.tools.get(action.tool)
-            if action.actor != ASSISTANT or action.restores is not None:
+            if action.actor.startswith("user:") or action.restores is not None:
                 continue
-            if tool is None or not tool.kind_of_action:
+            if tool is None:
                 continue
             key = (
                 (action.tool, action.scope_id, action.job_run_id)
@@ -145,7 +173,7 @@ class Receipt:
             lines.append(
                 ReceiptLine(
                     f"a{first.id}",
-                    max(a.decided_at or a.created_at for a in group),
+                    max(m.at for m in members),
                     tool.place.value if tool.place else None,
                     first.scope_id,
                     ASKED if first.decided_by is not None else OWN,
@@ -159,27 +187,6 @@ class Receipt:
                 )
             )
         return lines
-
-    def _job_lines(self) -> list[ReceiptLine]:
-        with self.instance.store.session() as session:
-            runs = session.list_job_runs()
-        return [
-            ReceiptLine(
-                f"j{run.id}",
-                run.finished_at or run.started_at,
-                None,
-                None,
-                OWN,
-                RECEIPT_JOBS[run.job],
-                (),
-                1,
-                "",
-                NEVER,
-                None,
-            )
-            for run in runs
-            if run.job in RECEIPT_JOBS and run.status is JobStatus.SUCCEEDED
-        ]
 
     def _step_lines(self) -> list[ReceiptLine]:
         """A step down after put backs is a line (AUT-007)."""

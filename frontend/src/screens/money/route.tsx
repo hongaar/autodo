@@ -24,7 +24,7 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
-import { InShort, Related, Section } from "../../ui/Side";
+import { Correction, Improve, InShort, Related, Section, SheetFoot } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -824,7 +824,7 @@ function InAndOut({
         </>
       )}
       {rows.length === 0 && start && <Prose>{t("money.none")}</Prose>}
-      <ul className={styles.rows} data-moves data-deal="on">
+      <ul className={styles.rows} data-moves>
         {rows.map((r) => (
           <Row key={r.id} row={r} current={open === r.id} onOpen={() => onOpen(r.id)} matches={matches} />
         ))}
@@ -1350,44 +1350,40 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
           to: placePath("papers", paper.id),
         }))}
       />
-      {line ? (
-        <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />
-      ) : (
-        <div className={styles.planEnd} data-plan-say>
-          <div className={styles.decide}>
-            <Button
-              kind="plain"
-              onClick={() =>
-                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
-                  stamp: "noted",
-                  text: t("money.plan.line.stopped", { who: row.who }),
-                })
-              }
-            >
-              {t("money.plan.stopped")}
-            </Button>
-            <Button
-              kind="plain"
+      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />}
+      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
+      <SheetFoot>
+        {!line && (
+          <Improve>
+            <Correction
+              label={t("money.plan.not_one")}
+              line={t("money.plan.not_one.line")}
               onClick={() =>
                 void press(() => api.call("money.not_a_plan", { params: { plan: id } }), {
                   stamp: "noted",
                   text: t("money.plan.line.not_one", { who: row.who }),
                 })
               }
-            >
-              {t("money.plan.not_one")}
-            </Button>
-          </div>
-          <p className={styles.note}>{t("money.plan.cannot_cancel")}</p>
-        </div>
-      )}
-      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
-      <WhatHappened
-        item={id}
-        seen={p}
-        onChange={() => setRound((n) => n + 1)}
-        where={<p data-plan-where>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</p>}
-      />
+            />
+            <Correction
+              label={t("money.plan.stopped")}
+              line={t("money.plan.cannot_cancel")}
+              onClick={() =>
+                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
+                  stamp: "noted",
+                  text: t("money.plan.line.stopped", { who: row.who }),
+                })
+              }
+            />
+          </Improve>
+        )}
+        <WhatHappened
+          item={id}
+          seen={p}
+          onChange={() => setRound((n) => n + 1)}
+          where={<p data-plan-where>{area ? t("money.plan.where", { area }) : t("money.where.nowhere")}</p>}
+        />
+      </SheetFoot>
     </Opened>
   );
 }
@@ -1488,12 +1484,14 @@ function Payment({
           onChanged();
         }}
       />
-      <WhatHappened
-        item={row.id}
-        seen={p}
-        onChange={found.reload}
-        where={<p data-payment-where>{where}</p>}
-      />
+      <SheetFoot>
+        <WhatHappened
+          item={row.id}
+          seen={p}
+          onChange={found.reload}
+          where={<p data-payment-where>{where}</p>}
+        />
+      </SheetFoot>
     </Opened>
   );
 }

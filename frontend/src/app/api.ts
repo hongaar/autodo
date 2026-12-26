@@ -104,25 +104,64 @@ async function request(method: string, url: string, body: object | undefined, fi
   return data;
 }
 
+async function mockAnswer(name: string, args: unknown): Promise<unknown> {
+  const handler = mockFor(name);
+  if (!handler) throw new ApiError(404, "not_found");
+  return structuredClone(await handler(args as never));
+}
+
+/** An answer on its way, with what the same question was answered last, if nothing has changed since. */
+export type Asked<T> = Promise<T> & { readonly known?: T };
+
+/**
+ * The last answers, by address, so a page you come back to is there at once (UIX-035). They live in this tab's memory
+ * only, and go as soon as something may have changed: at any change made here, and at any announced (`live.tsx`).
+ */
+const answers = new Map<string, unknown>();
+const KEPT = 60;
+let changes = 0;
+
+export function forgetAnswers(): void {
+  changes += 1;
+  answers.clear();
+}
+
+function keep(url: string, answer: unknown): void {
+  answers.delete(url);
+  answers.set(url, answer);
+  const oldest = answers.keys().next();
+  if (answers.size > KEPT && !oldest.done) answers.delete(oldest.value);
+}
+
+/** Ask, and remember. An answer that was on its way while something changed is not kept. */
+async function ask(method: string, url: string, body: object | undefined, file?: Blob): Promise<unknown> {
+  if (method === "GET") {
+    const since = changes;
+    const answer = await request(method, url, body, file);
+    if (since === changes) keep(url, answer);
+    return answer;
+  }
+  try {
+    return await request(method, url, body, file);
+  } finally {
+    forgetAnswers();
+  }
+}
+
 export function client<E extends { [K in keyof E]: EndpointShape }>(table: EndpointTable<E>) {
   return {
-    async call<K extends keyof E & string>(
-      name: K,
-      args: Args<E[K]> = {} as Args<E[K]>,
-    ): Promise<E[K]["answer"]> {
+    call<K extends keyof E & string>(name: K, args: Args<E[K]> = {} as Args<E[K]>): Asked<E[K]["answer"]> {
       const { method, path } = table[name];
-      if (mocking) {
-        const handler = mockFor(name);
-        if (!handler) throw new ApiError(404, "not_found");
-        return structuredClone(await handler(args as never)) as E[K]["answer"];
-      }
+      if (mocking) return mockAnswer(name, args);
       const { params, query, body, file } = args as {
         params?: Record<string, string | number>;
         query?: object;
         body?: object;
         file?: Blob;
       };
-      return (await request(method, fillPath(path, params) + search(query), body, file)) as E[K]["answer"];
+      const url = fillPath(path, params) + search(query);
+      const known = method === "GET" ? answers.get(url) : undefined;
+      return Object.assign(ask(method, url, body, file), { known });
     },
   };
 }

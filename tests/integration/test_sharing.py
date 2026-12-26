@@ -18,6 +18,7 @@ from autodo.core.lease import State
 from autodo.core.objects import ObjectStore
 from autodo.instance import ActionRefused
 from autodo.ports.jobs import JobStatus
+from autodo.ports.storage import StorageError
 from autodo.sharing import LeaseRefused, Mode, SharingService
 from tests.fixtures.instance import reopen
 from tests.fixtures.scopes import line
@@ -118,6 +119,56 @@ def test_heartbeat(p: Pair) -> None:
         p.clock.advance(seconds=30)
         p.tick(p.alex)
     assert p.clock() - p.record(p.alex).heartbeat < timedelta(seconds=90)
+
+
+@pytest.mark.spec("SHR-016.a", "SHR-016.b")
+def test_alone_the_cloud_folder_is_left_in_peace(p: Pair, monkeypatch: pytest.MonkeyPatch) -> None:
+    steps: list[object] = []
+    tick = SharingService.tick
+
+    def counted(self: SharingService) -> None:
+        steps.append(p.clock())
+        tick(self)
+
+    monkeypatch.setattr(SharingService, "tick", counted)
+    p.clock.advance(minutes=11)  # sam-laptop was shut
+    p.alex.sharing.turn()
+    steps.clear()
+    for _ in range(360):
+        p.clock.advance(seconds=10)
+        p.alex.sharing.turn()
+        assert p.clock() - p.record(p.alex).heartbeat < timedelta(minutes=6)
+    assert 11 <= len(steps) <= 13
+
+    p.sam.sharing.tick()
+    assert p.sam.sharing.mode is Mode.READER  # it finds a live holder
+    for _ in range(36):
+        p.clock.advance(seconds=10)
+        p.alex.sharing.turn()
+    p.sam.sharing.tick()
+    for _ in range(18):
+        p.clock.advance(seconds=10)
+        p.alex.sharing.turn()
+        assert p.clock() - p.record(p.alex).heartbeat < timedelta(seconds=90)
+
+
+@pytest.mark.spec("SHR-016.a")
+def test_alone_a_failed_look_is_tried_again_at_once(
+    p: Pair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    p.clock.advance(minutes=11)
+    p.alex.sharing.turn()
+    p.clock.advance(minutes=5)
+    with monkeypatch.context() as broken:
+        broken.setattr(
+            type(p.alex.cloud.backend()),
+            "list",
+            lambda *_: (_ for _ in ()).throw(StorageError("off")),
+        )
+        p.alex.sharing.turn()
+    p.clock.advance(seconds=10)
+    p.alex.sharing.turn()
+    assert p.record(p.alex).heartbeat == p.clock()
 
 
 @pytest.mark.spec("SHR-003.b")

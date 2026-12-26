@@ -7,14 +7,12 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
 import { Waiting } from "../../ui/Waiting";
-import { changeText } from "./changes";
 import type { Login, Version } from "./contract";
 import { healthLines } from "./health";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
 
-/** This installation (CFG-013): where autodo lives, its version with Check now, health, who can log in and the
- * changes made here. */
+/** This installation (CFG-013): where autodo lives, its version with Check now, health and who can log in. */
 export function Installation({ onChange }: { onChange: () => void }) {
   const t = useT();
   const f = useFormat();
@@ -23,11 +21,6 @@ export function Installation({ onChange }: { onChange: () => void }) {
   const checks = useAnswer(() => api.call("office.health"), []);
   const [looking, setLooking] = useState(false);
   const [checked, setChecked] = useState<Version | null>(null);
-  const [changes, setChanges] = useState(false);
-  const history = useAnswer(
-    () => (changes ? api.call("office.changes") : Promise.resolve({ changes: [] })),
-    [changes],
-  );
   const c = answer.data;
   const checkNow = async () => {
     setLooking(true);
@@ -130,23 +123,6 @@ export function Installation({ onChange }: { onChange: () => void }) {
             )}
           </Group>
           <Logins logins={c.logins} changed={answer.reload} />
-          <Group name={t("installation.changes")}>
-            {!changes ? (
-              <Row
-                title={
-                  <TextButton onClick={() => setChanges(true)}>{t("installation.changes.show")}</TextButton>
-                }
-              />
-            ) : (
-              (history.data?.changes ?? []).map((x, n) => (
-                <Row
-                  key={`${x.at}-${n}`}
-                  title={changeText(t, f.day, x)}
-                  meta={`${f.day(x.at)} ${f.time(x.at)}`}
-                />
-              ))
-            )}
-          </Group>
           <p>{t("installation.remove")}</p>
         </>
       )}

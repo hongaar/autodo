@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useT } from "../../app/i18n";
-import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
 import type { EventLine, Week } from "../../screens/calendar/contract";
 import { Switch } from "../../screens/calendar/FeedSheet";
@@ -9,7 +8,7 @@ import { SheetEvents } from "../../screens/calendar/SheetEvents";
 import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
-import { fineLink, Story } from "../../screens/history/History";
+import { Story } from "../../screens/history/History";
 import { AccountPicker, CategoryFilter } from "../../screens/money/route";
 import { CardView, type Presses } from "../../screens/today/CardView";
 import type { Card as TodayCard } from "../../screens/today/contract";
@@ -24,15 +23,16 @@ import { FindField } from "../FindField";
 import { Fold, type FoldState } from "../Fold";
 import { type HowStep, HowSteps } from "../HowSteps";
 import { Icon } from "../Icon";
-import { after, LEAVE_MS, UNDO_MS, useStep } from "../motion";
+import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
-import { InShort, MailText, Related, Section } from "../Side";
+import { Correction, Improve, InShort, MailText, Related, Section, SheetFoot } from "../Side";
 import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
 import { Headline, Label, Prose, Title } from "../Type";
+import { useDeal } from "../useDeal";
 import { Waiting } from "../Waiting";
 import { type Forced, forcedCss } from "./force";
 import styles from "./Gallery.module.css";
@@ -676,7 +676,7 @@ const STORY: Step[] = [
 ];
 
 /**
- * What happened, the fine print at a sheet's end (#461): where it is and Move, then the steps with every kind of
+ * What happened, the closed row in a sheet's foot (#461): in it where it is and Move, then the steps with every kind of
  * mark: a learned step, Put it back, and one put back.
  */
 function GalleryStory() {
@@ -686,19 +686,21 @@ function GalleryStory() {
       now.map((s) => (s.id === pressed.id ? { ...s, undo: how === "put_back" ? "done" : "can" } : s)),
     );
   return (
-    <Story
-      steps={steps}
-      shown="A newsletter from the municipality."
-      where={
-        <>
-          <p>Household, For reading. A newsletter from the municipality.</p>
-          <button type="button" className={fineLink}>
-            Move to another area
-          </button>
-        </>
-      }
-      onPress={press}
-    />
+    <SheetFoot>
+      <Improve>
+        <Correction
+          label="Move to another area"
+          line="I learn from it: mail like this goes there next time."
+          onClick={() => {}}
+        />
+      </Improve>
+      <Story
+        steps={steps}
+        shown="A newsletter from the municipality."
+        where={<p>Household, For reading. A newsletter from the municipality.</p>}
+        onPress={press}
+      />
+    </SheetFoot>
   );
 }
 
@@ -831,7 +833,7 @@ type DealtFolder = keyof typeof DEALT;
 /** Folder tabs whose marker hops and whose rows are dealt from the side you go to (UIX-033). */
 function Dealt() {
   const [folder, setFolder] = useState<DealtFolder>("needs");
-  const step = useStep(Object.keys(DEALT).indexOf(folder));
+  const dealt = useDeal<HTMLDivElement>(Object.keys(DEALT).indexOf(folder));
   return (
     <>
       <FilterRow<DealtFolder>
@@ -845,7 +847,7 @@ function Dealt() {
           { value: "away", label: "Put away" },
         ]}
       />
-      <div data-deal={step}>
+      <div ref={dealt}>
         {DEALT[folder].map((name) => (
           <Sheet key={name}>
             <p className={styles.cardTitle}>{name}</p>
@@ -861,7 +863,6 @@ function Motion() {
   const navigate = useNavigate();
   const [stamp, setStamp] = useState(0);
   const [sweep, setSweep] = useState(0);
-  const [screen, setScreen] = useState(0);
   return (
     <div className={styles.motion}>
       <section className={styles.demo} aria-label="Card done and Undo">
@@ -892,26 +893,15 @@ function Motion() {
           Open a sheet
         </Button>
       </section>
-      <section className={styles.demo} aria-label="Screen change">
-        <Label as="h3">A page after logging in · fades in and rises 6px in 0.25s</Label>
-        <div key={screen} className={screen > 0 ? shellStyles.screen : undefined}>
-          <Sheet>
-            <p className={styles.cardTitle}>Papers</p>
-          </Sheet>
-        </div>
-        <Button kind="plain" onClick={() => setScreen((n) => n + 1)}>
-          Replay the screen change
-        </Button>
-      </section>
       <section className={styles.demo} aria-label="Folder change">
         <Label as="h3">
-          Another folder · the ink hops in 0.38s, rows are dealt from that side in 0.25s each
+          Another folder · the ink hops in 0.32s, rows are dealt from that side in 0.22s each
         </Label>
         <Dealt />
       </section>
       <section className={styles.demo} aria-label="Page moves">
         <Label as="h3">
-          The whole page · a sheet on the pile, or turned over to the Back office, in 0.45s
+          The whole page · a sheet on the pile, or turned over to the Back office, in 0.42s
         </Label>
         <div className={styles.line}>
           <Button kind="plain" onClick={() => navigate("/mail")}>

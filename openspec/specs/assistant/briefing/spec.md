@@ -182,7 +182,7 @@ The Today API SHALL return the outlook: the open todos with a due date that have
 - **THEN** the outlook SHALL list `Museum trip` on `2026-12-17`, and SHALL NOT list the other two
 
 ### Requirement: BRF-014 Put away
-The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. A user's own actions SHALL NOT be counted.
+The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. Under Mail each mail SHALL count once, and a todo SHALL NOT count. A user's own actions SHALL NOT be counted.
 
 #### Scenario: BRF-014.a Counts per place
 - **GIVEN** today is `2026-12-09`, and since `2026-12-08 00:00` the assistant filed 3 mails, filed 2 papers and matched 1 payment, and put back one of the filed papers
@@ -198,6 +198,11 @@ The Today API SHALL return what autodo applied since the start of yesterday and 
 - **GIVEN** today is `2026-12-09` and a mail the assistant filed on `2026-12-07 23:50`
 - **WHEN** a user opens Today
 - **THEN** `Put away` SHALL NOT count it
+
+#### Scenario: BRF-014.d One mail, several actions
+- **GIVEN** a mail the assistant labelled, marked read and moved today, and made a todo from
+- **WHEN** a user opens Today
+- **THEN** `Put away` SHALL count 1 for Mail
 
 ### Requirement: BRF-015 Problems are fog, shown once
 A connection autodo cannot reach, a job whose latest run failed, and a health check that fails SHALL each be one card of kind `do` with the area of the thing, or none, naming the problem since when and one fix that opens the Back office section where it is fixed. Problems with the same cause SHALL be one card (JOB-006). A problem card SHALL NOT be put off or dropped; its done button SHALL run the check again, for a failed job by running that job again, and keep the card while it fails.
@@ -283,29 +288,6 @@ The Today API SHALL return today's events (EVT) of the area in view that are `pl
 - **WHEN** `alex` opens Today
 - **THEN** no Today block SHALL be shown
 
-### Requirement: BRF-021 Improve this, on the card
-`Improve this` on an opened todo SHALL show its choices on the card: `How I do this from now on`, a rule of the area (MEM-002), and for a todo from mail its area's `Todos from mail` (MTR-016) and `No more todos from <sender>` (TUN-010). Each SHALL go through the Today API, be audited, and leave a line with Undo. Dropping (BRF-011) SHALL sit beside `Improve this`, never inside it; a card without choices SHALL show only dropping.
-
-#### Scenario: BRF-021.a Never for this area, and back
-- **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`, with `Todos from mail` at its default
-- **WHEN** `alex` opens its card, opens `Improve this`, picks `Never`, and then presses Undo on its line
-- **THEN** `Household` SHALL first have `Todos from mail` at `Never` set here, with a line on the card, and then at its default again
-
-#### Scenario: BRF-021.b No more todos from a sender
-- **GIVEN** the same todo
-- **WHEN** `alex` presses `No more todos from news@example.com`
-- **THEN** `Household` SHALL have a guidance line for `mail.extract_actions` that names `news@example.com`, the next `mail.extract_actions` request in `Household` SHALL carry it, and Undo SHALL remove it
-
-#### Scenario: BRF-021.c The user's own how-to
-- **GIVEN** the same todo
-- **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
-- **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
-
-#### Scenario: BRF-021.d Dropping beside Improve this
-- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
-- **WHEN** a user opens its card, and then `Improve this`
-- **THEN** the card SHALL show `Don't make todos like this` beside `Improve this`, and not among the choices `Improve this` shows
-
 ### Requirement: BRF-022 One card for a mail's mailbox steps
 The proposed mailbox steps of one mail (`mail.label`, `mail.mark_read`, `mail.move`; MTR-006) SHALL be one card on
 Today instead of a card per proposal. The card SHALL ask about its leading step (a move, else marking read, else a
@@ -387,3 +369,21 @@ An opened card SHALL show each step's actions (TDO-013) as buttons under its wor
 - **GIVEN** a todo with the link `https://portal.example.com/a`, the copyable detail `Code 48-2210`, and steps that offer both
 - **WHEN** a user opens its card
 - **THEN** the link and `48-2210` SHALL each be offered once, on their step
+
+### Requirement: BRF-027 Improve this, for this todo only
+`Improve this` on an opened todo SHALL show only corrections about that todo: `Do it like this from now on`, a rule of the area (MEM-002), and for a todo from mail `Don't make todos like this` (BRF-011) and `No more todos from this sender` with its address (TUN-010). The rule and the sender's line SHALL go through the Today API, be audited, and leave a line with Undo. Any other card SHALL show dropping beside `Improve this`, or alone when it has no choices.
+
+#### Scenario: BRF-027.a No more todos from a sender
+- **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`
+- **WHEN** `alex` opens its card, opens `Improve this` and presses `No more todos from this sender`, which names `news@example.com`
+- **THEN** `Household` SHALL have a guidance line for `mail.extract_actions` that names `news@example.com`, the next `mail.extract_actions` request in `Household` SHALL carry it, and Undo SHALL remove it
+
+#### Scenario: BRF-027.b The user's own how-to
+- **GIVEN** the same todo
+- **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `Do it like this from now on` and saves it
+- **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
+
+#### Scenario: BRF-027.c Dropping a todo from a mail, in Improve this
+- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
+- **WHEN** a user opens its card, and then `Improve this`
+- **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened

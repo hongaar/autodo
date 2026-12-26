@@ -1,6 +1,6 @@
 /**
  * Sentences from a code and its facts (ADR 0018): the server says what happened or what autodo asks, the page
- * writes it in its language. Used by the changes on This installation (USR-009) and a proposed action's card on
+ * writes it in its language. Used by the Logbook (USR-015) and a proposed action's card on
  * Today (BRF-018).
  *
  * A fact is put in as it is, except: `tool` is the words of a kind of action (`kind.<code>`), a level or trust

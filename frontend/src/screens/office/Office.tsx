@@ -4,26 +4,25 @@ import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { BackMark } from "../../ui/Button";
-import { useStep } from "../../ui/motion";
+import { useDeal } from "../../ui/useDeal";
 import { useHop } from "../../ui/useHop";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { Areas } from "./Areas";
 import { Connections } from "./Connections";
 import type { Home } from "./contract";
-import { Did } from "./Did";
 import { Installation } from "./Installation";
 import { Know } from "./Know";
+import { Logbook } from "./Logbook";
 import { May, mayState } from "./May";
 import styles from "./Office.module.css";
 import { Privacy } from "./Privacy";
-import { api, useFormat } from "./parts";
+import { api, daysAgo, useFormat, wallClock } from "./parts";
 import { Region } from "./Region";
 
 const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
 export const SECTIONS = [
-  "did",
   "may",
   "know",
   "connections",
@@ -31,6 +30,7 @@ export const SECTIONS = [
   "region",
   "privacy",
   "installation",
+  "logbook",
   "settings",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -48,13 +48,18 @@ function stateLines(
 ) {
   const lines: Partial<Record<Section, string>> = {};
   if (home) {
-    const { did, know, connections: c, privacy, installation, areas } = home;
-    lines.did = t("office.state.did", {
-      count: did.since_yesterday,
-      back: did.put_back
-        ? t("office.state.did.back", { count: did.put_back })
-        : t("office.state.did.nothing_back"),
-    });
+    const { logbook, know, connections: c, privacy, installation, areas } = home;
+    const last = logbook.last && wallClock(logbook.last);
+    const ago = last && daysAgo(last);
+    lines.logbook = t("office.state.logbook", {
+      count: logbook.since_yesterday,
+      last: last
+        ? t(`office.state.logbook.last${ago === 0 ? "_today" : ago === 1 ? "_yesterday" : ""}`, {
+            time: f.time(last),
+            day: f.day(last),
+          })
+        : "",
+    }).trim();
     lines.know = t("office.state.know", {
       facts: know.facts,
       rules: know.rules,
@@ -144,8 +149,6 @@ function Menu({
 
 function Body({ section, changed }: { section: Section; changed: () => void }): ReactNode {
   switch (section) {
-    case "did":
-      return <Did />;
     case "may":
       return <May onChange={changed} />;
     case "know":
@@ -160,6 +163,8 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Privacy />;
     case "installation":
       return <Installation onChange={changed} />;
+    case "logbook":
+      return <Logbook />;
     default:
       return null;
   }
@@ -189,7 +194,7 @@ export function OfficeFrame({
   const region = settings.data
     ? { language: value("region.language"), time_format: value("region.time_format") }
     : undefined;
-  const step = useStep(current ? SECTIONS.indexOf(current) : -1, "office");
+  const dealt = useDeal<HTMLDivElement>(current ? SECTIONS.indexOf(current) : -1, "office");
   const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ, region);
   return (
     <div className={styles.office} data-office data-plain>
@@ -206,24 +211,28 @@ export function OfficeFrame({
       {wide ? (
         <div className={styles.wide}>
           <Menu current={current} lines={lines} wide />
-          <main className={styles.section} data-deal={step}>
-            {children}
-          </main>
+          <div ref={dealt}>
+            <main className={styles.section}>{children}</main>
+          </div>
         </div>
-      ) : current ? (
-        <main className={styles.section} data-deal={step}>
-          <p>
-            <Link to="/office" className={styles.back}>
-              <BackMark />
-              {t("office.back_home")}
-            </Link>
-          </p>
-          {children}
-        </main>
       ) : (
-        <main data-deal={step}>
-          <Menu current={undefined} lines={lines} wide={false} />
-        </main>
+        <div ref={dealt}>
+          {current ? (
+            <main className={styles.section} key="section">
+              <p>
+                <Link to="/office" className={styles.back}>
+                  <BackMark />
+                  {t("office.back_home")}
+                </Link>
+              </p>
+              {children}
+            </main>
+          ) : (
+            <main key="home">
+              <Menu current={undefined} lines={lines} wide={false} />
+            </main>
+          )}
+        </div>
       )}
     </div>
   );
@@ -236,7 +245,7 @@ export function Office() {
   const section = SECTIONS.find((s) => s === params.section && s !== "settings");
   const [round, setRound] = useState(0);
   const changed = useCallback(() => setRound((n) => n + 1), []);
-  const shown: Section | undefined = section ?? (wide ? "did" : undefined);
+  const shown: Section | undefined = section ?? (wide ? "may" : undefined);
   return (
     <OfficeFrame current={shown} round={round}>
       {shown && <Body section={shown} changed={changed} />}

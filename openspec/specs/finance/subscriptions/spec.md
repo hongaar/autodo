@@ -116,7 +116,7 @@ Money SHALL show for the areas in view what goes out every month on active subsc
 - **THEN** `Eneco` SHALL carry the tag `Fixed until 1 Feb` and `Ziggo` the tag `Runs on monthly`
 
 ### Requirement: SUB-009 A subscription, opened
-An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; `It has stopped` and `Not a subscription`, saying autodo cancels nothing; and where it was put.
+An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; under `Improve this`, `Not a subscription` and `It has stopped`, saying autodo cancels nothing; and where it was put.
 
 #### Scenario: SUB-009.a A rise answered in the sheet
 - **GIVEN** the synthetic world, with the rise of `Netflix` from `€ 11,99` to `€ 13,99` asked on Today

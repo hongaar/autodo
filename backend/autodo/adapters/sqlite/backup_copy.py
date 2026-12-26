@@ -84,10 +84,18 @@ def row_counts(database: Path, key: bytes) -> dict[str, int]:
 VOLATILE_TABLES = frozenset({"job_run"})
 """Tables whose rows don't count as a change worth a new generation: every job run writes one,
 so counting them would publish a generation on every sync (STO-008.b)."""
+VOLATILE_COLUMNS: dict[str, frozenset[str]] = {
+    "mail_connection": frozenset({"last_attempt_at", "last_success_at"}),
+    "calendar_feed": frozenset({"last_fetch_at", "last_fetch_client"}),
+    "bank_connection": frozenset({"last_fetch_at"}),
+    "bank_link": frozenset({"last_fetch_at"}),
+}
+"""Columns that only say when something was last looked at; not a change either (STO-028)."""
 
 
 def content_digest(database: Path, key: bytes, skip: frozenset[str] = VOLATILE_TABLES) -> str:
-    """A sha256 over every row of every table but ``skip``, in a fixed order.
+    """A sha256 over every row of every table but ``skip``, in a fixed order, without the
+    :data:`VOLATILE_COLUMNS`.
 
     The SQLCipher copy's bytes differ on every copy (fresh page nonces), so this is how a sync
     tells whether the data changed since the last generation.
@@ -106,7 +114,13 @@ def content_digest(database: Path, key: bytes, skip: frozenset[str] = VOLATILE_T
             if table in skip:
                 continue
             digest.update(f"\x00table:{table}\x00".encode())
-            rows = connection.execute(f'SELECT * FROM "{table}"')  # noqa: S608 - names from sqlite_master
+            ignored = VOLATILE_COLUMNS.get(table, frozenset())
+            columns = ", ".join(
+                f'"{r[1]}"'
+                for r in connection.execute(f'PRAGMA table_info("{table}")')
+                if r[1] not in ignored
+            )
+            rows = connection.execute(f'SELECT {columns} FROM "{table}"')  # noqa: S608 - names from sqlite_master
             for line in sorted(repr(tuple(row)) for row in rows):
                 digest.update(line.encode())
                 digest.update(b"\x1e")

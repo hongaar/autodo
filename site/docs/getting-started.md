@@ -35,6 +35,7 @@ A passkey needs my address to have a name, such as `localhost` or `laptop.local`
 
 Your data is locked whenever I start, and only your login unlocks it. Until someone logs in, I don't read mail,
 make backups or do anything else on my own. After the login, whatever I missed catches up within a few minutes.
+If you turned on [Open from anywhere](/docs/nas/#tailnet), you can log in from anywhere too.
 
 Forgot your password? Press **Forgot your password?** on the login page and use the recovery key from your sheet.
 

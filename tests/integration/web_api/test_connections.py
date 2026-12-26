@@ -52,13 +52,12 @@ from tests.fixtures.triage import Triaged, triaged
 KEY = "sk-test-" + secrets.token_hex(8)
 BACK_OFFICE = (
     "/api/office",
-    "/api/office/did",
     "/api/office/may",
     "/api/office/know",
     "/api/office/connections",
     "/api/office/privacy",
     "/api/office/installation",
-    "/api/office/installation/changes",
+    "/api/office/logbook",
 )
 
 

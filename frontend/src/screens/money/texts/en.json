@@ -110,6 +110,7 @@
   "money.plan.up": "Up",
   "money.plan.stopped": "It has stopped",
   "money.plan.not_one": "Not a subscription",
+  "money.plan.not_one.line": "I leave it out of what comes back.",
   "money.plan.cannot_cancel": "I can't cancel anything for you. Cancel it with them; I'll see when the payments stop.",
   "money.plan.line.stopped": "{who} has stopped. It leaves Comes back until it takes money again.",
   "money.plan.line.not_one": "{who} is not a subscription. I won't suggest it again.",

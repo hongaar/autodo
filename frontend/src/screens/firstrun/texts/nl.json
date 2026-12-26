@@ -55,7 +55,7 @@
   "firstrun.ai.connected": "Ik gebruik {name}.",
   "firstrun.ai.failed": "Dat lukte niet. Kijk de sleutel na, of probeer het opnieuw.",
   "firstrun.backup.title": "Waar zal ik een back-up bewaren?",
-  "firstrun.backup.line": "Elke nacht zet ik een kopie van alles in jouw cloudopslag, op slot zodat alleen autodo hem kan lezen. Als deze computer stukgaat, raak je niets kwijt.",
+  "firstrun.backup.line": "Ik bewaar steeds een verse kopie van alles in jouw cloudopslag, op slot zodat alleen autodo hem kan lezen. Als deze computer stukgaat, raak je niets kwijt.",
   "firstrun.backup.drive": "Cloudopslag",
   "firstrun.backup.sign_in": "Log in bij {label}",
   "firstrun.backup.sign_in_line": "Daar log je zelf in. Ik gebruik daar alleen een eigen map.",

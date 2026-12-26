@@ -186,7 +186,7 @@ export interface MailDetail {
   where: WhereAndWhy | null;
   /** ``False`` while the mail has a card: that happens on the card. */
   can_put_away: boolean;
-  /** No open todo and no question: ``Make a todo from this`` is offered (MTR-033). */
+  /** No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033). */
   can_make_todo: boolean;
   /** It waits for an answer: They answered and No answer needed are offered (MTR-039). */
   waits: Waits | null;

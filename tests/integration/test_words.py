@@ -1,6 +1,7 @@
 """Every change and every proposal has its words in each language the app speaks.
 
-USR-009.b, BRF-018.a: the server sends a code and facts, the app writes the sentence (ADR 0018).
+USR-015.b, ACT-021.c, BRF-018.a: the server sends a code and facts, the app writes the sentence
+(ADR 0018).
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from autodo.core.logbook import BACKUP_FAILED, BACKUP_MADE, PER_DAY
 from autodo.instance import Instance
 from autodo.ports.store import CHANGE_CODES
 from tests.fixtures.instance import claim
@@ -35,13 +37,25 @@ def instance(tmp_path: Path) -> Iterator[Instance]:
     claimed.instance.close()
 
 
-@pytest.mark.spec("USR-009.b")
+@pytest.mark.spec("USR-015.b")
 def test_every_change_has_words() -> None:
     en, nl = (words("frontend/src/screens/office/texts", lang) for lang in LANGUAGES)
-    for code in sorted(CHANGE_CODES):
+    for code in sorted(CHANGE_CODES | {BACKUP_MADE, BACKUP_FAILED}):
         key = f"change.{code}"
-        assert key in en and key in nl, key
-        assert holes(en[key]) == holes(nl[key]), key
+        # What is one line a day is said for one and for several (USR-016).
+        for form in (f"{key}.one", f"{key}.other") if code in PER_DAY else (key,):
+            assert form in en and form in nl, form
+            assert holes(en[form]) == holes(nl[form]), form
+
+
+@pytest.mark.spec("ACT-021.c")
+def test_every_acting_tool_has_a_line_on_the_receipt(instance: Instance) -> None:
+    en, nl = (words("frontend/src/screens/receipt/texts", lang) for lang in LANGUAGES)
+    for tool in instance.assistant.tools.acting():
+        for form in ("one", "other"):
+            key = f"receipt.line.{tool.name_code}.{form}"
+            assert key in en and key in nl, key
+            assert holes(en[key]) == holes(nl[key]), key
 
 
 @pytest.mark.spec("BRF-018.a")

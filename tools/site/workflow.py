@@ -13,6 +13,7 @@ PUSH_BRANCHES = ["main"]
 PUSH_PATHS = {"site/**", "tools/site/**", ".github/workflows/site.yml"}
 PERMISSIONS = {"contents": "read", "pages": "write", "id-token": "write"}
 UPLOAD = "actions/upload-pages-artifact@"
+CHECKOUT = "actions/checkout@"
 DEPLOY = "actions/deploy-pages@"
 _PINNED = re.compile(r"^[\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-f]{40}$")
 
@@ -78,6 +79,13 @@ def _launcher_from_release(steps: list[dict[str, Any]], name: str) -> list[str]:
     return []
 
 
+def _newest_main(steps: list[dict[str, Any]], name: str) -> list[str]:
+    checkouts = [s for s in steps if str(s.get("uses", "")).startswith(CHECKOUT)]
+    if len(checkouts) == 1 and _mapping(checkouts[0].get("with")).get("ref") == "main":
+        return []
+    return [f"{name}: the checkout step must take the newest main (ref: main)"]
+
+
 def check_workflow(path: Path) -> list[str]:
     name = path.name
     source = path.read_text(encoding="utf-8")
@@ -117,6 +125,7 @@ def check_workflow(path: Path) -> list[str]:
     steps = _steps(job)
     if not any("python -m tools.site build" in str(s.get("run", "")) for s in steps):
         problems.append(f"{name}: no step runs python -m tools.site build")
+    problems += _newest_main(steps, name)
     problems += _launcher_from_release(steps, name)
     tail = [str(s.get("uses", "")) for s in steps[-2:]]
     if len(tail) != 2 or not tail[0].startswith(UPLOAD) or not tail[1].startswith(DEPLOY):

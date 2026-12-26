@@ -28,7 +28,8 @@ docker logs autodo-test   # the setup token and the CA fingerprint
 
 - `/state` must be a named volume, or a folder writable by uid 10001 (mode 0700) outside any git repository. It
   holds the encrypted database, the TLS material (the CA's private key in `/state/tls`), `instance.json` and the
-  storage folder `/state/storage`. Nothing else is mounted, except the optional papers folder at `/papers`.
+  storage folder `/state/storage`. With tailnet access or a public calendar feed on, Tailscale's sign-in of each
+  device is in `/state/tailscale*`, outside the vault; it opens the tailnet to autodo, not autodo's data. Nothing else is mounted, except the optional papers folder at `/papers`.
 - Use a throwaway name such as `autodo-test` (or `AUTODO_INSTANCE=autodo-test` with the launcher). Never point a
   test at the default `autodo` container or the `autodo-state` volume.
 - Publishing on `127.0.0.1` keeps it on this computer. If a runtime publishes on all interfaces while LAN access

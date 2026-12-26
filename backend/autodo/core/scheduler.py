@@ -11,10 +11,13 @@ INTERVALS: dict[str, timedelta] = {
     "memory-update": timedelta(hours=24),
     "deadlines": timedelta(hours=24),
 }
-CLOUD_INTERVALS: dict[str, timedelta] = {
-    "sync": timedelta(minutes=15),
-}
-"""Due only while cloud storage is connected (CTR-006, STO-008)."""
+SYNC_JOB = "sync"
+"""Makes the backup; its interval is a setting (STO-027), and it is due only while cloud storage is
+connected (CTR-006, STO-008)."""
+BACKUP_SETTING = "backup.every_minutes"
+BACKUP_DEFAULT = 60
+BACKUP_MIN = 15
+BACKUP_MAX = 1440
 DEADLINES_JOB = "deadlines"
 """Gives deadlines that came up their todo, and settles replaced ones (TSK-003, TSK-005)."""
 SWEEP_JOB = "mail-sweep"
@@ -40,6 +43,8 @@ SEARCH_EMBED_INTERVAL = timedelta(minutes=5)
 PAPER_COPY_JOB = "paper-copy"
 PAPER_COPY_INTERVAL = timedelta(minutes=1)
 """Keeps the readable copy of the papers on this computer; due while that copy is on (ARC-014)."""
+PAPER_COPY_SERVICE_INTERVAL = timedelta(minutes=15)
+"""The same for a copy in cloud storage (ARC-014.d)."""
 CATCH_UP_DELAY = timedelta(seconds=60)
 """How long after start-up the scheduler first looks, so the server comes up first."""
 

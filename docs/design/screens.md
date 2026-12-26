@@ -23,16 +23,19 @@ These came out of the owner's feedback and apply everywhere.
   ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **What happened.** Every opened mail, paper, todo, calendar event, payment and subscription ends with "What
-  happened", set as fine print: a hairline under its label (as under Related), then smaller words in the ink at 80%, no box. It
-  starts with where the item is and why, and its ways to move it as quiet links (Move to another area on a mail;
-  Move and Remove on a paper, with how long it is kept). Below a fainter rule comes its story, newest first,
-  folded to the newest step with "Show all N steps". Each step has its day and time, who did it in bold (autodo,
+  happened": the last row of the tinted block at the sheet's end, closed until you open it. Opened, it is fine print,
+  smaller words in the ink at 80%. It starts with where the item is and why. Below a fainter rule comes its whole story,
+  newest first. Each step has its day and time, who did it in bold (autodo,
   or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
   earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
   stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
-- **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
-  and the find field under it. On a wide screen: the blue rail on the left, with the Calendar right below
-  Today, the find field on top of the page.
+- **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo, a mail, a paper and a
+  subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
+  another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Not a subscription" and "It has
+  stopped" on a subscription. A payment has none: its area is its account's, and its category has its own "Change".
+- **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
+  words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
+  all as words, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
@@ -73,12 +76,11 @@ These came out of the owner's feedback and apply everywhere.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
-  "Improve this" with the drop beside it.
+  the tinted block at the end: "Improve this", "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
-  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the choices on the card: on a todo from a mail
-  which mail becomes a todo, no todos for this sender; "How I do this" as a rule, each with Undo; and "All
-  settings behind this". Beside it: "Don't make todos like this" on a todo from a mail, else "This isn't for
-  me".
+  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
+  "Don't make todos like this" and "No more todos from this sender" on a todo from a mail, and "Do it like this from now
+  on", one sentence kept as a rule. On any other card "This isn't for me" is the row under it.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt
@@ -86,12 +88,17 @@ These came out of the owner's feedback and apply everywhere.
 
 It is a child of Today, not a place.
 
-- Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
-  card.
+- The one list of everything autodo did, by day, with tabs All, Mail, Papers, Money and their counts. Things that
+  belong to no tab, such as an appointment put on the Calendar, are under All as "Other". Each line is its own card,
+  with whether autodo did it without asking or after asking.
+- A small filter under the tabs shows everything, what autodo did without asking, or what it did after asking.
+- Backups, logins and changed settings are not here: they are in the Logbook in the Back office.
+- The sentence on top, and the counts beside the lines on a wide screen, say what autodo did since yesterday. The
+  tabs count every line listed.
 - Similar lines are one line ("Put away 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.
-- A line with nothing to put back (the nightly backup) says "Nothing to put back."
+- A line with nothing to put back says "Nothing to put back."
 
 ## 4. Mail
 ![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)
@@ -117,7 +124,7 @@ It is a child of Today, not a place.
   web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
-- With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
+- With more than one area, an opened mail has "Move to another area" in "Improve this": a box that says what goes along (its
   papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
   at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
@@ -163,7 +170,7 @@ It is a child of Today, not a place.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.
-- What happened starts with where the paper is and why, then "Move" and "Remove". With more than one area, "Move" starts with the areas
+- What happened starts with where the paper is and why. "Improve this" has "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
@@ -193,8 +200,8 @@ It is a child of Today, not a place.
   right there, such as "Compare offers"), then Contract when a contract set its terms (Kind, Fixed until,
   Notice, After that, Phone paid off, where they came from, which todos come, "Change the contract"), else
   Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
-  the latest four Payments with a rise marked Up, Related (its contract), "It has stopped" and "Not a
-  subscription" with "I can't cancel anything for you", and What happened (its area, when it was found). Each answer leaves a line with Undo.
+  the latest four Payments with a rise marked Up, Related (its contract), "Improve this" with "Not a
+  subscription" and "It has stopped" ("I can't cancel anything for you"), and What happened (its area, when it was found). Each answer leaves a line with Undo.
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
 - Beside "In and out" a round filter button (funnel icon) lists "Every category" and this month's categories
   with their amounts. A chosen category shows as a highlighted chip with × under the heading, with what went out
@@ -252,10 +259,6 @@ name right.
 
 On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
-
-**What I did** ![](screens/backoffice-did-wide.png)
-- The receipt with everything: every action, its time, place, and whether it was "on my own" or "after
-  asking". Filters for place and for how. "Why?" unfolds the reason; "Put it back" works as in Put away.
 
 **What I may do** ![](screens/backoffice-may-wide.png)
 - One setting on top, "How much I do on my own": I always ask first, I act when I am sure (the default), I act
@@ -353,7 +356,7 @@ sections are a plain menu on the left.
 - One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and
   "Default" on the default area. "Add an area" sits below the rows.
 - Opening an area shows its name and "What this area is about" (earlier versions listed under it), its paper
-  as rows with a swatch each, "Make this the default" and "Remove this area". Removing is refused, with the
+  as rows with a swatch each, which mail becomes a todo in it ("Todos from mail", as pills that apply at once), "Make this the default" and "Remove this area". Removing is refused, with the
   reason, for the default area and for an area that still holds things.
 
 **Regional settings**
@@ -377,6 +380,13 @@ sections are a plain menu on the left.
 **This installation** ![](screens/backoffice-computer-wide.png)
 - Name, address (and, while autodo is open on the tailnet, its `ts.net` address), certificate, version with
   "Check now", four health lines, "Restart autodo" (asks first), and a report for whoever helps.
+
+**Logbook** ![](screens/backoffice-logbook-wide.png)
+- What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did
+  by hand with mail, papers and todos. A filter on top picks one kind.
+- Backups and calendar fetches that went well are one line a day, with how many there were. One that failed always has
+  a line of its own.
+- "Show older" adds earlier days. At the foot, "Looking for what I did?" opens Put away.
 
 **Settings** is the last section; see the next screen.
 
@@ -467,7 +477,7 @@ Events autodo found in mail and papers, events added by hand, and what is due, o
   long title wraps and never runs out of its block. A stay over several
   days (a hotel, a holiday home) is one bar across its days, its title written once.
 - Phone: the days stacked as a list, a run of empty days folded into one line; a stay shows on each of its
-  days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar keeps its four tabs.
+  days as "Day 2 of 3"; the top row is the same as on Today and the bottom bar shows Calendar as the current tab.
 - A Maybe (an event autodo is not sure of) has a dashed edge and Keep and Not right.
 - An event opens in the side sheet: in short (the mail's own note, when it gave one), the question for a Maybe, its question from
   Today (a change autodo is unsure of), the todo that goes with it,

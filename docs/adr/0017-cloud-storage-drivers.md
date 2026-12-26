@@ -60,3 +60,8 @@ needed a mount, a sync client on the host and a second copy of the data that dri
 - **The lease** of ADR 0007 decides which instance runs `sync` as a publisher; on a reader, `sync` imports the
   newest generation instead. Retention keeps objects that other instances' newest generations or set-aside
   copies list.
+
+## Amendment (2026-12-25, change `hourly-backups`)
+- **`sync` runs every hour** by default, and how often is a setting, `backup.every_minutes` (15 to 1440).
+- **Times of the last look** at a mailbox, a bank or the calendar feed don't count as a change, so they publish no
+  generation.

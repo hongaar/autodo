@@ -6,9 +6,9 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
-import { useStep } from "../../ui/motion";
 import { Opened } from "../../ui/Opened";
 import { Title } from "../../ui/Type";
+import { useDeal } from "../../ui/useDeal";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { api as todayApi } from "../today/api";
@@ -85,7 +85,7 @@ export function Calendar() {
     [area, weekParam],
   );
   const [week, setWeek] = useState<Week>();
-  const step = useStep(week?.first ?? "");
+  const dealt = useDeal<HTMLDivElement>(week?.first);
   const [notes, setNotes] = useState<Note[]>([]);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string>();
@@ -374,11 +374,11 @@ export function Calendar() {
           ))}
         </div>
       )}
-      <div className={styles.body} key={`${week.year}-${week.number}`} data-week-step={step}>
+      <div className={styles.body} ref={dealt}>
         {wide ? (
-          <WideWeek week={week} open={current} presses={presses} />
+          <WideWeek key={week.first} week={week} open={current} presses={presses} />
         ) : (
-          <PhoneWeek week={week} presses={presses} />
+          <PhoneWeek key={week.first} week={week} presses={presses} />
         )}
       </div>
       {openEvent && (

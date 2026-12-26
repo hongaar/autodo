@@ -67,7 +67,8 @@ Technical details.
 | dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
 | undo | Undo right after; Put it back under Put away |
-| action log, audit | Put away, What I did (Back office) |
+| action log | Put away |
+| audit log | Logbook (Back office) |
 | trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |
 | level of one kind of action | I ask first / I do it, then tell you; By hand when set apart from the dial |
 | irreversible effect | I always ask, with the reason |
@@ -148,7 +149,7 @@ in use for it (LNG-014). A receipt (*bon*) is only ever the paper from a shop.
 | Kinds of facts and links | Soorten feiten en koppelingen |
 | Fact / Rule / Preference | Feit / Regel / Voorkeur |
 | What the assistant may do | Wat de assistent mag doen |
-| What the assistant did | Wat de assistent deed |
+| Logbook | Logboek |
 | Every kind of action | Alle soorten acties |
 | How it earns trust | Hoe hij vertrouwen verdient |
 | Never / Ask me first / Do it, I can undo / Just do it | Nooit / Eerst vragen / Doe het, ik kan het terugdraaien / Doe het gewoon |
@@ -191,9 +192,9 @@ its JSON API under `/api/`. The entry page carries the language and the user's n
 flashes. The daily screens are Today, Calendar, Mail, Papers, Money and Find or ask; the Back office (`/office`),
 Settings (`/settings`) and Your profile (`/profile`) open from your menu, in the plain look.
 
-**Navigation.** Four places: Today (the house), Mail, Papers and Money. On a phone they are the bottom bar with
-the find field; from 900px wide they are the blue rail, with the Calendar right below Today, and the find field
-on top of the page. On a phone the Calendar is reached from Today's block of today's events. Your menu (your
+**Navigation.** Five places: Today, Calendar, Mail, Papers and Money. On a phone they are the bottom bar with the
+find field: Today and Calendar as words, the others as their icon with the name for screen readers. From 900px wide
+they are the blue rail, all as words, and the find field is on top of the page. Your menu (your
 picture or initial: top right on a phone, with your name at the foot of the rail) holds Your profile, Back office
 and Log out. Areas are a flat list: from a second
 area on, the area switch shows the area in view and offers All areas and each area. The page's paper takes the
@@ -205,6 +206,9 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 only the views that went stale; the screen's topic (its place, `settings`, or `office`) comes from the route, and
 every `useAnswer` on the screen fetches again quietly when it is named: the answer on show stays, `loading` stays
 false, and an open sheet keeps what is typed in it. Load through `useAnswer` and a screen is live with no more work.
+`api.ts` also remembers the last answers of this tab, so a page you come back to shows in its first frame and is
+fetched again quietly (UIX-035); every change made or announced makes it forget them. `answer.of` holds the `deps`
+of the answer on show, for what depends on what is shown and not on what was pressed.
 
 **Design rules.**
 1. Colour, type and spacing come from the tokens in `frontend/src/ui/tokens.css` only: ink on paper, the
@@ -213,10 +217,11 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 3. One solid ink (primary) button per sheet. Undo is a done line under the card, not a dialog.
 4. Every screen works with the keyboard, and respects reduced motion and "Things move when they change: off"
    (`data-motion="off"`). Waits that change what is on the page go through `after()` in `ui/motion.ts`, so they
-   are instant when the page keeps still; timings follow guidelines §4 Motion. The page as a whole moves in
-   `app/moves.ts` and `ui/moves.css` (another place, another area, the Back office); a screen does nothing for it.
-   A list that changes with a tab or section takes `data-deal={useStep(position)}`, and `Opened` grows out of the
-   row that had focus by itself.
+   are instant when the page keeps still; timings follow guidelines §4 Motion. Every move is the real thing, live
+   from the first frame, and a still picture of what was there (`ui/picture.ts`). The page as a whole moves in
+   `app/Moves.tsx` and `ui/moves.css`, and `Opened` grows out of the pressed row in `ui/grow.ts`; a screen does
+   nothing for either. A list that changes with a tab, week or section takes `ref={useDeal(position)}`, and a row of
+   choices takes `ref={useHop(current)}` for its ink. Large things move by transform and opacity only.
 5. No spec IDs or code names on screen.
 6. Hover follows the table in guidelines §4 Hover, inside `@media (hover: hover)`, and never moves or resizes
    anything. A look setting takes effect through `relook()` in the shell state, at once (UIX-030).
@@ -235,7 +240,9 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
 | `Opened` | A thing opened: full screen on a phone with Back on the left, side sheet on a wide screen with its meta and title beside the close button; `reading` widens the sheet for a mail or paper. It sets `--card`, the surface a card or box inside it takes: give a box `background: var(--card, var(--sheet))`, never `--sheet` alone, or it disappears in the side sheet |
 | `Section`, `InShort`, `Related`, `MailText` (`ui/Side.tsx`) | The parts of a side sheet: a section with its icon and label above its box; autodo's summary on yellow; the rows of related things (a caret inside the app, an outbound arrow outside; `note` is a line under the label; a row with `onOpen` opens its item in place, as the sources under an answer in Find do); a mail's own text in its frame, with `fold` for "Show the whole mail" (guidelines "Side sheets") |
-| `WhatHappened`, `Story`, `fineLink` (`screens/history/History.tsx`) | The last part of every side sheet, as fine print: `where` (the place line and its ways to move it, `fineLink` for a quiet link), then an item's story from `GET /api/history/{id}`, newest first, folded to the newest step; a reason that `shown` already gives is left out; the frontend writes each step's sentence from its code and facts, days as days; Put it back and Undo act on one action (ACT-018, ACT-019) |
+| `SheetFoot`, `FootFold`, `FootAction` (`ui/Side.tsx`) | The end of every side sheet: one tinted block of rows, apart from the sections above it. `FootFold` opens in place and starts closed, `FootAction` does something at once |
+| `Improve`, `Correction` (`ui/Side.tsx`) | "Improve this" in that foot: the ways to put right what autodo did with this one thing. Each `Correction` is an underlined line with a smaller line that says what comes of it |
+| `WhatHappened`, `Story`, `fineLink` (`screens/history/History.tsx`) | The last row of a side sheet's foot, closed until opened, with fine print in it: `where` (the place line and its ways to move it, `fineLink` for a quiet link), then an item's story from `GET /api/history/{id}`, newest first; a reason that `shown` already gives is left out; the frontend writes each step's sentence from its code and facts, days as days; Put it back and Undo act on one action (ACT-018, ACT-019) |
 | `SheetQuestions`, `SheetCards`, `useSheetCards` (`screens/today/SheetCards.tsx`) | Today cards inside another place's sheet: the question about the item right under In short, then the todos of a mail, a paper or an event. A press goes through Today and leaves a line with Undo; a todo opens in the same sheet with a way back |
 | `OpenedMail` (`screens/mail/OpenedMail.tsx`) | A mail, opened as a side sheet: over Mail, and over Today from a card's link to its mail (`/?mail=<id>`), so Today stays behind it |
 | `HowSteps` (`ui/HowSteps.tsx`) | The numbered steps under How to do it, each with up to two buttons that open a site, copy a value, call, write or open a paper (BRF-026); `came_from` adds the line that says a link leaves the sender's site |

@@ -10,6 +10,8 @@ export interface MockArea {
   stock: "mint" | "sky" | "butter" | "lilac";
   default: boolean;
   charter: string;
+  /** `Todos from mail`; the default when it is left out. */
+  todos?: "clear" | "every" | "never";
   earlier: { text: string; by: string; at: string }[];
 }
 

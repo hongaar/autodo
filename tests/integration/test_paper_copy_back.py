@@ -10,6 +10,7 @@ import pytest
 from autodo.paper_copy import ACTOR
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
+from autodo.receipt import Receipt
 from tests.fixtures.followups import episodes
 from tests.fixtures.inbox import inbox_files
 from tests.fixtures.synthetic.pdf import pdf
@@ -237,7 +238,9 @@ def test_putting_a_change_back(c: C) -> None:
     (c.papers / "Household/Bills/Energy/Eneco November.pdf").rename(moved)
     c.run()
     (action,) = actions(c, "archive.move")
-    c.i.instance.assistant.put_back("alex", [action.id])  # type: ignore[attr-defined]
+    [line] = [x for x in Receipt(c.i.instance).lines() if x.code == "move_paper"]
+    assert [m.action.id for m in line.members] == [action.id]  # type: ignore[attr-defined]
+    Receipt(c.i.instance).put_back("alex", line.id)
     assert folder_of(c, doc) == "Bills / Energy"
     c.run()
     assert c.files() == ["Household/Bills/Energy/Eneco November.pdf"]

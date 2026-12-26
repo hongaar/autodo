@@ -150,11 +150,12 @@ spec(["UIX-027.c"], "your picture on the rail and the phone, your initial once i
   expect(await rail()).toHaveTextContent("A");
 });
 
-test("the phone has four tabs and the find field; Today is the house", async () => {
+test("the phone has five tabs and the find field; Mail, Papers and Money are icons", async () => {
   render(<TestApp at="/" />);
   const nav = await screen.findByRole("navigation", { name: "Places" });
   const tabs = within(nav).getAllByRole("link");
-  expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Mail", "Papers", "Money"]);
+  expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Calendar", "Mail", "Papers", "Money"]);
+  expect(tabs.map((t) => t.querySelector("svg") !== null)).toEqual([false, false, true, true, true]);
   expect(tabs[0]).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("searchbox", { name: "Find or ask" })).toBeInTheDocument();
 });

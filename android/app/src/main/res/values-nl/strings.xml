@@ -8,6 +8,7 @@
     <string name="connect_scanning">Richt de camera op de code in autodo.</string>
     <string name="connect_type"><u>Typ liever het adres</u></string>
     <string name="connect_reach">Je telefoon moet autodo kunnen bereiken: thuis, of overal met Tailscale aan.</string>
+    <string name="privacy_policy"><u>Privacybeleid</u></string>
     <string name="back">Terug</string>
     <string name="type_title">Typ het adres</string>
     <string name="type_how">Het adres dat autodo laat zien onder Telefoon toevoegen, in Je profiel.</string>

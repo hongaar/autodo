@@ -8,7 +8,9 @@ connections out: it dials the proxy in ``HTTPS_PROXY`` from the same process (CA
 ``tailscale`` answers ``status --json`` with the name it was brought up with, such as
 ``autodo.example-tailnet.ts.net``; each call is recorded with that device. A
 file ``refuse`` in the folder makes ``up`` refuse the key, echoing it; a file ``no_funnel`` makes
-``funnel`` say it is not allowed.
+``funnel`` say it is not allowed. ``up`` with a key signs the device in, which its state folder
+keeps; without a key it works for a signed-in device, unless there is a file ``forgotten`` or
+``no_network``. With a file ``silent``, ``up`` waits until ``tailscaled`` is gone.
 """
 
 from __future__ import annotations
@@ -34,6 +36,8 @@ with (here / "calls.jsonl").open("a") as f:
     f.write(json.dumps({{"prog": "tailscaled", "args": sys.argv[1:],
                         "env": {{k: os.environ.get(k) for k in names}}}}) + "\\n")
 sock = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--socket="))
+state = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--statedir="))
+pathlib.Path(sock).with_name("statedir").write_text(state)
 
 class LocalApi(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -86,7 +90,7 @@ server.serve_forever(0.05)
 """
 
 _CLI = """#!{python}
-import json, pathlib, sys
+import json, pathlib, socket, sys, time
 here = pathlib.Path(__file__).parent
 args = [a for a in sys.argv[1:] if not a.startswith("--socket=")]
 sock = next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--socket="))
@@ -95,7 +99,22 @@ if args[0] == "up":
     name.write_text(next(a.split("=", 1)[1] for a in args if a.startswith("--hostname=")))
 with (here / "calls.jsonl").open("a") as f:
     f.write(json.dumps({{"prog": "tailscale", "args": args, "device": name.read_text()}}) + "\\n")
-if args[0] == "up":
+if args[0] == "up" and (here / "silent").exists():
+    (here / "waiting").write_text("")
+    while True:
+        with socket.socket(socket.AF_UNIX) as probe:
+            if probe.connect_ex(sock):
+                sys.exit("tailscaled is gone")
+        time.sleep(0.05)
+signed_in = pathlib.Path(pathlib.Path(sock).with_name("statedir").read_text()) / "tailscaled.state"
+if args[0] == "up" and not any(a.startswith("--auth-key=") for a in args):
+    if (here / "no_network").exists():
+        print("timeout waiting for Tailscale service to enter a Running state", file=sys.stderr)
+        sys.exit(1)
+    if (here / "forgotten").exists() or not signed_in.exists():
+        print("To authenticate, visit:\\n\\n\\thttps://login.tailscale.com/a/0123", file=sys.stderr)
+        sys.exit(1)
+elif args[0] == "up":
     key_file = next(a for a in args if a.startswith("--auth-key=file:")).split(":", 1)[1]
     key = pathlib.Path(key_file).read_text()
     with (here / "keys").open("a") as f:
@@ -103,6 +122,7 @@ if args[0] == "up":
     if (here / "refuse").exists():
         print("backend error: invalid key: " + key + " not valid", file=sys.stderr)
         sys.exit(1)
+    signed_in.write_text("{{}}")
 if args[0] == "funnel" and "off" not in args and (here / "no_funnel").exists():
     print('Funnel not available; "funnel" node attribute not set. See the tailnet policy.',
           file=sys.stderr)
@@ -140,6 +160,22 @@ class FakeTailscale:
     def refuse_keys(self) -> None:
         (self.bin / "refuse").write_text("")
 
+    def forget(self) -> None:
+        """Tailscale no longer knows the device: it needs the key."""
+        (self.bin / "forgotten").write_text("")
+
+    def silence(self) -> Path:
+        """``up`` gets no answer; the file returned appears once it waits for one."""
+        (self.bin / "silent").write_text("")
+        return self.bin / "waiting"
+
+    def network(self, up: bool) -> None:
+        """Whether ``up`` without a key reaches Tailscale."""
+        if up:
+            (self.bin / "no_network").unlink()
+        else:
+            (self.bin / "no_network").write_text("")
+
     def no_funnel(self) -> None:
         (self.bin / "no_funnel").write_text("")
 
@@ -170,7 +206,7 @@ class FakeTailscale:
         ]
 
     def api_socket(self, device: str | None = None) -> Path:
-        (daemon,) = self.daemons(device)
+        *_, daemon = self.daemons(device)  # the newest
         return Path(next(a.split("=", 1)[1] for a in daemon["args"] if a.startswith("--socket=")))
 
     def asked(self) -> list[dict[str, str]]:

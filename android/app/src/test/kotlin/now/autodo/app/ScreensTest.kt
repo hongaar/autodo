@@ -106,6 +106,22 @@ class ScreensTest {
         draw(Robolectric.buildActivity(ConnectActivity::class.java).setup().get(), "connect-nl")
     }
 
+    private fun opensThePolicy(activity: AppCompatActivity, link: Int) {
+        activity.findViewById<Button>(link).performClick()
+        val opened = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened.action)
+        assertEquals("https://autodo.now/docs/privacy/", opened.dataString)
+        assertNull("the phone picks the browser", opened.component)
+    }
+
+    @Test
+    @Spec("APP-010.a")
+    fun the_privacy_policy_opens_in_the_browser() {
+        opensThePolicy(Robolectric.buildActivity(ConnectActivity::class.java).setup().get(), R.id.connect_policy)
+        connectedPhone()
+        opensThePolicy(Robolectric.buildActivity(PhoneActivity::class.java).setup().get(), R.id.phone_policy)
+    }
+
     @Test
     fun outOfReach() {
         val activity = Robolectric.buildActivity(ConnectActivity::class.java).setup().get()

@@ -8,7 +8,6 @@ from playwright.sync_api import Browser, expect
 from tests.e2e.test_app import PHONE, App, app, log_in, new_context  # noqa: F401 - fixture
 
 SECTIONS = [
-    "What I did",
     "What I may do",
     "What I know",
     "Connections",
@@ -16,6 +15,7 @@ SECTIONS = [
     "Regional settings",
     "Privacy",
     "This installation",
+    "Logbook",
     "Settings",
 ]
 

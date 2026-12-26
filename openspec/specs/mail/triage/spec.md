@@ -422,11 +422,11 @@ An opened mail SHALL show every open todo that follows it up, each with `Show me
 - **THEN** its eval set SHALL hold at least 10 synthetic event cases, among them one with no event and one cancellation
 
 ### Requirement: MTR-033 Make a todo from a mail
-An opened mail without an open todo SHALL offer `Make a todo from this`, unless its question (BRF-025) proposes
-a todo. It SHALL ask `mail.extract_actions` saying a todo is wanted, whatever MTR-016 says, and
-make its first todo (else one titled with the subject) as the user. The mail SHALL become `action` (MTR-008) and an example
-with that todo, and SHALL not be read for todos again. Undo SHALL remove the
-todo and restore category and example. A mail with an open todo SHALL refuse it.
+An opened mail SHALL offer `Make a todo from this` unless it has an open or done todo, its question (BRF-025)
+proposes one, or a press on its todo left a line. It SHALL ask `mail.extract_actions` saying a todo is wanted,
+whatever MTR-016 says, and make its first todo (else one titled with the subject) as the user. The mail SHALL
+become `action` (MTR-008) and an example with that todo, and SHALL not be read for todos again. Undo SHALL
+remove the todo and restore category and example.
 
 #### Scenario: MTR-033.a A todo from a mail for reading
 - **GIVEN** the mail `Free slots in January` from `garage@example.com` in `Household`, sorted `fyi` without a todo, `Todos from mail` in `Household` at `Never`, and a fake model that extracts `Book the car inspection`
@@ -447,6 +447,16 @@ todo and restore category and example. A mail with an open todo SHALL refuse it.
 - **GIVEN** the mail `Free slots in January` without a todo, and on Today the proposal to add the todo `Book the car inspection` from it
 - **WHEN** a user opens the mail, answers `No` there, and the mail is read again
 - **THEN** the mail SHALL first NOT offer `Make a todo from this`, and SHALL offer it after the answer
+
+#### Scenario: MTR-033.e Not for a mail whose todo is done
+- **GIVEN** the mail `Renewal 2027` followed up by the open todo `Sign the daycare renewal`
+- **WHEN** a user marks the todo as done on the opened mail, opens the mail again, and the Mail API is asked to make a todo from it
+- **THEN** the mail SHALL show one `To do` section, with the done line and its Undo, SHALL NOT offer `Make a todo from this` either time, and the Mail API SHALL refuse with no new todo
+
+#### Scenario: MTR-033.f A removed todo makes room for another
+- **GIVEN** the mail `Renewal 2027` followed up by the open todo `Sign the daycare renewal`
+- **WHEN** a user presses `Don't make todos like this` on the todo opened from the mail, and opens the mail again
+- **THEN** the mail SHALL first show one `To do` section, with the removed line and its Undo and no `Make a todo from this`, and SHALL offer it when opened again
 
 ### Requirement: MTR-034 Which area is this mail for
 When `scope.assign` left a mail in its connection's default area unsure (SCP-007.c), the mail is triaged `action` or `document`, it did not come in with a backfill, and there is more than one area, Today SHALL show a question card that asks which area the mail from its sender is for, with the mail's one line as why and every area as an answer, the area it sits in last, each with its area's colour.

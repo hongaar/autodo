@@ -175,6 +175,9 @@ tailnet. Only your own devices on it reach me, and they still log in. Nothing of
    is a public one, so there's nothing to trust by hand, and you can [install me as an app](/docs/getting-started/#app)
    and add a passkey there too.
 
+After an update or a restart I come back at that address by myself, still locked, so you can log in from anywhere. If
+I don't, for example because you removed me from your tailnet, log in once on your home network.
+
 To decide which of your devices may reach me, limit `tag:autodo` in your tailnet policy under **Access
 controls**. This works the same on a laptop as on a NAS.
 

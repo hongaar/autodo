@@ -3,7 +3,6 @@ import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react
 import { RouterProvider } from "react-router/dom";
 import { LanguageContext, pageLanguage } from "./i18n";
 import { LiveProvider } from "./live";
-import { withMoves } from "./moves";
 import { screenRoutes } from "./routes";
 import { Shell } from "./Shell";
 import { ShellProvider, useShell } from "./shell-state";
@@ -26,7 +25,7 @@ function WithLanguage({ children }: { children: ReactNode }) {
 
 /** The app in the browser. */
 export function App() {
-  const [router] = useState(() => withMoves(createBrowserRouter(routeObjects())));
+  const [router] = useState(() => createBrowserRouter(routeObjects()));
   return (
     <LiveProvider>
       <ShellProvider>

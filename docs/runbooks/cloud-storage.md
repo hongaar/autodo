@@ -25,6 +25,6 @@ Everything but `vault.json` is encrypted by the vault.
 
 ## The sync
 
-`sync` runs every 15 minutes while the vault is unlocked: it uploads new objects and, when anything changed, an
+`sync` runs every hour (the setting `backup.every_minutes`) while the vault is unlocked: it uploads new objects and, when anything changed, an
 encrypted copy of the database and its manifest, then removes older copies. Only the newest copy is kept; older
 points in time are the provider's version history. Nothing checks the cloud copy on a schedule (constitution P8).

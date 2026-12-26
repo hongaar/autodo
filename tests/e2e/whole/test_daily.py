@@ -52,6 +52,7 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     expect(opened.get_by_role("region", name="To do")).to_contain_text("Sign the daycare renewal")
     paper = opened.get_by_role("link", name=re.compile("^Renewal-2027.pdf"))
     expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
+    opened.get_by_role("button", name="What happened").click()
     expect(opened).to_contain_text("Household. It is from De Kleine Beer")
     expect(
         opened.get_by_role("link", name=re.compile("Answer in your mail app"))
@@ -62,6 +63,30 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     expect(opened).to_contain_text("I put it away when its todos are done.")
     paper.click()
     expect(page.get_by_role("region", name="De Kleine Beer, renewal 2027")).to_be_visible()
+
+
+@pytest.mark.spec("MTR-033.e", "MTR-033.f")
+@pytest.mark.parametrize("press", ["done", "dropped"])
+def test_one_to_do_section_after_its_todo_is_closed(world: World, press: str) -> None:
+    page = world.open("/mail")
+    page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
+    mail = page.get_by_role("region", name="Renewal 2027")
+    todos = mail.get_by_role("region", name="To do")
+    if press == "done":
+        todos.get_by_role("button", name=re.compile("I've signed it|It's done")).click()
+    else:
+        todos.get_by_role("button", name="How to sign").click()
+        page.get_by_role("button", name="Improve this").click()
+        page.get_by_role("button", name=re.compile("^Don't make todos like this")).click()
+    expect(todos.get_by_role("status").get_by_role("button", name="Undo")).to_be_visible()
+    # The answer that follows the press is in: the mail no longer waits for its todos.
+    expect(mail).not_to_contain_text("I put it away when its todos are done.")
+    expect(todos).to_have_count(1)
+    make = mail.get_by_role("button", name="Make a todo from this")
+    expect(make).to_have_count(0)
+    page.reload()
+    expect(mail.get_by_role("region", name="The mail")).to_be_visible()
+    expect(make).to_have_count(0 if press == "done" else 1)
 
 
 @pytest.mark.spec("MTR-024.b", "MTR-030.a")
@@ -185,6 +210,7 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
     opened = page.get_by_role("region", name="Eneco, bill for November")
     expect(opened).to_contain_text("142.10")
     expect(opened.get_by_role("link", name="Your bill for November")).to_be_visible()
+    opened.get_by_role("button", name="What happened").click()
     expect(opened).to_contain_text("Household, Bills, Energy. It is matched to the direct debit")
     opened.get_by_role("button", name="Correct: Amount").click()
     field = opened.get_by_role("textbox", name="The right amount")
@@ -198,6 +224,7 @@ def test_a_paper_moved_into_a_new_folder(world: World) -> None:
     page = world.open("/papers/folders/bills/energy")
     page.get_by_role("button", name="Eneco, bill for November").click()
     opened = page.get_by_role("region", name="Eneco, bill for November")
+    opened.get_by_role("button", name="Improve this").click()
     opened.get_by_role("button", name="Move", exact=True).click()
     picker = opened.get_by_role("group", name="Move it to")
     expect(picker.locator('[data-move-folder="Bills"]')).to_contain_text("Now here")
@@ -206,6 +233,7 @@ def test_a_paper_moved_into_a_new_folder(world: World) -> None:
     picker.get_by_placeholder("A name").fill("Water")
     picker.get_by_role("button", name="Move to Bills, Water").click()
     expect(opened.get_by_role("status")).to_contain_text("Moved to Bills, Water.")
+    opened.get_by_role("button", name="What happened").click()
     expect(opened).to_contain_text("Household, Bills, Water.")
     opened.get_by_role("button", name="Undo").click()
     expect(opened).to_contain_text("Household, Bills, Energy.")
@@ -216,6 +244,7 @@ def test_a_paper_removed_and_put_back(world: World) -> None:
     page = world.open("/papers/folders/school")
     page.get_by_role("button", name="De Regenboog, trip form").click()
     opened = page.get_by_role("region", name="De Regenboog, trip form")
+    opened.get_by_role("button", name="Improve this").click()
     opened.get_by_role("button", name="Remove").click()
     note = page.get_by_role("status").filter(has_text="Removed De Regenboog, trip form.")
     expect(note).to_be_visible()
@@ -229,6 +258,7 @@ def test_a_bill_says_until_when_it_is_kept(world: World) -> None:
     page = world.open("/papers/folders/bills/energy")
     page.get_by_role("button", name="Eneco, bill for November").click()
     opened = page.get_by_role("region", name="Eneco, bill for November")
+    opened.get_by_role("button", name="Improve this").click()
     expect(opened.locator("[data-kept]")).to_contain_text("Kept until December 31, 2033")
     expect(opened.get_by_role("button", name="Remove")).to_have_count(0)
 
@@ -238,6 +268,7 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     page = world.open("/papers/folders/bills/health")
     page.get_by_role("button", name="Tandartspraktijk Linde, bill 2026-1187").click()
     opened = page.get_by_role("region", name="Tandartspraktijk Linde, bill 2026-1187")
+    opened.get_by_role("button", name="Improve this").click()
     opened.get_by_role("button", name="Move", exact=True).click()
     picker = opened.get_by_role("group", name="Move it to")
     picker.get_by_role("radio", name="Business").click()
@@ -247,6 +278,7 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     picker.get_by_role("radio", name="Costs").click()
     picker.get_by_role("button", name="Move to Business, Receipts, Costs").click()
     expect(opened.get_by_role("status")).to_contain_text("Moved to Business, Receipts, Costs.")
+    opened.get_by_role("button", name="What happened").click()
     expect(opened).to_contain_text("Business, Receipts, Costs.")
     opened.get_by_role("button", name="Undo").click()
     expect(opened).to_contain_text("Household, Bills, Health.")
@@ -300,6 +332,7 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
     page.get_by_role("radio", name=re.compile("^Put away")).click()
     page.get_by_role("link", name=re.compile("^Eneco")).click()
     opened = page.get_by_role("region", name="Your bill for November")
+    opened.get_by_role("button", name="Improve this").click()
     opened.get_by_role("button", name="Move to another area").click()
     group = opened.get_by_role("group", name="Move it to")
     expect(group).to_contain_text("With it: its paper, to the same folder.")
@@ -312,9 +345,9 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
     expect(opened.get_by_role("status")).to_have_count(0)
     expect(opened.locator("p").filter(has_text="Household")).not_to_have_count(0)
     paper.click()
-    expect(page.get_by_role("region", name="Eneco, bill for November")).to_contain_text(
-        "Household, Bills, Energy."
-    )
+    opened_paper = page.get_by_role("region", name="Eneco, bill for November")
+    opened_paper.get_by_role("button", name="What happened").click()
+    expect(opened_paper).to_contain_text("Household, Bills, Energy.")
 
 
 # ── Money ────────────────────────────────────────────────────────────────────────

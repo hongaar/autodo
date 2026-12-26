@@ -393,7 +393,7 @@ def test_the_key_is_never_shown(
     assert seen[-1]["public_problem"] == "key_refused"
     for path in (
         "/api/office/connections",
-        "/api/office/installation/changes",
+        "/api/office/logbook",
         "/api/office/installation/health",
     ):
         answer = app.get(path)

@@ -10,6 +10,7 @@
     <string name="connect_scanning">Point the camera at the code in autodo.</string>
     <string name="connect_type"><u>Type the address instead</u></string>
     <string name="connect_reach">Your phone has to reach autodo: at home, or from anywhere with Tailscale on.</string>
+    <string name="privacy_policy"><u>Privacy policy</u></string>
     <string name="back">Back</string>
     <string name="type_title">Type the address</string>
     <string name="type_how">The address autodo shows under Add a phone, in Your profile.</string>

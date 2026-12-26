@@ -73,7 +73,7 @@ class WhereAndWhy(Model):
 
 
 class Line(Model):
-    """One line on the receipt or in What I did: one thing autodo did (ACT-009). The frontend
+    """One line on the receipt: one thing autodo did (ACT-009). The frontend
     writes the sentence from ``code``, ``count`` and ``titles``."""
 
     id: str
@@ -83,7 +83,7 @@ class Line(Model):
     how: Literal["own", "asked"]
     """``own``: autodo did it on its own; ``asked``: after the person said yes."""
     code: str
-    """What kind of thing it was: a kind's name code, ``backup`` or ``stepped_down``."""
+    """What kind of thing it was: a kind's name code, or ``stepped_down``."""
     titles: list[str]
     """What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's
     name code."""

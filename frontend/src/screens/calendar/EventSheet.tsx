@@ -6,7 +6,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { CopyRow, GoLink } from "../../ui/Copy";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
-import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
+import { InShort, PLACE_ICON, Related, Section, SheetFoot } from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
@@ -183,7 +183,9 @@ export function EventSheet({
           }))}
         />
         {note && <DoneLine stamp={note.stamp} text={note.text} onUndo={note.undo} />}
-        <WhatHappened item={event.id} seen={opened} onChange={found.reload} />
+        <SheetFoot>
+          <WhatHappened item={event.id} seen={opened} onChange={found.reload} />
+        </SheetFoot>
         <div className={styles.quiet}>
           <button type="button" onClick={() => acts.change(event)}>
             {t("calendar.event.change")}

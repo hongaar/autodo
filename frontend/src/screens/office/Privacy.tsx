@@ -99,7 +99,7 @@ export function Privacy() {
                     aria-expanded={open === s.id}
                     onClick={() => setOpen(open === s.id ? null : s.id)}
                   >
-                    {open === s.id ? t("did.close") : t("privacy.sent.show")}
+                    {open === s.id ? t("office.close") : t("privacy.sent.show")}
                   </TextButton>
                 }
               >

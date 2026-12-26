@@ -16,6 +16,7 @@ import pytest
 
 from autodo.adapters.mail.imap import ImapSource
 from autodo.adapters.scheduler import Scheduler
+from autodo.core.generations import PUBLISHED
 from autodo.core.jobs import JobStatus
 from autodo.core.objects import ObjectStore
 from autodo.instance import Instance
@@ -25,6 +26,7 @@ from tests.fixtures.instance import PASSWORD, Clock, claim
 from tests.fixtures.mail import PASS, USER, Tls, tls
 from tests.fixtures.ports import closed_port
 from tests.fixtures.scopes import line
+from tests.fixtures.sharing import connect_google
 from tests.fixtures.synthetic.mail import message, numbered
 
 SWEEP = "mail-sweep"
@@ -625,6 +627,27 @@ def test_the_sweep_runs_every_interval(mailed: Mailed) -> None:
     assert scheduler.run_due() == [SWEEP]
     assert started == [SWEEP, SWEEP, SWEEP]
     assert any(e == "mail.interval minutes=60 old=15" for e in mailed.events())
+
+
+@pytest.mark.spec("STO-028.a")
+def test_looking_for_mail_publishes_no_backup(mailed: Mailed) -> None:
+    instance = mailed.instance
+    connect_google(instance)
+    mailed.add()
+    with instance.store.session() as session:
+        session.set_calendar_feed("alex", "synthetic-hash", None, mailed.clock())
+    mailed.sweep()
+    assert instance.run_job("sync").message.startswith(PUBLISHED)
+
+    mailed.clock.advance(minutes=15)
+    assert mailed.sweep()[0] is JobStatus.SUCCEEDED
+    with instance.store.session() as session:
+        session.calendar_fetched("alex", mailed.clock(), "synthetic calendar app")
+    assert instance.run_job("sync").message.startswith("everything is up to date")
+
+    _deliver(mailed.server, numbered(1))
+    mailed.sweep()
+    assert instance.run_job("sync").message.startswith(PUBLISHED)
 
 
 def test_a_mailbox_tied_to_another_instance_is_not_swept(mailed: Mailed) -> None:

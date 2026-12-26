@@ -127,7 +127,6 @@
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--quick) var(--ease);
 }
 
 .count {

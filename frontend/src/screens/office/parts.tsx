@@ -139,6 +139,18 @@ export function SectionHead({
   );
 }
 
+/** A time in the user's time zone as its clock on the wall, for `useFormat`, which writes times as they are. */
+export function wallClock(iso: string): string {
+  return `${iso.slice(0, 19)}Z`;
+}
+
+/** How many days before today a day of the user's time zone is. */
+export function daysAgo(iso: string): number {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - Date.parse(iso.slice(0, 10))) / 86_400_000);
+}
+
 export function useFormat() {
   const language = useContext(LanguageContext);
   const locale = language === "nl" ? "nl-NL" : "en-GB";
@@ -149,6 +161,13 @@ export function useFormat() {
     time: (iso: string) => clock(new Date(iso), locale, { timeZone: "UTC" }),
     day: (iso: string) =>
       new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
+    weekday: (iso: string) =>
+      new Date(iso).toLocaleDateString(locale, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
     seconds: (ms: number) =>
       (ms / 1000).toLocaleString(locale, {
         style: "unit",

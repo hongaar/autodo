@@ -1,14 +1,15 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useContext, useLayoutEffect, useRef } from "react";
 import { still, textZoom } from "./motion";
+import { canAnimate } from "./picture";
+import { StepsContext } from "./useDeal";
 
-/** What was current last, for a row that is made anew with each page (the Back office's sections). */
-const remembered = new Map<string, string>();
-const HOP_MS = 380;
+const HOP_MS = 320;
 
 /**
- * The marker behind the current one of a row (a place, a folder, a section) hops along (UIX-033): it stretches to
- * the next one and snaps in. Each choice carries `data-hop` with its value. The marker is there only while it
- * hops; before and after, the current one simply has its own background.
+ * The ink behind the current one of a row (a place, a folder, a section) hops along (UIX-033). While it does, a copy
+ * of the row in the current one's colours lies over it, and only the part under the ink shows: so every word the ink
+ * passes stays readable. Each choice carries `data-hop` with its value. A row that is made anew on each page (the Back
+ * office's sections) has a `name` to be remembered by.
  */
 export function useHop<T extends HTMLElement>(
   current: string | null | undefined,
@@ -16,64 +17,72 @@ export function useHop<T extends HTMLElement>(
 ): RefObject<T | null> {
   const row = useRef<T>(null);
   const last = useRef<string>(undefined);
+  const steps = useContext(StepsContext);
   useLayoutEffect(() => {
-    const before = name ? remembered.get(name) : last.current;
-    if (current == null) return;
-    last.current = current;
-    if (name) remembered.set(name, current);
+    const before = last.current ?? (name ? steps.get(`hop:${name}`) : undefined);
+    last.current = current ?? undefined;
+    if (name && current != null) steps.set(`hop:${name}`, current);
     const box = row.current;
-    if (!box || before === undefined || before === current || still()) return;
-    const find = (value: string) => box.querySelector<HTMLElement>(`[data-hop="${CSS.escape(value)}"]`);
+    if (!box || before === undefined || current == null || before === current) return;
+    if (still() || !canAnimate()) return;
+    const find = (value: unknown) =>
+      box.querySelector<HTMLElement>(`[data-hop="${CSS.escape(String(value))}"]`);
     const [from, to] = [find(before), find(current)];
-    if (!from || !to || !box.animate) return;
+    if (!from || !to) return;
     const zoom = textZoom();
     const edge = box.getBoundingClientRect();
-    const place = (el: HTMLElement) => {
+    const [width, height] = [box.scrollWidth, box.scrollHeight];
+    /** A choice's place in the row, as the four sides cut off around it. */
+    const around = (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
-      const x = (r.left - edge.left) / zoom + box.scrollLeft - box.clientLeft;
-      const y = (r.top - edge.top) / zoom + box.scrollTop - box.clientTop;
-      return { x, y, right: x + r.width / zoom, bottom: y + r.height / zoom };
+      const left = (r.left - edge.left) / zoom + box.scrollLeft - box.clientLeft;
+      const top = (r.top - edge.top) / zoom + box.scrollTop - box.clientTop;
+      return [top, width - left - r.width / zoom, height - top - r.height / zoom, left];
     };
-    const [a, b] = [place(from), place(to)];
-    const both = {
-      x: Math.min(a.x, b.x),
-      y: Math.min(a.y, b.y),
-      right: Math.max(a.right, b.right),
-      bottom: Math.max(a.bottom, b.bottom),
-    };
-    const frame = (r: typeof a) => ({
-      transform: `translate(${r.x}px, ${r.y}px)`,
-      width: `${r.right - r.x}px`,
-      height: `${r.bottom - r.y}px`,
+    const [a, b] = [around(from), around(to)];
+    const both = a.map((side, i) => Math.min(side, b[i] as number));
+    const look = getComputedStyle(to);
+    const cut = (sides: number[]) => ({
+      clipPath: `inset(${sides.map((side) => `${side.toFixed(2)}px`).join(" ")} round ${look.borderRadius})`,
     });
-    const ink = document.createElement("span");
+    const ink = box.cloneNode(true) as HTMLElement;
+    for (const el of [ink, ...ink.querySelectorAll("[id], [data-hop]")]) {
+      el.removeAttribute("id");
+      el.removeAttribute("data-hop");
+    }
     ink.dataset.hopInk = "";
     ink.setAttribute("aria-hidden", "true");
-    // The colour it ends on, not the one a running change of background happens to be at.
-    to.style.transition = "none";
-    const look = getComputedStyle(to);
-    ink.style.background = look.backgroundColor;
-    ink.style.borderRadius = look.borderRadius;
-    to.style.transition = "";
+    ink.inert = true;
+    Object.assign(ink.style, {
+      width: `${width}px`,
+      height: `${height}px`,
+      background: look.backgroundColor,
+      color: look.color,
+      maskImage: "none",
+      overflow: "hidden",
+      border: "none",
+    });
+    box.style.setProperty("--hop-plain", getComputedStyle(from).color);
     box.append(ink);
     box.dataset.hopping = "";
     const hop = ink.animate(
       [
-        { ...frame(a), easing: "cubic-bezier(0.5, 0, 0.6, 1)" },
-        { ...frame(both), offset: 0.42, easing: "cubic-bezier(0.2, 1.3, 0.5, 1)" },
-        frame(b),
+        { ...cut(a), easing: "cubic-bezier(0.5, 0, 0.7, 0.6)" },
+        { ...cut(both), offset: 0.4, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+        cut(b),
       ],
       { duration: HOP_MS, fill: "both" },
     );
     const done = () => {
       ink.remove();
-      if (!box.querySelector("[data-hop-ink]")) delete box.dataset.hopping;
+      delete box.dataset.hopping;
+      box.style.removeProperty("--hop-plain");
     };
     hop.onfinish = done;
     return () => {
       hop.cancel();
       done();
     };
-  }, [current, name]);
+  }, [current, name, steps]);
   return row;
 }

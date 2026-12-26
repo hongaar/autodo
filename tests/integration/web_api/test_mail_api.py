@@ -440,6 +440,23 @@ def test_no_todo_made_from_a_mail_with_an_open_todo(m: Mail) -> None:
     assert len(t.instance.todos.following(int(mail))) == 1
 
 
+@pytest.mark.spec("MTR-033.e", "MTR-033.f")
+@pytest.mark.parametrize(("press", "offered"), [("done", False), ("not-for-me", True)])
+def test_a_todo_from_a_mail_whose_todo_is_closed(m: Mail, press: str, offered: bool) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign the renewal")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.deliver(RENEWAL, sender="De Kleine Beer <info@example.com>")
+    t.sweep()
+    mail = m.id(RENEWAL)
+    (todo,) = t.instance.todos.following(int(mail))
+    assert m.post(f"/api/today/cards/todo:{todo.item_id}/{press}").status_code == 200
+    assert m.client.get(f"/api/mail/{mail}").json()["can_make_todo"] is offered
+    if not offered:
+        assert m.post(f"/api/mail/{mail}/todo").status_code == 409
+        assert len(t.instance.todos.following(int(mail))) == 1
+
+
 @pytest.mark.spec("MTR-022.b")
 def test_no_gist_no_gist_line(m: Mail) -> None:
     m.t.deliver("Your bill for November")

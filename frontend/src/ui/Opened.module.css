@@ -1,15 +1,19 @@
+/* A frame around its content: while it grows out of its row (`grow.ts`) only the frame changes size. */
 .opened {
   position: fixed;
   z-index: 20;
-  display: flex;
-  flex-direction: column;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: clip;
   background: var(--sheet);
   color: var(--ink);
 }
 
-.full {
-  inset: 0;
-  animation: from-right var(--slow) var(--ease) both;
+.inside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* A card on a sheet takes the paper, or it would be the sheet's own colour and vanish. */
@@ -18,40 +22,39 @@
   top: 12px;
   right: 12px;
   bottom: 12px;
-  width: 456px;
+  --width: 456px;
+  width: var(--width);
   max-width: calc(100vw - 24px);
   border: 2px solid var(--ink);
   border-radius: var(--radius-bar);
-  animation: from-right var(--slow) var(--ease) both;
 }
 
 /* Something to read takes 40% of a wide window, from 456 to 720px (UIX-031). */
 .side.reading {
-  width: clamp(456px, 40vw, 720px);
-}
-
-@keyframes from-right {
-  from {
-    transform: translateX(105%);
-  }
-}
-
-/* Closing slides out the way it came (prototype .a-slideout: 0.24s ease-in). */
-.closing {
-  animation: to-right calc(var(--slow) * 0.54) ease-in both;
-  pointer-events: none;
-}
-
-@keyframes to-right {
-  to {
-    transform: translateX(105%);
-  }
+  --width: clamp(456px, 40vw, 720px);
 }
 
 /* On a phone the opened thing is the paper, its panels are sheets, and its actions sit in an ink bar
    (prototype card-opened-phone). */
 .full {
+  width: 100%;
   background: var(--paper);
+}
+
+/* On its way it has the ink edge that the side sheet always has. */
+.full[data-growing] {
+  border: 2px solid var(--ink);
+}
+
+/* The content keeps the size it has in the whole sheet, whatever the frame's size is by then. */
+.side[data-growing] .inside {
+  width: calc(var(--width) - 4px);
+  height: calc(var(--screen) - 28px);
+}
+.full[data-growing] .inside {
+  width: calc(100vw / var(--text-zoom));
+  height: var(--screen);
+  margin: -2px;
 }
 
 .top {

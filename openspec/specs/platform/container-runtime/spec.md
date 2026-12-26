@@ -73,11 +73,11 @@ LAN access SHALL be off by default and SHALL be switched on with the setting `co
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-006 In-process scheduler
-While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `mail-sweep` per MIN-002, `inbox-sweep` 15 minutes. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
+While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` per STO-027 while cloud storage is connected, `mail-sweep` per MIN-002, `inbox-sweep` 15 minutes. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
 
 #### Scenario: CTR-006.a Jobs run on schedule
 - **GIVEN** an unlocked instance with cloud storage connected whose clock is advanced in steps
-- **WHEN** 15 minutes pass after the latest `sync` run started
+- **WHEN** 60 minutes pass after the latest `sync` run started
 - **THEN** `sync` SHALL start once, and its run SHALL be recorded with actor `job:<name>` as in JOB-001
 
 #### Scenario: CTR-006.b Catch-up after a stop

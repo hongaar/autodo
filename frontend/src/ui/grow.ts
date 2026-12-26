@@ -1,103 +1,144 @@
 /**
- * An opened sheet grows out of the row that was pressed, and shrinks back into it (UIX-034): a box runs between
- * the two places, and the sheet shows through it, held at the box's corner.
+ * An opened sheet grows out of the row that was pressed, and goes back into it when it closes (UIX-034). The sheet is
+ * a frame around its content: the frame itself runs from the row's place to its own, with a picture of the row on it
+ * that gives way to the sheet. Without a row on the screen it slides in and out on the right.
  */
-import { GROW_MS, SHRINK_MS, still, textZoom } from "./motion";
+import { still, textZoom } from "./motion";
+import { canAnimate, picture } from "./picture";
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
+const GROW_MS = 380;
+const SHRINK_MS = 280;
+const SLIDE_MS = 280;
+const EASE = "cubic-bezier(0.2, 0.75, 0.2, 1)";
 
-/** The row, card or event an opener belongs to; the opener itself when it stands alone. */
-export function rowOf(opener: Element | null): HTMLElement | null {
-  if (!(opener instanceof HTMLElement) || opener === document.body) return null;
-  return opener.closest<HTMLElement>("article, li") ?? opener;
+/** What was pressed last, by hand or by key: not every browser gives a pressed button the focus. */
+let pressed: { what: Element; at: number } | undefined;
+if (typeof window !== "undefined")
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (event.target instanceof Element) pressed = { what: event.target, at: performance.now() };
+    },
+    { capture: true },
+  );
+
+/** The row, card or event that was just pressed; the button or link itself when it stands alone. */
+export function pressedRow(): HTMLElement | null {
+  if (!pressed || performance.now() - pressed.at > 1000) return null;
+  return pressed.what.closest<HTMLElement>("article, li") ?? pressed.what.closest<HTMLElement>("button, a");
 }
 
 /** Whether a sheet can run to or from this row: it is on the page, and at least partly on the screen. */
 function within(row: HTMLElement | null): row is HTMLElement {
-  if (!row?.isConnected || !row.animate || still()) return false;
+  if (!row?.isConnected) return false;
   const r = row.getBoundingClientRect();
   return (
     r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
   );
 }
 
+/** A frame at this place on the screen, in the lengths of the page. */
+function frameAt(at: DOMRect): Keyframe {
+  const zoom = textZoom();
+  const { clientWidth, clientHeight } = document.documentElement;
+  return {
+    top: `${at.top / zoom}px`,
+    right: `${(clientWidth - at.right) / zoom}px`,
+    bottom: `${(clientHeight - at.bottom) / zoom}px`,
+    width: `${at.width / zoom}px`,
+  };
+}
+
 /**
- * Run `sheet` out of `row`, or back into it. Returns `false` when there is no row to run to (the sheet then
- * slides), else a way to stop early. It starts `since` ms along; `then` runs when it has arrived.
+ * Move `sheet` out of `row`, or back into it; the promise ends when it is there. A sheet that was still on its way
+ * out starts back from where it was (`was`).
  */
-export function run(
+function run(
   sheet: HTMLElement,
   row: HTMLElement | null,
   way: "out" | "back",
-  since: number,
-  then?: () => void,
-): false | (() => void) {
-  if (!within(row)) return false;
-  // Its own slide would shift the measure.
-  sheet.style.animation = "none";
-  const at = sheet.getBoundingClientRect();
-  const from = row.getBoundingClientRect();
+  was?: DOMRect,
+): Promise<unknown> {
+  const direction = way === "out" ? "normal" : "reverse";
+  if (!within(row)) {
+    const slide = sheet.animate(
+      { transform: ["translateX(105%)", "none"] },
+      {
+        duration: SLIDE_MS,
+        easing: way === "out" ? EASE : "cubic-bezier(0.1, 0.4, 0.5, 1)",
+        direction,
+        fill: "backwards",
+      },
+    );
+    return slide.finished;
+  }
   const zoom = textZoom();
-  const look = getComputedStyle(sheet);
-  const box = document.createElement("div");
-  box.dataset.grow = way;
-  box.setAttribute("aria-hidden", "true");
-  Object.assign(box.style, {
-    position: "fixed",
-    zIndex: "19",
-    boxSizing: "border-box",
-    pointerEvents: "none",
-    background: look.backgroundColor,
-    border: `2px solid ${look.color}`,
+  const at = row.getBoundingClientRect();
+  const look = getComputedStyle(row);
+  const from = { ...frameAt(at), borderRadius: look.borderRadius === "0px" ? "12px" : look.borderRadius };
+  const face = picture(row).box;
+  Object.assign(face.style, {
+    position: "absolute",
+    inset: "-2px auto auto -2px",
+    width: `${at.width / zoom}px`,
+    height: `${at.height / zoom}px`,
+    listStyle: "none",
   });
-  // Outside the body, which large text zooms, so its lengths are the measured ones.
-  document.documentElement.append(box);
-  const place = (r: Box, radius: string) => ({
-    left: `${r.left}px`,
-    top: `${r.top}px`,
-    width: `${r.width}px`,
-    height: `${r.height}px`,
-    borderRadius: radius,
-  });
-  const cut = (r: Box) => {
-    const right = Math.max(0, at.width - r.width) / zoom;
-    const bottom = Math.max(0, at.height - r.height) / zoom;
-    return {
-      transform: `translate(${(r.left - at.left) / zoom}px, ${(r.top - at.top) / zoom}px)`,
-      clipPath: `inset(0 ${right}px ${bottom}px 0 round 18px)`,
-    };
-  };
+  // It keeps the colour it has in its row: cards on a sheet have another.
+  face.style.setProperty("--card", look.getPropertyValue("--card") || "var(--sheet)");
+  sheet.append(face);
+  sheet.dataset.growing = way;
   const timing: KeyframeAnimationOptions = {
     duration: way === "out" ? GROW_MS : SHRINK_MS,
-    easing: way === "out" ? "cubic-bezier(0.3, 1.12, 0.4, 1)" : "cubic-bezier(0.4, 0, 0.3, 1)",
-    direction: way === "out" ? "normal" : "reverse",
-    fill: "both",
+    direction,
+    fill: "backwards",
   };
-  const end = look.borderRadius;
-  const running = [
-    box.animate([place(from, "18px"), place(at, end)], timing),
-    sheet.animate([cut(from), cut(at)], timing),
-    sheet.animate({ opacity: [0, 0, 1, 1], offset: [0, 0.1, 0.55, 1] }, { ...timing, easing: "linear" }),
-    box.animate({ opacity: [0, 1, 1], offset: [0, 0.08, 1] }, { ...timing, easing: "linear" }),
-  ];
-  for (const one of running) one.currentTime = since;
-  const clear = () => {
-    for (const one of running) one.cancel();
-    box.remove();
+  // Back, the timing runs in reverse and so does its easing: these start fast both ways.
+  const easing = way === "out" ? EASE : "cubic-bezier(0.8, 0, 0.8, 0.25)";
+  const frame = sheet.animate([from, was ? frameAt(was) : {}], { ...timing, easing });
+  face.animate({ opacity: [1, 1, 0, 0], offset: [0, 0.08, 0.35, 1] }, { ...timing, fill: "both" });
+  const done = () => {
+    face.remove();
+    delete sheet.dataset.growing;
   };
-  (running[1] as Animation).onfinish = () => {
-    if (way === "out") {
-      clear();
-      return;
-    }
-    // Back in its row the sheet is clear already, and stays so until its caller takes it away.
-    box.remove();
-    then?.();
-  };
-  return clear;
+  // Back in its row, the sheet stays as it is until it is taken away.
+  if (way === "out") void frame.finished.then(done, done);
+  return frame.finished;
+}
+
+/** A sheet that is gone from the page and whose picture has yet to leave. */
+let leaving: { of: HTMLElement; drop: () => void } | undefined;
+
+/** A sheet opens. In the place of one that closes at the same moment without a row of its own, it is simply there. */
+export function open(sheet: HTMLElement, row: HTMLElement | null): void {
+  const before = leaving;
+  leaving = undefined;
+  if (still() || !canAnimate() || (before && (before.of === sheet || !within(row)))) {
+    before?.drop();
+    return;
+  }
+  // The one that was open lies under it until it is there.
+  const there = run(sheet, row, "out");
+  void there.catch(() => undefined).then(() => before?.drop());
+}
+
+/** A sheet closes, however that came about: its picture goes back into its row while the page is already yours. */
+export function close(sheet: HTMLElement, row: HTMLElement | null): void {
+  if (still() || !canAnimate()) return;
+  const was = sheet.dataset.growing ? sheet.getBoundingClientRect() : undefined;
+  const { box, hang } = picture(sheet);
+  const old = box.firstElementChild as HTMLElement;
+  // A sheet that closes while it grows: only its content is taken along.
+  for (const extra of old.querySelectorAll(":scope > [data-picture]")) extra.remove();
+  box.dataset.picture = "sheet";
+  hang();
+  const drop = () => box.remove();
+  const mine = { of: sheet, drop };
+  leaving = mine;
+  // Once this change is on the page, the row is there or it is not, and another sheet has opened or it has not.
+  queueMicrotask(() => {
+    if (leaving !== mine) return;
+    leaving = undefined;
+    run(old, row, "back", was).then(drop, drop);
+  });
 }

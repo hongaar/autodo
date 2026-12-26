@@ -23,6 +23,7 @@ import shutil
 import threading
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -42,6 +43,7 @@ from autodo.core import generations, objects, redaction
 from autodo.core.generations import GenerationId, Manifest, Observed
 from autodo.core.jobs import INTERRUPTED, JobFailed
 from autodo.core.lease import merged
+from autodo.core.scheduler import BACKUP_DEFAULT, BACKUP_SETTING
 from autodo.core.vault import Keys
 from autodo.ports.cloud import (
     CloudDriver,
@@ -628,6 +630,12 @@ class CloudService:
         self.backend().put(generations.VAULT_HEADER, header)
 
     # ── jobs ────────────────────────────────────────────────────────────────
+    def interval(self) -> timedelta:
+        """How often ``sync`` runs (STO-027)."""
+        with self.instance.store.session() as session:
+            raw = session.get_setting(BACKUP_SETTING)
+        return timedelta(minutes=int(raw) if raw else BACKUP_DEFAULT)
+
     def work(self, job: str, interrupted: Callable[[], bool]) -> Callable[[], str]:
         if job != "sync":
             raise ValueError(f"unknown job {job}")
@@ -770,6 +778,6 @@ class CloudService:
         except StorageError as exc:
             raise JobFailed(str(exc)) from None
         return (
-            f"published generation {gen.seq}: {sum(manifest.row_counts.values())} rows, "
+            f"{generations.PUBLISHED} {gen.seq}: {sum(manifest.row_counts.values())} rows, "
             f"{len(listed)} objects ({uploaded} uploaded), to {self.label()}"
         )

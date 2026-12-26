@@ -13,7 +13,6 @@
 html {
   background: var(--paper);
   color: var(--ink);
-  transition: background-color var(--slow) var(--ease);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -131,49 +130,5 @@ button:active:not(:disabled) {
     height: 6px;
     background: var(--edge-of-stock);
     pointer-events: none;
-  }
-}
-
-/*
- * Opening and leaving Find (SRH-017, guidelines §4 Motion): the find field stays where it is, the page you were on
- * sinks away and the next one rises in. React names the page under the field (Shell's `Moving`); the rest of the
- * frame, the find field's strip above all, does not move, so it swaps at once.
- */
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-group(find-field),
-::view-transition-old(find-field),
-::view-transition-new(find-field),
-::view-transition-group(.find-move) {
-  animation: none;
-}
-::view-transition-old(.find-move) {
-  animation: find-move-out 0.15s var(--ease) both;
-}
-::view-transition-new(.find-move) {
-  animation: find-move-in var(--quick) var(--ease) 0.1s both;
-}
-@keyframes find-move-out {
-  to {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@keyframes find-move-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-:root[data-motion="off"]::view-transition-group(*),
-:root[data-motion="off"]::view-transition-old(*),
-:root[data-motion="off"]::view-transition-new(*) {
-  animation: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }

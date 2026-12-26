@@ -48,6 +48,9 @@ CONNECTIONS = 16
 BIND_SECONDS = 5.0
 RETRY_SECONDS = 30.0
 """When the port is held by another program, how soon to try it again."""
+RECONNECT_SECONDS = 30.0
+"""After a restart, how soon to try Tailscale again while autodo is locked: the network of a machine
+that just started may come up later than autodo."""
 HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
@@ -194,6 +197,7 @@ class PublicFeedListener:
         self._key: str | None = None
         self._publishing: threading.Thread | None = None
         self._retry: threading.Timer | None = None
+        self._stopping = threading.Event()
         self._lock = threading.Lock()
 
     def _audit(self, code: str, host: str | None) -> None:
@@ -242,6 +246,25 @@ class PublicFeedListener:
                 self._key = None
                 self.publisher.stop()
 
+    def reconnect(self) -> None:
+        """After a start: open the app on the tailnet again while autodo is locked, so that someone
+        away from home can log in (WEB-009.a). In the background, until it is up or someone logs in;
+        from then on :meth:`sync` decides."""
+        instance = self.instance
+        port = self.app_port
+        if port is None or instance.unlocked:
+            return
+        if not (instance.claimed() and instance.settings.tailnet):
+            return
+
+        def run() -> None:
+            while not instance.unlocked and self.publisher.app.reconnect(port):
+                if self._stopping.wait(RECONNECT_SECONDS):
+                    return
+
+        self._publishing = threading.Thread(target=run, name="tailscale-reconnect", daemon=True)
+        self._publishing.start()
+
     def _publish(self, key: str, feed: int | None, app: int | None) -> None:
         """Bring Tailscale up in the background: an answer to the switch doesn't wait for it."""
         thread = threading.Thread(
@@ -259,12 +282,14 @@ class PublicFeedListener:
             self._publishing.join(timeout)
 
     def stop(self) -> None:
+        self._stopping.set()
+        self.publisher.interrupt()
         with self._lock:
             if self._retry is not None:
                 self._retry.cancel()
                 self._retry = None
             self.wait()
-            self.publisher.stop()
+            self.publisher.close()
             self._key = None
             self._stop()
 

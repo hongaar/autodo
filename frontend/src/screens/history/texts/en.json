@@ -1,9 +1,6 @@
 {
   "history.title": "What happened",
   "history.you": "You",
-  "history.show_all.one": "Show the step",
-  "history.show_all.other": "Show all {count} steps",
-  "history.show_less": "Show less",
   "history.learned": "Learned from you",
   "history.learned.why.one": "You corrected {count} mail from this sender before.",
   "history.learned.why.other": "You corrected {count} mails from this sender before.",

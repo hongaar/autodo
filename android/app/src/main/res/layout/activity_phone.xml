@@ -140,6 +140,12 @@
                     android:layout_marginTop="4dp"
                     android:alpha="0.85"
                     android:textIsSelectable="true" />
+
+                <Button
+                    android:id="@+id/phone_policy"
+                    style="@style/Autodo.Quiet"
+                    android:text="@string/privacy_policy"
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <View

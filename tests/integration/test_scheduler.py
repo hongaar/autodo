@@ -12,9 +12,10 @@ import pytest
 from autodo.adapters import processes
 from autodo.adapters.scheduler import Scheduler
 from autodo.core.jobs import INTERRUPTED, JobFailed
-from autodo.core.scheduler import CATCH_UP_DELAY, CLOUD_INTERVALS, INTERVALS
+from autodo.core.scheduler import CATCH_UP_DELAY, INTERVALS
 from autodo.instance import Instance
 from autodo.ports.jobs import JOBS, JobRun, JobStatus
+from autodo.settings import Kept
 from tests.fixtures.cloud import fake_google
 from tests.fixtures.instance import PASSWORD, Claimed, Clock, claim, reopen
 
@@ -49,9 +50,9 @@ def test_jobs_run_on_schedule(claimed: Claimed) -> None:
     scheduler = _scheduler(instance, clock)
 
     assert scheduler.run_due() == ["sync", "memory-update", "deadlines"]
-    clock.advance(minutes=14)
+    clock.advance(minutes=59)
     assert scheduler.run_due() == []
-    clock.now = start + CLOUD_INTERVALS["sync"]
+    clock.now = start + timedelta(minutes=60)
     assert scheduler.run_due() == ["sync"]
     clock.now = start + INTERVALS["memory-update"]
     assert scheduler.run_due() == ["sync", "memory-update", "deadlines"]
@@ -72,10 +73,31 @@ def test_intervals(claimed: Claimed) -> None:
         "memory-update": timedelta(hours=24),
         "deadlines": timedelta(hours=24),
     } == INTERVALS
-    assert {"sync": timedelta(minutes=15)} == CLOUD_INTERVALS
     assert "sync" not in claimed.instance.job_intervals()  # only while cloud storage is connected
     _connect(claimed.instance)
-    assert claimed.instance.job_intervals()["sync"] == timedelta(minutes=15)
+    assert claimed.instance.job_intervals()["sync"] == timedelta(minutes=60)
+
+
+@pytest.mark.spec("STO-027.a")
+def test_how_often_the_backup_runs_is_a_setting(claimed: Claimed) -> None:
+    instance, clock = claimed.instance, claimed.clock
+    _connect(instance)
+    store = instance.setting_store
+    store.set("alex", "backup.every_minutes", 120)
+    for refused in (5, 2000):
+        with pytest.raises(Kept):
+            store.set("alex", "backup.every_minutes", refused)
+    scheduler = _scheduler(instance, clock)
+    assert "sync" in scheduler.run_due()
+    clock.advance(minutes=119)
+    assert scheduler.run_due() == []
+    clock.advance(minutes=1)
+    assert scheduler.run_due() == ["sync"]
+    with instance.store.session() as session:
+        [event] = session.list_events(0, 500, kind="setting.changed") or [
+            e for e in session.list_events(0, 500) if e.code == "setting.changed"
+        ]
+    assert event.subject == "backup.every_minutes"
 
 
 @pytest.mark.spec("CTR-006.b")

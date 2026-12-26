@@ -106,6 +106,8 @@
   "setting.money.exchange_rates.help": "Dagkoersen van de ECB, om bedragen in andere munten te tonen.",
   "setting.papers.inbox_area.name": "Gebied voor bestanden in de inbox",
   "setting.papers.inbox_area.help": "Waar een bestand heen gaat als ik het gebied niet kan bepalen.",
+  "setting.backup.every_minutes.name": "Hoe vaak ik een back-up maak",
+  "setting.backup.every_minutes.help": "Ik upload alleen een kopie als er sinds de vorige iets is veranderd.",
   "setting.calendar.public_port.name": "Poort van de agendafeed op internet",
   "setting.calendar.public_port.help": "Waar de feed voor Proton of Google Agenda in de container luistert; Tailscale zet hem op internet.",
   "setting.trust.level.name": "Hoeveel ik zelf doe",

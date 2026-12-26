@@ -97,15 +97,16 @@ the kit in every state it has, in both themes side by side.
   stroke SHALL start below the top of its line, so it never covers the line above
 
 ### Requirement: UIX-025 Four places and Find
-The app SHALL have four places, Today, Mail, Papers and Money, plus Find or ask: below 900px wide a bottom
-bar with four tabs and the find field under them, from 900px a rail on the left with the wordmark and the four
-places, with the Calendar (EVT-007) right below Today, and the find field on top of the page. The current place
-SHALL be marked as current for assistive technology. The app SHALL open on Today, and the wordmark SHALL lead
-there.
+The app SHALL have four places, Today, Mail, Papers and Money, with the Calendar (EVT-007) right after Today, plus
+Find or ask. Below 900px wide a bottom bar SHALL hold the five as tabs, Today and Calendar as words and the others
+as icons, over the find field. From 900px a rail on the left SHALL hold the wordmark and the five as words, with the
+find field on top of the page. The current one SHALL be marked for assistive technology. The app and the wordmark
+SHALL open Today.
 
 #### Scenario: UIX-025.a On a phone
 - **WHEN** a logged-in user opens `/` at 390×844
-- **THEN** Today SHALL be shown with a bottom bar of four tabs, Today marked current, and a find field under them
+- **THEN** Today SHALL be shown with a bottom bar of five tabs, Today and Calendar as words, then Mail, Papers and Money as
+  icons that keep their name for assistive technology, Today marked current, and a find field under them
 
 #### Scenario: UIX-025.b On a wide screen
 - **WHEN** a logged-in user opens `/mail` at 1280×800
@@ -119,6 +120,10 @@ there.
 #### Scenario: UIX-025.d The Calendar in the rail
 - **WHEN** a logged-in user presses Calendar in the rail at 1280×800
 - **THEN** the address SHALL become `/calendar`, the Calendar SHALL be shown, and Calendar SHALL be marked current
+
+#### Scenario: UIX-025.e A small phone
+- **WHEN** a logged-in user opens the app at 320 pixels wide, or at 360 pixels wide with large text
+- **THEN** all five tabs SHALL be inside the screen, each at least 44 by 44 pixels, with no word cut off
 
 ### Requirement: UIX-026 The area switch
 From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.
@@ -248,9 +253,9 @@ fetch every view on screen once.
 
 ### Requirement: UIX-033 The page moves like a pile of paper
 Another place SHALL come in as a sheet laid on the page, and going back up the menu SHALL take it off, while the menu
-and the find field stay. Another area SHALL spread its paper from the area switch. The Back office SHALL be the back of
-the page. The browser's back button SHALL move the page like a press in the app. A browser that cannot move the page as a
-whole SHALL show the next page without it.
+and the find field stay. Another area SHALL spread its ink from the area switch and leave its paper. The Back office
+SHALL be the back of the page. The browser's back button SHALL move the page like a press in the app. A move SHALL start
+on the press, without waiting for what is on the next page, and the next page SHALL work while it moves.
 
 #### Scenario: UIX-033.a Another place
 - **GIVEN** a user on Today on a wide screen, and one on a phone
@@ -260,7 +265,7 @@ whole SHALL show the next page without it.
 
 #### Scenario: UIX-033.b Another area
 - **WHEN** a user picks `Business` in the area switch
-- **THEN** its paper SHALL spread over the whole page from the area switch, and the page SHALL then be on that paper
+- **THEN** its ink SHALL spread over the whole page from the area switch, and the page SHALL then be on its paper
 
 #### Scenario: UIX-033.c The Back office
 - **WHEN** a user opens the Back office from the menu and goes back to Today
@@ -269,13 +274,44 @@ whole SHALL show the next page without it.
 #### Scenario: UIX-033.d A press during a move
 - **GIVEN** a user on Today who presses Mail
 - **WHEN** the user presses Papers while Mail is still coming in
-- **THEN** Papers SHALL open
+- **THEN** Papers SHALL open, and the first move SHALL end
 
 ### Requirement: UIX-034 A sheet grows out of its row
-An opened item SHALL grow out of the row that was pressed, and closing it SHALL shrink it back into that row. An item
+An opened item SHALL grow out of the row that was pressed, and SHALL go back into that row however it is closed. An item
 opened from its address alone SHALL slide in.
 
 #### Scenario: UIX-034.a A row becomes its sheet
 - **WHEN** a user presses a mail in the list and then closes it
 - **THEN** the sheet SHALL start at the place and size of the row and end at its own, and SHALL go back to the row,
   which has focus again
+
+#### Scenario: UIX-034.b Closed by the browser's back button
+- **GIVEN** a mail that was opened from the list
+- **WHEN** the user presses the browser's back button
+- **THEN** the sheet SHALL go back to the row in the same way
+
+### Requirement: UIX-035 A page you come back to is there at once
+A page that was shown before in this tab SHALL show what it last showed at once, without a loading mark, while the app
+fetches it again and then shows the new answer. After a change made in this tab or announced by the instance (API-008),
+the app SHALL NOT show an answer from before it. The app SHALL keep these answers in the tab's memory only.
+
+#### Scenario: UIX-035.a Back to Mail
+- **GIVEN** a user who saw Mail and went to Today
+- **WHEN** the user goes to Mail while the instance does not answer
+- **THEN** the mails SHALL show, and the app SHALL have asked for them again
+
+#### Scenario: UIX-035.b After a change
+- **GIVEN** a user who saw Mail, went to Today and then picked another area and All areas again
+- **WHEN** the user goes to Mail while the instance does not answer
+- **THEN** the mails from before SHALL NOT show
+
+### Requirement: UIX-036 Improve this on every sheet that can be put right
+The side sheet of a mail, a paper and a subscription SHALL have `Improve this` above What happened, closed until
+opened, with the ways to put right what autodo did with it: `Move to another area` on a mail (MTR-029), `Move` and
+`Remove`, or until when it is kept, on a paper (ARC-025, ARC-027), and `Not a subscription` and `It has stopped` on a
+subscription (SUB-007). Each SHALL say what comes of it. What happened SHALL NOT offer them.
+
+#### Scenario: UIX-036.a Moving a mail is in Improve this
+- **GIVEN** the areas `Household` and `Business`, and an opened mail in `Household`
+- **WHEN** a user opens What happened, and then `Improve this`
+- **THEN** What happened SHALL say where the mail is without offering to move it, and `Improve this` SHALL offer `Move to another area`

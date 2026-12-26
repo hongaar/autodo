@@ -36,7 +36,7 @@ colour dot (top left on the phone, above your name in the rail on desktop) and o
 areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
 `#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
 lines of Put away, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
-belongs to no area (the nightly backup) has no edge. Inside one area the page takes that area's paper and
+belongs to no area (a backup) has no edge. Inside one area the page takes that area's paper and
 the edges go.
 
 ### Today, top to bottom
@@ -107,18 +107,20 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
 5. "Improve this", with a graduation cap: it unfolds the choices on the card itself (see "Change this from
-   where you are"). Beside it, never inside it, the card's drop: "Don't make todos like this" on a todo from a
-   mail (autodo was wrong; it drops the card and learns), "This isn't for me" on any other card. A card with
-   nothing to improve shows only the drop.
+   where you are"). On a todo from a mail, "Don't make todos like this" is the first choice in it (autodo was
+   wrong; it drops the card and learns). Any other card has "This isn't for me" in the row under it: it drops the card
+   and teaches nothing. A card with nothing to improve shows only that row.
 6. A bar with the done button in the user's words ("I've signed it") and "Later".
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where
 they apply: In short, the question from Today, the todos, In Calendar (the events it made), how to do it, the thing
 itself (the mail's text, the paper), Related, "Improve this", and What happened, which starts with where it is
-and why. A calendar event's sheet has What happened above its Change, Cancel and Remove. What happened is fine
-print: a hairline under its label, as under Related, and smaller words in the ink at 80% (4.5:1 on every stock and at night), with
-no box, so it never draws the eye; a picker it opens (Move) keeps full ink.
+and why. "Improve this", "This isn't for me" and What happened are the sheet's foot: one block in a 6% tint of the ink, with more
+room above it than between sections, so it stands apart from Related. Each is a row of 48px with its icon and words
+in the display type, a hairline between them, and a caret on a row that opens in place. All rows start closed.
+Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); it only tells;
+what puts something right (Move, Remove, Not a subscription) is in Improve this. A calendar event's sheet has its Change, Cancel and Remove below the foot.
 - A card or box on a sheet is always the other surface, so it stands out: in the side sheet (light) it takes the
   paper's colour, on a phone's full screen (paper) the light one.
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
@@ -270,8 +272,8 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Sheets** (cards) have an 18px radius, controls 12px, the bottom bar 26px on its top corners. No shadows,
   no gradients, no outlines on cards. Depth comes from paper on paper.
 - **Marks, not pictograms.** The icon set is pen marks: a tick, a circle around a word, an underline, a
-  strike-through, a margin arrow, an asterisk, a paperclip. Navigation uses words. An icon never stands
-  alone without a label, except search and close.
+  strike-through, a margin arrow, an asterisk, a paperclip. An icon never stands alone without a label, except
+  search, close, and Mail, Papers and Money in the phone's bottom bar.
 - **Text for a machine** (what went to an AI model and what came back) is DM Mono 13 on a light tint of the ink,
   wrapped and never scrolled sideways. A word that was hidden is under the highlighter, and a press shows what it
   stands for.
@@ -295,20 +297,25 @@ height; nothing jumps.
 | A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
 | The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
 | Undo | The card opens back in its place while its line folds shut |
-| A row, card or event opens | Its sheet grows out of it (0.45s), to the full screen on a phone and the side sheet on a wide one, and shrinks back into it on closing (0.3s). Opened from its address alone, it slides in from the right |
+| A row, card or event opens | It becomes its sheet: a frame runs from its place to the sheet's (0.4s), the full screen on a phone and the side sheet on a wide one, with the row on top giving way to what is in it. However it closes, also by the browser's Back, it goes back into the row (0.3s). Opened from its address alone, it slides in from the right (0.3s) |
 | "and 2 more", the menu, "In three days" and "Next week" | They drop in next to the thing that was pressed |
-| An area is picked | Its paper spreads like a blot of ink from the area switch over the whole page (0.45s) |
+| An area is picked | Its ink runs from the area switch over the whole page and leaves its paper behind (0.45s) |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
-| Find opens or closes | The find field stays where it is; the page under it sinks away (0.15s) and the next one rises in (0.25s) |
-| Another place opens | Going down the menu lays its page on the pile: a sheet with an ink edge comes in a little crooked, from below on a wide screen and from the right on a phone, and straightens (0.45s). Going up takes the sheet off again. The menu and the find field stay where they are. Opening an item inside the same place does not move the page under it |
-| The Back office opens or closes | It is the back of the sheet: the page turns over, one way in and the other way out (0.45s) |
-| A folder tab or a Back office section | Its rows are dealt one after another from the side you go to (0.25s each, all within 0.45s). A week slides in from that side as a whole |
-| Another place, folder tab or section is current | The ink behind it stretches to the next one and snaps in (0.38s) |
-| After logging in, or in a browser that cannot move the page as a whole | The page fades in and rises 6px (0.25s) |
+| Find opens or closes | The find field stays where it is; the page under it fades out and the next one rises in 6px (0.3s) |
+| Another place opens | Going down the menu lays its page on the pile: a sheet with an ink edge comes in a little crooked, from below on a wide screen and from the right on a phone, and straightens (0.4s), while the page under it fades. Going up takes the sheet off again (0.35s). The menu and the find field stay where they are. Opening an item inside the same place does not move the page under it |
+| The Back office opens or closes | It is the back of the sheet: the page turns over, one way in and the other way out (0.4s) |
+| A folder tab, a folder, a week or a Back office section | What is in it is dealt from the side you go to, one after another but close together (all within 0.35s) |
+| Another place, folder tab or section is current | The ink behind it stretches to the next one and snaps in (0.3s). The words it passes stay readable |
+| After logging in | The page fades in and rises 6px (0.3s) |
 | Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A press waits on the server | After 0.4s, a small scribble (the waiting mark's first three loops, half size) follows the busy button's words, until the press is done |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
+
+A move never holds you up. The next page is there and works from the press on: what moves over or under it is a
+picture of the page you leave, and what is still loading shows when it comes. Only one thing moves at a time: a page
+that comes in brings its rows with it, and a press during a move ends it. A page you come back to shows what it last
+showed, and is brought up to date quietly.
 
 With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
 every change is instant. The waiting mark, and the small one on a busy button, then show their loops drawn and keep still.
@@ -335,8 +342,9 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 Hover never changes size or position, so nothing under the pointer moves.
 
 ### Layout
-- Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then
-  Mail, Papers, Money; the current one is a filled pill) and the find-or-ask field, with the same padding above
+- Phone first. One column, 20px gutters. The bottom bar holds five tabs (Today and Calendar as words, then
+  Mail, Papers and Money as their icon: envelope, paper file, coins. The icons take the words' colour; the current
+  tab is a filled pill, where an icon also shows its yellow layer) and the find-or-ask field, with the same padding above
   the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
   ("Put away") has one.
   Today is where the app opens and where the wordmark leads.
@@ -350,7 +358,9 @@ Hover never changes size or position, so nothing under the pointer moves.
 "Put away" lists everything autodo did, newest first, grouped by day, in sentences ("Put away the
 Eneco invoice under Papers, Household, Energy"). Each line has **Put it back**. Lines that cannot be undone
 say so. A line that covers several things ("Put 14 newsletters under For reading") can be unfolded to see
-them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
+them, and is put back as a whole, not one by one. It is the only list of what autodo
+did, with a small filter for what it did without asking and after asking. What changed in autodo itself (settings,
+connections, logins, backups) is in the Logbook in the Back office, never here.
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
@@ -362,13 +372,13 @@ can tell you have left the daily app.
 
 | Section | Holds |
 |---|---|
-| What I did | The receipt, with filters |
 | What I may do | The trust setting, then every kind of action |
 | What I know | Facts, rules and preferences per area; people and things |
 | Connections | Mailboxes, the AI model and AI services, storage and backups |
 | Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
-| This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
+| This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys) |
+| Logbook | What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did by hand |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks
@@ -401,12 +411,15 @@ a wrong value is refused in a line under the sentence, which says what was kept.
   line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
   and the text always round-trip.
 
-**Change this from where you are.** An opened todo card that came from a mail has "Improve this", which unfolds
-the choices right there, each recorded at once with a line and Undo:
-- which mail becomes a todo: "Only when clear", "Every request", "Never";
-- "Mail from <sender> needs no todo";
-- "How I do this": a sentence, kept as a rule of the card's area and used for the next such todo;
-- "All settings behind this", the full view filtered to them.
+**Change this from where you are.** An opened todo card has "Improve this", which unfolds only the corrections
+that are about this todo, in the tinted foot, lined up with the words of its row. No box and no headings: each is an
+underlined line with a smaller line under it that says what comes of it or whom it is about.
+- "Don't make todos like this", on a todo from a mail: it drops the card and learns from it;
+- "No more todos from this sender", with the address under it, noted at once on a line with Undo;
+- "Do it like this from now on": one sentence, kept as a rule of the card's area and used for the next such todo. Its
+  "Remember this" shows once something is typed.
+
+What is about a whole area is not here: "Todos from mail" is on the area's page in the Back office.
 
 An opened mail without an open todo works the other way round: under To do, one quiet line says why it has no
 todo, with "Make a todo from this" as an underlined link (no icon: the label has it). autodo writes the todo

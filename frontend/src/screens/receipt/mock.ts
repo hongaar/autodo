@@ -31,13 +31,23 @@ export const mock: Mocks<Endpoints> = {
     const lines = world.receipt.filter(
       (l) => inArea(l.area, query?.area) && (!query?.how || l.how === query.how),
     );
-    const count = (place: string) =>
-      lines.filter((l) => l.place === place && !back.has(l.id)).reduce((n, l) => n + l.count, 0);
+    const count = (place: string, since = "") =>
+      lines
+        .filter((l) => l.place === place && l.at >= since && !back.has(l.id))
+        .reduce((n, l) => n + l.count, 0);
+    const counted = (since?: string) => {
+      const counts = {
+        mail: count("mail", since),
+        papers: count("papers", since),
+        money: count("money", since),
+      };
+      return { all: counts.mail + counts.papers + counts.money, ...counts };
+    };
     const shown = lines.filter((l) => !query?.place || l.place === query.place);
     const days = [...new Set(shown.map((l) => l.at.slice(0, 10)))];
-    const counts = { mail: count("mail"), papers: count("papers"), money: count("money") };
     return {
-      counts: { all: counts.mail + counts.papers + counts.money, ...counts },
+      counts: counted(),
+      since_yesterday: counted("2026-12-08"),
       days: days.map((day) => ({ day, lines: shown.filter((l) => l.at.startsWith(day)).map(line) })),
     };
   },

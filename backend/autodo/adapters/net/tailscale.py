@@ -10,6 +10,10 @@ to Tailscale's coordination server and relays; peers are reached through relays 
 (``TS_DEBUG_ALWAYS_USE_DERP``), and nothing is logged to Tailscale (``--no-logs-no-support``). The
 auth key goes to ``tailscale up`` in a file that is deleted at once, never on a command line.
 
+The key is needed once: after that Tailscale's own state, in ``/state``, signs the device in. With
+it the app's device comes back after a restart, while autodo is still locked and the key can't be
+read (WEB-009).
+
 In that mode ``tailscaled`` hands a tailnet device's connection to the container's loopback by
 dialling it from its own process, so while it runs the proxies refuse a loopback client whose end of
 the connection ``tailscaled`` holds, and so does the app, unless it is the app's own device
@@ -54,12 +58,20 @@ HTTPS = "--https=443"
 """The port each device publishes on: a link needs no port, which Proton Calendar refuses."""
 STARTUP_SECONDS = 20.0
 COMMAND_SECONDS = 90.0
+RECONNECT_SECONDS = 60
+"""How long an attempt without the key waits for Tailscale."""
+STATE = "tailscaled.state"
+"""Where ``tailscaled`` keeps a device's sign-in, in its state folder."""
+OFF = "off"
+"""Next to it while the device was turned off, so that nothing brings it back but the key."""
 PROC = Path("/proc")
 
 
 def _problem(output: str, default: str) -> str:
     """Which of CAL-011's reasons a failed command's output names."""
     text = output.lower()
+    if "to authenticate, visit" in text:
+        return "key_refused"  # Tailscale no longer knows the device: it needs the key
     if "funnel" in text and ("not" in text or "attribute" in text or "policy" in text):
         return "funnel_not_allowed"
     if ("auth" in text and "key" in text) or "invalid key" in text or "expired" in text:
@@ -113,8 +125,19 @@ class TailscalePublisher:
         other.join()
 
     def stop(self) -> None:
+        """Turned off: neither comes back without the key."""
         self.feed.stop()
         self.app.stop()
+
+    def interrupt(self) -> None:
+        """autodo stops: don't wait for Tailscale to answer."""
+        self.feed.interrupt()
+        self.app.interrupt()
+
+    def close(self) -> None:
+        """autodo stops: what is on now may come back after the restart."""
+        self.feed.close()
+        self.app.close()
 
 
 class Device:
@@ -173,27 +196,64 @@ class Device:
             self.stop()
             return
         with self._lock:
-            alive = self._daemon is not None and self._daemon.poll() is None
-            if alive and key == self._key and self.publishes(port):
+            if self._alive() and self.publishes(port) and self._key in (key, None):
+                self._key = key  # it may have come back without one: whoever logs in uses it now
                 return
-            self._stop()
-            self.problem = "starting"
-            try:
-                self._start_daemon()
-                self._join(key)
-                # Only what is asked for: drop the serve settings its state kept (CAL-016).
-                self._cli("serve", "reset", fail="offline")
-                host = self._name()
-                self._publish(port)
-            except _Failed as failed:
-                self.problem = failed.problem
-                log.warning("Tailscale (%s) did not come up: %s", self.name, failed.problem)
-                return
-            self._key, self._port = key, port
-            self.host, self.problem = host, None
-            self._up_as(host)
+            self._bring_up(key, port)
+
+    def reconnect(self, port: int) -> bool:
+        """Publish ``port`` again with the sign-in Tailscale kept, without the key (WEB-009.a).
+
+        Whether another attempt could help: not once it is up, was turned off, never signed in, or
+        is no longer known to Tailscale.
+        """
+        with self._lock:
+            if self._alive() and self.publishes(port):
+                return False
+            if not (self.state_dir / STATE).exists() or (self.state_dir / OFF).exists():
+                return False
+            self._bring_up(None, port)
+            return self.problem == "offline"
+
+    def _alive(self) -> bool:
+        return self._daemon is not None and self._daemon.poll() is None
+
+    def _bring_up(self, key: str | None, port: int) -> None:
+        """Start it over and publish ``port``; :attr:`problem` says why when it failed."""
+        self._stop()
+        self.problem = "starting"
+        try:
+            self._start_daemon()
+            self._join(key)
+            # Only what is asked for: drop the serve settings its state kept (CAL-016).
+            self._cli("serve", "reset", fail="offline")
+            host = self._name()
+            self._publish(port)
+        except _Failed as failed:
+            self.problem = failed.problem
+            log.warning("Tailscale (%s) did not come up: %s", self.name, failed.problem)
+            return
+        (self.state_dir / OFF).unlink(missing_ok=True)
+        self._key, self._port = key, port
+        self.host, self.problem = host, None
+        self._up_as(host)
 
     def stop(self) -> None:
+        """Turned off: it stays off until it is started with the key."""
+        with self._lock:
+            if self.state_dir.exists():
+                (self.state_dir / OFF).touch(mode=0o600)
+            self._stop()
+            self.problem = "offline"
+
+    def interrupt(self) -> None:
+        """End an attempt that still waits for Tailscale's answer, by ending ``tailscaled``."""
+        daemon = self._daemon
+        if daemon is not None and self.host is None:
+            daemon.terminate()
+
+    def close(self) -> None:
+        """Stopped with autodo; after the restart it may reconnect."""
         with self._lock:
             self._stop()
             self.problem = "offline"
@@ -235,15 +295,17 @@ class Device:
             time.sleep(0.05)
         CALLERS.add(self.forwarded)
 
-    def _join(self, key: str) -> None:
+    def _join(self, key: str | None) -> None:
+        name = f"--hostname={self.name}"
+        if key is None:
+            self._cli("up", name, f"--timeout={RECONNECT_SECONDS}s", fail="offline")
+            return
         run = self._running_dir()
         key_file = run / "auth-key"
         key_file.touch(mode=0o600)
         key_file.write_text(key, encoding="utf-8")
         try:
-            self._cli(
-                "up", f"--auth-key=file:{key_file}", f"--hostname={self.name}", fail="offline"
-            )
+            self._cli("up", f"--auth-key=file:{key_file}", name, fail="offline")
         finally:
             key_file.unlink(missing_ok=True)
 

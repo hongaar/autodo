@@ -9,7 +9,6 @@ const state = {
   gone: new Set<string>(),
   failing: true,
   cards: undefined as WorldCard[] | undefined,
-  mode: "clear" as "clear" | "every" | "never",
 };
 
 /** Start again from the world; component tests may give their own cards. */
@@ -17,7 +16,6 @@ export function resetTodayMock(cards?: WorldCard[]): void {
   state.gone.clear();
   state.failing = true;
   state.cards = cards;
-  state.mode = "clear";
 }
 
 function cards(): WorldCard[] {
@@ -53,7 +51,7 @@ function card(c: WorldCard): Card {
   };
 }
 
-/** The address of the mail a card was made from, for "No more todos from" (BRF-021). */
+/** The address of the mail a card was made from, for "No more todos from" (BRF-027). */
 function senderOf(c: WorldCard): string | null {
   return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }
@@ -202,8 +200,7 @@ function detail(c: WorldCard): CardDetail {
     sources: c.sources.filter((s) => !(mail && s.place === "mail" && s.id === mail.id)),
     mail,
     writes_how: c.kind === "task" && c.steps.length === 0,
-    choices:
-      c.kind === "task" ? { from_mail: senderOf(c) !== null, sender: senderOf(c), mode: state.mode } : null,
+    choices: c.kind === "task" ? { from_mail: senderOf(c) !== null, sender: senderOf(c) } : null,
   };
 }
 
@@ -215,17 +212,11 @@ export const mock: Mocks<Endpoints> = {
     const steps = c.steps.length > 0 ? c.steps : ["Open the mail from the shop.", "Press Confirm in it."];
     return { detail: { ...detail(c), steps: steps.map(step), writes_how: false }, written: true };
   },
-  "today.change": ({ params, body }) => {
+  "today.change": ({ params }) => {
     const c = find(String(params.card));
-    let undo = { what: "forget" as const, value: "1" };
-    if (body?.what === "mode") {
-      const was = state.mode;
-      state.mode = (body.value || "clear") as typeof state.mode;
-      undo = { what: "mode", value: was } as never;
-    }
     return {
-      undo,
-      choices: { from_mail: senderOf(c) !== null, sender: senderOf(c), mode: state.mode },
+      undo: { what: "forget", value: "1" },
+      choices: { from_mail: senderOf(c) !== null, sender: senderOf(c) },
     };
   },
   "today.done": ({ params, query }) => {

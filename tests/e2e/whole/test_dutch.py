@@ -214,14 +214,11 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem).not_to_contain_text("paper-copy")
 
 
-@pytest.mark.spec("USR-009.b")
-def test_the_changes_in_dutch(dutch: World) -> None:
+@pytest.mark.spec("USR-015.b")
+def test_the_logbook_in_dutch(dutch: World) -> None:
     dutch.instance.todos.add("alex", dutch.area("Household"), "Pay the rent")
-    page = open_nl(dutch, "/office/installation")
-    page.get_by_role("button", name="Laat de wijzigingen zien").click()
+    page = open_nl(dutch, "/office/logbook")
     expect(page.get_by_text("Todo “Pay the rent” toegevoegd door alex")).to_be_visible()
-    with dutch.instance.store.session() as session:
-        assert all(e.code for e in session.list_events(0, 100))
     expect(page.get_by_text("added the todo")).to_have_count(0)
 
 

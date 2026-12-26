@@ -4,7 +4,7 @@
  */
 
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
-import { mocked, OPEN_PAGES, TAB } from "./api";
+import { forgetAnswers, mocked, OPEN_PAGES, TAB } from "./api";
 
 export type Topic = "today" | "mail" | "papers" | "money" | "office" | "calendar" | "settings" | "shell";
 
@@ -23,6 +23,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let broken = false;
     const tell = (topics: readonly Topic[] | "all") => {
+      forgetAnswers();
       for (const heard of [...listeners]) heard(topics);
     };
     const open = () => {

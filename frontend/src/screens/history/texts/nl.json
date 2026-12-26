@@ -1,9 +1,6 @@
 {
   "history.title": "Wat er gebeurde",
   "history.you": "Jij",
-  "history.show_all.one": "Toon de stap",
-  "history.show_all.other": "Toon alle {count} stappen",
-  "history.show_less": "Toon minder",
   "history.learned": "Van jou geleerd",
   "history.learned.why.one": "Je verbeterde eerder {count} mail van deze afzender.",
   "history.learned.why.other": "Je verbeterde eerder {count} mails van deze afzender.",

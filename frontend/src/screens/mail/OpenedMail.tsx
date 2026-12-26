@@ -8,10 +8,19 @@ import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
-import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
+import {
+  Correction,
+  Improve,
+  InShort,
+  MailText,
+  Related,
+  type RelatedItem,
+  Section,
+  SheetFoot,
+} from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { SheetEvents } from "../calendar/SheetEvents";
-import { fineLink, WhatHappened } from "../history/History";
+import { WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import { api } from "./api";
 import type { AlwaysAway, EndWait, MadeTodo, MailRow, Waits } from "./contract";
@@ -33,7 +42,7 @@ function MoveArea({
   onMoved,
 }: {
   id: string;
-  area: number | null;
+  area: number;
   papers: number;
   todo: boolean;
   onMoved: () => void;
@@ -43,7 +52,6 @@ function MoveArea({
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState<{ from: number; to: number }>();
   const others = (shell.shell?.areas ?? []).filter((a) => a.id !== area);
-  if (!shell.several || area === null) return null;
   const along = [
     papers === 1 ? t("mail.move.its_paper") : papers > 1 ? t("mail.move.its_papers") : "",
     todo ? t("mail.move.its_todo") : "",
@@ -86,9 +94,12 @@ function MoveArea({
           </div>
         </div>
       ) : (
-        <button type="button" className={fineLink} onClick={() => setMoving(true)} data-move-start>
-          {t("mail.move")}
-        </button>
+        <Correction
+          label={t("mail.move")}
+          line={t("mail.move.learn")}
+          onClick={() => setMoving(true)}
+          data-move-start
+        />
       )}
     </div>
   );
@@ -316,7 +327,7 @@ export function OpenedMail({
           onUndo={() => void unmakeTodo(made)}
         />
       )}
-      {data.can_make_todo && !made && (
+      {data.can_make_todo && !made && todos.lines.length === 0 && (
         <Section icon="check-circle" label={t("side.todo")} data-make-todo>
           {making ? (
             <p className={styles.make} aria-busy="true">
@@ -364,14 +375,25 @@ export function OpenedMail({
         </Section>
       )}
       <Related items={related} />
-      <WhatHappened
-        item={id}
-        seen={data}
-        onChange={reload}
-        shown={data.where?.why}
-        where={
-          <>
-            {data.where && (
+      <SheetFoot>
+        {shell.several && data.row.area !== null && (
+          <Improve>
+            <MoveArea
+              id={id}
+              area={data.row.area}
+              papers={data.attachments.filter((a) => a.paper).length}
+              todo={data.todos.length > 0}
+              onMoved={changed}
+            />
+          </Improve>
+        )}
+        <WhatHappened
+          item={id}
+          seen={data}
+          onChange={reload}
+          shown={data.where?.why}
+          where={
+            data.where && (
               <p data-mail-where>
                 {[
                   data.where.where,
@@ -383,17 +405,10 @@ export function OpenedMail({
                   .join(", ")}
                 . {data.where.why}
               </p>
-            )}
-            <MoveArea
-              id={id}
-              area={data.row.area}
-              papers={data.attachments.filter((a) => a.paper).length}
-              todo={data.todos.length > 0}
-              onMoved={changed}
-            />
-          </>
-        }
-      />
+            )
+          }
+        />
+      </SheetFoot>
     </Opened>
   );
 }

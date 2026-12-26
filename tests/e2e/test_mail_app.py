@@ -53,6 +53,24 @@ def test_putting_all_away(app: App, browser: Browser) -> None:  # noqa: F811
     context.close()
 
 
+@pytest.mark.spec("UIX-036.a")
+def test_putting_a_mail_right_is_in_improve_this(app: App, browser: Browser) -> None:  # noqa: F811
+    context = new_context(browser, viewport=WIDE)
+    page = log_in(context, app.url, "/mail")
+    page.get_by_role("radio", name=re.compile("For reading")).click()
+    page.get_by_text(re.compile("The museum trip is on 17 December")).click()
+    opened = page.get_by_role("region", name="Weekly letter, group 5")
+    move = opened.get_by_role("button", name="Move to another area")
+    story = opened.get_by_role("region", name="What happened")
+    story.get_by_role("button", name="What happened").click()
+    expect(story.locator("[data-mail-where]")).to_be_visible()
+    expect(move).to_have_count(0)
+    improve = opened.get_by_role("region", name="Improve this")
+    improve.get_by_role("button", name="Improve this").click()
+    expect(improve.get_by_role("button", name="Move to another area")).to_be_visible()
+    expect(story.get_by_role("button", name="Move to another area")).to_have_count(0)
+
+
 @pytest.mark.spec("ACT-018.a")
 def test_what_happened_on_a_mail(app: App, browser: Browser) -> None:  # noqa: F811
     context = new_context(browser, viewport=WIDE)
@@ -65,9 +83,10 @@ def test_what_happened_on_a_mail(app: App, browser: Browser) -> None:  # noqa: F
     page.get_by_role("radio", name=re.compile("Put away")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     story = opened.get_by_role("region", name="What happened")
-    expect(story.locator("[data-step]")).to_have_count(1)
-    expect(story.locator("[data-step]").first).to_contain_text("You put it away.")
-    story.get_by_role("button", name=re.compile(r"Show all \d+ steps")).click()
+    expect(story).to_be_visible()
+    expect(story.locator("[data-step], [data-mail-where]")).to_have_count(0)
+    story.get_by_role("button", name="What happened").click()
+    expect(story.locator("[data-mail-where]")).to_be_visible()
     steps = story.locator("[data-step]")
     expect(steps.last).to_contain_text("took it in from your mailbox")
     expect(story.locator('[data-code="triaged"]')).to_contain_text("put it in For reading.")

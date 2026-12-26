@@ -53,7 +53,7 @@ LOCAL_AAD = b"autodo/lease-local/v1"
 MANIFESTS_FILE = "manifests.enc"
 MANIFESTS_AAD = b"autodo/manifests-local/v1"
 LOOP_EVERY = 10.0
-"""Seconds between lease loop steps in the runtime."""
+"""Seconds between turns of the lease loop in the runtime."""
 HOLDER_TEXT = "this instance holds the write lease"
 
 
@@ -209,6 +209,8 @@ class SharingService:
         self._user = ""
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._stepped: datetime | None = None
+        """When the latest step succeeded, or ``None`` after one that failed (SHR-003)."""
 
     # ── the Lease protocol (STO-003) ────────────────────────────────────────
     def holds_lease(self) -> bool:
@@ -440,7 +442,7 @@ class SharingService:
 
     # ── the loop ────────────────────────────────────────────────────────────
     def start(self) -> None:
-        """Run :meth:`tick` every few seconds in a daemon thread (the runtime does this)."""
+        """Run :meth:`turn` every few seconds in a daemon thread (the runtime does this)."""
         with self.lock:
             if self._thread is not None and self._thread.is_alive():
                 return
@@ -450,12 +452,22 @@ class SharingService:
 
     def _loop(self) -> None:
         while not self._stop.wait(LOOP_EVERY):
-            if not (self.instance.unlocked and self.instance.cloud.connected()):
-                continue
-            try:
-                self.tick()
-            except Exception:
-                log.exception("the lease loop step failed")
+            self.turn()
+
+    def turn(self) -> None:
+        """One turn of the loop: a step, unless this holder is alone and stepped a moment ago
+        (SHR-016.a)."""
+        if not (self.instance.unlocked and self.instance.cloud.connected()):
+            return
+        others = [r for r in list(self.records.values()) if r.instance_id != self.me]
+        if self.mode is Mode.HOLDER and not lease.step_due(
+            others, self._stepped, self.instance.clock()
+        ):
+            return
+        try:
+            self.tick()
+        except Exception:
+            log.exception("the lease loop step failed")
 
     def stop_loop(self) -> None:
         self._stop.set()
@@ -499,6 +511,7 @@ class SharingService:
         """One step of the lease loop (SHR-002 to SHR-008)."""
         instance = self.instance
         with self.lock:
+            self._stepped = None  # until this step succeeds
             now = instance.clock()
             backend = instance.cloud.backend()
             try:
@@ -517,6 +530,7 @@ class SharingService:
                 self._as_claimer(backend, local, others, now)
             else:
                 self._as_reader(backend, local, others, now)
+            self._stepped = now
 
     def _scan(self, backend: StorageBackend, names: list[str]) -> None:
         """Read every lease file, and the manifests of each instance's newest generation and of

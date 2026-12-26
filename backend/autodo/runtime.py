@@ -195,6 +195,7 @@ def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> in
         container=True,
     )
     assembly.scheduler.start()
+    assembly.public_feed.reconnect()  # on the tailnet, someone away from home can unlock it
     try:
         server.run()
     finally:
