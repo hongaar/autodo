@@ -20,6 +20,7 @@ from autodo.core.subscriptions import (
     deadline,
     find,
     group_key,
+    is_new,
     next_date,
     per_month,
     went_up,
@@ -128,3 +129,29 @@ def test_which_date_a_plan_keeps() -> None:
     assert deadline(QUARTER, "active", None, renew) == (RENEWS_ON, renew)
     assert deadline(YEAR, "stopped", cancel, renew) is None
     assert deadline(YEAR, "active", None, None) is None
+
+
+@pytest.mark.spec("SUB-005.a", "SUB-005.b", "SUB-005.c")
+@pytest.mark.parametrize(
+    ("oldest", "added", "cadence", "new"),
+    [
+        ("2026-08-01", "2026-09-01", MONTH, True),
+        ("2026-08-01", "2026-09-18", MONTH, True),
+        ("2026-08-01", "2026-09-19", MONTH, False),
+        ("2026-08-13", "2026-09-01", MONTH, False),
+        ("2026-08-12", "2026-09-01", MONTH, True),
+        ("2026-01-01", "2026-09-01", YEAR, False),
+        ("2025-01-01", "2026-09-01", YEAR, True),
+    ],
+)
+def test_new_when_it_began_after_the_account_was_added(
+    oldest: str, added: str, cadence: str, new: bool
+) -> None:
+    payments = [
+        paid(oldest, 420, "Example Bakery"),
+        paid("2026-09-18", 1399, "Example Streaming"),
+        paid("2026-10-18", 1399, "Example Streaming"),
+    ]
+    key = group_key("Example Streaming", None)
+    assert key is not None
+    assert is_new(payments, key, cadence, date.fromisoformat(added)) is new

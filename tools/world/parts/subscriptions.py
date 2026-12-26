@@ -1,14 +1,13 @@
 """What comes back in the world (finance/subscriptions): the Money part's import found the plans in
-their payments. Here you already kept the ones that are not new, said who some are about, and set
-the dates of the yearly car insurance. The energy, phone and internet plans carry the terms of
-their contracts (SUB-011). Netflix's rise is asked on Today by the import itself."""
+their payments, and made a todo for the new one. Here you said who some are about, and set the dates
+of the yearly car insurance. The energy, phone and internet plans carry the terms of their contracts
+(SUB-011). Netflix's rise is asked on Today by the import itself."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import ABOUT
-from autodo.ports.todos import TodoState
 from autodo.subscriptions import DATES, TERMS
 
 if TYPE_CHECKING:
@@ -25,10 +24,6 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         sub = found.get(plan["who"])
         if sub is None:
             raise RuntimeError(f"the world's subscription {plan['who']} was not found")
-        if not plan["isNew"]:
-            for todo in instance.todos.following(sub.item_id):
-                if not todo.closed:
-                    instance.todos.set_state(login, todo.item_id, TodoState.DONE)
         for name in plan["about"]:
             instance.subjects.link(f"user:{login}", sub.item_id, subjects[name], ABOUT)
         dates = {

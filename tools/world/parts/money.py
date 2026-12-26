@@ -6,7 +6,9 @@ filing VAT returns (redesign-money). Synthetic only: IBANs are made at runtime w
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +23,8 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
 
 START = "2026-11-01"
+ADDED = "2026-09-21"
+"""The day the accounts were added: Spotify first pays after it, so it is new (SUB-005)."""
 
 OWED: dict[str, Any] = {
     "type": "invoice",
@@ -81,6 +85,17 @@ def _day_before(day: str) -> str:
     return (date.fromisoformat(day) - timedelta(days=1)).isoformat()
 
 
+@contextmanager
+def _on(instance: Instance, day: str) -> Generator[None]:
+    """The instance's clock on an earlier ``day``."""
+    clock = instance.clock
+    instance.clock = lambda: datetime.combine(date.fromisoformat(day), time(9), UTC)
+    try:
+        yield
+    finally:
+        instance.clock = clock
+
+
 def _import(
     instance: Instance, login: str, scope_id: int, statement: Statement, filename: str
 ) -> list[int]:
@@ -139,20 +154,21 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         opening = account["balance"] - sum(_minor(e.amount) for e in entries)
         if first_paid is not None:
             # Every account gets the earlier statement, so a balance a month ago is known for all.
-            _import(
-                instance,
-                login,
-                area_of[account["area"]],
-                Statement(
-                    iban=iban,
-                    id=f"W-{account['id']}-earlier",
-                    start=first_paid,
-                    end=_day_before(START),
-                    opening=_decimal(opening - sum(_minor(e.amount) for e in earlier)),
-                    entries=earlier,
-                ),
-                f"{account['id']}-earlier.xml",
-            )
+            with _on(instance, ADDED):
+                _import(
+                    instance,
+                    login,
+                    area_of[account["area"]],
+                    Statement(
+                        iban=iban,
+                        id=f"W-{account['id']}-earlier",
+                        start=first_paid,
+                        end=_day_before(START),
+                        opening=_decimal(opening - sum(_minor(e.amount) for e in earlier)),
+                        entries=earlier,
+                    ),
+                    f"{account['id']}-earlier.xml",
+                )
         statement = Statement(
             iban=iban,
             id=f"W-{account['id']}",

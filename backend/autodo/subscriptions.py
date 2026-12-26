@@ -40,6 +40,7 @@ from autodo.core.subscriptions import (
     deadline,
     find,
     group_key,
+    is_new,
     paid_off_on,
     per_month,
     went_up,
@@ -370,19 +371,20 @@ class SubscriptionService:
         asked = 0
         for sub in self.listed():
             if not sub.todo_asked:
-                self.instance.assistant.request(
-                    CREATE,
-                    sub.scope_id,
-                    {
-                        "title": NEW_TODO.format(name=sub.name),
-                        "follows_up": [sub.item_id],
-                        "source": SOURCE,
-                    },
-                    rs.reason("subs.found", self.instance.language(), name=sub.name),
-                    context_items=(sub.item_id,),
-                )
+                if self._is_new(sub):
+                    self.instance.assistant.request(
+                        CREATE,
+                        sub.scope_id,
+                        {
+                            "title": NEW_TODO.format(name=sub.name),
+                            "follows_up": [sub.item_id],
+                            "source": SOURCE,
+                        },
+                        rs.reason("subs.found", self.instance.language(), name=sub.name),
+                        context_items=(sub.item_id,),
+                    )
+                    asked += 1
                 self._mark(sub.changed(todo_asked=True))
-                asked += 1
             if went_up(sub.previous, sub.minor) and sub.rise_asked != sub.minor:
                 assert sub.previous is not None  # noqa: S101 - went_up says so
                 text = (
@@ -395,6 +397,15 @@ class SubscriptionService:
                 self._mark(self.get(sub.item_id).changed(rise_asked=sub.minor))
                 asked += 1
         return asked
+
+    def _is_new(self, sub: Subscription) -> bool:
+        """Whether it began after its account was added, not found in its history (SUB-005)."""
+        if sub.account_id is None:
+            return False
+        with self._session() as session:
+            account = session.bank_account(sub.account_id)
+            payments = self._outgoing(session, sub.account_id)
+        return account is not None and is_new(payments, sub.key, sub.cadence, account.added_on)
 
     def _mark(self, sub: Subscription) -> None:
         with self._session() as session:

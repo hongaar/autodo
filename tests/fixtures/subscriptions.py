@@ -40,6 +40,13 @@ class Subs:
     def today(self, day: str) -> None:
         self.rec.claimed.clock.now = datetime.fromisoformat(f"{day}T09:00:00").replace(tzinfo=UTC)
 
+    def added(self, day: str, since: str) -> None:
+        """Add the account on ``day``, with one payment on ``since`` as its history."""
+        now = self.rec.claimed.clock.now
+        self.today(day)
+        self.statement("Example Bakery", ("4.20", since))
+        self.rec.claimed.clock.now = now
+
     def iban(self, name: str) -> str:
         return self.ibans.setdefault(name, fake_iban())
 

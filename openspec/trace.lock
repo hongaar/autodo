@@ -9700,7 +9700,7 @@
     },
     "SUB-004.b": {
       "tests": {
-        "tests/integration/test_subscriptions.py::test_a_monthly_plan_gets_none": "8beb214ef55d68f1",
+        "tests/integration/test_subscriptions.py::test_a_monthly_plan_gets_none": "406ee0af146541e7",
         "tests/unit/test_subscription_rules.py::test_which_date_a_plan_keeps": "7521a3486b1564e8"
       },
       "text": "c57c441fac57c604"
@@ -9713,9 +9713,24 @@
     },
     "SUB-005.a": {
       "tests": {
-        "tests/integration/test_subscriptions.py::test_first_found_one_todo": "7925a3aa6e79b056"
+        "tests/integration/test_subscriptions.py::test_first_found_one_todo": "bc70ed432a5634c6",
+        "tests/unit/test_subscription_rules.py::test_new_when_it_began_after_the_account_was_added": "8dab251a712de23a"
       },
-      "text": "9c41523631926f98"
+      "text": "3dd93efda472fc20"
+    },
+    "SUB-005.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_found_in_a_new_accounts_history_no_todo": "ed0ceffebd6e73c7",
+        "tests/unit/test_subscription_rules.py::test_new_when_it_began_after_the_account_was_added": "8dab251a712de23a"
+      },
+      "text": "8eb427da341bf25e"
+    },
+    "SUB-005.c": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_a_history_too_short_to_tell_no_todo": "21a44a3c927221cd",
+        "tests/unit/test_subscription_rules.py::test_new_when_it_began_after_the_account_was_added": "8dab251a712de23a"
+      },
+      "text": "a619dbc86f9157a4"
     },
     "SUB-006.a": {
       "tests": {
