@@ -25,7 +25,7 @@ class Component extends DCLogic {
       { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
       { id: 'reg', name: 'Regional settings', state: 'English, 24-hour time. For everyone on this computer.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are hidden first.' },
-      { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
+      { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. ' + (this.cur().up ? 'Version 0.9.3 is out.' : 'Up to date.') + ' 2 people can log in.' },
       { id: 'log', name: 'Logbook', state: '11 lines since yesterday. The last one was today at 11:36.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
@@ -868,6 +868,25 @@ class Component extends DCLogic {
       };
     }
     const upd = F('update'), rs = F('restart');
+    // A newer version (#540). `up` says how this page can update: 'launcher' on the computer autodo runs on, 'nas' with
+    // the nightly task, 'steps' anywhere else, 'back' after an update that didn't start.
+    const up = s.up, wait = F('up');
+    const news = B("What's new", () => setF('o:m4', !F('o:m4')));
+    const V = (o) => R({ id: 'm4', title: 'autodo 0.9.2', detail: ['New: buttons on the steps of a todo.', 'Better: opening a paper is faster.', 'Fixed: a mail with two dates made two events.'], ...o });
+    const steps = ['On the computer I run on, open a terminal and type: autodo upgrade', 'On a Synology NAS: open Container Manager, Project, autodo, then Action, Stop, and after that Action, Build.'];
+    const version = up === 'launcher'
+      ? wait === 'busy'
+        ? V({ line: 'Your browser asks to open autodo. Allow it, and press Y in the window that opens. This page comes back by itself.', status: 'Waiting for the window…', busy: true, links: [B('Try again', () => {}), B('Stop waiting', () => setF('up', null))] })
+        : V({ line: 'Version 0.9.3 is out. Updating takes a few minutes, and then you log in again.', actLabel: 'Update', act: () => setF('up', 'busy'), links: [news] })
+      : up === 'nas'
+        ? wait === 'tonight'
+          ? V({ line: 'I update to version 0.9.3 tonight. Then you log in again.', status: 'Tonight', links: [B("Don't update", () => setF('up', null)), news] })
+          : V({ line: 'Version 0.9.3 is out. I can update tonight, and then you log in again.', actLabel: 'Update tonight', act: () => setF('up', 'tonight'), links: [news] })
+        : up === 'back'
+          ? V({ line: "Last night I tried version 0.9.3, but it didn't start. I went back to 0.9.2, and nothing is lost.", status: 'Not updated', warn: true, actLabel: 'Try again tonight', act: () => this.put({ up: 'nas', f: { ...s.f, up: 'tonight' } }) })
+          : up === 'steps'
+            ? V({ line: 'Version 0.9.3 is out. You update me on the computer I run on.', detail: steps, links: [B(F('o:m4') ? 'Close' : 'Show me how', () => setF('o:m4', !F('o:m4')))] })
+            : R({ id: 'm4', title: 'autodo 0.9.2', line: upd === 'done' ? 'Checked just now. There is nothing newer.' : 'Checked this morning. There is nothing newer.', ...(upd === 'busy' ? { status: 'Looking…', busy: true } : upd === 'done' ? { stampText: 'Up to date' } : { actLabel: 'Check now', act: work('update') }) });
     return {
       intro: 'The computer autodo runs on, and how it is doing.',
       filters: [],
@@ -877,12 +896,12 @@ class Component extends DCLogic {
           R({ id: 'm2', title: 'https://autodo-home.local', line: 'Open me at this address. It works at home, not from outside.', status: 'Home only' }),
           R({ id: 'm3', title: 'The lock on the address', line: 'The certificate is valid until 14 March 2027. I renew it myself.', status: 'Fine' })
         ] },
+        { name: 'Version', rows: [version] },
         { name: 'Who can log in', rows: [
           R({ id: 'u1', face: 'A', photo: true, title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [A('Open your profile', '__PROFILE__')] }),
           R({ id: 'u2', face: 'S', title: 'Sam', line: 'Logs in as sam. A password and 1 passkey.', links: [B('Set a new password', () => {}), B('Remove', () => {})] }),
           R({ id: 'uadd', line: 'Someone else who uses autodo with you.', actLabel: 'Add a login', act: () => {} })
         ] },
-        { name: 'Version', rows: [R({ id: 'm4', title: 'autodo 0.9.2', line: upd === 'done' ? 'Checked just now. There is nothing newer.' : 'Checked this morning. There is nothing newer.', ...(upd === 'busy' ? { status: 'Looking…', busy: true } : upd === 'done' ? { stampText: 'Up to date' } : { actLabel: 'Check now', act: work('update') }) })] },
         { name: 'How I am doing', rows: [
           R({ id: 'm5', title: 'Reading mail', meta: 'Last run 4 minutes ago', status: 'Fine' }),
           R({ id: 'm6', title: 'Reading papers', meta: 'Last run today 08:12', status: 'Fine' }),

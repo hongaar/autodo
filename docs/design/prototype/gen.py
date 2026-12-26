@@ -166,7 +166,8 @@ def cards(title_px, why_px, hover=False):
               </span>
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
-              {btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}
+              <sc-if value="{{{{ans.main}}}}" hint-placeholder-val="{{{{true}}}}">{btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}</sc-if>
+              <sc-if value="{{{{ans.quiet}}}}" hint-placeholder-val="{{{{false}}}}">{btn("ink","ans.pick","{{ans.label}}")}</sc-if>
             </sc-for>
           </div>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -365,6 +366,7 @@ def page(title, body, w, h, js=None, props=None, views=None):
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + ASKJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
+    js = (js or logic).replace('__COMP__', 'BackOffice.dc.html' if w < 600 else 'BackOfficeCompWide.dc.html')
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
     if views:
         props += ',"view":{"editor":"enum","options":%s,"default":%s}' % (json.dumps([v[0] for v in views]), json.dumps(views[0][0]))
@@ -575,7 +577,9 @@ qwide=qwide.replace(card,strip)
 TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}), ("Steps with buttons", {"sit": "Rain today", "open": "vote"}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
          ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"}),
-         ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"})]
+         ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"}),
+         ("A new version", {"news": "launcher"}), ("A new version, waiting for the window", {"news": "launcher", "upd": True}),
+         ("A new version on a NAS", {"news": "nas"}), ("A new version, from another device", {"news": "steps"})]
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
 board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
 
@@ -2672,6 +2676,9 @@ KNOW = [("What I know", {"sec": "know"}), ("Facts, with the summary", {"sec": "k
 PRIV = [("Privacy", {"sec": "priv"}), ("Turning on the recorder", {"sec": "priv", "sheet": "rec"}), ("Recording", {"sec": "priv", "f": {"rec": True}}),
         ("Inside a call", {"sec": "priv", "sheet": "call:c1", "f": {"rec": True}}), ("An answer that was not usable", {"sec": "priv", "sheet": "call:c2", "f": {"rec": True}}),
         ("Inside a call on this computer", {"sec": "priv", "sheet": "call:c1", "f": {"rec": True, "model": "qwen"}})]
+COMP = [("This installation", {"sec": "comp"}), ("A new version", {"sec": "comp", "up": "launcher"}), ("Waiting for the window", {"sec": "comp", "up": "launcher", "f": {"up": "busy"}}),
+        ("A new version on a NAS", {"sec": "comp", "up": "nas"}), ("Updating tonight", {"sec": "comp", "up": "nas", "f": {"up": "tonight"}}),
+        ("The update didn't start", {"sec": "comp", "up": "back"}), ("From another device", {"sec": "comp", "up": "steps", "f": {"o:m4": True}})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
@@ -2685,12 +2692,12 @@ if "open('backup')" in officejs:  # cloud storage after setup (#251)
              ("Where your papers are kept", {"sheet": "papers"}), ("A folder on your computer", {"sheet": "papers:here"}), ("Where the backup goes", {"sheet": "backup"}),
              ("Two versions", {"sheet": "fork"}), ("Use other data", {"sheet": "replace:proton"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
-      [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]] + [(f"Privacy: {v}", s) for v, s in PRIV[1:]])
+      [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]] + [(f"Privacy: {v}", s) for v, s in PRIV[1:]] + [(f"This installation: {v}", s) for v, s in COMP[1:]])
 board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280, 860, ojsw, OPROPS)
 for sec, name in SECTIONS:
     if sec != "may":
         board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
-              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else KNOW if sec == "know" else PRIV if sec == "priv" else [(name, {"sec": sec})])
+              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else KNOW if sec == "know" else PRIV if sec == "priv" else COMP if sec == "comp" else [(name, {"sec": sec})])
 
 # ---------------------------------------------------------------- Your profile: a page of its own, plain, opened from your menu (UIX-027, CFG-032)
 def profile_page(wide):
