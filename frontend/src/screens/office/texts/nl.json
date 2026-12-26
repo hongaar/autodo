@@ -1143,7 +1143,7 @@
   "update.tonight_again": "Vannacht opnieuw proberen",
   "update.dont": "Niet bijwerken",
   "update.stop": "Niet meer wachten",
-  "update.out.link": "Versie {version} is uit. Bijwerken duurt een paar minuten. Daarna log je opnieuw in.",
+  "update.out.link": "Versie {version} is uit. Ik kan nu bijwerken. Daarna log je opnieuw in.",
   "update.out.tonight": "Versie {version} is uit. Ik kan vannacht bijwerken. Daarna log je opnieuw in.",
   "update.out.steps": "Versie {version} is uit. Je werkt mij bij op de computer waar ik op draai.",
   "update.wanted": "Vannacht werk ik bij naar versie {version}. Daarna log je opnieuw in.",
@@ -1154,7 +1154,7 @@
   "update.state.not_updated": "Niet bijgewerkt",
   "update.step.launcher": "Open een terminal op de computer waar ik op draai en typ: autodo upgrade",
   "update.step.nas": "Op een Synology-NAS: open Container Manager, Project, autodo, dan Actie, Stoppen en daarna Actie, Bouwen.",
-  "update.step.nightly": "Laat mij 's nachts bijwerken op een NAS",
+  "update.step.nightly": "Zo werk ik 's nachts bij op een NAS",
   "change.update.wanted": "Update naar versie {version} gevraagd door {who}",
   "change.update.not_wanted": "Update ingetrokken door {who}"
 }

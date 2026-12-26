@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.17 (2026-12-24, change `phone-notifications`).** These principles override any spec, design, task
+**Version 1.18 (2026-12-26, change `update-button`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -26,8 +26,9 @@ The project website (autodo.now) and the image registry only distribute releases
 backend: they hold no user data. The app makes no telemetry calls. Its one call to autodo.now is a release
 check. It is on by default, but sends nothing until a user has accepted it on first run, and any user can
 turn it off. It fetches only the public list of newest releases, sends nothing about the instance, its users
-or its data, and downloads and installs nothing. Upgrading stays with the host launcher (P14), which looks
-for updates when a user runs it.
+or its data, and downloads and installs nothing. Upgrading happens on the host (P14), by the launcher or by a
+task the user set up there. A user may ask for it in the UI. The app only passes on that an update is wanted,
+never which version or how.
 
 The autodo app for phones is a client of the household's own instance, not a second place where autodo runs. It
 shows that instance's own screens, talks only to the address the household gave it, keeps nothing but that
@@ -149,11 +150,14 @@ live data does. There is no separate 7-year point-in-time history.
   (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
 - The name finder and its language models are part of the image.
 - The one host-side helper is the `autodo` launcher: a POSIX shell script and its PowerShell twin for Windows.
-  It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
-  nothing else on the host, apart from mounting the one folder a user names for the readable copy of the papers, and never reads or changes the state of an instance it did not create.
+  It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps
+  its own settings file on the host and one link, registered for the current user, that lets the UI start an
+  upgrade the user then confirms. It keeps nothing else there, apart from mounting the one folder a user names
+  for the readable copy of the papers, and never reads or changes the state of an instance it did not create.
 - Every setting and administrative action is available in the web UI. Installing, upgrading and removing the
   app, starting the container, and reading the one-time setup token from its log are the only steps outside
-  it. They need either the launcher or the runtime's own commands. The CLI is a development and recovery tool.
+  it. They need either the launcher or the runtime's own commands. An upgrade can be asked for in the UI, but
+  the host carries it out. The CLI is a development and recovery tool.
 - Data at rest is encrypted by the app vault (ADR 0006). Any user's login unlocks the vault. A recovery key,
   kept on the printed recovery sheet, can also unlock it.
 

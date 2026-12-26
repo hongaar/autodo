@@ -876,8 +876,8 @@ class Component extends DCLogic {
     const steps = ['On the computer I run on, open a terminal and type: autodo upgrade', 'On a Synology NAS: open Container Manager, Project, autodo, then Action, Stop, and after that Action, Build.'];
     const version = up === 'launcher'
       ? wait === 'busy'
-        ? V({ line: 'Your browser asks to open autodo. Allow it, and press Y in the window that opens. This page comes back by itself.', status: 'Waiting for the window…', busy: true, links: [B('Try again', () => {}), B('Stop waiting', () => setF('up', null))] })
-        : V({ line: 'Version 0.9.3 is out. Updating takes a few minutes, and then you log in again.', actLabel: 'Update', act: () => setF('up', 'busy'), links: [news] })
+        ? V({ line: 'Your browser asks to open autodo. Allow it, and answer y in the window that opens. This page comes back by itself.', status: 'Waiting for the window…', busy: true, links: [B('Try again', () => {}), B('Stop waiting', () => setF('up', null))] })
+        : V({ line: 'Version 0.9.3 is out. I can update now, and then you log in again.', actLabel: 'Update', act: () => setF('up', 'busy'), links: [news] })
       : up === 'nas'
         ? wait === 'tonight'
           ? V({ line: 'I update to version 0.9.3 tonight. Then you log in again.', status: 'Tonight', links: [B("Don't update", () => setF('up', null)), news] })

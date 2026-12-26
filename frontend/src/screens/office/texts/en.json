@@ -1143,7 +1143,7 @@
   "update.tonight_again": "Try again tonight",
   "update.dont": "Don't update",
   "update.stop": "Stop waiting",
-  "update.out.link": "Version {version} is out. Updating takes a few minutes, and then you log in again.",
+  "update.out.link": "Version {version} is out. I can update now, and then you log in again.",
   "update.out.tonight": "Version {version} is out. I can update tonight, and then you log in again.",
   "update.out.steps": "Version {version} is out. You update me on the computer I run on.",
   "update.wanted": "I update to version {version} tonight. Then you log in again.",
@@ -1154,7 +1154,7 @@
   "update.state.not_updated": "Not updated",
   "update.step.launcher": "On the computer I run on, open a terminal and type: autodo upgrade",
   "update.step.nas": "On a Synology NAS: open Container Manager, Project, autodo, then Action, Stop, and after that Action, Build.",
-  "update.step.nightly": "Let me update at night on a NAS",
+  "update.step.nightly": "How to update at night on a NAS",
   "change.update.wanted": "{who} asked for the update to version {version}",
   "change.update.not_wanted": "{who} took back the update"
 }

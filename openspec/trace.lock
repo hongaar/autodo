@@ -3589,6 +3589,24 @@
       },
       "text": "6510b5672f0fe987"
     },
+    "CTR-011.a": {
+      "tests": {
+        "tests/integration/test_updates.py::test_asked_while_locked": "26201f107ca03aa4"
+      },
+      "text": "415bee9bb870a02e"
+    },
+    "CTR-011.b": {
+      "tests": {
+        "tests/integration/test_updates.py::test_nothing_asked": "9bd073e750b14370"
+      },
+      "text": "79a4b48358b6c703"
+    },
+    "CTR-011.c": {
+      "tests": {
+        "tests/integration/test_updates.py::test_the_command": "6c96e3dd337c09a5"
+      },
+      "text": "550e859b5c83ea22"
+    },
     "DEV-001.a": {
       "tests": {
         "tests/devtools/test_dev_loop.py::test_each_broken_rule_is_named": "4c8ff538f06a0ab2",
@@ -4968,9 +4986,10 @@
     },
     "LCH-017.a": {
       "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_run_flags_on_wslc_with_the_link": "5c75abdf058e1186",
         "tests/contract/launcher/test_launcher_windows.py::test_run_flags_on_wslc": "3227e57eafb7650e"
       },
-      "text": "81f5b48020ec7003"
+      "text": "b22038184d4bd712"
     },
     "LCH-017.b": {
       "tests": {
@@ -5067,6 +5086,59 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_docker_from_a_snap_starts": "8338786887d42c58"
       },
       "text": "76a16297a95db704"
+    },
+    "LCH-025.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_kept_when_upgrading_over_ssh_or_recreating": "f8380b4a3b803180",
+        "tests/contract/launcher/test_launcher_link.py::test_registered_by_the_first_upgrade_that_knows_it": "a39bff2406fd1a4f",
+        "tests/contract/launcher/test_launcher_link.py::test_registered_on_install": "f4f745f9a738aff0"
+      },
+      "text": "729ca9402add5c57"
+    },
+    "LCH-025.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_another_instance_leaves_the_link_alone": "79a404bfdd3c357b",
+        "tests/contract/launcher/test_launcher_link.py::test_not_registered": "143d13409c840d05"
+      },
+      "text": "9dc43930600e54d3"
+    },
+    "LCH-025.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_registering_fails": "5a0f582db34e8c99"
+      },
+      "text": "b926c61470cb2621"
+    },
+    "LCH-025.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_removed_on_uninstall": "a3f088199551c7a1"
+      },
+      "text": "64a2e367f4906197"
+    },
+    "LCH-026.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_a_failed_upgrade_keeps_its_window": "d79b812652f34916",
+        "tests/contract/launcher/test_launcher_link.py::test_confirmed": "afe09007a76ace32"
+      },
+      "text": "deeaa477d2f92efb"
+    },
+    "LCH-026.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_not_confirmed": "522362b5bd251c42",
+        "tests/contract/launcher/test_launcher_link.py::test_nothing_without_a_terminal": "596bb81b24764359"
+      },
+      "text": "a77fe491f0cb04da"
+    },
+    "LCH-026.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_the_links_text_changes_nothing": "67500680319fb312"
+      },
+      "text": "6454cd03aa502eec"
+    },
+    "LCH-026.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_link.py::test_nothing_newer": "51117881e505f1f1"
+      },
+      "text": "eacc7ed76ad2212a"
     },
     "LED-008.a": {
       "tests": {
@@ -7840,7 +7912,7 @@
     },
     "REL-017.d": {
       "tests": {
-        "tests/integration/test_release_check.py::test_unanswered_sends_nothing": "e5dd56b8034a8f7b"
+        "tests/integration/test_release_check.py::test_unanswered_sends_nothing": "9a41fa29648037aa"
       },
       "text": "ef4004bede228c48"
     },
@@ -7853,7 +7925,7 @@
     "REL-018.b": {
       "tests": {
         "tests/integration/test_release_check.py::test_nothing_is_sent_while_off": "2bf5b252bd401260",
-        "tests/integration/test_release_check.py::test_unanswered_sends_nothing": "e5dd56b8034a8f7b"
+        "tests/integration/test_release_check.py::test_unanswered_sends_nothing": "9a41fa29648037aa"
       },
       "text": "c474eef14c202201"
     },
@@ -7914,12 +7986,15 @@
     },
     "REL-022.a": {
       "tests": {
+        "frontend/src/screens/office/update.test.tsx::anywhere else: the steps, and no Update": "f23b81e90db2b26d",
+        "tests/integration/test_updates.py::test_the_link_only_on_that_computer": "30f2b2ebfe4930cf",
         "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
-      "text": "1a84ac4fa0e87254"
+      "text": "96867de919ac8ee0"
     },
     "REL-022.b": {
       "tests": {
+        "tests/integration/test_updates.py::test_nothing_newer": "eab850cca842897b",
         "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
       "text": "303566a5cc6ac8b6"
@@ -7967,6 +8042,112 @@
         "tests/devtools/test_android_play.py::test_a_draft_app_gets_a_draft_release": "5a232cfec6bed28c"
       },
       "text": "5240fd0065b50189"
+    },
+    "REL-024.a": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::on Today: under the cards, no card itself": "5c65a09a3c3fd53d",
+        "tests/integration/test_updates.py::test_the_notice_is_no_card": "4e15ef961d1467a1"
+      },
+      "text": "e7721bf5057d4e43"
+    },
+    "REL-024.b": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::on Today: the weather stays clear": "f1a643ec6b0af4e0",
+        "tests/integration/test_updates.py::test_the_notice_is_no_card": "4e15ef961d1467a1"
+      },
+      "text": "8ba23457cc832885"
+    },
+    "REL-024.c": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::on Today: Not now, with Undo": "21dfe30e51ea94f1",
+        "tests/integration/test_updates.py::test_not_now_per_user_until_the_next": "5a9f6423e3b46689"
+      },
+      "text": "9c960f01d48351f3"
+    },
+    "REL-024.d": {
+      "tests": {
+        "tests/integration/test_updates.py::test_nothing_newer": "eab850cca842897b"
+      },
+      "text": "34b1c3c966fae5bd"
+    },
+    "REL-025.a": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::Update opens the launcher's link and waits, until Stop waiting": "1d647f1cf34b27de",
+        "frontend/src/screens/office/update.test.tsx::on Today: under the cards, no card itself": "5c65a09a3c3fd53d",
+        "tests/integration/test_updates.py::test_the_link_only_on_that_computer": "30f2b2ebfe4930cf"
+      },
+      "text": "23cf49792277c66a"
+    },
+    "REL-025.b": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::the page loads again once another version runs": "93335f07e6c4f738"
+      },
+      "text": "837e274eb4f37a15"
+    },
+    "REL-025.c": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::anywhere else: the steps, and no Update": "f23b81e90db2b26d",
+        "tests/integration/test_updates.py::test_the_link_only_on_that_computer": "30f2b2ebfe4930cf"
+      },
+      "text": "81a306a46709c3ba"
+    },
+    "REL-025.d": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::Update opens the launcher's link and waits, until Stop waiting": "1d647f1cf34b27de"
+      },
+      "text": "77430af9f2362133"
+    },
+    "REL-026.a": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::Update tonight, and not after all": "fc21335f8e3b7ef2",
+        "frontend/src/screens/office/update.test.tsx::on Today: Update tonight": "d773804a67b899aa",
+        "tests/integration/test_updates.py::test_asked_for_tonight_and_taken_back": "40cc8d4e233c9067"
+      },
+      "text": "27b96ee22bc217e9"
+    },
+    "REL-026.b": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::Update tonight, and not after all": "fc21335f8e3b7ef2",
+        "tests/integration/test_updates.py::test_asked_for_tonight_and_taken_back": "40cc8d4e233c9067"
+      },
+      "text": "49b001b7c817ec1c"
+    },
+    "REL-026.c": {
+      "tests": {
+        "tests/integration/test_updates.py::test_only_while_a_task_looks": "497eda38a3108a1e"
+      },
+      "text": "02473a8c5a1605c3"
+    },
+    "REL-026.d": {
+      "tests": {
+        "frontend/src/screens/office/update.test.tsx::it didn't start: said, with another try": "3d6f0c2198fd8629",
+        "tests/integration/test_updates.py::test_it_did_not_start": "b40ce498487c9a94"
+      },
+      "text": "c406cbe9facc4c53"
+    },
+    "REL-027.a": {
+      "tests": {
+        "tests/contract/nas/test_nightly_script.py::test_nothing_wanted": "7ae01880096ce73a"
+      },
+      "text": "a1c5bf8e51830615"
+    },
+    "REL-027.b": {
+      "tests": {
+        "tests/contract/nas/test_nightly_script.py::test_a_successful_update": "b6e9aa565c4fe2b0"
+      },
+      "text": "316c5cab7835f054"
+    },
+    "REL-027.c": {
+      "tests": {
+        "tests/contract/nas/test_nightly_script.py::test_the_new_version_does_not_start": "a07d230ef17bba84"
+      },
+      "text": "c006b8246b0c5b4e"
+    },
+    "REL-027.d": {
+      "tests": {
+        "tests/contract/nas/test_nightly_script.py::test_the_pull_or_the_copy_fails": "7efaba7abab8932e"
+      },
+      "text": "4f0884685600b584"
     },
     "SBJ-001.a": {
       "tests": {

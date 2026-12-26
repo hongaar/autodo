@@ -82,7 +82,7 @@ spec(["REL-022.a", "REL-025.c"], "anywhere else: the steps, and no Update", asyn
   expect(within(row()).queryByRole("button", { name: /^Update/ })).toBeNull();
   await user.click(press("Show me how"));
   expect(row()).toHaveTextContent("autodo upgrade");
-  expect(within(row()).getByRole("link", { name: "Let me update at night on a NAS" })).toBeInTheDocument();
+  expect(within(row()).getByRole("link", { name: "How to update at night on a NAS" })).toBeInTheDocument();
   expect(within(row()).getByRole("link", { name: "What's new" })).toHaveAttribute(
     "href",
     "https://autodo.now/changelog/#v0.9.3",
@@ -107,7 +107,7 @@ spec(["REL-026.d"], "it didn't start: said, with another try", async () => {
   await waitFor(() => expect(press("Don't update")).toBeInTheDocument());
 });
 
-const notice = () => screen.findByRole("heading", { name: "autodo 0.9.3 is out" });
+const notice = () => screen.findByRole("heading", { name: "Version 0.9.3 is out" });
 
 spec(["REL-024.a", "REL-025.a"], "on Today: under the cards, no card itself", async () => {
   resetTodayMock(undefined, NEWER);
@@ -119,7 +119,7 @@ spec(["REL-024.a", "REL-025.a"], "on Today: under the cards, no card itself", as
   expect(more.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   await user.click(screen.getByRole("button", { name: "Update" }));
   expect(assigned).toEqual(["autodo://update"]);
-  expect(screen.getByRole("heading", { name: "Updating to autodo 0.9.3" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Updating to version 0.9.3" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Stop waiting" }));
   expect(await notice()).toBeInTheDocument();
 });
@@ -139,7 +139,7 @@ spec(["REL-024.c"], "on Today: Not now, with Undo", async () => {
   await notice();
   await user.click(screen.getByRole("button", { name: "Not now" }));
   const line = await screen.findByText("I'll tell you about the next version.");
-  await waitFor(() => expect(screen.queryByRole("heading", { name: "autodo 0.9.3 is out" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Version 0.9.3 is out" })).toBeNull());
   await user.click(
     within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }),
   );
@@ -153,7 +153,7 @@ spec(["REL-026.a"], "on Today: Update tonight", async () => {
   await notice();
   await userEvent.setup().click(screen.getByRole("button", { name: "Update tonight" }));
   expect(await screen.findByText("I'll update tonight. Log in again tomorrow.")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("heading", { name: "autodo 0.9.3 is out" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Version 0.9.3 is out" })).toBeNull());
 });
 
 test("on Today: the steps are in the Back office", async () => {

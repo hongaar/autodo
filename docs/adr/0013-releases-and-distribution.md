@@ -106,6 +106,16 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
   launcher for both channels (`launcher_sha256` stays in `release.json` as the record of what shipped); the launcher
   labels what it creates (`now.autodo.launcher=<instance>`) and touches nothing else; the e2e test is
   `scripts/launcher-e2e`, run by CI on the freshly built image.
+- Amended by change `update-button` (constitution v1.18): the update can be asked for in the web interface, and the
+  host carries it out. The host picks the version; the app passes on only that an update is wanted.
+  - **Launcher:** it registers the link `autodo://update` for the current user. **Update** opens it, a window asks to
+    confirm, and `autodo upgrade` runs. The link's text reaches no command. Only the default instance has it, only on
+    the computer autodo runs on, and not in WSL, where the browser is on the Windows side.
+  - **Synology NAS:** **Update tonight** leaves a note in `/state/update.json`, outside the vault. The script in the NAS
+    guide runs once a night in DSM's Task Scheduler and asks `autodo update-wanted`. When one is wanted it pulls, copies
+    the state volume, starts the new image, and goes back when that isn't healthy. The guide is the script's only copy:
+    it runs as root, so the app never supplies it.
+  - **Anywhere else:** the steps.
 - Tests are pytest, like everything else. A fake `docker` on `PATH` records each invocation, and contract tests
   prove the launcher calls only the declared runtime subcommands and never touches a volume it did not create.
   One slow e2e test runs install, upgrade, failed-upgrade rollback and uninstall against real docker in CI.
@@ -134,6 +144,8 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
   written for developers. The owner wants a changelog people enjoy reading.
 - **In-app self-upgrade through the runtime socket.** Rejected: mounting the docker socket gives the app root on
   the host, and the update check would be app egress (P1).
+- **A sidecar or a host service that updates on its own, or a task that looks every minute.** Rejected: the first two
+  hold the runtime socket all day, and an update comes weekly at most, so once a night is enough.
 - **Native packages (deb/rpm, MSI, Homebrew).** Postponed: a script that only drives the container runtime
   covers Linux and WSL2 today. Native packaging can wrap it later.
 - **A Python launcher.** Rejected: the host is not guaranteed to have Python (P14).

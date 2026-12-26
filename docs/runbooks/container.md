@@ -49,6 +49,10 @@ docker logs autodo-test   # the setup token and the CA fingerprint
   that label. It doesn't take over an `autodo-state` volume it didn't create.
 - `autodo upgrade` copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept)
   before it starts the new version, and restores the copy when the new one isn't healthy.
+- The launcher registers the link `autodo://` for the current user, which the Update button opens:
+  `~/.local/share/applications/autodo-update.desktop` on Linux with a desktop, `HKCU\Software\Classes\autodo` on
+  Windows. The link runs `autodo update-link`, which asks before it upgrades and never looks at the link's text. Only
+  the default instance registers it, and `autodo uninstall` removes it. The container then gets `AUTODO_UPDATE_LINK=1`.
 - On Windows the installer puts an `autodo.cmd` shim on the user PATH, which runs `autodo.ps1` with
   `-ExecutionPolicy Bypass`. `wslc` has no `unless-stopped`, so the container runs with `--restart always`.
 - Podman brings a container back after a reboot only with `podman-restart.service` on; the launcher reminds the
@@ -58,6 +62,14 @@ docker logs autodo-test   # the setup token and the CA fingerprint
 - Instances on `localhost` at different ports keep separate sessions (USR-013.a), but a browser still sends the
   cookies of one to the other. Open the dev stack in its own browser profile, so code under development never
   receives the session of an instance with real data.
+
+## The nightly task on a NAS
+
+- The script lives in one place, `site/docs/nas.md`, and `tests/contract/nas` runs it from there.
+- It asks `autodo update-wanted` in the container: 0 means a user pressed **Update tonight**, 1 means no. Each ask is
+  stored in `/state/update.json`, and the app offers the button for 48 hours after the last one.
+- `autodo update-wanted --went-back <version>` tells the app that this version didn't start.
+- The volume `autodo-before-update` is the one copy, from right before the last update.
 
 ## Develop next to an install on Windows
 

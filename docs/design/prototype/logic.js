@@ -51,12 +51,12 @@ class Component extends DCLogic {
   // A new version of autodo (#540): last on Today, and it never counts for the weather. `news` says how this page can
   // update: 'launcher' (opened on the computer autodo runs on), 'nas' (the nightly task) or 'steps' (anywhere else).
   update(s) {
-    const c = { id: 'update', area: null, kind: 'question', due: 99, title: 'autodo 0.9.3 is out', stamps: { 'Not now': 'Put away' },
+    const c = { id: 'update', area: null, kind: 'question', due: 99, title: 'Version 0.9.3 is out', stamps: { 'Not now': 'Put away' },
       said: { 'Not now': "I'll tell you about the next version.", 'Update tonight': "I'll update tonight. Log in again tomorrow.", 'Update': 'autodo is now version 0.9.3.' } };
     if (s.news === 'nas') return { ...c, why: 'I can update tonight. Tomorrow you log in again, and everything is where you left it.', answers: ['Update tonight', 'Not now'] };
     if (s.news === 'steps') return { ...c, why: 'You update me on the computer I run on.', answers: ['Show me how', 'Not now'], go: 'Show me how' };
-    if (s.upd) return { ...c, title: 'Updating to autodo 0.9.3', why: 'Your browser asks to open autodo. Allow it, and press Y in the window that opens. This page comes back by itself.', answers: ['Try again', 'Stop waiting'] };
-    return { ...c, why: 'It takes a few minutes. After that you log in again, and everything is where you left it.', answers: ['Update', 'Not now'] };
+    if (s.upd) return { ...c, title: 'Updating to version 0.9.3', why: 'Your browser asks to open autodo. Allow it, and answer y in the window that opens. This page comes back by itself.', answers: ['Try again', 'Stop waiting'] };
+    return { ...c, why: 'I can update now. After that you log in again, and everything is where you left it.', answers: ['Update', 'Not now'] };
   }
   // What happened to a todo (#450): what autodo made it from and why, and what you did since.
   history(t, s) {

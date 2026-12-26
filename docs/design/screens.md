@@ -67,6 +67,9 @@ These came out of the owner's feedback and apply everywhere.
   without events.
 - Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
   autodo did since yesterday, with counts that link to Put away).
+- A newer version of autodo is a sheet of its own under the cards ("Version 1.2.0 is out"), with one solid button, "Update"
+  or "Update tonight", or the edged "Show me how →", and "Not now". It is no card: it changes no headline and no count.
+  "Not now" and "Update tonight" leave a stamped line with Undo.
 - A failure shows once, as a todo on Today with the fix. No status badge elsewhere.
 
 ## 2. A card, opened
@@ -380,6 +383,10 @@ sections are a plain menu on the left.
 **This installation** ![](screens/backoffice-computer-wide.png)
 - Name, address (and, while autodo is open on the tailnet, its `ts.net` address), certificate, version with
   "Check now", four health lines, "Restart autodo" (asks first), and a report for whoever helps.
+- While a newer version is out, its row says so, with "What's new" and the update that fits the install: "Update" on the
+  computer autodo runs on (then "Waiting for the window…", with "Try again" and "Stop waiting"), "Update tonight" on a
+  NAS whose task looks every night (then "Tonight", with "Don't update"), or "Show me how" with the steps. A version that
+  didn't start says "Not updated", and that autodo went back.
 
 **Logbook** ![](screens/backoffice-logbook-wide.png)
 - What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did
