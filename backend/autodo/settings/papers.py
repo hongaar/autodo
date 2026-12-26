@@ -1,11 +1,13 @@
-"""Papers: the area a file in the inbox goes to when nothing else says (INB)."""
+"""Papers: the area a file in the inbox goes to when nothing else says (INB), and how often a
+backup is made (STO-027)."""
 
 from __future__ import annotations
 
+from autodo.core.scheduler import BACKUP_DEFAULT, BACKUP_MAX, BACKUP_MIN, BACKUP_SETTING
 from autodo.core.settings import Definition, Kind, Value
 from autodo.inbox import DEFAULT_SCOPE
 from autodo.settings import Ctx, Entry
-from autodo.settings.backings import Custom
+from autodo.settings.backings import Custom, Stored
 
 
 def _get(definition: Definition, ctx: Ctx) -> Value:
@@ -36,5 +38,19 @@ SETTINGS = [
         ),
         Custom(_get, _put),
         options=lambda ctx: tuple(ctx.area_keys().values()),
+    ),
+    Entry(
+        Definition(
+            BACKUP_SETTING,
+            Kind.NUMBER,
+            BACKUP_DEFAULT,
+            "Papers",
+            "How often I make a backup",
+            "I upload a copy only when something changed since the last one.",
+            low=BACKUP_MIN,
+            high=BACKUP_MAX,
+            unit="minutes",
+        ),
+        Stored(),
     ),
 ]

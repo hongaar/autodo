@@ -24,6 +24,8 @@ from autodo.ports.jobs import JOBS, JobHistory, JobRun, JobStatus
 
 MANIFEST_VERSION = 3
 """Version 3 adds ``descends_from`` (change `cloud-sharing-lease`, design D2)."""
+PUBLISHED = "published generation"
+"""How the message of a ``sync`` run that made a backup starts (ACT-009.d)."""
 SYNC_MAX_AGE = timedelta(hours=48)
 VAULT_HEADER = "vault.json"
 OBJECTS = "objects/"

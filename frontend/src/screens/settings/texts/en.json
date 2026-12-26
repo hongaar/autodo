@@ -106,6 +106,8 @@
   "setting.money.exchange_rates.help": "Daily rates from the ECB, to show amounts in other currencies.",
   "setting.papers.inbox_area.name": "Area for files in the inbox",
   "setting.papers.inbox_area.help": "Where a file goes when I cannot tell its area.",
+  "setting.backup.every_minutes.name": "How often I make a backup",
+  "setting.backup.every_minutes.help": "I upload a copy only when something changed since the last one.",
   "setting.calendar.public_port.name": "Port of the public calendar feed",
   "setting.calendar.public_port.help": "Where the feed for Proton or Google Calendar listens inside the container; Tailscale publishes it.",
   "setting.trust.level.name": "How much I do on my own",
