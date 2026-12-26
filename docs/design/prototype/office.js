@@ -698,10 +698,11 @@ class Component extends DCLogic {
             if (a.n) return setF('why', a.name + ' still holds ' + things(a.n) + '. Move them to another area first, then remove it.');
             this.put({ sheet: null, f: { ...this.cur().f, areas: list.filter((x) => x.id !== a.id), why: null } });
           };
-          const P = (p) => R({ id: 'pp-' + a.id + p, title: p, swatch: HEX[p], ...(a.paper === p ? { status: 'In use' } : { actLabel: 'Use this', act: () => keep(list.map((x) => (x.id === a.id ? { ...x, paper: p } : x))) }) });
+          const paperRow = (p) => R({ id: 'pp-' + a.id + p, title: p, swatch: HEX[p], ...(a.paper === p ? { status: 'In use' } : { actLabel: 'Use this', act: () => keep(list.map((x) => (x.id === a.id ? { ...x, paper: p } : x))) }) });
           return { title: a.name, lines: [things(a.n) + (isDef ? '. The default area: what has no area goes here.' : '.'), ...(F('why') ? [F('why')] : [])],
             fields: [field('name-' + a.id, 'Name', a.name), field('about-' + a.id, 'What this area is about', a.about, 'Who and what belongs here. I read this when I decide where mail and papers go.', true)],
-            groups: [{ name: 'Paper', rows: PAPERS.map(P) },
+            groups: [{ name: 'Paper', rows: PAPERS.map(paperRow) },
+              { name: 'Todos from mail', rows: [R({ id: 'tm-' + a.id, pills: ['Only clear requests', 'Every mail that needs you', 'Never'].map((v) => P(v, (F('todos:' + a.id) || 'Only clear requests') === v, () => setF('todos:' + a.id, v))) })] },
               { name: 'Earlier versions of what it is about', rows: a.was.map((w, i) => R({ id: 'w-' + a.id + i, title: w.text, meta: 'Written by ' + w.by + ' · ' + w.at })) }],
             buttons: [{ label: 'Save', primary: true, go: save },
               ...(isDef ? [] : [{ label: 'Make this the default', go: () => this.put({ sheet: null, f: { ...this.cur().f, def: a.id } }) }]),

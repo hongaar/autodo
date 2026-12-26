@@ -4,7 +4,7 @@
  * Related as rows that end in › inside the app or ↗ outside it.
  */
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { useT } from "../app/i18n";
 import { Out } from "./Button";
@@ -70,6 +70,44 @@ export function FootFold({
       </button>
       {open && <div className={styles.footOpen}>{children}</div>}
     </section>
+  );
+}
+
+/**
+ * "Improve this" in a sheet's foot (UIX-036): the ways to put right what autodo did with this one thing,
+ * as `Correction` lines, or a picker one of them opens.
+ */
+export function Improve({ children }: { children: ReactNode }) {
+  const t = useT();
+  return (
+    <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
+      <div className={styles.corrections} data-change>
+        {children}
+      </div>
+    </FootFold>
+  );
+}
+
+/** One correction: what it does as an underlined line, and under it what comes of it or whom it is about. */
+export function Correction({
+  label,
+  line,
+  onClick,
+  ...rest
+}: { label: string; line?: string; onClick: () => void } & Record<`data-${string}`, unknown>) {
+  const id = useId();
+  return (
+    <button
+      type="button"
+      className={styles.correction}
+      aria-labelledby={id}
+      aria-describedby={line ? `${id}-line` : undefined}
+      onClick={onClick}
+      {...rest}
+    >
+      <span id={id}>{label}</span>
+      {line && <small id={`${id}-line`}>{line}</small>}
+    </button>
   );
 }
 

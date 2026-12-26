@@ -152,6 +152,7 @@ from autodo.adapters.web.api.contracts.office import (
     TaskNumbersView,
     TidyChange,
     Tidying,
+    TodosChoice,
     TrustChoice,
     Undoable,
     Version,
@@ -178,6 +179,7 @@ from autodo.core.llm.gateway import CUT_OFF, INVALID, UNREACHABLE, split_key
 from autodo.core.llm.recorder import RecordedCall
 from autodo.core.llm.redaction import Hidden
 from autodo.core.llm.suggest import suggested_model
+from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, TODO_MODE
 from autodo.core.scopes.stocks import STOCKS, next_stock
 from autodo.core.tuning import Example as TuningExample
 from autodo.core.warranties import BOUGHT_ON, UNTIL
@@ -2075,6 +2077,7 @@ def area_view(instance: Instance, area: Scope, items: int) -> AreaView:
         default=area.is_default,
         charter=versions[0].text if versions else "",
         items=items,
+        todos=instance.tuning.options(area.id, MAIL_EXTRACT_ACTIONS.name)[TODO_MODE],  # pyright: ignore[reportArgumentType]
         earlier=[
             CharterView(text=v.text, by=author(instance, v.saved_by), at=v.saved_at)
             for v in versions[1:]
@@ -2124,6 +2127,17 @@ def area_paper(area: int, body: PaperChoice, user: _deps.User, instance: Inst) -
         instance.scopes.set_stock(user, area, body.stock)
     except Refused as exc:
         raise area_refused(exc) from None
+    return Done()
+
+
+@router.put("/areas/{area}/todos", response_model=Done)
+def area_todos(area: int, body: TodosChoice, user: _deps.User, instance: Inst) -> Done:
+    """Which mail in the area becomes a todo (MTR-016)."""
+    try:
+        instance.scopes.scope(area)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    instance.tuning.set_option(user, area, MAIL_EXTRACT_ACTIONS.name, TODO_MODE, body.mode)
     return Done()
 
 

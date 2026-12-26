@@ -5,6 +5,7 @@
   histVals(key, lines, shown) {
     const s = this.cur();
     const open = !!(s.histOpen || {})[key];
+    const fix = !!(s.fixOpen || {})[key] || !!s.mailMoving || !!s.moving;
     const back = s.histBack || {};
     const rows = (lines || []).map((l, i) => {
       const id = key + ':' + i;
@@ -20,6 +21,8 @@
     rows.reverse();
     return {
       hasHistory: rows.length > 0, histOpen: open, histOpenNot: !open, histRows: rows,
+      fixOpen: fix, fixOpenNot: !fix,
+      toggleFix: () => this.put({ mailMoving: false, moving: false, fixOpen: { ...(s.fixOpen || {}), [key]: !fix } }),
       toggleHist: () => this.put({ histOpen: { ...(s.histOpen || {}), [key]: !open } })
     };
   }

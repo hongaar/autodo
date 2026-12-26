@@ -815,21 +815,21 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "c39f60ed7036603e",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "6feff4b63c8ca0bb",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
       "text": "8baddcf147ba6c1f"
     },
     "ARC-025.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "4047f60f853ab255",
+        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "1143adf1b5dca268",
         "tests/integration/web_api/test_papers.py::test_the_api_removes_a_letter_and_undoes_it": "58f95b382ac34419"
       },
       "text": "e109983b631bf914"
     },
     "ARC-025.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "300c2d9bb868b425",
+        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "2388cc1c8ff5ee2a",
         "tests/integration/web_api/test_papers.py::test_a_business_record_says_until_when_it_is_kept": "6f4fbfdf7f342152"
       },
       "text": "a02b95379d5ddae5"
@@ -855,7 +855,7 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "5cdaf58d247a4b81"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "a08ef2020a5d9d05"
       },
       "text": "66bc1012792cd8b9"
     },
@@ -1348,16 +1348,16 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "6fac3331410a83a8",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "a6d285e34844b4a0",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "85e5755f1b65f6ef",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "06687f3706a03b9e",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "344aca4c4289e7a1"
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
       },
       "text": "9395123c558934b3"
     },
@@ -1516,33 +1516,6 @@
       },
       "text": "59dda4dc1ab89289"
     },
-    "BRF-021.a": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::improve this: never for this area, and back": "ab83279c1428abf0",
-        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
-      },
-      "text": "1c2e9b4f899836f0"
-    },
-    "BRF-021.b": {
-      "tests": {
-        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "82d77ed77e212652",
-        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
-      },
-      "text": "cda7ec92484d5032"
-    },
-    "BRF-021.c": {
-      "tests": {
-        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
-      },
-      "text": "0c6e1f44203ccc46"
-    },
-    "BRF-021.d": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "4759dbe4361eeb56",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "29d2e7c840e4d751"
-      },
-      "text": "3592e1f173290283"
-    },
     "BRF-022.a": {
       "tests": {
         "tests/integration/test_mail_step_cards.py::test_three_steps_one_card": "4f197ffa69858563"
@@ -1627,6 +1600,27 @@
         "tests/integration/test_step_actions.py::test_what_a_step_offers_is_not_listed_again": "ae3d2b4680d6cd6f"
       },
       "text": "b92f394cced91245"
+    },
+    "BRF-027.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "283dfd6f2027e524",
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "63204e1aa0061661"
+      },
+      "text": "361fc7f378ac354b"
+    },
+    "BRF-027.b": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
+      },
+      "text": "c8733a874888dfd8"
+    },
+    "BRF-027.c": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
+      },
+      "text": "4a362ed0afd9a5cf"
     },
     "BUD-001.a": {
       "tests": {
@@ -1976,7 +1970,7 @@
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "fad028f5c6406a8e",
         "tests/integration/web_api/test_office.py::test_home_with_no_area_yet": "7e1d8e0c39d97e59",
         "tests/integration/web_api/test_office.py::test_state_at_a_glance": "7c6e63843238932c",
-        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
+        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "e7c1997d52a4ac98"
       },
       "text": "6ec41b4ffbc7320a"
     },
@@ -1997,7 +1991,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "9e1a7ba74ab9949a",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "ef1194af97b110b4",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
@@ -2148,7 +2142,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "1232b3ea7d884126",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "2ab8d7104b079e1c",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2490,7 +2484,7 @@
     "CFG-033.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::the list of areas, with their paper, what they are about and the default": "8a713bb6bf7b57d3",
-        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
+        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "e7c1997d52a4ac98"
       },
       "text": "661104110bc63645"
     },
@@ -2514,6 +2508,13 @@
         "tests/integration/web_api/test_office.py::test_picking_a_paper": "8e7ab461552da833"
       },
       "text": "ad2c2a976a07b2bf"
+    },
+    "CFG-033.e": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::which mail in an area becomes a todo": "4a6ff6d910eeb9e3",
+        "tests/integration/web_api/test_office.py::test_which_mail_in_an_area_becomes_a_todo": "3c5847c63d538335"
+      },
+      "text": "49897abc03925d93"
     },
     "CFG-034.a": {
       "tests": {
@@ -6820,7 +6821,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "6d5637150c53fd67"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "5d0067d4f5160930"
       },
       "text": "334358b734066a6f"
     },
@@ -6897,14 +6898,14 @@
     },
     "MTR-033.e": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "4afb5eaed94b6c63",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "169957c679111264"
     },
     "MTR-033.f": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "f49b92fcda4fd7ea",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "4afb5eaed94b6c63",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "40d7622d1e2c3f04"
@@ -9731,7 +9732,7 @@
     },
     "SUB-007.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::Not a subscription takes it out of Comes back, and Undo brings it back": "0d9b91df4e696f7f",
+        "frontend/src/screens/money/money.test.tsx::Not a subscription takes it out of Comes back, and Undo brings it back": "5774ea28c6b013aa",
         "tests/integration/test_subscriptions.py::test_not_a_subscription_then_undo": "60b9950bcb8f6501"
       },
       "text": "b174399ada5ed8bc"
@@ -9767,7 +9768,7 @@
     },
     "SUB-009.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "cf390daa98650376",
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "30b7c550063d5ce9",
         "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
@@ -10474,6 +10475,12 @@
         "tests/e2e/test_moves.py::test_an_old_answer_is_not_shown_after_a_change": "eea4ae8ad749680c"
       },
       "text": "da4818a4b165d44a"
+    },
+    "UIX-036.a": {
+      "tests": {
+        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "87e165e1ae92107d"
+      },
+      "text": "3d6469a2014b287e"
     },
     "USR-001.a": {
       "tests": {

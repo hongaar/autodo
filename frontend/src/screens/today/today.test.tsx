@@ -328,51 +328,40 @@ spec(["BRF-011.d"], "this isn't for me sits beside improve this", async () => {
   const opened = await screen.findByRole("region", { name: "Water the plants" });
   const improve = opened.querySelector("[data-sheet-foot]") as HTMLElement;
   expect(within(improve).getByRole("button", { name: "Improve this" })).toBeInTheDocument();
-  expect(within(opened).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
+  expect(within(opened).queryByRole("button", { name: /^Don't make todos like this/ })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "This isn't for me" }));
   expect(await screen.findByText("Removed. I won't bring this one up again.")).toBeInTheDocument();
 });
 
-spec(["BRF-011.e", "BRF-021.d"], "don't make todos like this, inside improve this", async () => {
+spec(["BRF-011.e", "BRF-027.c"], "don't make todos like this, inside improve this", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();
   const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
   const improve = opened.querySelector("[data-sheet-foot]") as HTMLElement;
   expect(within(opened).queryByRole("button", { name: "This isn't for me" })).toBeNull();
-  expect(within(opened).queryByRole("button", { name: "Don't make todos like this" })).toBeNull();
+  expect(within(opened).queryByRole("button", { name: /^Don't make todos like this/ })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "Improve this" }));
   const change = opened.querySelector("[data-change]") as HTMLElement;
-  await user.click(within(change).getByRole("button", { name: "Don't make todos like this" }));
+  await user.click(within(change).getByRole("button", { name: /^Don't make todos like this/ }));
   expect(await screen.findByText("Removed. Mail like this gets no todo next time.")).toBeInTheDocument();
 });
 
-spec(["BRF-021.a"], "improve this: never for this area, and back", async () => {
+spec(["BRF-027.a"], "improve this: no more todos from the sender, and back", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();
   const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
   await user.click(within(opened).getByRole("button", { name: "Improve this" }));
-  const never = within(opened).getByRole("radio", { name: "Never" });
-  await user.click(never);
-  await waitFor(() => expect(never).toHaveAttribute("aria-checked", "true"));
-  const line = within(opened).getByText(/Todos from mail in Household: never/);
-  expect(
-    within(opened).getByRole("button", { name: /No more todos from info@dekleinebeer/ }),
-  ).toBeInTheDocument();
+  const mute = /^No more todos from this sender/;
+  expect(within(opened).getByRole("button", { name: mute })).toHaveTextContent("info@dekleinebeer");
+  await user.click(within(opened).getByRole("button", { name: mute }));
+  const line = await within(opened).findByText(/No more todos from info@dekleinebeer/);
+  expect(within(opened).queryByRole("button", { name: mute })).toBeNull();
   await user.click(
     within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }),
   );
-  await waitFor(() =>
-    expect(within(opened).getByRole("radio", { name: "Only clear requests" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    ),
-  );
-  expect(within(opened).getByRole("link", { name: "All settings behind this" })).toHaveAttribute(
-    "href",
-    "/settings?only=trust.level,mail.check_minutes",
-  );
+  expect(await within(opened).findByRole("button", { name: mute })).toBeInTheDocument();
 });
 
 spec(["BRF-012.b"], "a draft opens as a new message to its recipient", async () => {

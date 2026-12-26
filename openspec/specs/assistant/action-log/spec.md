@@ -198,8 +198,7 @@ for that action alone while it can be undone (ACT-011), and an undo of that whil
 
 ### Requirement: ACT-018 What happened on a sheet
 The side sheet of a mail, a paper, a todo, a calendar event, a payment and a subscription SHALL end with one section
-"What happened", closed until the user opens it. Opened, it SHALL say where the item is now and why, with the ways to
-move it that the item has, and then show every step of its history, newest first. A learned step SHALL say so, and a
+"What happened", closed until the user opens it. Opened, it SHALL say where the item is now and why, and then show every step of its history, newest first. A learned step SHALL say so, and a
 step that offers Put it back SHALL have it there.
 
 #### Scenario: ACT-018.a What happened on a sheet

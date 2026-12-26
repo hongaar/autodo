@@ -322,10 +322,6 @@
   font: inherit;
 }
 
-.planEnd {
-  margin: 0 0 20px;
-}
-
 .big {
   margin: 4px 0 8px;
   font-family: var(--mono);

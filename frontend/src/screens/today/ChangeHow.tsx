@@ -1,43 +1,30 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
-import { FilterRow } from "../../ui/Pill";
-import { Label } from "../../ui/Type";
+import { Correction, Improve } from "../../ui/Side";
 import { useBusy } from "../../ui/useBusy";
 import { api } from "./api";
 import type { Change, Choices } from "./contract";
 import styles from "./Today.module.css";
 
-type TodoMode = Choices["mode"];
-const MODES: TodoMode[] = ["clear", "every", "never"];
-
 interface Line {
-  key: "mode" | "mute" | "how";
+  key: "mute" | "how";
   text: string;
   undo: Change;
 }
 
-/** The settings behind a todo, for All settings filtered to them (CFG-019). */
-function settingsPath(choices: Choices): string {
-  const keys = choices.from_mail ? ["trust.level", "mail.check_minutes"] : ["trust.level"];
-  return `/settings?only=${keys.join(",")}`;
-}
-
 /**
- * "Improve this" on a todo's card (BRF-021): the choices right on the card, each made through the
+ * "Improve this" on a todo's card (BRF-027): the choices right on the card, each made through the
  * Today API and noted on a line with Undo. A todo from a mail is dropped here too, since autodo learns
- * from it (BRF-021.d).
+ * from it (BRF-027.c).
  */
 export function ChangeHow({
   card,
-  area,
   start,
   onDrop,
 }: {
   card: string;
-  area: string | undefined;
   /** The choices of a todo. */
   start: Choices;
   /** Drops a todo from a mail, and learns from it (BRF-011.e). */
@@ -48,8 +35,7 @@ export function ChangeHow({
   const [lines, setLines] = useState<Line[]>([]);
   const [how, setHow] = useState("");
   const [failed, setFailed] = useState(false);
-  const sender = choices?.sender ?? "";
-  const where = area ?? "";
+  const sender = choices.sender ?? "";
 
   const make = async (key: Line["key"], change: Change, text: string) => {
     setFailed(false);
@@ -82,81 +68,50 @@ export function ChangeHow({
     }
   };
 
+  const muted = lines.some((l) => l.key === "mute");
   return (
-    <div className={styles.change} data-change>
-      {choices?.from_mail && (
-        <>
-          {onDrop && (
-            <section>
-              <Label>{t("today.change.this")}</Label>
-              <Button kind="plain" onClick={onDrop}>
-                {t("reply.no_todos_like_this")}
-              </Button>
-            </section>
-          )}
-          <section>
-            <Label>{t("today.change.mode", { area: where })}</Label>
-            <FilterRow<TodoMode>
-              label={t("today.change.mode", { area: where })}
-              look="small"
-              value={choices.mode}
-              onChange={(mode) =>
-                void make(
-                  "mode",
-                  { what: "mode", value: mode },
-                  t("today.change.line.mode", {
-                    area: where,
-                    mode: t(`today.change.mode.${mode}`).toLowerCase(),
-                  }),
-                )
-              }
-              choices={MODES.map((value) => ({ value, label: t(`today.change.mode.${value}`) }))}
-            />
-          </section>
-          <section>
-            <Label>{t("today.change.sender", { sender })}</Label>
-            <Button
-              kind="plain"
-              disabled={lines.some((l) => l.key === "mute")}
-              onClick={() =>
-                void make("mute", { what: "mute", value: "" }, t("today.change.line.mute", { sender }))
-              }
-            >
-              {t("today.change.mute", { sender })}
-            </Button>
-          </section>
-        </>
+    <Improve>
+      {onDrop && (
+        <Correction
+          label={t("reply.no_todos_like_this")}
+          line={t("today.change.drop.line")}
+          onClick={onDrop}
+        />
       )}
-      {choices && (
-        <section>
-          <Label>
-            <label htmlFor={`how-${card}`}>{t("today.change.how")}</label>
-          </Label>
-          <form
-            className={styles.tell}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void whileSaving(() => remember());
-            }}
-          >
-            <input
-              id={`how-${card}`}
-              className={styles.field}
-              value={how}
-              placeholder={t("today.change.how.placeholder")}
-              onChange={(event) => setHow(event.target.value)}
-            />
-            <Button type="submit" kind="act" disabled={!how.trim()} busy={saving}>
-              {t("today.change.remember")}
-            </Button>
-          </form>
-        </section>
+      {choices.from_mail && !muted && (
+        <Correction
+          label={t("today.change.mute")}
+          line={sender}
+          onClick={() =>
+            void make("mute", { what: "mute", value: "" }, t("today.change.line.mute", { sender }))
+          }
+        />
       )}
+      <form
+        className={styles.tell}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void whileSaving(() => remember());
+        }}
+      >
+        <label htmlFor={`how-${card}`}>{t("today.change.how")}</label>
+        <input
+          id={`how-${card}`}
+          className={styles.field}
+          value={how}
+          placeholder={t("today.change.how.placeholder")}
+          onChange={(event) => setHow(event.target.value)}
+        />
+        {how.trim() && (
+          <Button type="submit" kind="act" busy={saving}>
+            {t("today.change.remember")}
+          </Button>
+        )}
+      </form>
       {failed && <p role="alert">{t("today.change.failed")}</p>}
       {lines.map((line) => (
         <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => void undo(line)} />
       ))}
-      <Link to={choices ? settingsPath(choices) : "/office"}>{t("today.change.settings")}</Link>
-    </div>
+    </Improve>
   );
 }

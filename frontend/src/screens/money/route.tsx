@@ -24,7 +24,7 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
-import { InShort, Related, Section, SheetFoot } from "../../ui/Side";
+import { Correction, Improve, InShort, Related, Section, SheetFoot } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -1350,39 +1350,33 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
           to: placePath("papers", paper.id),
         }))}
       />
-      {line ? (
-        <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />
-      ) : (
-        <div className={styles.planEnd} data-plan-say>
-          <div className={styles.decide}>
-            <Button
-              kind="plain"
-              onClick={() =>
-                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
-                  stamp: "noted",
-                  text: t("money.plan.line.stopped", { who: row.who }),
-                })
-              }
-            >
-              {t("money.plan.stopped")}
-            </Button>
-            <Button
-              kind="plain"
+      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />}
+      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
+      <SheetFoot>
+        {!line && (
+          <Improve>
+            <Correction
+              label={t("money.plan.not_one")}
+              line={t("money.plan.not_one.line")}
               onClick={() =>
                 void press(() => api.call("money.not_a_plan", { params: { plan: id } }), {
                   stamp: "noted",
                   text: t("money.plan.line.not_one", { who: row.who }),
                 })
               }
-            >
-              {t("money.plan.not_one")}
-            </Button>
-          </div>
-          <p className={styles.note}>{t("money.plan.cannot_cancel")}</p>
-        </div>
-      )}
-      {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
-      <SheetFoot>
+            />
+            <Correction
+              label={t("money.plan.stopped")}
+              line={t("money.plan.cannot_cancel")}
+              onClick={() =>
+                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
+                  stamp: "noted",
+                  text: t("money.plan.line.stopped", { who: row.who }),
+                })
+              }
+            />
+          </Improve>
+        )}
         <WhatHappened
           item={id}
           seen={p}

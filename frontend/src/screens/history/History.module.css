@@ -1,7 +1,6 @@
 /*
  * Where an item is and what happened to it (ACT-018.a, #461), opened in a side sheet's foot: smaller words in the
- * stock's own ink at 80%, which keeps 4.5:1 on every stock and at night (UIX-024). A picker it opens (Move) keeps
- * full ink, since it acts.
+ * stock's own ink at 80%, which keeps 4.5:1 on every stock and at night (UIX-024).
  */
 .fine {
   display: flex;
@@ -94,7 +93,7 @@
   text-transform: uppercase;
 }
 
-/* A quiet link in the fine print, the place's own Move and Remove too: the section's ink, underlined. */
+/* A quiet link in the fine print: the section's ink, underlined. */
 .fine .link {
   align-self: flex-start;
   min-height: 40px;

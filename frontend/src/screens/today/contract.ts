@@ -79,7 +79,7 @@ export interface CardDetail {
   mail: FromMail | null;
   /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
   writes_how: boolean;
-  /** What ``Improve this`` offers on the card (BRF-021); ``None`` for other cards. */
+  /** What ``Improve this`` offers on the card (BRF-027); ``None`` for other cards. */
   choices: Choices | null;
 }
 
@@ -92,15 +92,15 @@ export interface Cause {
   until: string | null;
 }
 
-/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+/** One choice: ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
 export interface ChangeInput {
-  what: "mode" | "mute" | "how" | "forget";
+  what: "mute" | "how" | "forget";
   value?: string;
 }
 
-/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+/** One choice: ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
 export interface Change {
-  what: "mode" | "mute" | "how" | "forget";
+  what: "mute" | "how" | "forget";
   value: string;
 }
 
@@ -110,13 +110,11 @@ export interface Changed {
   choices: Choices;
 }
 
-/** ``Improve this`` on a todo's card (BRF-021). */
+/** ``Improve this`` on a todo's card (BRF-027). */
 export interface Choices {
   from_mail: boolean;
-  /** The address of the mail it was made from, for ``No more todos from``. */
+  /** The address of the mail it was made from, for ``No more todos from this sender``. */
   sender: string | null;
-  /** ``Todos from mail`` in its area (MTR-016). */
-  mode: "clear" | "every" | "never";
 }
 
 export interface Copyable {

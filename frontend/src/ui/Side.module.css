@@ -175,6 +175,41 @@
   padding: 2px 0 14px;
 }
 
+/* The choices "Improve this" unfolds in the sheet's foot, lined up with the words of its row (UIX-036). */
+.corrections {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 4px 28px;
+}
+
+/* One correction: what it does, and under it what comes of it or whom it is about. */
+.correction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--control);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.correction span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.correction small {
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 /* A mail's own text: framed, in the device's sans, so it reads apart from autodo's words (MTR-027). */
 .frame {
   display: flex;

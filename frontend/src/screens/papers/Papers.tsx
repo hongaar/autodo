@@ -11,14 +11,14 @@ import type { IconName } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
-import { Related, Section, SheetFoot } from "../../ui/Side";
+import { Correction, Improve, Related, Section, SheetFoot } from "../../ui/Side";
 import { Stamp } from "../../ui/Stamp";
 import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import { useBusy } from "../../ui/useBusy";
 import { useDeal } from "../../ui/useDeal";
 import { SheetEvents } from "../calendar/SheetEvents";
-import { fineLink, WhatHappened } from "../history/History";
+import { WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
@@ -907,6 +907,67 @@ function Paper({
         ]}
       />
       <SheetFoot>
+        <Improve>
+          {moved && (
+            <DoneLine
+              stamp="filed"
+              text={t("papers.moved", {
+                where: [
+                  moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""),
+                  said(t, moved.to),
+                ]
+                  .filter(Boolean)
+                  .join(", "),
+              })}
+              onUndo={async () => {
+                const back = await api.call("papers.move", {
+                  params: { paper: paper.row.id },
+                  body: { folder: moved.from, area: moved.fromArea, back: true },
+                });
+                setPaper(back.paper);
+                setMoved(undefined);
+                onChanged();
+              }}
+            />
+          )}
+          {moving ? (
+            <MovePicker
+              paper={paper}
+              onCancel={() => setMoving(false)}
+              onMoved={(done, after) => {
+                setPaper(after);
+                setMoving(false);
+                setMoved(done);
+                onChanged();
+              }}
+            />
+          ) : (
+            <>
+              <Correction
+                label={t("papers.move")}
+                line={t(shell.several ? "papers.move.line.areas" : "papers.move.line")}
+                onClick={() => setMoving(true)}
+                data-move-start
+              />
+              {paper.keep_until === null && (
+                <Correction
+                  label={t("papers.remove")}
+                  line={t("papers.remove.line")}
+                  onClick={async () => {
+                    const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
+                    onRemoved(removed.action, paper.row.title);
+                    close();
+                  }}
+                />
+              )}
+            </>
+          )}
+          {!moving && paper.keep_until !== null && (
+            <p className={styles.kept} data-kept>
+              {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
+            </p>
+          )}
+        </Improve>
         <WhatHappened
           item={paper.row.id}
           seen={paper}
@@ -916,69 +977,9 @@ function Paper({
             onChanged();
           }}
           where={
-            <>
-              <p data-where>
-                <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
-              </p>
-              {moved && (
-                <DoneLine
-                  stamp="filed"
-                  text={t("papers.moved", {
-                    where: [
-                      moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""),
-                      said(t, moved.to),
-                    ]
-                      .filter(Boolean)
-                      .join(", "),
-                  })}
-                  onUndo={async () => {
-                    const back = await api.call("papers.move", {
-                      params: { paper: paper.row.id },
-                      body: { folder: moved.from, area: moved.fromArea, back: true },
-                    });
-                    setPaper(back.paper);
-                    setMoved(undefined);
-                    onChanged();
-                  }}
-                />
-              )}
-              {moving ? (
-                <MovePicker
-                  paper={paper}
-                  onCancel={() => setMoving(false)}
-                  onMoved={(done, after) => {
-                    setPaper(after);
-                    setMoving(false);
-                    setMoved(done);
-                    onChanged();
-                  }}
-                />
-              ) : (
-                <div className={styles.paperActions}>
-                  <button type="button" className={fineLink} onClick={() => setMoving(true)} data-move-start>
-                    {t("papers.move")}
-                  </button>
-                  {paper.keep_until === null && (
-                    <button
-                      type="button"
-                      className={fineLink}
-                      onClick={async () => {
-                        const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
-                        onRemoved(removed.action, paper.row.title);
-                        close();
-                      }}
-                    >
-                      {t("papers.remove")}
-                    </button>
-                  )}
-                </div>
-              )}
-              {!moving && paper.keep_until !== null && (
-                <p className={styles.kept} data-kept>
-                  {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
-                </p>
-              )}
-            </>
+            <p data-where>
+              <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
+            </p>
           }
         />
       </SheetFoot>

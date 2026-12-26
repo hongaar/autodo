@@ -207,7 +207,7 @@ Edit as text SHALL show the text of SET-007 in an editor with line numbers, chec
 - **THEN** before saving the page SHALL say that one setting changes, and after saving All settings SHALL show `mail.check_minutes` as `20`, marked changed
 
 ### Requirement: CFG-019 Improve this
-"Improve this" on a receipt line or a shelf SHALL open All settings filtered to the settings behind that thing, with a way to show all settings again. On a card it SHALL show its choices on the card (BRF-021), with a link to the same filtered settings.
+"Improve this" on a receipt line or a shelf SHALL open All settings filtered to the settings behind that thing, with a way to show all settings again. On a card it SHALL show its corrections on the card (BRF-027).
 
 #### Scenario: CFG-019.a From a thing to its settings
 - **WHEN** a user opens All settings with the filter `mail.check_minutes,mail.noise_folder`
@@ -448,8 +448,8 @@ password (USR-002), their passkeys with when each was added and last used, Remov
 ### Requirement: CFG-033 Areas
 The Back office SHALL have a section Areas, after Connections, listing each area with a swatch of its paper, its
 charter (SCP-003), how many things it holds and "Default" on the default area, and offering "Add an area". An opened
-area SHALL change its name and charter (earlier charters listed with author and time), pick a paper, become the
-default, or be removed. A refused change SHALL say why and change nothing.
+area SHALL change its name and charter (earlier charters listed with author and time), pick a paper, pick its
+`Todos from mail` (MTR-016), become the default, or be removed. A refused change SHALL say why and change nothing.
 
 #### Scenario: CFG-033.a The list of areas
 - **GIVEN** the default area `Household` with the charter `Family of four` and three facts, and the area `Business`
@@ -479,6 +479,11 @@ default, or be removed. A refused change SHALL say why and change nothing.
 - **WHEN** `alex` opens `Business` in Areas and picks the paper `lilac`
 - **THEN** the papers SHALL show a swatch each, `lilac` SHALL be marked in use, and back on Today without a reload
   the page SHALL be lilac
+
+#### Scenario: CFG-033.e Which mail becomes a todo
+- **GIVEN** the areas `Household` and `Business`, both with `Todos from mail` at its default
+- **WHEN** `alex` opens `Business` in Areas and picks `Never` under `Todos from mail`
+- **THEN** `Business` SHALL have `Todos from mail` at `Never` set here, and `Household` SHALL keep `Only clear requests`
 
 ### Requirement: CFG-034 A mailbox's details
 `Change` on a mailbox SHALL open its details sheet: its sign-in, its server's certificate when no public authority signed it (CON-009), `Tidy this mailbox` with its settings (CON-012) and `Bring in older mail` (MIN-006), each saved on its own. A mailbox whose certificate is not trusted yet, or changed, SHALL say "Needs you" with the one action `Check the certificate`.

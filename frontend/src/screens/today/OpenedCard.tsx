@@ -9,7 +9,6 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import {
   FootAction,
-  FootFold,
   InShort,
   MailText,
   PLACE_ICON,
@@ -97,7 +96,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Improve this" (BRF-021), with dropping in it or in the row under it (BRF-011). In Mail it opens over
+ * Related, and "Improve this" (BRF-027), with dropping in it or in the row under it (BRF-011). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
@@ -194,14 +193,11 @@ export function OpenedCard({
         <Related items={related(t, detail.sources, mail)} />
         <SheetFoot>
           {detail.choices && (
-            <FootFold icon="graduation-cap" label={t("side.change")} data-improve>
-              <ChangeHow
-                card={card.id}
-                area={area}
-                start={detail.choices}
-                onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
-              />
-            </FootFold>
+            <ChangeHow
+              card={card.id}
+              start={detail.choices}
+              onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
+            />
           )}
           {card.can_drop && !fromMail && (
             <FootAction icon="x" label={t("reply.not_for_me")} onClick={() => onDrop(card, false)} />

@@ -156,12 +156,9 @@ function Row({
   );
 }
 
-/** The class of a quiet link in What happened, for the place's own Move or Remove (#461). */
-export const fineLink = styles.link;
-
 /**
  * Where an item is and what happened to it (ACT-018.a): a closed row in a side sheet's foot, with fine print in it.
- * `where` is the place line and the ways to move it, then every step, newest first; a step's reason that `shown` (the
+ * `where` is the place line, then every step, newest first; a step's reason that `shown` (the
  * place line's words) already gives is left out. The gallery shows it as is.
  */
 export function Story({
