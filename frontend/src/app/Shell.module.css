@@ -1,4 +1,4 @@
-/* The phone: area switch and avatar on top, the bottom bar with four tabs and the find field. */
+/* The phone: area switch and avatar on top, the bottom bar with five tabs and the find field. */
 .phone {
   position: relative;
   display: flex;
@@ -59,15 +59,20 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: 52px repeat(3, 1fr);
+  grid-template-columns: repeat(2, auto) repeat(3, minmax(var(--control), 48px));
   gap: 6px;
 }
 
 .tab {
+  /* An icon in the bar takes the words' colour; the current one also shows its light layer. */
+  --icon-line: currentColor;
+  --icon-tone: var(--highlighter);
+  --icon-tone-opacity: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: var(--control);
+  padding: 0 6px;
   border-radius: 10px;
   color: var(--bar-text);
   font-family: var(--mono);
@@ -78,6 +83,7 @@
 }
 
 .tab.currentPlace {
+  --icon-tone-opacity: 1;
   background: var(--bar-text);
   color: var(--bar);
   font-weight: 500;
@@ -86,10 +92,6 @@
 .bar form {
   background: var(--bar-text);
   color: var(--bar);
-}
-
-.house {
-  display: block;
 }
 
 /* Wide: the rail on the left, the find field on top of the page. */

@@ -97,15 +97,16 @@ the kit in every state it has, in both themes side by side.
   stroke SHALL start below the top of its line, so it never covers the line above
 
 ### Requirement: UIX-025 Four places and Find
-The app SHALL have four places, Today, Mail, Papers and Money, plus Find or ask: below 900px wide a bottom
-bar with four tabs and the find field under them, from 900px a rail on the left with the wordmark and the four
-places, with the Calendar (EVT-007) right below Today, and the find field on top of the page. The current place
-SHALL be marked as current for assistive technology. The app SHALL open on Today, and the wordmark SHALL lead
-there.
+The app SHALL have four places, Today, Mail, Papers and Money, with the Calendar (EVT-007) right after Today, plus
+Find or ask. Below 900px wide a bottom bar SHALL hold the five as tabs, Today and Calendar as words and the others
+as icons, over the find field. From 900px a rail on the left SHALL hold the wordmark and the five as words, with the
+find field on top of the page. The current one SHALL be marked for assistive technology. The app and the wordmark
+SHALL open Today.
 
 #### Scenario: UIX-025.a On a phone
 - **WHEN** a logged-in user opens `/` at 390×844
-- **THEN** Today SHALL be shown with a bottom bar of four tabs, Today marked current, and a find field under them
+- **THEN** Today SHALL be shown with a bottom bar of five tabs, Today and Calendar as words, then Mail, Papers and Money as
+  icons that keep their name for assistive technology, Today marked current, and a find field under them
 
 #### Scenario: UIX-025.b On a wide screen
 - **WHEN** a logged-in user opens `/mail` at 1280×800
@@ -119,6 +120,10 @@ there.
 #### Scenario: UIX-025.d The Calendar in the rail
 - **WHEN** a logged-in user presses Calendar in the rail at 1280×800
 - **THEN** the address SHALL become `/calendar`, the Calendar SHALL be shown, and Calendar SHALL be marked current
+
+#### Scenario: UIX-025.e A small phone
+- **WHEN** a logged-in user opens the app at 320 pixels wide, or at 360 pixels wide with large text
+- **THEN** all five tabs SHALL be inside the screen, each at least 44 by 44 pixels, with no word cut off
 
 ### Requirement: UIX-026 The area switch
 From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.

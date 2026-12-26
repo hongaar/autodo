@@ -102,7 +102,7 @@ The Calendar SHALL be a page at `/calendar`, reached from Today (BRF-020) and th
 
 #### Scenario: EVT-007.b Phone week
 - **WHEN** `alex` opens `/calendar` at 390×844
-- **THEN** the days SHALL be stacked as a list with runs of empty days folded into one line, the top row SHALL hold the area switch and your menu as on Today, the calendar app link and New event SHALL be icon buttons, and the bottom bar SHALL still have its four tabs
+- **THEN** the days SHALL be stacked as a list with runs of empty days folded into one line, the top row SHALL hold the area switch and your menu as on Today, the calendar app link and New event SHALL be icon buttons, and the bottom bar SHALL have its five tabs with Calendar marked current
 
 #### Scenario: EVT-007.e The calendar app link
 - **GIVEN** `alex`'s feed is on
