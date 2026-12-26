@@ -474,7 +474,7 @@ When a paper changed both in the app and in the copy since the last update, the 
 
 #### Scenario: ARC-038.b Putting a change back
 - **GIVEN** the paper of ARC-034.a moved to `Contracts / Energy` by `job:paper-copy`
-- **WHEN** `alex` presses `Put it back` on that action in What I did, and the next update runs
+- **WHEN** `alex` presses `Put it back` on that action on the receipt, and the next update runs
 - **THEN** the paper SHALL sit in `Bills / Energy` again, and its file SHALL be at `/papers/Household/Bills/Energy/Eneco November.pdf`
 
 ### Requirement: ARC-039 An unsure reading keeps its folder

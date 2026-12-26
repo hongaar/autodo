@@ -1,6 +1,6 @@
 """The receipt: one timeline of what autodo did, with Put it back (ACT-009 to ACT-012).
 
-A query over the action log and the job runs (design D5). Lines are data and codes; the
+A query over the action log. Lines are data and codes; the
 frontend writes the sentences (ADR 0018).
 """
 
@@ -12,18 +12,13 @@ from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
-from autodo.core.generations import PUBLISHED
 from autodo.core.mail import triage
-from autodo.core.scheduler import SYNC_JOB
 from autodo.ports.assistant import ASSISTANT, Action, State
-from autodo.ports.jobs import JobStatus
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
-BACKUP = "backup"
-"""The name code of a ``sync`` run that made a backup."""
 OWN, ASKED = "own", "asked"
 CAN, DONE, NEVER = "can", "done", "never"
 LIMIT = 5000
@@ -71,7 +66,7 @@ class ReceiptLine:
     how: str
     """``own`` or ``asked``: applied on its own, or after a user approved it."""
     code: str
-    """The tool's name code, ``backup``, or ``stepped_down``."""
+    """The tool's name code, or ``stepped_down``."""
     titles: tuple[str, ...]
     count: int
     reason: str
@@ -100,7 +95,7 @@ class Receipt:
     # ── lines (ACT-009, ACT-010) ────────────────────────────────────────────
     def lines(self) -> list[ReceiptLine]:
         """Every line, newest first."""
-        found = [*self._action_lines(), *self._job_lines(), *self._step_lines()]
+        found = [*self._action_lines(), *self._step_lines()]
         return sorted(found, key=lambda line: (line.at, line.id), reverse=True)
 
     def view(
@@ -120,7 +115,7 @@ class Receipt:
             for line in lines
             if line.place is not None
             for m in line.members
-            if m.current.state is State.APPLIED and m.at >= since
+            if m.current.state is State.APPLIED and m.at >= since and m.action.actor == ASSISTANT
         )
         days: dict[date, list[ReceiptLine]] = {}
         for line in lines:
@@ -152,9 +147,9 @@ class Receipt:
         groups: dict[tuple[str, int, int] | int, list[Action]] = {}
         for action in sorted(actions, key=lambda a: a.id):
             tool = self.assistant.tools.get(action.tool)
-            if action.actor != ASSISTANT or action.restores is not None:
+            if action.actor.startswith("user:") or action.restores is not None:
                 continue
-            if tool is None or not tool.kind_of_action:
+            if tool is None:
                 continue
             key = (
                 (action.tool, action.scope_id, action.job_run_id)
@@ -192,30 +187,6 @@ class Receipt:
                 )
             )
         return lines
-
-    def _job_lines(self) -> list[ReceiptLine]:
-        """Each run that made a backup; one that found nothing changed is no line (ACT-009.d)."""
-        with self.instance.store.session() as session:
-            runs = session.list_job_runs()
-        return [
-            ReceiptLine(
-                f"j{run.id}",
-                run.finished_at or run.started_at,
-                None,
-                None,
-                OWN,
-                BACKUP,
-                (),
-                1,
-                "",
-                NEVER,
-                None,
-            )
-            for run in runs
-            if run.job == SYNC_JOB
-            and run.status is JobStatus.SUCCEEDED
-            and run.message.startswith(PUBLISHED)
-        ]
 
     def _step_lines(self) -> list[ReceiptLine]:
         """A step down after put backs is a line (AUT-007)."""

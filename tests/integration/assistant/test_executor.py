@@ -20,6 +20,7 @@ from autodo.core.assistant.tools import (
 from autodo.core.scopes.modules import Module
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.scopes import Outcome
+from autodo.receipt import Receipt
 from autodo.scopes import ActionRefused
 from tests.fixtures.assistant import action, actions, item, level, scope, setting, svc, tag
 from tests.fixtures.llm import Rig
@@ -410,6 +411,8 @@ def test_nothing_to_undo_for_irreversible_actions(rig: Rig) -> None:
     svc(rig).approve("alex", done.action_id or 0)
     [view] = actions(rig)
     assert view.action.state is State.APPLIED and not view.undoable
+    [line] = Receipt(rig.instance).lines()
+    assert line.undo == "never"
     with pytest.raises(ActionRefused, match="cannot be undone"):
         svc(rig).undo("alex", done.action_id or 0)
 

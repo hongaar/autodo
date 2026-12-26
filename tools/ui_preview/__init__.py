@@ -38,6 +38,8 @@ SCREENS = {
     "find": "/find",
     "settings": "/settings",
     "office": "/office",
+    "receipt": "/receipt",
+    "logbook": "/office/logbook",
     "connections": "/office/connections",
     "installation": "/office/installation",
     "profile": "/profile",

@@ -11,19 +11,18 @@ import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } f
 import { Areas } from "./Areas";
 import { Connections } from "./Connections";
 import type { Home } from "./contract";
-import { Did } from "./Did";
 import { Installation } from "./Installation";
 import { Know } from "./Know";
+import { Logbook } from "./Logbook";
 import { May, mayState } from "./May";
 import styles from "./Office.module.css";
 import { Privacy } from "./Privacy";
-import { api, useFormat } from "./parts";
+import { api, daysAgo, useFormat, wallClock } from "./parts";
 import { Region } from "./Region";
 
 const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
 export const SECTIONS = [
-  "did",
   "may",
   "know",
   "connections",
@@ -31,6 +30,7 @@ export const SECTIONS = [
   "region",
   "privacy",
   "installation",
+  "logbook",
   "settings",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -48,13 +48,18 @@ function stateLines(
 ) {
   const lines: Partial<Record<Section, string>> = {};
   if (home) {
-    const { did, know, connections: c, privacy, installation, areas } = home;
-    lines.did = t("office.state.did", {
-      count: did.since_yesterday,
-      back: did.put_back
-        ? t("office.state.did.back", { count: did.put_back })
-        : t("office.state.did.nothing_back"),
-    });
+    const { logbook, know, connections: c, privacy, installation, areas } = home;
+    const last = logbook.last && wallClock(logbook.last);
+    const ago = last && daysAgo(last);
+    lines.logbook = t("office.state.logbook", {
+      count: logbook.since_yesterday,
+      last: last
+        ? t(`office.state.logbook.last${ago === 0 ? "_today" : ago === 1 ? "_yesterday" : ""}`, {
+            time: f.time(last),
+            day: f.day(last),
+          })
+        : "",
+    }).trim();
     lines.know = t("office.state.know", {
       facts: know.facts,
       rules: know.rules,
@@ -144,8 +149,6 @@ function Menu({
 
 function Body({ section, changed }: { section: Section; changed: () => void }): ReactNode {
   switch (section) {
-    case "did":
-      return <Did />;
     case "may":
       return <May onChange={changed} />;
     case "know":
@@ -160,6 +163,8 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Privacy />;
     case "installation":
       return <Installation onChange={changed} />;
+    case "logbook":
+      return <Logbook />;
     default:
       return null;
   }
@@ -240,7 +245,7 @@ export function Office() {
   const section = SECTIONS.find((s) => s === params.section && s !== "settings");
   const [round, setRound] = useState(0);
   const changed = useCallback(() => setRound((n) => n + 1), []);
-  const shown: Section | undefined = section ?? (wide ? "did" : undefined);
+  const shown: Section | undefined = section ?? (wide ? "may" : undefined);
   return (
     <OfficeFrame current={shown} round={round}>
       {shown && <Body section={shown} changed={changed} />}

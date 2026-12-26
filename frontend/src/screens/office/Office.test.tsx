@@ -42,7 +42,6 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
   expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
   const sections = within(screen.getByRole("navigation", { name: "Sections" })).getAllByRole("link");
   expect(sections.map((s) => s.querySelector("span")?.textContent)).toEqual([
-    "What I did",
     "What I may do",
     "What I know",
     "Connections",
@@ -50,17 +49,18 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "Regional settings",
     "Privacy",
     "This installation",
+    "Logbook",
     "Settings",
   ]);
   await waitFor(() =>
-    expect(sections[0]).toHaveTextContent("38 things since yesterday. Nothing was put back."),
+    expect(sections[7]).toHaveTextContent("11 lines since yesterday. The last one was on 9 December."),
   );
-  expect(sections[3]).toHaveTextContent("One connection needs you.");
+  expect(sections[2]).toHaveTextContent("One connection needs you.");
   phone.unmount();
 
   setWide(true);
   render(<TestApp at="/office" />);
-  await screen.findByRole("heading", { name: "What I did" });
+  await screen.findByRole("heading", { name: "What I may do" });
   expect(screen.getByRole("navigation", { name: "Sections" })).toBeInTheDocument();
   expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("link", { name: "Back to Today" }));
@@ -68,35 +68,40 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
   expect(screen.getByRole("button", { name: /Area/ })).toHaveTextContent("Household");
 });
 
-spec(["CFG-008.a"], "filtering What I did by place and by how", async () => {
+spec(["CFG-049.a", "USR-015.a"], "the Logbook, filtered by kind", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/office/did" />);
-  await screen.findByText(/Put the mail Newsletter/);
-  await user.click(screen.getByRole("radio", { name: "Mail" }));
-  await user.click(screen.getByRole("radio", { name: "After asking" }));
-  await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(2));
-  expect(row("d4")).toHaveTextContent("after asking");
-  expect(screen.queryByText(/Matched a payment/)).not.toBeInTheDocument();
+  render(<TestApp at="/office/logbook" />);
+  expect(
+    await screen.findByText("alex marked the todo “Sign the museum trip form” done"),
+  ).toBeInTheDocument();
+  expect(row("l1")).toHaveTextContent("11:36 · Mail, papers, todos");
+  expect(row("l2")).toHaveTextContent("I made 4 backups. The last one was at 11:00");
+  expect(row("l3")).toHaveTextContent("The calendar of alex was fetched 11 times by Google Calendar");
+  expect(row("l9")).toHaveTextContent("A backup did not work");
+  const rows = () => [...document.querySelectorAll("[data-row]")].map((x) => x.getAttribute("data-row"));
+  await user.click(screen.getByRole("radio", { name: "Logins" }));
+  await waitFor(() => expect(rows()).toEqual(["l5", "l8"]));
+  await user.click(screen.getByRole("radio", { name: "All" }));
+  await waitFor(() => expect(rows().slice(0, 3)).toEqual(["l1", "l2", "l3"]));
 });
 
-spec(
-  ["CFG-008.b", "CFG-008.c"],
-  "Why? unfolds, Put it back strikes the line, and some lines can't",
-  async () => {
-    const user = userEvent.setup();
-    render(<TestApp at="/office/did" />);
-    await screen.findByText(/Put the mail Your bill/);
-    await user.click(within(row("d1")).getByRole("button", { name: "Why?" }));
-    expect(within(row("d1")).getByText(/A rule you confirmed/)).toBeInTheDocument();
-    await user.click(within(row("d1")).getByRole("button", { name: "Put it back" }));
-    expect(row("d1")).toHaveAttribute("data-struck");
-    expect(within(row("d1")).getByText("Put back")).toBeInTheDocument();
-    await user.click(within(row("d1")).getByRole("button", { name: "Undo" }));
-    expect(row("d1")).not.toHaveAttribute("data-struck");
-    expect(within(row("d8")).getByText("This can't be put back.")).toBeInTheDocument();
-    expect(within(row("d8")).queryByRole("button", { name: "Put it back" })).not.toBeInTheDocument();
-  },
-);
+spec(["CFG-049.b"], "Show older goes on to the first day, each line once", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/logbook" />);
+  await user.click(await screen.findByRole("button", { name: "Show older" }));
+  await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(14));
+  expect(screen.getByRole("heading", { name: "Mon 7 Dec" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Show older" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("radio", { name: "Backups" }));
+  await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(3));
+});
+
+spec(["CFG-049.c"], "from the Logbook to what I did", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/logbook" />);
+  await user.click(await screen.findByRole("link", { name: "Open Put away" }));
+  expect(await screen.findByRole("heading", { name: "Put away" })).toBeInTheDocument();
+});
 
 spec(["CFG-009.a"], "a kind set by hand, counted on the home and reset", async () => {
   const user = userEvent.setup();

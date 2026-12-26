@@ -18,7 +18,7 @@ export interface Done {
   ok: true;
 }
 
-/** One line on the receipt or in What I did: one thing autodo did (ACT-009). The frontend writes the sentence from ``code``, ``count`` and ``titles``. */
+/** One line on the receipt: one thing autodo did (ACT-009). The frontend writes the sentence from ``code``, ``count`` and ``titles``. */
 export interface Line {
   id: string;
   area: number | null;
@@ -26,7 +26,7 @@ export interface Line {
   at: string;
   /** ``own``: autodo did it on its own; ``asked``: after the person said yes. */
   how: "own" | "asked";
-  /** What kind of thing it was: a kind's name code, ``backup`` or ``stepped_down``. */
+  /** What kind of thing it was: a kind's name code, or ``stepped_down``. */
   code: string;
   /** What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's name code. */
   titles: string[];
@@ -56,7 +56,7 @@ export interface Receipt {
 export interface ReceiptQuery {
   area?: number | null;
   place?: "mail" | "papers" | "money" | null;
-  /** What I did in the Back office filters on how a line came about. */
+  /** How a line came about: on autodo's own, or after the person said yes. */
   how?: "own" | "asked" | null;
 }
 

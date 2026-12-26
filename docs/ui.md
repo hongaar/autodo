@@ -67,7 +67,8 @@ Technical details.
 | dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
 | undo | Undo right after; Put it back under Put away |
-| action log, audit | Put away, What I did (Back office) |
+| action log | Put away |
+| audit log | Logbook (Back office) |
 | trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |
 | level of one kind of action | I ask first / I do it, then tell you; By hand when set apart from the dial |
 | irreversible effect | I always ask, with the reason |
@@ -148,7 +149,7 @@ in use for it (LNG-014). A receipt (*bon*) is only ever the paper from a shop.
 | Kinds of facts and links | Soorten feiten en koppelingen |
 | Fact / Rule / Preference | Feit / Regel / Voorkeur |
 | What the assistant may do | Wat de assistent mag doen |
-| What the assistant did | Wat de assistent deed |
+| Logbook | Logboek |
 | Every kind of action | Alle soorten acties |
 | How it earns trust | Hoe hij vertrouwen verdient |
 | Never / Ask me first / Do it, I can undo / Just do it | Nooit / Eerst vragen / Doe het, ik kan het terugdraaien / Doe het gewoon |

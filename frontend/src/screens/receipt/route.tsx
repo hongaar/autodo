@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
@@ -16,29 +16,17 @@ import styles from "./Receipt.module.css";
 
 const api = client<Endpoints>(endpoints);
 type Tab = "all" | "mail" | "papers" | "money";
-const KNOWN = new Set([
-  "file_paper",
-  "file_inbox",
-  "move_paper",
-  "mail_move",
-  "mail_label",
-  "mail_mark_read",
-  "mail_create_mailbox",
-  "make_card",
-  "match_payment",
-  "dismiss_match",
-  "import_statement",
-  "set_vat",
-  "backup",
-  "stepped_down",
-]);
+type How = "either" | "own" | "asked";
+const TABS: Tab[] = ["all", "mail", "papers", "money"];
 
 /** autodo's sentence for a line, from its name code, count and titles (ADR 0018). */
 export function sentence(t: ReturnType<typeof useT>, line: Pick<Line, "code" | "titles" | "count">): string {
-  const code = KNOWN.has(line.code) ? line.code : "other";
   const first = line.titles[0];
   const title = line.code === "stepped_down" && first ? t(`kind.${first}`) : (first ?? t("receipt.untitled"));
-  return t(`receipt.line.${code}`, { count: line.count, title });
+  const vars = { count: line.count, title };
+  const key = `receipt.line.${line.code}`;
+  const text = t(key, vars);
+  return text === key ? t("receipt.line.other", vars) : text;
 }
 
 function time(at: string): string {
@@ -135,15 +123,20 @@ function dayLabel(day: string, language: string): string {
 function Receipt() {
   const t = useT();
   const shell = useShell();
-  const [tab, setTab] = useState<Tab>("all");
+  const [params, setParams] = useSearchParams();
+  // The tab is in the address, so a link can open the receipt on a place (ACT-021).
+  const tab = TABS.find((x) => x === params.get("place")) ?? "all";
+  const setTab = (next: Tab) => setParams(next === "all" ? {} : { place: next }, { replace: true });
+  const [how, setHow] = useState<How>("either");
   const area = shell.area;
   const answer = useAnswer(
-    () => api.call("receipt.list", { query: { area, place: tab === "all" ? null : tab } }),
-    [area, tab],
+    () =>
+      api.call("receipt.list", {
+        query: { area, place: tab === "all" ? null : tab, how: how === "either" ? null : how },
+      }),
+    [area, tab, how],
   );
-  const dealt = useDeal<HTMLDivElement>(
-    answer.of && ["all", "mail", "papers", "money"].indexOf(answer.of[1] as Tab),
-  );
+  const dealt = useDeal<HTMLDivElement>(answer.of && TABS.indexOf(answer.of[1] as Tab));
   const counts = answer.data?.counts;
   const recent = answer.data?.since_yesterday;
   const days = answer.data?.days ?? [];
@@ -189,8 +182,21 @@ function Receipt() {
             { value: "money", label: t("place.money"), count: counts?.money },
           ]}
         />
+        <FilterRow<How>
+          label={t("receipt.filter")}
+          look="small"
+          value={how}
+          onChange={setHow}
+          choices={[
+            { value: "either", label: t("receipt.filter.either") },
+            { value: "own", label: t("receipt.filter.own") },
+            { value: "asked", label: t("receipt.filter.asked") },
+          ]}
+        />
         {answer.error && <p role="alert">{t(`error.${answer.error.code}`)}</p>}
-        {answer.data && days.length === 0 && <Prose>{t("receipt.empty")}</Prose>}
+        {answer.data && days.length === 0 && (
+          <Prose>{t(tab === "all" && how === "either" ? "receipt.empty" : "receipt.none")}</Prose>
+        )}
         <div className={styles.days} ref={dealt}>
           {days.map((day) => (
             <div key={day.day} className={styles.day}>
