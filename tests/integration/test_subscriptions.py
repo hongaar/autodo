@@ -317,3 +317,37 @@ def test_only_internal_effects(subs: Subs) -> None:
         TERMS,
     }
     assert {t.effect for t in tools} == {Effect.INTERNAL}
+
+
+# ── LNG-016 ─────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("LNG-016.b")
+def test_dutch_todos_and_questions(subs: Subs) -> None:
+    subs.instance.set_language("alex", "nl")
+    subs.added("2026-09-01", since="2026-08-01")
+    subs.statement(
+        "Example Streaming",
+        ("11.99", "2026-09-18"),
+        ("11.99", "2026-10-18"),
+        ("13.99", "2026-11-18"),
+    )
+    subs.contract(
+        "Example Energy",
+        "Energiecontract",
+        "2027-02-01",
+        terms={"kind": "energy", "monthly": 14210, "currency": "EUR"},
+    )
+    subs.contract("Example Daycare", "Opvangcontract", "2027-01-15")
+    subs.instance.run_job("deadlines")
+
+    assert {t.title for t in subs.instance.todos.todos()} == {
+        "Nieuw abonnement: Example Streaming. Houden?",
+        "Aanbiedingen vergelijken: Example Energy, energie",
+        "Beslissen over verlengen: Opvangcontract",
+    }
+    (question,) = subs.instance.chat.questions()
+    assert question.text == (
+        "Example Streaming ging omhoog van € 11,99 naar € 13,99 per maand. Houden?"
+    )
+    assert question.answers == ("Houden", "Ik zeg het op")
+    subs.instance.chat.pick("alex", question.id, "Houden")
+    assert subs.instance.chat.questions() == []

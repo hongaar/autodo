@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from autodo.core.logbook import BACKUP_FAILED, BACKUP_MADE, PER_DAY
+from autodo.core.reasons import REASONS
 from autodo.instance import Instance
 from autodo.ports.store import CHANGE_CODES
 from tests.fixtures.instance import claim
@@ -70,3 +71,19 @@ def test_every_kind_of_action_has_a_proposal(instance: Instance) -> None:
             ), code
     for key in [k for k in en if k.startswith("proposal.")]:
         assert key in nl and holes(en[key]) == holes(nl[key]), key
+
+
+@pytest.mark.spec("LNG-016.a")
+def test_every_deadline_has_a_label_in_each_language(instance: Instance) -> None:
+    deadlines = [k for k in instance.assistant.keys.all() if k.lead_days is not None]
+    assert len(deadlines) >= 8
+    for key in deadlines:
+        assert key.label and key.dutch and key.dutch != key.label, key.name
+
+
+@pytest.mark.spec("LNG-016.a")
+def test_every_text_by_rule_is_in_each_language() -> None:
+    en, nl = (REASONS[lang] for lang in LANGUAGES)
+    assert set(en) == set(nl)
+    for key in en:
+        assert holes(en[key]) == holes(nl[key]), key

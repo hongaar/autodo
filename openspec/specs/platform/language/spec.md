@@ -204,3 +204,20 @@ A workload that writes text for people SHALL be asked to answer first which lang
 - **GIVEN** a Dutch instance with new episodes and a fake model that names `en` and proposes a rule
 - **WHEN** the `memory-update` job runs, and runs again with a model that names `nl` and proposes a rule
 - **THEN** the first run SHALL make one call and no proposal, and the second SHALL propose the rule
+
+### Requirement: LNG-016 What autodo writes by rule
+A text autodo writes by a fixed rule, without a model, SHALL be written in the instance language: the title of a todo, a question and its answers, and a fact, with the label of its key. Names, papers' titles and amounts in it SHALL stay as they are. Where another spec gives such a text in English, it is the text on an English instance. Stored texts SHALL NOT be rewritten when the language changes.
+
+#### Scenario: LNG-016.a Every one has both languages
+- **WHEN** the registered fact keys with a deadline rule and the texts written by rule are read
+- **THEN** each key SHALL have a label in English and in Dutch, and each text SHALL exist in both with the same placeholders
+
+#### Scenario: LNG-016.b Subscriptions and contracts on a Dutch instance
+- **GIVEN** a Dutch instance, a new subscription `Example Streaming` that rose from `€ 11,99` to `€ 13,99`, an energy contract `Example Energy` ending `2027-02-01` and a contract `Opvangcontract` ending `2027-01-15`
+- **WHEN** the daily check runs on `2026-12-15`
+- **THEN** the todos SHALL be `Nieuw abonnement: Example Streaming. Houden?`, `Aanbiedingen vergelijken: Example Energy, energie` and `Beslissen over verlengen: Opvangcontract`, and the question SHALL be `Example Streaming ging omhoog van € 11,99 naar € 13,99 per maand. Houden?` with the answers `Houden` and `Ik zeg het op`
+
+#### Scenario: LNG-016.c A bank permission that ends
+- **GIVEN** a Dutch instance with the bank `Fakebank`, whose permission ends within 14 days
+- **WHEN** the daily check runs
+- **THEN** exactly one todo `Vernieuw de verbinding met je bank: Fakebank` SHALL exist

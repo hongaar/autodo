@@ -39,6 +39,7 @@ BODY_KEY = "body"
 CONTRACT_END = "contract.end_date"
 CONTRACT_LEAD_DAYS = 60
 RENEWAL_LABEL = "Decide on renewal"
+RENEWAL_LABEL_NL = "Beslissen over verlengen"
 AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,4})?$")
 SIGNED = re.compile(r"^-?\d{1,12}(\.\d{1,4})?$")
 VAT_LINES_MAX = 20
@@ -72,6 +73,7 @@ CONTRACT_KEY = FactKey(
     lead_days=CONTRACT_LEAD_DAYS,
     module="archive",
     label=RENEWAL_LABEL,
+    dutch=RENEWAL_LABEL_NL,
 )
 
 

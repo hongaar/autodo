@@ -15,8 +15,10 @@ MODULE = "warranties"
 BOUGHT_ON = "warranty.bought_on"
 UNTIL = "warranty.until"
 KEYS: tuple[FactKey, ...] = (
-    FactKey(BOUGHT_ON, ValueType.DATE, module=MODULE, label="Bought on"),
-    FactKey(UNTIL, ValueType.DATE, module=MODULE, label="Under warranty until"),
+    FactKey(BOUGHT_ON, ValueType.DATE, module=MODULE, label="Bought on", dutch="Gekocht op"),
+    FactKey(
+        UNTIL, ValueType.DATE, module=MODULE, label="Under warranty until", dutch="Garantie tot"
+    ),
 )
 BY_LAW_YEARS = 2
 FLOOR_CURRENCY = "EUR"

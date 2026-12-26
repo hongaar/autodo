@@ -96,14 +96,14 @@ class SubscriptionStoreMixin:
     def add_subscription(self, sub: Subscription, by: Attribution) -> None:
         self.c.execute(insert(t.subscription).values(item_id=sub.item_id, **_values(sub, by)))
 
-    def put_subscription(self, sub: Subscription, by: Attribution) -> None:
-        """Store every field of a subscription, and its name as the item's title."""
+    def put_subscription(self, sub: Subscription, title: str, by: Attribution) -> None:
+        """Store every field of a subscription, and ``title`` as the item's title."""
         self.c.execute(
             update(t.subscription)
             .where(t.subscription.c.item_id == sub.item_id)
             .values(**_values(sub, by))
         )
-        self.c.execute(update(t.item).where(t.item.c.id == sub.item_id).values(title=sub.title))
+        self.c.execute(update(t.item).where(t.item.c.id == sub.item_id).values(title=title))
 
     def _subscriptions(self) -> Any:
         i = t.item.c

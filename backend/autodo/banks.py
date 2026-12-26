@@ -524,7 +524,9 @@ class BankService:
                 CREATE,
                 scope_id,
                 {
-                    "title": f"Renew your bank connection: {connection.bank}",
+                    "title": rs.reason(
+                        "bank.renew", self.instance.language(), bank=connection.bank
+                    ),
                     "due": until.date().isoformat(),
                     "source": RENEW_SOURCE,
                 },

@@ -508,8 +508,8 @@ class ArchiveService:
             result |= self._supersede(session, item_id, old, call.scope_id, call.at)
         return result
 
-    @staticmethod
     def _contract_fact(
+        self,
         session: SqliteSession,
         item_id: int,
         scope_id: int,
@@ -529,7 +529,12 @@ class ArchiveService:
             or is_utility(found.doc_type, terms)
         ):
             return None
-        text = f"{found.title} ends {found.end_date.isoformat()}"
+        text = rs.reason(
+            "contract.ends",
+            self.instance.language(),
+            title=found.title,
+            date=found.end_date.isoformat(),
+        )
         source = f"{DOCUMENT_KIND}:{item_id}"
         fact = session.add_item(scope_id, FACT_KIND, found.title, source, at.actor, at)
         session.add_fact(
