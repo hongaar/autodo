@@ -633,6 +633,12 @@ def tabs():
         <button class="h-pill" role="tab" aria-selected="{{{{tab.on}}}}" onClick="{{{{tab.pick}}}}" style="background: {{{{tab.bg}}}}; color: {{{{tab.fg}}}}; border: 0; border-radius: 12px 12px 0 0; padding: 10px 14px; min-height: 44px; {M}; font-size: 13px; display: flex; gap: 8px; align-items: center; transition: background-color .25s, color .25s">{{{{tab.label}}}}<span style="opacity: .75">{{{{tab.count}}}}</span></button>
       </sc-for>
     </div>"""
+def hows():
+    return f"""<div role="group" aria-label="How" style="display: flex; gap: 6px; flex-wrap: wrap">
+      <sc-for list="{{{{hows}}}}" as="h" hint-placeholder-count="3">
+        <button class="h-pill" onClick="{{{{h.pick}}}}" aria-pressed="{{{{h.on}}}}" style="background: {{{{h.bg}}}}; color: {{{{h.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 12px; min-height: 36px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s">{{{{h.label}}}}</button>
+      </sc-for>
+    </div>"""
 def daylist(px):
     return f"""<div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 18px">
       <sc-for list="{{{{days}}}}" as="day" hint-placeholder-count="2">
@@ -658,14 +664,9 @@ def daylist(px):
                   </div></div>
                 </sc-if>
                 <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
-                  <sc-if value="{{{{row.canUndo}}}}" hint-placeholder-val="{{{{true}}}}">
                     <button onClick="{{{{row.toggle}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{row.btn}}}}</button>
-                  </sc-if>
                   <sc-if value="{{{{row.hasSubs}}}}" hint-placeholder-val="{{{{false}}}}">
                     <button onClick="{{{{row.toggleSubs}}}}" aria-expanded="{{{{row.subsOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{row.subsLabel}}}}</button>
-                  </sc-if>
-                  <sc-if value="{{{{row.fixed}}}}" hint-placeholder-val="{{{{false}}}}">
-                    <span style="font-size: 15px; padding: 8px 0">Nothing to put back.</span>
                   </sc-if>
                 </div>
               </div>
@@ -688,7 +689,7 @@ rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Put away</h1>
     <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
   </div>
-  <div style="padding: 14px 20px 0">{tabs()}</div>
+  <div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">{tabs()}{hows()}</div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
     {daylist(16)}
   </div>
@@ -710,6 +711,7 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
           <p style="margin: 0; font-size: 18px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
         </div>
         {tabs()}
+        {hows()}
         {daylist(17)}
       </div>
       <div style="flex: 0 1 240px; display: flex; flex-direction: column; gap: 18px; padding-top: 52px">
@@ -725,7 +727,7 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </main>
 </div>"""
 RPROPS='"nightShift":{"editor":"boolean","default":false}'
-RECEIPT = [("What I put away", {}), ("A line put back", {"back": {"news": True}})]
+RECEIPT = [("What I put away", {}), ("After asking", {"how": "After asking"}), ("A line put back", {"back": {"news": True}})]
 board("Receipt", "Put away", "Receipt", rphone, 390, 844, receipt, RPROPS, RECEIPT)
 board("ReceiptWide", "Put away, wide", "Receipt", rwide, 1280, 860, receipt, RPROPS, RECEIPT)
 
@@ -2665,7 +2667,7 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html").replace("__PROFILE__", "Profile.dc.html")
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html").replace("__PROFILE__", "ProfileWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("reg", "Regional settings"), ("priv", "Privacy"), ("comp", "This installation")]
+SECTIONS = [("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("reg", "Regional settings"), ("priv", "Privacy"), ("comp", "This installation"), ("log", "Logbook")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
         ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"})]
@@ -2840,7 +2842,7 @@ sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {setbody(16,30)}
   </div>
 </div>"""
-SECS=["What I did","What I may do","What I know","Connections","Areas","Regional settings","Privacy","This installation"]
+SECS=["What I may do","What I know","Connections","Areas","Regional settings","Privacy","This installation","Logbook"]
 swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
     <a href="TodayWide.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; font-size: 16px">{BACK}Back to Today</a>

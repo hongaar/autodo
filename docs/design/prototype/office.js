@@ -19,7 +19,6 @@ class Component extends DCLogic {
   }
   sections() {
     return [
-      { id: 'did', name: 'What I did', state: '38 things since yesterday. Nothing was put back.' },
       { id: 'may', name: 'What I may do', state: '' },
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
       { id: 'conn', name: 'Connections', state: '3 mailboxes, 2 AI services, backup made at 03:00. Two mailboxes need you.' },
@@ -27,10 +26,11 @@ class Component extends DCLogic {
       { id: 'reg', name: 'Regional settings', state: 'English, 24-hour time. For everyone on this computer.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are hidden first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
+      { id: 'log', name: 'Logbook', state: '11 lines since yesterday. The last one was today at 11:36.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
   }
-  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation; and Your profile
+  // ---- the sections that are lists of rows: Logbook, What I know, Connections, Privacy, This installation; and Your profile
   rowsFor(s, ink, stamp, bg) {
     const F = (k) => s.f[k], setF = (k, v) => this.put({ f: { ...this.cur().f, [k]: v } });
     const work = (k, ms) => () => { setF(k, 'busy'); setTimeout(() => setF(k, 'done'), ms || 1400); };
@@ -46,27 +46,36 @@ class Component extends DCLogic {
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
     const gone = (id, doLabel, stampText) => (F('x:' + id) ? { strike: 'line-through', op: 0.6, stampText, links: [B('Undo', () => setF('x:' + id, false))] } : { links: [B(doLabel, () => setF('x:' + id, true))] });
     const sec = s.sec;
-    if (sec === 'did') {
+    if (sec === 'log') {
+      // The logbook: what changed in autodo itself, and by whom. autodo's own work is in Put away, never here.
+      // Backups and calendar fetches of one day are one line. All is every kind.
+      const kinds = ['All', 'Settings', 'Connections', 'Logins', 'Backups', 'Mail, papers, todos'];
       const all = [
-        { id: 'd1', day: 'Today', t: '08:12', place: 'Mail', own: true, text: 'Put away "Your bill for November" from Eneco under Bills, Energy.', why: 'A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.' },
-        { id: 'd2', day: 'Today', t: '08:12', place: 'Papers', own: true, text: 'Read the bill: € 142,10, to be paid by 22 December.', why: 'I read the amount and the dates from every paper I file. You can correct them on the paper.' },
-        { id: 'd3', day: 'Today', t: '08:13', place: 'Money', own: true, text: 'Matched the payment of € 142,10 to that bill.', why: 'The amount is the same and the reference on the payment is on the bill.' },
-        { id: 'd4', day: 'Today', t: '07:52', place: 'Mail', own: false, text: 'Made a todo on Today from "School trip: reply by Friday".', why: 'The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.' },
-        { id: 'd5', day: 'Today', t: '07:31', place: 'Mail', own: true, text: 'Put 14 newsletters in Newsletters.', why: 'They ask nothing of you, and you have not opened mail from these senders in three months.' },
-        { id: 'd6', day: 'Yesterday', t: '16:05', place: 'Papers', own: false, text: 'Renamed "scan_0042.pdf" to "2026-12-07 Parking permit".', why: 'I was not sure about the name, so I asked. The original name is kept.' },
-        { id: 'd7', day: 'Yesterday', t: '11:20', place: 'Money', own: false, text: 'Marked the payment from Studio Vos as Business.', why: 'It changes your VAT, so I always ask at this level. You said yes.' },
-        { id: 'd8', day: 'Yesterday', t: '09:02', place: 'Mail', own: true, text: 'Marked 6 mails that were put away as read.', why: 'Mail that is put away does not need to stay unread.' }
+        { id: 'l1', day: 'Today', t: '11:36', kind: 'Mail, papers, todos', text: 'Alex marked the todo "Sign the museum trip form" done.' },
+        { id: 'l2', day: 'Today', t: '11:00', kind: 'Backups', text: 'I made 4 backups. The last one was at 11:00.' },
+        { id: 'l3', day: 'Today', t: '10:42', kind: 'Connections', text: 'The calendar of Alex was fetched 11 times by Google Calendar.' },
+        { id: 'l4', day: 'Today', t: '10:20', kind: 'Settings', text: 'Alex changed how much I do on my own from "I always ask first" to "I act when I am sure".' },
+        { id: 'l5', day: 'Today', t: '08:01', kind: 'Logins', text: 'Alex logged in with the passkey "Phone".' },
+        { id: 'l6', day: 'Yesterday', t: '21:00', kind: 'Backups', text: 'I made 9 backups. The last one was at 21:00.' },
+        { id: 'l7', day: 'Yesterday', t: '20:14', kind: 'Connections', text: 'Sam connected Fakebank.' },
+        { id: 'l8', day: 'Yesterday', t: '20:02', kind: 'Logins', text: 'Sam logged in.' },
+        { id: 'l9', day: 'Yesterday', t: '14:00', kind: 'Backups', warn: true, text: 'A backup did not work.' },
+        { id: 'l10', day: 'Yesterday', t: '09:31', kind: 'Mail, papers, todos', text: 'Alex moved the paper "Parking permit" to Car.' },
+        { id: 'l11', day: 'Yesterday', t: '09:12', kind: 'Settings', text: 'I ask first for matching payments in Business after 3 put backs.' }
       ];
-      const place = s.dp || 'Everything', how = s.dh || 'Either';
-      const rows = all.filter((d) => (place === 'Everything' || d.place === place) && (how === 'Either' || (how === 'On my own') === d.own));
+      const older = [
+        { id: 'l12', day: 'Mon 7 Dec', t: '19:40', kind: 'Logins', text: 'Alex added the login sam.' },
+        { id: 'l13', day: 'Mon 7 Dec', t: '19:22', kind: 'Connections', text: 'Alex added the mailbox alex@example.com.' },
+        { id: 'l14', day: 'Mon 7 Dec', t: '19:05', kind: 'Settings', text: 'Alex made the area Business.' }
+      ];
+      const kind = s.lk || 'All', seen = F('older') ? [...all, ...older] : all;
+      const rows = seen.filter((d) => kind === 'All' || d.kind === kind);
       return {
-        intro: 'Everything I did, newest first, with the reason. Put away is the short version of this.',
-        filters: [
-          { label: 'Where', opts: ['Everything', 'Mail', 'Papers', 'Money'].map((l) => P(l, place === l, () => this.put({ dp: l }))) },
-          { label: 'How', opts: ['Either', 'On my own', 'After asking'].map((l) => P(l, how === l, () => this.put({ dh: l }))) }
-        ],
-        groups: [...new Set(rows.map((d) => d.day))].map((day) => ({ name: day, rows: rows.filter((d) => d.day === day).map((d) => { const g = gone(d.id, 'Put it back', 'Put back'); return R({ id: d.id, title: d.text, meta: d.t + ' · ' + d.place + ' · ' + (d.own ? 'on my own' : 'after asking'), detail: [d.why], ...g, links: [more(d.id, 'Why?'), ...g.links] }); }) })),
-        none: 'Nothing like that since yesterday.', foot: [{ pre: 'Only want what was put away?', label: 'Open Put away', href: '__REC__' }]
+        intro: 'What changed in autodo itself and who did it, newest first. What I did with your mail, papers and money is in Put away.',
+        filters: [{ label: 'What', opts: kinds.map((l) => P(l, kind === l, () => this.put({ lk: l }))) }],
+        groups: [...new Set(rows.map((d) => d.day))].map((day) => ({ name: day, rows: rows.filter((d) => d.day === day).map((d) => R({ id: d.id, title: d.text, meta: d.t + (kind === 'All' ? ' · ' + d.kind : '') })) }))
+          .concat(F('older') ? [] : [{ name: '', rows: [R({ id: 'older', links: [B('Show older', () => setF('older', true))] })] }]),
+        none: 'Nothing like that yet.', foot: [{ pre: 'Looking for what I did?', label: 'Open Put away', href: '__REC__' }]
       };
     }
     if (sec === 'know') {
@@ -959,7 +968,7 @@ class Component extends DCLogic {
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0',
       sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, sheet: null, flip: s.flip + 1 }) })),
-      isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isSet: s.sec === 'set', isRows: !!cur && !['may', 'set'].includes(s.sec),
+      isHome: !cur, isMay: s.sec === 'may', isSet: s.sec === 'set', isRows: !!cur && !['may', 'set'].includes(s.sec),
       secName: cur ? cur.name : '', secState: cur ? cur.state : '', home: () => this.put({ sec: null, flip: s.flip + 1 }), viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       dials: dials.map((label, i) => ({ label, on: s.dial === i, bg: s.dial === i ? ink : 'transparent', fg: s.dial === i ? bg : ink, pick: () => this.put({ dial: i }) })),
       dialSays: says[s.dial], groups, hasChanged: nChanged > 0, changedLine: nChanged + (nChanged === 1 ? ' kind is' : ' kinds are') + ' set by hand.', resetAll: () => this.put({ ov: {} })
