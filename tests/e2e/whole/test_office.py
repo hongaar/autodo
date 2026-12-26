@@ -205,6 +205,24 @@ def test_connecting_a_bank_starts_from_one_list(world: World) -> None:
     assert "PRIVATE" not in key
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_long_return_address_stays_inside_the_bank_sheet(world: World, width: int) -> None:
+    page = world.open("/office/connections", viewport={"width": width, "height": 844})
+    long = "https://autodo.long-example-name.example.com/api/office/connections/bank/back"
+
+    def with_long_address(route: Route) -> None:
+        answer = route.fetch()
+        route.fulfill(response=answer, json={**answer.json(), "back": long})
+
+    page.route("**/connections/bank/setup", with_long_address)
+    page.get_by_role("button", name="Connect a bank").click()
+    page.locator("[data-row='bank-choice:ING']").get_by_role("button", name="Choose").click()
+    form = page.locator("[data-bank-sheet=setup]")
+    expect(form).to_contain_text(long)
+    body = form.locator("..")
+    assert body.evaluate("e => e.scrollWidth - e.clientWidth") <= 0
+
+
 def ai_services(world: World) -> None:
     """Anthropic with two priced models, and LM Studio here with a chat and an embedding model."""
 

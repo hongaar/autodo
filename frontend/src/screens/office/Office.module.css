@@ -300,8 +300,10 @@
   resize: vertical;
 }
 
+/* The column is never wider than the sheet, whatever long word or address is in it. */
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
