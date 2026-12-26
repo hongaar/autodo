@@ -13,8 +13,9 @@ from tests.e2e.test_app import PHONE, SETTLED, WIDE, App, app, log_in, new_conte
 
 __all__ = ["app"]
 
-# Notes every move of the page with the parts it animates, and every sheet that grows or shrinks with
-# its place at the start and at the end. `slow` stretches the page's moves, so a test can act in one.
+# Notes every move of the page with the parts it animates, and every sheet that grows or shrinks
+# with its place at the start and at the end. `slow` stretches the page's moves, so a test can act
+# during one.
 WATCH = """(slow) => {
 window.moves = [];
 window.grown = [];
@@ -24,7 +25,8 @@ const name = (el) => ['page', 'app', 'picture', 'ink'].filter(n => el.hasAttribu
 new MutationObserver(() => {
   const { moving, dir } = root.dataset;
   if (!moving) return;
-  const running = document.getAnimations().filter(a => (a.animationName ?? a.id).startsWith('move-'));
+  const running = document.getAnimations()
+    .filter(a => (a.animationName ?? a.id).startsWith('move-'));
   if (slow > 1) running.forEach(a => a.updatePlaybackRate(1 / slow));
   const parts = running.map(a => (a.effect.target.closest('[data-picture]') ? 'old ' : 'new ')
     + name(a.effect.target));
