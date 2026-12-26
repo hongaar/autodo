@@ -2,6 +2,22 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.5.3 (2026-12-26)
+
+### Better
+- The Android app links to the privacy policy, on the first screen and on This phone.
+- Going from one screen to another is smooth and starts the moment you press, and a screen you come back to is there at once.
+- A todo, mail, paper, event or payment now ends in one quiet block: Improve this, now with "Don't make todos like this" in it, then What happened, which stays closed until you open it. "How to do it" no longer repeats that I never send, pay or sign anything. That is still true.
+- Backups are now made every hour, and only when something changed, which is lighter on a NAS. You can choose how often under Settings in the Back office. "Made a backup." now shows only when a backup was really made.
+- On a phone, the bottom bar now has a Calendar tab. Today and Calendar are words; Mail, Papers and Money are icons.
+- "Improve this" is simpler on a todo, and mails, papers and subscriptions have it too: move, remove or say what I got wrong. Which mail becomes a todo is now set per area in the Back office, under Areas.
+- After an update or a restart I come back on your tailnet by myself, still locked. So you can log in from your phone when you're away from home, and I carry on from there.
+- Everything I did for you is now in one list, Put away, with a filter for what I did without asking and after asking. What changed in autodo itself, such as settings, logins and backups, moved to a new Logbook in the Back office.
+
+### Fixed
+- Put away now counts only what was done since yesterday where it says so, instead of everything ever put away. There and on Today, each mail counts once, and todos no longer count as mails.
+- Marking a mail's todo as done no longer shows a second To do section that says there was nothing to do.
+
 ## 1.5.2 (2026-12-25)
 
 ### Better
