@@ -19,6 +19,9 @@ An article can follow the reader's choices, without a script (WWW-014)::
 
 The same ``::: with <name>`` and ``:::`` lines work inside a code block, around whole lines of it.
 ``site.css`` hides what isn't ticked, with one rule per name.
+
+A long code block can start closed, behind a button with its own words (WWW-016): write
+``fold Show script`` after the backticks that open it. A click on the opened text selects it all.
 """
 
 from __future__ import annotations
@@ -45,6 +48,7 @@ _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _EXPLICIT = re.compile(r"\s*\{#([a-z0-9]+(?:-[a-z0-9]+)*)\}\s*$")
 _CHOOSE = re.compile(r"^::: choose (\S.*)$")
 _WITH = re.compile(r"^::: with ([a-z]+)$")
+_FOLD = re.compile(r"^fold (\S.*)$")
 _CHOICE = re.compile(r"^- \[(always|x| )\] (?:([a-z]+): )?(\*\*.+)$")
 _END = ":::"
 #: A link to the docs, with or without https://, as the app writes it in code and texts.
@@ -158,7 +162,8 @@ def _picker(state: StateBlock, label: str, lines: Sequence[str]) -> str:
 def _fence(
     self: RendererHTML, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType
 ) -> str:
-    """A code block. Lines between ``::: with <name>`` and ``:::`` get a span of their own."""
+    """A code block. Lines between ``::: with <name>`` and ``:::`` get a span of their own, and
+    ``fold <words>`` after the opening fence puts the block behind a button with those words."""
     out: list[str] = []
     opened: str | None = None
     for line in tokens[idx].content.splitlines():
@@ -176,7 +181,12 @@ def _fence(
             out.append(escapeHtml(line) + "\n")
     if opened is not None:
         raise InputError(f"{opened!r} is never closed with ':::'")
-    return f"<pre><code>{''.join(out)}</code></pre>\n"
+    block = f"<pre><code>{''.join(out)}</code></pre>\n"
+    fold = _FOLD.match(tokens[idx].info.strip())
+    if not fold:
+        return block
+    words = f"<summary>{escapeHtml(fold.group(1))}</summary>"
+    return f'<details class="fold">\n{words}\n{block}</details>\n'
 
 
 def markdown() -> MarkdownIt:

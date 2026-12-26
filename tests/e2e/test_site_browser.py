@@ -70,3 +70,17 @@ def test_the_nas_guide_shows_only_what_you_ticked(site: str, context: BrowserCon
     expect(mail).to_be_hidden()
     expect(aside.locator("a[href='#search']")).to_be_hidden()
     assert _project(page) == ({"autodo"}, {"state"})
+
+
+@pytest.mark.spec("WWW-016.b")
+def test_the_nightly_script_opens_and_is_selected_whole(site: str, context: BrowserContext) -> None:
+    page = context.new_page()
+    page.goto(f"{site}/docs/nas/")
+    script = page.locator("details pre")
+    expect(script).to_be_hidden()
+    page.get_by_text("Show script", exact=True).last.click()
+    expect(script).to_be_visible()
+    script.click(position={"x": 40, "y": 30})
+    selected = page.evaluate("getSelection().toString()")
+    assert selected.strip() == (script.text_content() or "").strip()
+    assert selected.startswith("#!/bin/sh")

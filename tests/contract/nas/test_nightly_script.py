@@ -89,7 +89,9 @@ sys.exit(code)
 def script() -> str:
     """The guide is the only copy of the script."""
     found = re.findall(
-        r"^```\n(#!/bin/sh\n.*?)^```$", GUIDE.read_text(encoding="utf-8"), re.M | re.S
+        r"^```fold Show script\n(#!/bin/sh\n.*?)^```$",
+        GUIDE.read_text(encoding="utf-8"),
+        re.M | re.S,
     )
     assert len(found) == 1
     return str(found[0])

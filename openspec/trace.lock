@@ -11707,6 +11707,18 @@
         "tests/devtools/test_site.py::test_every_page_links_to_the_privacy_policy": "037092487b286d94"
       },
       "text": "5129834e90b535db"
+    },
+    "WWW-016.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_a_long_block_starts_closed": "2cb8f11e80d400c8"
+      },
+      "text": "6cc2567a9f3785a0"
+    },
+    "WWW-016.b": {
+      "tests": {
+        "tests/e2e/test_site_browser.py::test_the_nightly_script_opens_and_is_selected_whole": "cf2e10959a04ddf1"
+      },
+      "text": "5abd1f7ae5a657cf"
     }
   },
   "version": 1
