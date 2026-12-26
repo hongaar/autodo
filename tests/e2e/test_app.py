@@ -56,6 +56,9 @@ def app(tmp_path: Path) -> Iterator[App]:
 
 
 def new_context(browser: Browser, **options: object) -> BrowserContext:
+    """A browser that keeps the page still, unless a test is about how things move: while they do, a
+    picture of what was there lies beside what is there now."""
+    options.setdefault("reduced_motion", "reduce")
     return browser.new_context(ignore_https_errors=True, **options)  # type: ignore[arg-type]
 
 
@@ -344,12 +347,12 @@ def test_reduced_motion(app: App, browser: Browser) -> None:
     for link, shown in (("Mail", "[data-mail-state]"), ("Today", "[data-screen=today]")):
         page.get_by_role("link", name=link, exact=True).click()
         assert page.evaluate(running) == 0
-        assert page.locator("html").get_attribute("data-move") is None
+        assert page.locator("html").get_attribute("data-moving") is None
         expect(page.locator(shown)).to_be_visible()
     page.get_by_role("button", name="Your menu").click()
     page.get_by_role("menuitem", name="Back office").click()
     assert page.evaluate(running) == 0
-    assert page.locator("html").get_attribute("data-move") is None
+    assert page.locator("html").get_attribute("data-moving") is None
     expect(page.locator("[data-office]")).to_be_visible()
     context.close()
 

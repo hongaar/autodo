@@ -84,29 +84,11 @@ def test_from_a_word_to_a_question(app: App, browser: Browser) -> None:
     context.close()
 
 
-# Holds the page move that opens Find: the browser's picture is taken, but the page changes only
-# when the test calls `openFind()`. A slow computer does this by itself.
-HOLD_THE_MOVE = """() => {
-const start = document.startViewTransition.bind(document);
-const held = new Promise((open) => { window.openFind = open; });
-document.startViewTransition = (options) => {
-  const update = typeof options === "function" ? options : options.update;
-  const slow = async () => {
-    document.documentElement.dataset.moving = "";
-    await held;
-    return update();
-  };
-  return start(typeof options === "function" ? slow : { ...options, update: slow });
-};
-}"""
-
-
 @pytest.mark.spec("SRH-017.a")
 @pytest.mark.parametrize("before", ["", "en"], ids=["all", "the-rest"])
 def test_words_typed_while_find_opens_are_searched(app: App, browser: Browser, before: str) -> None:
-    context = new_context(browser, viewport=PHONE)
+    context = new_context(browser, viewport=PHONE, reduced_motion="no-preference")
     page = log_in(context, app.url)
-    page.evaluate(HOLD_THE_MOVE)
     page.evaluate(
         """(before) => {
             const field = document.querySelector("[data-find-field] input");
@@ -115,9 +97,7 @@ def test_words_typed_while_find_opens_are_searched(app: App, browser: Browser, b
         }""",
         before,
     )
-    page.locator("html[data-moving]").wait_for(state="attached")
     page.keyboard.type("eneco".removeprefix(before))
-    page.evaluate("window.openFind()")
     expect(page.get_by_role("heading", name="People and things")).to_be_visible()
     page.wait_for_url("**/find?q=eneco")
     expect(page.get_by_role("searchbox", name="Find or ask")).to_have_value("eneco")

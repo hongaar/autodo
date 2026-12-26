@@ -1,202 +1,230 @@
 /*
- * The page as a pile of paper (UIX-033, guidelines §4 Motion): `app/moves.ts` says which move runs, with
- * `data-move` and `data-dir` on the root. Nothing here takes longer than --slow.
+ * The moves of the whole page (UIX-033, guidelines §4 Motion). `app/Moves.tsx` hangs a picture of the page you leave
+ * (`data-picture`) next to the page you go to (`data-app`) and says which move runs, with `data-moving` and `data-dir`
+ * on the root. Only transform, translate, rotate and opacity move here, which the browser does beside the app's own
+ * work, so a page that is still loading moves as smoothly as one that is there. Its animations are called `move-…`.
  */
-:root {
-  --glide: cubic-bezier(0.22, 0.8, 0.24, 1);
+[data-picture] {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-picture] :not([data-page], [data-sheet-edge]),
+[data-picture] *::before,
+[data-picture] *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
-[data-move]::view-transition-group(*),
-[data-move]::view-transition-old(*),
-[data-move]::view-transition-new(*) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-/* Another place: a sheet is laid on the pile, or taken off it. The frame stays where it is, on top. */
-[data-move="place"] [data-page] {
-  view-transition-name: page;
-  min-height: calc(var(--screen) - 92px);
+/* A page that moves is a sheet of its own paper, and so is its picture. */
+[data-moving] [data-app],
+[data-picture="area"],
+[data-picture="office"] {
   background: var(--paper);
 }
-[data-move="place"] [data-rail] {
-  view-transition-name: rail;
-}
-[data-move="place"] [data-top] {
-  view-transition-name: top;
-}
-[data-move="place"]::view-transition-group(rail),
-[data-move="place"]::view-transition-group(top),
-[data-move="place"]::view-transition-group(find-field) {
+
+/* Another place, or Find: only the page itself moves. The frame around it is the real one, on top. */
+:is([data-picture="place"], [data-picture="fade"]) {
   z-index: 3;
+  visibility: hidden;
 }
-[data-move="place"]::view-transition-old(rail),
-[data-move="place"]::view-transition-old(top),
-[data-move="place"]::view-transition-old(find-field) {
-  display: none;
-}
-[data-move="place"]::view-transition-old(page),
-[data-move="place"]::view-transition-new(page) {
-  height: auto;
-  transform-origin: 50% 40vh;
-}
-[data-move="place"]::view-transition-old(page) {
-  margin-top: var(--was-at, 0);
-}
-[data-move="place"][data-dir="on"]::view-transition-new(page) {
-  animation: sheet-on var(--slow) var(--glide) both;
-}
-[data-move="place"][data-dir="on"]::view-transition-old(page) {
-  animation: sheet-under var(--slow) var(--glide) both;
-}
-[data-move="place"][data-dir="off"]::view-transition-old(page) {
-  z-index: 1;
-  animation: sheet-off calc(var(--slow) * 0.9) cubic-bezier(0.5, 0, 0.8, 0.5) both;
-}
-[data-move="place"][data-dir="off"]::view-transition-new(page) {
-  animation: sheet-under var(--slow) var(--glide) reverse both;
-}
-
-/* The rail runs down, so on a wide screen the sheets come from below; the phone's tabs run sideways. */
-:root {
-  --away: 0, 100vh;
-  --aside: 0, -14px;
-}
-@media (max-width: 899px) {
-  :root {
-    --away: 105vw, 0;
-    --aside: -12px, 0;
-  }
-}
-@keyframes sheet-on {
-  from {
-    transform: translate(var(--away)) rotate(5deg);
-    border-radius: var(--radius-bar);
-    box-shadow: 0 0 0 2px var(--ink);
-  }
-  65% {
-    transform: rotate(-0.7deg);
-    border-radius: var(--radius-bar);
-    box-shadow: 0 0 0 2px var(--ink);
-  }
-  to {
-    transform: none;
-    border-radius: 0;
-    box-shadow: 0 0 0 2px transparent;
-  }
-}
-@keyframes sheet-under {
-  to {
-    transform: translate(var(--aside)) rotate(-1deg);
-  }
-}
-@keyframes sheet-off {
-  from {
-    border-radius: var(--radius-bar);
-    box-shadow: 0 0 0 2px var(--ink);
-  }
-  to {
-    transform: translate(var(--away)) rotate(6deg);
-    border-radius: var(--radius-bar);
-    box-shadow: 0 0 0 2px var(--ink);
-  }
-}
-
-/* Another area, or the Back office: the page moves as one picture, the find field with it. */
-[data-move="area"],
-[data-move="office"] {
-  --find-field: none;
-}
-/* The ink itself runs from the script, which knows where the area switch is. */
-[data-move="area"]::view-transition-new(root) {
-  clip-path: circle(0);
-}
-
-/* The Back office is the back of the sheet: the page turns over. */
-[data-move="office"]::view-transition {
-  background: var(--rail);
-}
-[data-move="office"] {
-  --turned: 90deg;
-}
-[data-move="office"][data-dir="off"] {
-  --turned: -90deg;
-}
-[data-move="office"]::view-transition-old(root) {
-  animation: turn-away calc(var(--slow) * 0.45) cubic-bezier(0.5, 0, 0.9, 0.6) both;
-}
-[data-move="office"]::view-transition-new(root) {
-  animation: turn-to calc(var(--slow) * 0.55) cubic-bezier(0.1, 0.5, 0.3, 1.15) calc(var(--slow) * 0.45) both;
-}
-@keyframes turn-away {
-  to {
-    transform: perspective(1800px) scale(0.86) rotateY(calc(var(--turned) * -1));
-  }
-}
-@keyframes turn-to {
-  from {
-    transform: perspective(1800px) scale(0.86) rotateY(var(--turned));
-  }
-}
-
-/* Inside a place: the rows of a folder, a year or a section are dealt from the side you go to. */
-[data-deal] > * {
-  animation: deal var(--quick) var(--glide) backwards;
-  animation-delay: calc(var(--dealt, 7) * var(--quick) * 0.1);
-}
-[data-deal] > :nth-child(1) {
-  --dealt: 0;
-}
-[data-deal] > :nth-child(2) {
-  --dealt: 1;
-}
-[data-deal] > :nth-child(3) {
-  --dealt: 2;
-}
-[data-deal] > :nth-child(4) {
-  --dealt: 3;
-}
-[data-deal] > :nth-child(5) {
-  --dealt: 4;
-}
-[data-deal] > :nth-child(6) {
-  --dealt: 5;
-}
-[data-deal] > :nth-child(7) {
-  --dealt: 6;
-}
-[data-deal="back"],
-[data-week-step="back"] {
-  --side: -1;
-}
-@keyframes deal {
-  from {
-    opacity: 0;
-    transform: translate(calc(var(--side, 1) * 34px), 10px) rotate(calc(var(--side, 1) * 1.6deg));
-  }
-}
-
-/* The ink marker behind the current one of a row (`useHop`), only while it is on its way. */
-[data-hopping] {
-  position: relative;
-}
-[data-hopping] > * {
-  position: relative;
+[data-dir="on"] [data-picture="place"] {
   z-index: 1;
 }
-[data-hopping] [data-hop] {
-  background: transparent;
+:is([data-picture="place"], [data-picture="fade"]) [data-page] {
+  visibility: visible;
 }
-[data-hopping] > [data-hop-ink] {
+:is([data-moving="place"], [data-moving="fade"]) [data-app] [data-page] {
+  position: relative;
+  z-index: 2;
+}
+:is([data-moving="place"], [data-moving="fade"]) [data-app] :is([data-rail], [data-strip]) {
+  z-index: 4;
+}
+
+/* What a scrolled page has under the top of the frame does not show through it. */
+:is([data-moving="place"], [data-moving="fade"]) [data-app] [data-strip]:not([data-phone-bar]) {
+  background: var(--paper);
+}
+
+/* The ink edge of a page while it is a sheet that moves. */
+[data-sheet-edge] {
   position: absolute;
-  z-index: 0;
-  top: 0;
-  left: 0;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: inherit;
+  opacity: 0;
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  [data-deal] > * {
-    animation: none;
+/* A sheet that has closed, on its way back into its row (`ui/grow.ts`). */
+[data-picture="sheet"] {
+  z-index: 20;
+}
+
+/* Another place: its sheet is laid on the pile, or taken off it. */
+:root {
+  --away: 0 100vh;
+  --under: 0 -20px;
+}
+@media (max-width: 899px) {
+  :root {
+    --away: 104vw 0;
+    --under: -20px 0;
   }
+}
+[data-moving="place"] [data-page] {
+  transform-origin: 50% 30vh;
+  border-radius: var(--radius-bar);
+  background: var(--paper);
+  will-change: translate, rotate;
+}
+[data-moving="place"] [data-app] [data-frame] {
+  overflow: clip;
+}
+[data-moving="place"][data-dir="on"] [data-app] [data-page] {
+  animation:
+    move-on 0.42s var(--ease) both,
+    move-straighten 0.34s ease-out both;
+}
+[data-dir="on"] [data-picture="place"] [data-page] {
+  animation: move-under 0.42s var(--ease) both;
+}
+[data-dir="off"] [data-picture="place"] [data-page] {
+  animation:
+    move-off 0.36s cubic-bezier(0.5, 0.05, 0.9, 0.7) both,
+    move-tilt 0.36s ease-in both;
+}
+[data-moving="place"][data-dir="off"] [data-app] [data-page] {
+  animation: move-out 0.36s var(--ease) both;
+}
+[data-moving="place"][data-dir="on"] [data-app] [data-sheet-edge] {
+  animation: move-edge 0.42s linear both;
+}
+[data-dir="off"] [data-picture="place"] [data-sheet-edge] {
+  opacity: 1;
+}
+@keyframes move-on {
+  from {
+    translate: var(--away);
+  }
+}
+@keyframes move-straighten {
+  from {
+    rotate: 3deg;
+  }
+}
+@keyframes move-off {
+  to {
+    translate: var(--away);
+  }
+}
+@keyframes move-tilt {
+  to {
+    rotate: 3deg;
+  }
+}
+@keyframes move-under {
+  to {
+    translate: var(--under);
+    opacity: 0;
+  }
+}
+@keyframes move-out {
+  from {
+    translate: var(--under);
+    opacity: 0;
+  }
+}
+@keyframes move-edge {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Another area: the picture and the ink under it get a growing hole, from the script, which knows where the area
+   switch is. */
+[data-ink] {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: var(--edge-of-stock);
+  pointer-events: none;
+}
+
+/* The Back office is the back of the sheet: the page turns over, and what turns is the part on the screen. */
+[data-moving="office"] {
+  --turned: 90deg;
+  overflow: clip;
+  background: var(--rail);
+}
+[data-moving="office"][data-dir="off"] {
+  --turned: -90deg;
+}
+[data-moving="office"] [data-app] {
+  min-height: var(--screen);
+  clip-path: inset(var(--scrolled) 0 calc(100% - var(--scrolled) - var(--screen)) 0);
+  transform-origin: 50% calc(var(--scrolled) + var(--screen) / 2);
+  animation: move-turn-to 0.25s var(--ease) 0.17s both;
+}
+[data-picture="office"] {
+  animation: move-turn-away 0.17s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+@keyframes move-turn-away {
+  to {
+    transform: perspective(2400px) scale(0.9) rotateY(calc(var(--turned) * -1));
+  }
+}
+@keyframes move-turn-to {
+  from {
+    transform: perspective(2400px) scale(0.9) rotateY(var(--turned));
+  }
+}
+
+/* Find opens or closes, and any other change of page: the frame keeps its place, the page fades. */
+[data-picture="fade"] [data-page] {
+  animation: move-fade-out 0.12s ease-in both;
+}
+[data-moving="fade"] [data-app] [data-page] {
+  animation: move-fade-in 0.25s var(--ease) 0.06s both;
+}
+@keyframes move-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes move-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* The ink behind the current one of a row, on its way to the next (`useHop`). */
+[data-hopping] {
+  position: relative;
+}
+[data-hopping] > :not([data-hop-ink]) [data-hop],
+[data-hopping] > [data-hop] {
+  background: transparent;
+  color: var(--hop-plain);
+}
+[data-hop-ink] {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+}
+[data-hop-ink] * {
+  color: inherit !important;
+  background: transparent !important;
 }

@@ -205,6 +205,9 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 only the views that went stale; the screen's topic (its place, `settings`, or `office`) comes from the route, and
 every `useAnswer` on the screen fetches again quietly when it is named: the answer on show stays, `loading` stays
 false, and an open sheet keeps what is typed in it. Load through `useAnswer` and a screen is live with no more work.
+`api.ts` also remembers the last answers of this tab, so a page you come back to shows in its first frame and is
+fetched again quietly (UIX-035); every change made or announced makes it forget them. `answer.of` holds the `deps`
+of the answer on show, for what depends on what is shown and not on what was pressed.
 
 **Design rules.**
 1. Colour, type and spacing come from the tokens in `frontend/src/ui/tokens.css` only: ink on paper, the
@@ -213,10 +216,11 @@ false, and an open sheet keeps what is typed in it. Load through `useAnswer` and
 3. One solid ink (primary) button per sheet. Undo is a done line under the card, not a dialog.
 4. Every screen works with the keyboard, and respects reduced motion and "Things move when they change: off"
    (`data-motion="off"`). Waits that change what is on the page go through `after()` in `ui/motion.ts`, so they
-   are instant when the page keeps still; timings follow guidelines §4 Motion. The page as a whole moves in
-   `app/moves.ts` and `ui/moves.css` (another place, another area, the Back office); a screen does nothing for it.
-   A list that changes with a tab or section takes `data-deal={useStep(position)}`, and `Opened` grows out of the
-   row that had focus by itself.
+   are instant when the page keeps still; timings follow guidelines §4 Motion. Every move is the real thing, live
+   from the first frame, and a still picture of what was there (`ui/picture.ts`). The page as a whole moves in
+   `app/Moves.tsx` and `ui/moves.css`, and `Opened` grows out of the pressed row in `ui/grow.ts`; a screen does
+   nothing for either. A list that changes with a tab, week or section takes `ref={useDeal(position)}`, and a row of
+   choices takes `ref={useHop(current)}` for its ink. Large things move by transform and opacity only.
 5. No spec IDs or code names on screen.
 6. Hover follows the table in guidelines §4 Hover, inside `@media (hover: hover)`, and never moves or resizes
    anything. A look setting takes effect through `relook()` in the shell state, at once (UIX-030).

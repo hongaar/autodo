@@ -1,8 +1,8 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "../app/i18n";
 import { BackMark } from "./Button";
-import { rowOf, run } from "./grow";
-import { after, CLOSE_MS, GROW_MS } from "./motion";
+import { close, open, pressedRow } from "./grow";
 import styles from "./Opened.module.css";
 import { useWide } from "./useWide";
 
@@ -30,50 +30,30 @@ export function Opened({ title, meta, onClose, back, actions, reading = false, c
   const t = useT();
   const wide = useWide();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [closing, setClosing] = useState(false);
   const sheet = useRef<HTMLElement>(null);
-  const row = useRef<HTMLElement>(null);
-  const shut = useRef(false);
-  /** Shrink back into the row it came from, or slide out when there is none; then close. */
-  const close = useCallback(() => {
-    if (shut.current) return;
-    shut.current = true;
-    setClosing(true);
-    const done = () => {
-      shut.current = false;
-      onClose();
-    };
-    if (sheet.current && run(sheet.current, row.current, "back", 0, done)) return;
-    if (sheet.current) sheet.current.style.animation = "";
-    after(CLOSE_MS, done);
-  }, [onClose]);
-  /** Grow out of the row that was pressed; opened from its address, it slides in. */
-  const began = useRef<number>(undefined);
-  const width = wide && reading;
-  // It aims again when the sheet turns out wider while it grows (`width`).
+  // It grows out of the row that was pressed; opened from its address, it slides in. However it closes, by its
+  // button or by the browser's Back, it goes the same way.
   useLayoutEffect(() => {
-    if (!sheet.current) return;
-    if (began.current === undefined) {
-      began.current = performance.now();
-      row.current = rowOf(document.activeElement);
-    }
-    const since = performance.now() - began.current;
-    if (since < GROW_MS) return run(sheet.current, row.current, "out", since) || undefined;
-  }, [width]);
+    const at = sheet.current;
+    if (!at) return;
+    const row = pressedRow();
+    open(at, row);
+    return () => close(at, row);
+  }, []);
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    headingRef.current?.focus();
+    headingRef.current?.focus({ preventScroll: true });
     return () => {
       if (opener?.isConnected) opener.focus();
     };
   }, []);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [close]);
+  }, [onClose]);
   const wayBack = back && (
     <button type="button" className={styles.back} onClick={back.onBack} data-back>
       <BackMark />
@@ -85,62 +65,65 @@ export function Opened({ title, meta, onClose, back, actions, reading = false, c
       {title}
     </h2>
   );
-  return (
+  // Beside the page and not in it, so it keeps its place on the screen while the page moves.
+  return createPortal(
     <section
       ref={sheet}
-      className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""} ${closing ? styles.closing : ""}`}
+      className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""}`}
       aria-labelledby="opened-title"
       data-opened={wide ? "side" : "full"}
-      data-closing={closing || undefined}
     >
-      <div className={styles.top}>
-        {wide ? (
-          <>
-            <div className={styles.head}>
-              {wayBack ??
-                (meta && (
+      <div className={styles.inside}>
+        <div className={styles.top}>
+          {wide ? (
+            <>
+              <div className={styles.head}>
+                {wayBack ??
+                  (meta && (
+                    <p className={styles.meta} data-opened-meta>
+                      {meta}
+                    </p>
+                  ))}
+                {heading}
+              </div>
+              <button type="button" className={styles.close} onClick={onClose} aria-label={t("action.close")}>
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 18 18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 4l10 10M14 4L4 14" />
+                </svg>
+              </button>
+            </>
+          ) : (
+            (wayBack ?? (
+              <>
+                {meta && (
                   <p className={styles.meta} data-opened-meta>
                     {meta}
                   </p>
-                ))}
-              {heading}
-            </div>
-            <button type="button" className={styles.close} onClick={close} aria-label={t("action.close")}>
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              >
-                <path d="M4 4l10 10M14 4L4 14" />
-              </svg>
-            </button>
-          </>
-        ) : (
-          (wayBack ?? (
-            <>
-              {meta && (
-                <p className={styles.meta} data-opened-meta>
-                  {meta}
-                </p>
-              )}
-              <button type="button" className={styles.back} onClick={close}>
-                <BackMark />
-                {t("action.back")}
-              </button>
-            </>
-          ))
-        )}
+                )}
+                <button type="button" className={styles.back} onClick={onClose}>
+                  <BackMark />
+                  {t("action.back")}
+                </button>
+              </>
+            ))
+          )}
+        </div>
+        <div className={styles.body}>
+          {!wide && heading}
+          {children}
+        </div>
+        {actions && <div className={styles.actions}>{actions}</div>}
       </div>
-      <div className={styles.body}>
-        {!wide && heading}
-        {children}
-      </div>
-      {actions && <div className={styles.actions}>{actions}</div>}
-    </section>
+    </section>,
+    document.body,
   );
 }

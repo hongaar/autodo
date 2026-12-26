@@ -6,11 +6,11 @@ import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
-import { useStep } from "../../ui/motion";
 import { FilterRow } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { Stamp } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
+import { useDeal } from "../../ui/useDeal";
 import { type Endpoints, endpoints, type Line } from "./contract";
 import styles from "./Receipt.module.css";
 
@@ -136,11 +136,13 @@ function Receipt() {
   const t = useT();
   const shell = useShell();
   const [tab, setTab] = useState<Tab>("all");
-  const step = useStep(["all", "mail", "papers", "money"].indexOf(tab));
   const area = shell.area;
   const answer = useAnswer(
     () => api.call("receipt.list", { query: { area, place: tab === "all" ? null : tab } }),
     [area, tab],
+  );
+  const dealt = useDeal<HTMLDivElement>(
+    answer.of && ["all", "mail", "papers", "money"].indexOf(answer.of[1] as Tab),
   );
   const counts = answer.data?.counts;
   const days = answer.data?.days ?? [];
@@ -188,14 +190,16 @@ function Receipt() {
         />
         {answer.error && <p role="alert">{t(`error.${answer.error.code}`)}</p>}
         {answer.data && days.length === 0 && <Prose>{t("receipt.empty")}</Prose>}
-        {days.map((day) => (
-          <div key={day.day} className={styles.day} data-deal={step}>
-            <Label>{dayLabel(day.day, language)}</Label>
-            {day.lines.map((line) => (
-              <ReceiptLine key={line.id} line={line} onChange={answer.reload} />
-            ))}
-          </div>
-        ))}
+        <div className={styles.days} ref={dealt}>
+          {days.map((day) => (
+            <div key={day.day} className={styles.day}>
+              <Label>{dayLabel(day.day, language)}</Label>
+              {day.lines.map((line) => (
+                <ReceiptLine key={line.id} line={line} onChange={answer.reload} />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       {counts && (
         <aside className={styles.side} data-receipt-counts>

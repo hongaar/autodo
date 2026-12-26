@@ -4,7 +4,7 @@ import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { BackMark } from "../../ui/Button";
-import { useStep } from "../../ui/motion";
+import { useDeal } from "../../ui/useDeal";
 import { useHop } from "../../ui/useHop";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
@@ -189,7 +189,7 @@ export function OfficeFrame({
   const region = settings.data
     ? { language: value("region.language"), time_format: value("region.time_format") }
     : undefined;
-  const step = useStep(current ? SECTIONS.indexOf(current) : -1, "office");
+  const dealt = useDeal<HTMLDivElement>(current ? SECTIONS.indexOf(current) : -1, "office");
   const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ, region);
   return (
     <div className={styles.office} data-office data-plain>
@@ -206,24 +206,28 @@ export function OfficeFrame({
       {wide ? (
         <div className={styles.wide}>
           <Menu current={current} lines={lines} wide />
-          <main className={styles.section} data-deal={step}>
-            {children}
-          </main>
+          <div ref={dealt}>
+            <main className={styles.section}>{children}</main>
+          </div>
         </div>
-      ) : current ? (
-        <main className={styles.section} data-deal={step}>
-          <p>
-            <Link to="/office" className={styles.back}>
-              <BackMark />
-              {t("office.back_home")}
-            </Link>
-          </p>
-          {children}
-        </main>
       ) : (
-        <main data-deal={step}>
-          <Menu current={undefined} lines={lines} wide={false} />
-        </main>
+        <div ref={dealt}>
+          {current ? (
+            <main className={styles.section} key="section">
+              <p>
+                <Link to="/office" className={styles.back}>
+                  <BackMark />
+                  {t("office.back_home")}
+                </Link>
+              </p>
+              {children}
+            </main>
+          ) : (
+            <main key="home">
+              <Menu current={undefined} lines={lines} wide={false} />
+            </main>
+          )}
+        </div>
       )}
     </div>
   );

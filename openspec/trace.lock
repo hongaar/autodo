@@ -9109,7 +9109,7 @@
       "tests": {
         "frontend/src/screens/find/find.test.tsx::a word finds in groups, a question offers to ask and gets an answer": "02613113f2cb70bd",
         "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "c392e6347567006a",
-        "tests/e2e/test_find_browser.py::test_words_typed_while_find_opens_are_searched": "31c9364d7d7a514e"
+        "tests/e2e/test_find_browser.py::test_words_typed_while_find_opens_are_searched": "476d349154170aaa"
       },
       "text": "42396acae281fca6"
     },
@@ -10280,7 +10280,7 @@
     },
     "UIX-029.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_reduced_motion": "f77e59e602fcb84c"
+        "tests/e2e/test_app.py::test_reduced_motion": "5b6ff9e505567561"
       },
       "text": "d58acf181541fab2"
     },
@@ -10329,33 +10329,51 @@
     },
     "UIX-033.a": {
       "tests": {
-        "tests/e2e/test_moves.py::test_another_place_is_a_sheet_on_the_pile": "768beadf99af6ded"
+        "tests/e2e/test_moves.py::test_another_place_is_a_sheet_on_the_pile": "1e3b597e30cac3f5"
       },
       "text": "401e81ba7a7d3c5b"
     },
     "UIX-033.b": {
       "tests": {
-        "tests/e2e/test_moves.py::test_another_area_spreads_like_ink": "4df5375f6d325f39"
+        "tests/e2e/test_moves.py::test_another_area_spreads_like_ink": "8be338494e667484"
       },
-      "text": "2f33085358880e0c"
+      "text": "02971e18d5277a02"
     },
     "UIX-033.c": {
       "tests": {
-        "tests/e2e/test_moves.py::test_the_back_office_is_the_back_of_the_page": "4c0cef9bb6a72a87"
+        "tests/e2e/test_moves.py::test_the_back_office_is_the_back_of_the_page": "bf3f0ce2c7eb9063"
       },
       "text": "0a6f624bbbe98420"
     },
     "UIX-033.d": {
       "tests": {
-        "tests/e2e/test_moves.py::test_a_press_during_a_move_counts": "f8c7c685353cdd55"
+        "tests/e2e/test_moves.py::test_a_press_during_a_move_counts": "007a511ab1697817"
       },
-      "text": "28e8235b05fa77e2"
+      "text": "63e8f150ef4e2875"
     },
     "UIX-034.a": {
       "tests": {
-        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "e7bef138270792a3"
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b"
       },
       "text": "beb727a8dda90bdd"
+    },
+    "UIX-034.b": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b"
+      },
+      "text": "3dba749348d7517c"
+    },
+    "UIX-035.a": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_a_page_you_come_back_to_is_there_at_once": "5f1d31385f3d0cf3"
+      },
+      "text": "a9e23c55e2082a2d"
+    },
+    "UIX-035.b": {
+      "tests": {
+        "tests/e2e/test_moves.py::test_an_old_answer_is_not_shown_after_a_change": "eea4ae8ad749680c"
+      },
+      "text": "da4818a4b165d44a"
     },
     "USR-001.a": {
       "tests": {
