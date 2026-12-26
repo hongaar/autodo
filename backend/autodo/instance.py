@@ -29,6 +29,7 @@ from autodo.adapters.state import (
 )
 from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
 from autodo.adapters.storage.local_dir import LocalDir
+from autodo.adapters.update_note import UpdateNote
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
 from autodo.core.scheduler import (
@@ -209,6 +210,8 @@ class Options:
     papers_dir: Path | None = None
     """Where the folder on this computer for the readable copy of the papers is; ``None`` means
     ``/papers``, mounted by the launcher (ARC-014, LCH-022)."""
+    update_link: bool = False
+    """The launcher's update link is registered on this computer (LCH-025, REL-025)."""
     bank_networks: Mapping[str, httpx2.BaseTransport] | None = None
     """Stand-ins for the banks' APIs by adapter name; ``None`` means the real hosts (SEB, SRB)."""
     release_feed: ReleaseFeed | None = None
@@ -222,6 +225,7 @@ class Instance:
         self.clock = clock
         self.options = options or Options()
         self.lockout = Lockout(self.paths.lockout_file, clock)
+        self.update_note = UpdateNote(self.paths)
         self.sessions = Sessions(clock)
         self.notices = Notices()
         """Which views went stale, for the app's event stream (API-008, API-009)."""

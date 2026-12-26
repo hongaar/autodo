@@ -11,6 +11,7 @@ import type { Login, Version } from "./contract";
 import { healthLines } from "./health";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
+import { NewerVersion } from "./VersionRow";
 
 /** This installation (CFG-013): where autodo lives, its version with Check now, health and who can log in. */
 export function Installation({ onChange }: { onChange: () => void }) {
@@ -35,11 +36,15 @@ export function Installation({ onChange }: { onChange: () => void }) {
     await api.call("office.release_check", { body: { on: true } });
     answer.reload();
   };
+  const refresh = () => {
+    setChecked(null);
+    answer.reload();
+    onChange();
+  };
   const version = checked ?? c?.version;
   const versionLine = (v: Version) => {
     if (!v.check) return t("installation.version.off");
     if (v.failed) return t("installation.version.failed");
-    if (v.newer) return t("installation.version.newer", { newer: v.newer });
     if (v.checked_at)
       return t("installation.version.checked", { when: `${f.day(v.checked_at)} ${f.time(v.checked_at)}` });
     return t("installation.version.never");
@@ -78,24 +83,28 @@ export function Installation({ onChange }: { onChange: () => void }) {
             />
           </Group>
           <Group name={t("installation.version")}>
-            <Row
-              testId="version"
-              title={t("installation.version.title", { version: version.running })}
-              line={versionLine(version)}
-              stateText={looking ? t("installation.looking") : undefined}
-              stamp={checked && !checked.newer && !checked.failed ? "up_to_date" : undefined}
-              act={
-                version.check ? (
-                  !checked && (
-                    <Button kind="act" onClick={checkNow} disabled={looking}>
-                      {t("installation.check_now")}
-                    </Button>
+            {version.update ? (
+              <NewerVersion running={version.running} update={version.update} changed={refresh} />
+            ) : (
+              <Row
+                testId="version"
+                title={t("installation.version.title", { version: version.running })}
+                line={versionLine(version)}
+                stateText={looking ? t("installation.looking") : undefined}
+                stamp={checked && !checked.failed ? "up_to_date" : undefined}
+                act={
+                  version.check ? (
+                    !checked && (
+                      <Button kind="act" onClick={checkNow} disabled={looking}>
+                        {t("installation.check_now")}
+                      </Button>
+                    )
+                  ) : (
+                    <TextButton onClick={turnOn}>{t("installation.version.turn_on")}</TextButton>
                   )
-                ) : (
-                  <TextButton onClick={turnOn}>{t("installation.version.turn_on")}</TextButton>
-                )
-              }
-            />
+                }
+              />
+            )}
           </Group>
           <Group name={t("installation.health")}>
             {checks.data ? (

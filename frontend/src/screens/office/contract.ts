@@ -1056,6 +1056,19 @@ export interface Undoable {
   action: string;
 }
 
+/** A newer version of autodo, and how this page can get it (REL-024 to REL-026). */
+export interface Update {
+  version: string;
+  /** The address of its What's new. */
+  changelog: string | null;
+  /** ``link``: open the launcher's link; ``tonight``: ask the task on the host; ``steps``: say how to do it on the computer autodo runs on. */
+  way: "link" | "tonight" | "steps";
+  /** A user asked for it, and the task has not done it yet. */
+  wanted: boolean;
+  /** The task tried it, and it did not start. */
+  went_back: boolean;
+}
+
 export interface Version {
   running: string;
   /** Whether the release check is on (REL-019). */
@@ -1063,6 +1076,7 @@ export interface Version {
   checked_at: string | null;
   newer: string | null;
   failed: boolean;
+  update: Update | null;
 }
 
 export interface VersionPick {
@@ -1604,6 +1618,12 @@ export interface Endpoints {
     body: Switch;
     answer: Done;
   };
+  "office.update": {
+    params: undefined;
+    query: undefined;
+    body: Switch;
+    answer: Done;
+  };
   "office.rename": {
     params: undefined;
     query: undefined;
@@ -1842,6 +1862,7 @@ export const endpoints = {
   "office.health": { method: "GET", path: "/office/installation/health" },
   "office.check_release": { method: "POST", path: "/office/installation/check" },
   "office.release_check": { method: "PUT", path: "/office/installation/check" },
+  "office.update": { method: "PUT", path: "/office/installation/update" },
   "office.rename": { method: "PUT", path: "/office/installation/name" },
   "office.network": { method: "PUT", path: "/office/installation/network" },
   "office.add_login": { method: "POST", path: "/office/installation/logins" },

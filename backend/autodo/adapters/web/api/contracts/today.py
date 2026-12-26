@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from autodo.adapters.web.api.contracts import AreaQuery, Endpoint, Model, Money
+from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import (
     EventLine,
     Fact,
@@ -14,6 +14,7 @@ from autodo.adapters.web.api.contracts._common import (
     Link,
     Place,
     StampCode,
+    Update,
 )
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
@@ -229,6 +230,8 @@ class Today(Model):
     put_away: PutAway
     events: list[EventLine]
     """Today's events in view, all day first (BRF-020); none: no Today block."""
+    update: Update | None
+    """A newer version of autodo, under the cards and never one of them (REL-024)."""
 
 
 class Pressed(Model):
@@ -241,6 +244,11 @@ class Pressed(Model):
 
 class AnswerChoice(Model):
     answer: str
+
+
+class ShowUpdate(Model):
+    show: bool
+    """``False`` is Not now: not on this user's Today until a newer version; ``True`` its Undo."""
 
 
 class Later(Model):
@@ -267,5 +275,6 @@ ENDPOINTS = [
     ),
     Endpoint("today.undo", "POST", "/today/cards/{card}/undo", Pressed, query=AreaQuery),
     Endpoint("today.how", "POST", "/today/cards/{card}/how", Wrote),
+    Endpoint("today.update", "PUT", "/today/update", Done, body=ShowUpdate),
     Endpoint("today.change", "POST", "/today/cards/{card}/change", Changed, body=Change),
 ]

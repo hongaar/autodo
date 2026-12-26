@@ -2,17 +2,26 @@ import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
 import { eventsOn } from "../calendar/mock";
-import type { Card, CardDetail, Endpoints, FromMail, Today } from "./contract";
+import type { Card, CardDetail, Endpoints, FromMail, Today, Update } from "./contract";
 
 /** What was pressed in the mock: cards that left Today, until they are undone. */
 const state = {
   gone: new Set<string>(),
   failing: true,
   cards: undefined as WorldCard[] | undefined,
+  update: null as Update | null,
+  putAway: false,
 };
 
-/** Start again from the world; component tests may give their own cards. */
-export function resetTodayMock(cards?: WorldCard[]): void {
+/** The update was asked for tonight, or taken back (REL-026): the notice goes and comes with it. */
+export function updateAsked(on: boolean): void {
+  if (state.update) state.update = { ...state.update, wanted: on };
+}
+
+/** Start again from the world; component tests may give their own cards, and a newer version. */
+export function resetTodayMock(cards?: WorldCard[], update: Update | null = null): void {
+  state.update = update;
+  state.putAway = false;
   state.gone.clear();
   state.failing = true;
   state.cards = cards;
@@ -133,6 +142,7 @@ function today(area: number | null | undefined): Today {
     ],
     outlook_more: 0,
     put_away: { mail: 19, papers: 4, money: 6, noise: 14 },
+    update: state.putAway || state.update?.wanted ? null : state.update,
   };
 }
 
@@ -211,6 +221,10 @@ export const mock: Mocks<Endpoints> = {
     const c = find(String(params.card));
     const steps = c.steps.length > 0 ? c.steps : ["Open the mail from the shop.", "Press Confirm in it."];
     return { detail: { ...detail(c), steps: steps.map(step), writes_how: false }, written: true };
+  },
+  "today.update": ({ body }) => {
+    state.putAway = !body.show;
+    return { ok: true };
   },
   "today.change": ({ params }) => {
     const c = find(String(params.card));

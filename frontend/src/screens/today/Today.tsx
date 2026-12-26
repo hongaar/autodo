@@ -17,6 +17,7 @@ import { Waiting } from "../../ui/Waiting";
 import { api as mailApi } from "../mail/api";
 import type { AlwaysAway } from "../mail/contract";
 import { OpenedMail } from "../mail/OpenedMail";
+import { updateTonight } from "../office/update";
 import { api } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
@@ -24,6 +25,7 @@ import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
 import styles from "./Today.module.css";
 import { TodayEvents } from "./TodayEvents";
+import { UpdateNotice } from "./UpdateNotice";
 
 const SHOWN = 3;
 
@@ -35,6 +37,8 @@ interface Line {
   undo: boolean;
   /** A mail put away for good from its sheet (MTR-047): what its Undo sends back. */
   away?: { mail: string; always: AlwaysAway };
+  /** The notice of a newer version, put away or asked for (REL-024): what its Undo takes back. */
+  update?: "not_now" | "tonight";
   /** Just added: it opens a little after the card's stamp lands (guidelines §4 Motion). */
   fresh?: boolean;
   /** Undone: it folds shut while its card opens back in its place. */
@@ -297,10 +301,32 @@ export function Today() {
       text: t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
       undo: true,
     });
+  const answerUpdate = async (answer: "not_now" | "tonight") => {
+    setError(undefined);
+    try {
+      if (answer === "not_now") await api.call("today.update", { body: { show: false } });
+      else await updateTonight(true);
+      const line: Line = {
+        id: "update",
+        stamp: answer === "not_now" ? "put_away" : "noted",
+        text: t(`today.line.update.${answer}`),
+        undo: true,
+        update: answer,
+      };
+      setLines((now) => [line, ...now.filter((l) => l.id !== line.id)]);
+      loaded.reload();
+    } catch {
+      setError(t("error.failed"));
+    }
+  };
   const undo = async (line: Line) => {
     setError(undefined);
     try {
-      if (line.away) {
+      if (line.update) {
+        if (line.update === "not_now") await api.call("today.update", { body: { show: true } });
+        else await updateTonight(false);
+        loaded.reload();
+      } else if (line.away) {
         const { mail, always } = line.away;
         await mailApi.call("mail.always_away_undo", { params: { mail }, body: always });
         loaded.reload();
@@ -339,9 +365,11 @@ export function Today() {
         </p>
         <section aria-label={t("today.cards")} className={styles.cards}>
           {data.cards.length === 0 ? (
-            <p className={styles.empty} data-nothing>
-              {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
-            </p>
+            data.update ? null : (
+              <p className={styles.empty} data-nothing>
+                {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
+              </p>
+            )
           ) : (
             <div className={styles.deck}>
               {shown.map((card) => (
@@ -377,6 +405,13 @@ export function Today() {
             >
               {t("more", { count: hidden })}
             </Button>
+          )}
+          {data.update && (
+            <UpdateNotice
+              update={data.update}
+              onTonight={() => void answerUpdate("tonight")}
+              onNotNow={() => void answerUpdate("not_now")}
+            />
           )}
           {error && (
             <p role="alert" className={styles.late}>

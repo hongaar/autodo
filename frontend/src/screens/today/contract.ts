@@ -122,6 +122,11 @@ export interface Copyable {
   value: string;
 }
 
+/** The answer of a change that returns nothing else. */
+export interface Done {
+  ok: true;
+}
+
 /** A drafted message, opened as a new message in the person's own mail app (BRF-012.b). */
 export interface Draft {
   to: string | null;
@@ -247,6 +252,11 @@ export interface Run {
   href: string | null;
 }
 
+export interface ShowUpdate {
+  /** ``False`` is Not now: not on this user's Today until a newer version; ``True`` its Undo. */
+  show: boolean;
+}
+
 export interface Step {
   text: string;
   actions: StepAction[];
@@ -275,6 +285,21 @@ export interface Today {
   put_away: PutAway;
   /** Today's events in view, all day first (BRF-020); none: no Today block. */
   events: EventLine[];
+  /** A newer version of autodo, under the cards and never one of them (REL-024). */
+  update: Update | null;
+}
+
+/** A newer version of autodo, and how this page can get it (REL-024 to REL-026). */
+export interface Update {
+  version: string;
+  /** The address of its What's new. */
+  changelog: string | null;
+  /** ``link``: open the launcher's link; ``tonight``: ask the task on the host; ``steps``: say how to do it on the computer autodo runs on. */
+  way: "link" | "tonight" | "steps";
+  /** A user asked for it, and the task has not done it yet. */
+  wanted: boolean;
+  /** The task tried it, and it did not start. */
+  went_back: boolean;
 }
 
 /** Where the mail opens on the web (MTR-026). */
@@ -338,6 +363,12 @@ export interface Endpoints {
     body: undefined;
     answer: Wrote;
   };
+  "today.update": {
+    params: undefined;
+    query: undefined;
+    body: ShowUpdate;
+    answer: Done;
+  };
   "today.change": {
     params: { card: string | number };
     query: undefined;
@@ -355,5 +386,6 @@ export const endpoints = {
   "today.not_for_me": { method: "POST", path: "/today/cards/{card}/not-for-me" },
   "today.undo": { method: "POST", path: "/today/cards/{card}/undo" },
   "today.how": { method: "POST", path: "/today/cards/{card}/how" },
+  "today.update": { method: "PUT", path: "/today/update" },
   "today.change": { method: "POST", path: "/today/cards/{card}/change" },
 } as const;

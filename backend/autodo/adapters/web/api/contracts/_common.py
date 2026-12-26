@@ -31,6 +31,21 @@ FACT_WORDS: dict[str, FactWord] = {
 }
 
 
+class Update(Model):
+    """A newer version of autodo, and how this page can get it (REL-024 to REL-026)."""
+
+    version: str
+    changelog: str | None
+    """The address of its What's new."""
+    way: Literal["link", "tonight", "steps"]
+    """``link``: open the launcher's link; ``tonight``: ask the task on the host; ``steps``: say how
+    to do it on the computer autodo runs on."""
+    wanted: bool
+    """A user asked for it, and the task has not done it yet."""
+    went_back: bool
+    """The task tried it, and it did not start."""
+
+
 class Fact(Model):
     """One line of a small table: what autodo read or knows."""
 

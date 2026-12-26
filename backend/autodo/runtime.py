@@ -31,9 +31,11 @@ from autodo.adapters.scheduler import Scheduler
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.state import StatePaths, load_settings, save_settings
 from autodo.adapters.tls import TlsFiles, TlsState, ensure_tls
+from autodo.adapters.update_note import UpdateNote
 from autodo.adapters.web.public_feed import PublicFeedListener
 from autodo.core.clients import runtime_client_allowed
 from autodo.core.release import newer_state_refusal
+from autodo.core.updates import is_wanted
 from autodo.instance import Clock, Instance, Options
 
 PORT = 8443
@@ -71,7 +73,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock, port: int = P
     from autodo.health import HealthService
 
     state = layout.state
-    instance = Instance(state, clock, Options())
+    instance = Instance(state, clock, Options(update_link=layout.update_link))
     setup = SetupToken(state, clock)
 
     def run_job(job: str, interrupted: Callable[[], bool]) -> object:
@@ -255,6 +257,21 @@ def dev_app() -> FastAPI:
 def _hostnames(state: Path) -> list[str]:
     settings = load_settings(StatePaths(state))
     return list(settings.hostnames) if settings is not None else []
+
+
+def update_wanted(layout: ContainerLayout, went_back: str | None, clock: Clock = utc_now) -> int:
+    """For the host's task (CTR-011): exit 0 when an update is wanted. It works while locked, and
+    says nothing about which version or how (constitution P1)."""
+    note = UpdateNote(StatePaths(layout.state))
+    if went_back is not None:
+        note.went_back(went_back)
+        print("noted")
+        return EXIT_OK
+    if is_wanted(note.asked(clock()), running_version()):
+        print("an update is wanted")
+        return EXIT_OK
+    print("no update is wanted")
+    return EXIT_FAILED
 
 
 def healthcheck(layout: ContainerLayout, port: int = PORT) -> int:

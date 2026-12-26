@@ -21,6 +21,8 @@ from tests.fixtures.instance import Claimed, claim
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.scopes import line
 
+LAPTOP = "localhost"
+
 
 @dataclass
 class Rc:
@@ -60,7 +62,7 @@ def test_unanswered_sends_nothing(rc: Rc) -> None:
     assert JOB not in rc.instance.job_intervals()
     rc.claimed.clock.advance(days=2)
     assert rc.run() == (JobStatus.SKIPPED, "the release check is off")
-    assert check.notice("alex") is None
+    assert check.notice("alex", LAPTOP) is None
     assert rc.network.requests == []
 
 
@@ -134,14 +136,14 @@ def test_dismissed_per_user_and_version(rc: Rc) -> None:
     check.set_enabled("alex", True)
     rc.run()
     check.dismiss("alex")
-    assert check.notice("alex") is None
-    notice = check.notice("sam")
-    assert notice is not None and notice.available == "1.2.0"
+    assert check.notice("alex", LAPTOP) is None
+    notice = check.notice("sam", LAPTOP)
+    assert notice is not None and notice.version == "1.2.0"
     rc.network.serve(releases_json("1.3.0"))
     rc.run()
     for user in ("alex", "sam"):
-        later = check.notice(user)
-        assert later is not None and later.available == "1.3.0"
+        later = check.notice(user, LAPTOP)
+        assert later is not None and later.version == "1.3.0"
 
 
 def test_turning_the_check_off_clears_it(rc: Rc) -> None:
@@ -149,7 +151,7 @@ def test_turning_the_check_off_clears_it(rc: Rc) -> None:
     check.set_enabled("alex", True)
     rc.run()
     check.set_enabled("sam", False)
-    assert check.notice("alex") is None and check.notice("sam") is None
+    assert check.notice("alex", LAPTOP) is None and check.notice("sam", LAPTOP) is None
     assert check.result().available is None and check.result().checked_at is None
     assert "release_check.off" in rc.events()
 

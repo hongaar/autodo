@@ -3,8 +3,8 @@ newest, and telling users on Home when a newer one exists.
 
 The setup wizard asks whether to keep it on (REL-017). While it is off or unanswered, or the build
 is unreleased (``0.0.0``), nothing is sent (REL-018). The job ``release-check`` runs at start and
-then daily (REL-019). The app never downloads or installs anything: upgrading is the launcher's
-job (constitution P1, P14).
+then daily (REL-019). The app never downloads or installs anything: the launcher or a task on the
+host does, when a user asks for it here (REL-024 to REL-026, constitution P1, P14).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from autodo.core.release import (
     newer_release,
     parse_or_none,
 )
+from autodo.core.updates import Way, did_not_start, is_wanted, way
 from autodo.ports.releases import FeedFailed, ReleaseFeed
 
 if TYPE_CHECKING:
@@ -62,6 +63,21 @@ class Result:
     changelog: str | None
 
 
+@dataclass(frozen=True)
+class Update:
+    """A newer release, and how a user can get it from the page they are on (REL-025, REL-026)."""
+
+    version: str
+    changelog: str | None
+    way: Way
+    wanted: bool
+    went_back: bool
+
+
+class NothingToUpdate(Exception):
+    """No update can be asked for now: nothing newer, or no task on the host looks for it."""
+
+
 class ReleaseCheckService:
     def __init__(self, instance: Instance, feed: ReleaseFeed) -> None:
         self.instance = instance
@@ -94,6 +110,8 @@ class ReleaseCheckService:
             if not on:  # REL-019: forget what was found
                 for key in RESULT_KEYS:
                     session.set_setting(key, "", at)
+        if not on:
+            self.instance.update_note.drop()
         code = "release_check.on" if on else "release_check.off"
         self.instance.record(actor, "connection", code, {"setup": "yes" if during_setup else None})
         if not on:
@@ -124,6 +142,7 @@ class ReleaseCheckService:
             session.set_setting(CHANNEL, channel, at)
             for key in (AVAILABLE, CHANGELOG):  # REL-021: not on the new channel
                 session.set_setting(key, "", at)
+        self.instance.update_note.drop()
         self.instance.record(actor, "setting", "release_check.channel", {"channel": channel})
 
     # ── checking (REL-018, REL-019) ─────────────────────────────────────────
@@ -181,17 +200,55 @@ class ReleaseCheckService:
             raw[CHANGELOG] or None,
         )
 
-    # ── the notice (REL-022) ────────────────────────────────────────────────
-    def notice(self, user: str) -> Result | None:
-        """The newer release to tell ``user`` about, unless they dismissed it or a newer one."""
+    # ── updating (REL-022, REL-025, REL-026) ────────────────────────────────
+    def newer(self) -> tuple[Version, str | None] | None:
+        """The newer release and its changelog; not one that runs by now."""
         if not self.enabled():
             return None
         found = self.result()
-        available = parse_or_none(found.available)
-        if available is None:
+        available, running = parse_or_none(found.available), self.running()
+        if available is None or (running is not None and not running < available):
             return None
-        running = self.running()
-        if running is not None and not running < available:
+        return available, found.changelog
+
+    def update(self, host: str) -> Update | None:
+        """What to offer on a page opened at ``host``, or ``None`` when nothing is newer."""
+        found = self.newer()
+        if found is None:
+            return None
+        available, changelog = found
+        note = self.instance.update_note.load()
+        return Update(
+            version=str(available),
+            changelog=changelog,
+            way=way(note, self.instance.options.update_link, host, self.instance.clock()),
+            wanted=is_wanted(note, running_version()),
+            went_back=did_not_start(note, available),
+        )
+
+    def want(self, by: str, host: str) -> None:
+        """``Update tonight``: leave the note the host's task asks for (REL-026)."""
+        found = self.update(host)
+        if found is None or found.way != "tonight":
+            raise NothingToUpdate
+        self.instance.update_note.want(found.version)
+        self.instance.record(f"user:{by}", "setting", "update.wanted", {"version": found.version})
+
+    def dont(self, by: str) -> None:
+        if self.instance.update_note.load().wanted is None:
+            return
+        self.instance.update_note.drop()
+        self.instance.record(f"user:{by}", "setting", "update.not_wanted")
+
+    # ── the notice on Today (REL-024) ───────────────────────────────────────
+    def notice(self, user: str, host: str) -> Update | None:
+        """The newer release to tell ``user`` about, unless it is wanted already, or they put it or
+        a newer one away."""
+        found = self.update(host)
+        if found is None or found.wanted:
+            return None
+        available = parse_or_none(found.version)
+        if available is None:
             return None
         with self._session() as session:
             dismissed = parse_or_none(session.get_setting(DISMISSED + user))
@@ -200,14 +257,27 @@ class ReleaseCheckService:
         return found
 
     def dismiss(self, user: str) -> None:
-        """A preference, not an audit event, like What's new."""
-        found = self.result()
-        if found.available is None:
-            return
+        """``Not now``, until a newer one. A preference, not an audit event, like What's new."""
+        found = self.newer()
+        if found is not None:
+            self._dismissed(user, str(found[0]))
+
+    def undismiss(self, user: str) -> None:
+        self._dismissed(user, "")
+
+    def _dismissed(self, user: str, version: str) -> None:
         with self._session() as session:
             session.set_setting(
-                DISMISSED + user, found.available, self.instance.attribution(f"user:{user}")
+                DISMISSED + user, version, self.instance.attribution(f"user:{user}")
             )
 
 
-__all__ = ["JOB", "LABEL", "ReleaseCheckRejected", "ReleaseCheckService", "Result"]
+__all__ = [
+    "JOB",
+    "LABEL",
+    "NothingToUpdate",
+    "ReleaseCheckRejected",
+    "ReleaseCheckService",
+    "Result",
+    "Update",
+]

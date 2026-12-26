@@ -115,5 +115,13 @@
   "today.change.remember": "Remember this",
   "today.change.failed": "That didn't work. Try again.",
   "today.change.line.mute": "No more todos from {sender}.",
-  "today.change.line.how": "Remembered: {text}"
+  "today.change.line.how": "Remembered: {text}",
+  "today.update": "autodo {version} is out",
+  "today.update.waiting": "Updating to autodo {version}",
+  "today.update.link": "It takes a few minutes. After that you log in again, and everything is where you left it.",
+  "today.update.tonight": "I can update tonight. Tomorrow you log in again, and everything is where you left it.",
+  "today.update.steps": "You update me on the computer I run on.",
+  "today.update.went_back": "I tried version {version}, but it didn't start. I went back, and nothing is lost.",
+  "today.line.update.not_now": "I'll tell you about the next version.",
+  "today.line.update.tonight": "I'll update tonight. Log in again tomorrow."
 }

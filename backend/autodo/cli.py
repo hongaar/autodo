@@ -1,4 +1,5 @@
-"""The ``autodo`` command-line entry point: ``run`` and ``healthcheck`` (spec CTR-002, CTR-007).
+"""The ``autodo`` command-line entry point: ``run``, ``healthcheck`` and ``update-wanted``
+(spec CTR-002, CTR-007, CTR-011).
 
 Everything else is done in the web UI (constitution P14).
 """
@@ -15,6 +16,7 @@ from autodo import running_version
 from autodo.adapters.container.layout import ContainerLayout
 from autodo.config import DataDirInsideRepoError, checked_data_dir
 from autodo.core.redaction import SecretRedactingFilter
+from autodo.core.release import parse_or_none
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -30,6 +32,12 @@ def install_log_masking() -> None:
             target.addFilter(SecretRedactingFilter())
 
 
+def _version(text: str) -> str:
+    if parse_or_none(text) is None:
+        raise argparse.ArgumentTypeError("not a release version")
+    return text
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="autodo", description=__doc__)
     parser.add_argument("--version", action="store_true", help="print the version and exit")
@@ -38,6 +46,15 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--port", type=int, default=8443, help=argparse.SUPPRESS)
     healthcheck = commands.add_parser("healthcheck", help="exit 0 when the instance is healthy")
     healthcheck.add_argument("--port", type=int, default=8443, help=argparse.SUPPRESS)
+    wanted = commands.add_parser(
+        "update-wanted", help="for a task on the host: exit 0 when a user asked for an update"
+    )
+    wanted.add_argument(
+        "--went-back",
+        metavar="VERSION",
+        type=_version,
+        help="this version did not start, and the task went back to the one before",
+    )
     return parser
 
 
@@ -63,4 +80,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     layout = ContainerLayout.from_env()
     if args.command == "run":
         return runtime.run(layout, args.port)
+    if args.command == "update-wanted":
+        return runtime.update_wanted(layout, args.went_back)
     return runtime.healthcheck(layout, args.port)

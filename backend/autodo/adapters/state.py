@@ -2,6 +2,7 @@
 
 - ``instance.json``: the instance id, LAN access, certificate host names and the storage backend.
   Written atomically, and only by the UI (CFG-013, STO-004).
+- ``update.json``: whether an update is wanted, for the host's task (CTR-011).
 - ``lockout.json``: failed setup, login and recovery attempts per key (USR-004.c, VLT-005.b).
 """
 
@@ -22,6 +23,7 @@ from autodo.ports.storage import PAPERS
 
 INSTANCE_FILE = "instance.json"
 LOCKOUT_FILE = "lockout.json"
+UPDATE_FILE = "update.json"
 DEFAULT_STORAGE = "storage"
 STAGING = "staging"
 
@@ -52,6 +54,10 @@ class StatePaths:
     @property
     def lockout_file(self) -> Path:
         return self.root / LOCKOUT_FILE
+
+    @property
+    def update_file(self) -> Path:
+        return self.root / UPDATE_FILE
 
     @property
     def tls(self) -> Path:

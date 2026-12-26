@@ -282,7 +282,8 @@ def test_the_newest_release_and_its_highlight(tmp_path: Path, picked: str | None
 def _launcher_commands() -> list[str]:
     source = (ROOT / "launcher" / "autodo").read_text(encoding="utf-8")
     dispatch = source[source.index("case $command in") :]
-    return re.findall(r"^  ([a-z-]+)(?: \|[^)]*)?\) ", dispatch, re.M)
+    found = re.findall(r"^  ([a-z-]+)(?: \|[^)]*)?\) ", dispatch, re.M)
+    return [c for c in found if c != "update-link"]  # the Update button's own (LCH-026)
 
 
 @pytest.mark.spec("WWW-011.a")
