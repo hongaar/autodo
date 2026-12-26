@@ -37,6 +37,11 @@ On a choice of bank from the list (CON-023), and after the setup the first time 
 - **WHEN** a return address arrives whose state does not match a request autodo made in the last 30 minutes
 - **THEN** it SHALL be refused with a reason, and no session SHALL be opened
 
+#### Scenario: SEB-002.d Coming back from the bank's own site
+- **GIVEN** a logged-in user whose browser is on the bank's site
+- **WHEN** that site sends the browser to the return address
+- **THEN** the connection SHALL be made without logging in again, and Connections SHALL ask for the accounts' areas
+
 ### Requirement: SEB-003 Fetching payments
 The job `bank-fetch` SHALL run once a night (02:00 to 06:00 local time) and fetch, for each account of each connection whose permission has not ended, the booked balance and booked transactions since the last fetch, the first time at most 730 days back. Fetch now on a connection SHALL run the same for that connection. A transaction that is not booked yet SHALL NOT be added; it is added by a later fetch once booked. Each fetch SHALL be imported as LED-027 says.
 

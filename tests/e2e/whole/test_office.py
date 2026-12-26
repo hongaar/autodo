@@ -3,12 +3,14 @@ settings-store): reached from Your menu, plain, and every change shows where the
 
 from __future__ import annotations
 
+import html
 import re
 import secrets
 import time
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import Page, Route, expect
@@ -19,6 +21,7 @@ from autodo.core.llm.redaction import Hidden, HiddenBy
 from autodo.ports.llm import ModelInfo, PriceSource
 from tests.e2e.test_app import SETTLED, log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
+from tests.fixtures.banks import Account, FakeEnableBanking
 from tests.fixtures.cloud import FakeProton
 from tests.fixtures.llm import stored_service
 from tests.fixtures.sharing import connect_google
@@ -221,6 +224,41 @@ def test_a_long_return_address_stays_inside_the_bank_sheet(world: World, width: 
     expect(form).to_contain_text(long)
     body = form.locator("..")
     assert body.evaluate("e => e.scrollWidth - e.clientWidth") <= 0
+
+
+def come_back_from(page: Page, site: str, address: str) -> None:
+    """Another site sends the browser to ``address``, as after signing in there."""
+    link = f'<!doctype html><a href="{html.escape(address)}">Back</a>'
+    page.context.route(f"{site}/**", lambda r: r.fulfill(body=link, content_type="text/html"))
+    page.goto(f"{site}/")
+    page.get_by_role("link", name="Back").click()
+
+
+@pytest.mark.spec("SEB-002.d", "API-010.a")
+def test_back_from_the_banks_own_site(world: World) -> None:
+    page = world.open("/office/connections")
+    nets = world.instance.options.bank_networks
+    assert nets is not None
+    eb = nets["enable-banking"]
+    assert isinstance(eb, FakeEnableBanking)
+    eb.with_bank("Fakebank", Account("Current account"))
+    banks = world.instance.banks
+    banks.start_setup("alex")
+    banks.set_app_id("alex", "1a2b3c4d-0000-4000-8000-000000000001")
+    back = f"{world.url}/api/office/connections/bank/back"
+    landed = eb.sign_in(banks.start("alex", "Fakebank", "NL", back, None))
+    come_back_from(page, "https://bank.example.org", landed)
+    expect(page.locator("[data-bank-sheet=areas]")).to_contain_text("I found 1 account at Fakebank")
+    assert urlparse(page.url).path == "/office/connections"
+
+
+@pytest.mark.spec("CON-017.e")
+def test_back_from_openrouters_own_site(world: World) -> None:
+    page = world.open("/office/connections")
+    done = f"{world.url}/api/office/connections/ai/openrouter/done?code=c&state=nobody"
+    come_back_from(page, "https://openrouter.example.org", done)
+    page.wait_for_url(lambda found: urlparse(found).path == "/office/connections")
+    expect(page.get_by_role("main").first).to_be_visible()
 
 
 def ai_services(world: World) -> None:

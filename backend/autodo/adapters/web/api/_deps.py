@@ -30,14 +30,20 @@ def page(request: Request) -> tuple[str, str]:
     return host, f"https://{found}"
 
 
-def user(request: Request) -> str:
-    """The name of the session's user; ``401 login_required`` without one (API-002.a)."""
+def visitor(request: Request) -> str | None:
+    """The name of the session's user, or ``None`` without a session."""
     token = cookies.read(request, cookies.SESSION)
     found = instance(request)
     session = found.sessions.get(token) if token and found.unlocked else None
-    if session is None:
+    return None if session is None else session.user
+
+
+def user(request: Request) -> str:
+    """The name of the session's user; ``401 login_required`` without one (API-002.a)."""
+    found = visitor(request)
+    if found is None:
         raise ApiError(401, "login_required")
-    return session.user
+    return found
 
 
 @dataclass(frozen=True)
@@ -66,4 +72,6 @@ def areas(request: Request, area: Annotated[int | None, Query()] = None) -> Area
 
 
 User = Annotated[str, Depends(user)]
+Visitor = Annotated[str | None, Depends(visitor)]
+"""For an address another site sends the browser back to, which answers without a session too."""
 AreaFilter = Annotated[Areas, Depends(areas)]

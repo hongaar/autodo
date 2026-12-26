@@ -151,3 +151,18 @@ made it; and, on a computer without the write lease, taking in a newer copy of t
 - **GIVEN** a computer without the write lease, with an open stream
 - **WHEN** it takes in a newer copy of the data from the cloud folder
 - **THEN** the stream SHALL send `stale` naming every topic
+
+### Requirement: API-010 Coming back from a sign-in elsewhere
+A browser keeps the session cookie to itself on a request another site led to. An address another site sends the
+browser back to after a sign-in (SEB-002, CON-017) SHALL therefore answer a request without a session with a page
+that opens the same address again, once, instead of `401` (API-002). When there is still no session, it SHALL send
+the browser to `/login`. Without a session no sign-in SHALL be finished.
+
+#### Scenario: API-010.a Sent back by another site
+- **WHEN** a return address is requested without a session cookie
+- **THEN** it SHALL answer a page that opens the same address again, and no sign-in SHALL be finished
+
+#### Scenario: API-010.b Logged out in the meantime
+- **GIVEN** a user whose session ended while they signed in at the bank
+- **WHEN** that page opens the return address again, still without a session, and the user logs in
+- **THEN** they SHALL have been sent to `/login`, and logging in SHALL bring them back to the return address, which finishes the sign-in
