@@ -692,7 +692,7 @@ const step = (id: string, at: string, who: string, code: string, facts: Record<s
   action: null,
 });
 const STORY: Step[] = [
-  step("e1", "2026-12-09T10:02:00Z", "alex", "mail.put_away", {}),
+  step("e1", "2026-12-10T10:02:00Z", "alex", "mail.put_away", {}),
   {
     ...step("a2", "2026-12-09T08:16:00Z", "autodo", "action", { name: "mail_mark_read" }),
     how: "own",
@@ -700,7 +700,7 @@ const STORY: Step[] = [
     action: 2,
   },
   {
-    ...step("a1", "2026-12-09T08:15:00Z", "autodo", "action", { name: "mail_label" }),
+    ...step("a1", "2026-12-09T08:15:00Z", "autodo", "action", { name: "mail_label", label: "Household" }),
     reason: "Newsletters from Gemeente get the label Household.",
     how: "own",
     undo: "can",
@@ -715,7 +715,7 @@ const STORY: Step[] = [
 ];
 
 /**
- * What happened, the closed row in a sheet's foot (#461): in it where it is and Move, then the steps with every kind of
+ * What happened, the closed row in a sheet's foot (#461): in it the steps under their days, with every kind of
  * mark: a learned step, Put it back, and one put back.
  */
 function GalleryStory() {
@@ -733,12 +733,7 @@ function GalleryStory() {
           onClick={() => {}}
         />
       </Improve>
-      <Story
-        steps={steps}
-        shown="A newsletter from the municipality."
-        where={<p>Household, For reading. A newsletter from the municipality.</p>}
-        onPress={press}
-      />
+      <Story steps={steps} onPress={press} />
     </SheetFoot>
   );
 }

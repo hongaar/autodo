@@ -120,8 +120,8 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where
 they apply: In short, the question from Today, the todos, In Calendar (the events it made), how to do it, the thing
-itself (the mail's text, the paper), Related, "Improve this", and What happened, which starts with where it is
-and why. "Improve this", "This isn't for me" and What happened are the sheet's foot: one block in a 6% tint of the ink, with more
+itself (the mail's text, the paper), Related, "Improve this", and What happened, its steps under
+their days. "Improve this", "This isn't for me" and What happened are the sheet's foot: one block in a 6% tint of the ink, with more
 room above it than between sections, so it stands apart from Related. Each is a row of 48px with its icon and words
 in the display type, a hairline between them, and a caret on a row that opens in place. All rows start closed.
 Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); it only tells;

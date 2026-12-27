@@ -286,8 +286,10 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "Use the mail's date to resolve dates like 'within two weeks'. Every todo carries "
         "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
         "using what the mail says (where to go, what to fill in, by when) and the area's facts "
-        "and rules in scope_context. A todo may also carry a why line that says when and where "
-        "to do it and values to copy (an amount, an account, a reference). Give each todo "
+        "and rules in scope_context. Give why, one line of at most 120 characters that says when "
+        "and where to do it, when the mail tells; never repeat the title. Give copy, at most five "
+        "values the person must fill in somewhere, such as an amount, an account or a reference: "
+        "each with a short label, and the value exactly as the mail writes it. Give each todo "
         "done_words, the words of its done button: at most five, what this person says once it "
         "is done, such as I've paid it, I've signed it or I've booked it. "
         + ACTION_INSTRUCTIONS
