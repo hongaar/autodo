@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from autodo.banks import links_by_account
 from autodo.core.archive.folders import Tree
 from autodo.core.assistant.links import CONFIRMED, PROPOSED
+from autodo.core.categories import OWN
 from autodo.core.reconciliation import MATCHER, PAYABLE, Status
 from autodo.core.subscriptions import MONTH, group_key, next_date, per_month, went_up
 from autodo.core.vat import Direction, Length, Period
@@ -35,6 +36,8 @@ if TYPE_CHECKING:
 
 PAGE = 50
 """Payments per page (LED-019)."""
+UNSORTED = 0
+"""In place of a category's id: the payments that have none yet (LED-022)."""
 CHOICES = 20
 """Papers offered under Link a paper (LED-026)."""
 CHANGE_DAYS = 30
@@ -113,6 +116,8 @@ class Row:
     maybe: tuple[Maybe, ...] = ()
     every: str | None = None
     """How often it comes back, when it is a payment of an active subscription (SUB-008)."""
+    called: str | None = None
+    """The name a user gave that subscription (SUB-019)."""
     category: Category | None = None
     placed: Placed | None = None
     """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""
@@ -171,6 +176,18 @@ class Paper:
 
 
 @dataclass(frozen=True, slots=True)
+class Before:
+    """The payments with the same other side, for In short (LED-032)."""
+
+    count: int
+    """How many in the payment's calendar month, itself too."""
+    minor: int
+    """What they add up to."""
+    last: Transaction | None
+    """The one before it, whatever its month."""
+
+
+@dataclass(frozen=True, slots=True)
 class Opened:
     row: Row
     number: str
@@ -180,6 +197,10 @@ class Opened:
     """The papers it may be linked to, when it pays none yet (LED-026)."""
     plan: str | None = None
     """The plan whose kind put it in its category (CAT-002)."""
+    before: Before | None = None
+    """``None`` for a payment between the user's own accounts, or without a name."""
+    next: date | None = None
+    """When its subscription is paid next (SUB-008)."""
 
 
 def due_day(period: Period, length: Length) -> date:
@@ -227,7 +248,7 @@ class MoneyView:
         found = [self._sum("to_pay", pay)]
         plans = self.instance.subscriptions.listed(ids)
         if plans:
-            monthly = [Behind(p.name, per_month(p.minor, p.cadence), p.currency) for p in plans]
+            monthly = [Behind(p.called, per_month(p.minor, p.cadence), p.currency) for p in plans]
             found.append(self._sum(COMES_BACK, sorted(monthly, key=lambda b: -b.minor)))
         if filers:
             found.append(self._sum("owed", owed))
@@ -401,7 +422,10 @@ class MoneyView:
         if category is not None:
             placed = self.instance.categories.placed([t.item_id for t in transactions])
             transactions = [
-                t for t in transactions if (p := placed.get(t.item_id)) and p[0].id == category
+                t
+                for t in transactions
+                if ((p := placed.get(t.item_id)) and p[0].id == category)
+                or (p is None and category == UNSORTED)
             ]
         transactions.sort(key=lambda t: (t.booked, t.item_id), reverse=True)
         start = max(offset, 0)
@@ -424,10 +448,7 @@ class MoneyView:
         asked = {q.item_id for q in self.instance.chat.questions() if q.item_id is not None}
         placed = self.instance.categories.placed(ids)
         filing = self._filing()
-        plans = {
-            (s.account_id, s.key, s.currency): s.cadence
-            for s in self.instance.subscriptions.listed()
-        }
+        plans = {(s.account_id, s.key, s.currency): s for s in self.instance.subscriptions.listed()}
         rows: list[Row] = []
         for t in transactions:
             mine = [link for link in links if link.transaction == t.item_id]
@@ -448,9 +469,10 @@ class MoneyView:
                 if link.state == PROPOSED and (found := documents.get(link.document)) is not None
             )
             key = group_key(t.payee, t.payee_iban) if t.amount_minor < 0 else None
-            every = plans.get((t.account_id, key or "", t.currency))
+            plan = plans.get((t.account_id, key or "", t.currency))
+            every, called = (plan.cadence, plan.given) if plan else (None, None)
             cat, why = placed.get(t.item_id, (None, None))
-            rows.append(Row(t, state, document, on_today, maybe, every, cat, why))
+            rows.append(Row(t, state, document, on_today, maybe, every, called, cat, why))
         return rows
 
     # ── what comes back (SUB-008, SUB-009) ─────────────────────────────────
@@ -531,19 +553,62 @@ class MoneyView:
             tree: Tree = self.instance.archive.tree(first.scope_id)
             folder = tree.path(first.folder_id)
         choices = () if papers else self.choices(transaction)
-        plan = None
-        if row.placed is not None and row.placed.source == "plan":
-            key = group_key(transaction.payee, transaction.payee_iban)
-            plan = next(
-                (
-                    s.name
-                    for s in self.instance.subscriptions.listed()
-                    if s.account_id == transaction.account_id and s.key == key
-                ),
-                None,
-            )
+        plan = self._plan_of(transaction)
+        by_plan = row.placed is not None and row.placed.source == "plan"
         number = last_four(account.iban) if account else ""
-        return Opened(row, number, papers, folder, choices, plan)
+        return Opened(
+            row,
+            number,
+            papers,
+            folder,
+            choices,
+            plan.called if plan is not None and by_plan else None,
+            self._before(row),
+            None if plan is None else self._coming(plan),
+        )
+
+    def _coming(self, plan: Subscription) -> date | None:
+        """The day a subscription is paid next, unless that day is already gone."""
+        found = None if plan.last_paid is None else next_date(plan.last_paid, plan.cadence)
+        return None if found is None or found < self.today() else found
+
+    def _plan_of(self, t: Transaction) -> Subscription | None:
+        """The active subscription a payment is one of (SUB-008)."""
+        key = group_key(t.payee, t.payee_iban) if t.amount_minor < 0 else None
+        return next(
+            (
+                s
+                for s in self.instance.subscriptions.listed()
+                if (s.account_id, s.key, s.currency) == (t.account_id, key, t.currency)
+            ),
+            None,
+        )
+
+    def _before(self, row: Row) -> Before | None:
+        """The payments of its area with the same other side, going the same way (LED-032)."""
+        this = row.transaction
+        key = group_key(this.payee, this.payee_iban)
+        if key is None or (row.placed is not None and row.placed.source == OWN):
+            return None
+        same = [
+            t
+            for a in self.instance.ledger.accounts([this.scope_id])
+            for t in self.instance.ledger.transactions(a.id)
+            if (t.amount_minor < 0) == (this.amount_minor < 0)
+            and t.currency == this.currency
+            and group_key(t.payee, t.payee_iban) == key
+        ]
+        month = [
+            t
+            for t in same
+            if (t.booked.year, t.booked.month) == (this.booked.year, this.booked.month)
+        ]
+        older = [t for t in same if (t.booked, t.item_id) < (this.booked, this.item_id)]
+        return Before(
+            len(month),
+            sum(t.amount_minor for t in month),
+            max(older, key=lambda t: (t.booked, t.item_id), default=None),
+        )
 
     # ── where the money went (BUD-001) ─────────────────────────────────────
     def spent(self, scope_ids: Sequence[int] | None) -> Spending | None:

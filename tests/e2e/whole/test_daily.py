@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from tests.e2e.test_app import SETTLED
 from tests.e2e.whole.conftest import PHONE, WIDE, World
@@ -441,7 +441,7 @@ def test_business_money_accounts_and_a_payment(world: World) -> None:
         moves.get_by_role("button", name=re.compile(r"^Eneco .* Eneco, bill for November"))
     ).to_be_visible()
     expect(
-        moves.get_by_role("button", name=re.compile(r"^Supermarkt Groen .* No paper needed"))
+        moves.get_by_role("button", name=re.compile(r"^Supermarkt Groen .* Groceries"))
     ).to_be_visible()
     expect(
         moves.get_by_role("button", name=re.compile(r"^Bakker Dakwerken .* Needs you"))
@@ -573,12 +573,49 @@ def test_a_payments_category_changed(world: World) -> None:
     page = world.open("/money", viewport=WIDE)
     page.locator("[data-moves]").get_by_role("button", name=re.compile("^Supermarkt Groen")).click()
     part = page.get_by_role("region", name="Supermarkt Groen").locator("[data-payment-category]")
-    expect(part).to_contain_text("Groceries.")
-    part.get_by_role("button", name="Change").click()
+    part.get_by_role("button", name="Groceries").click()
     part.get_by_role("button", name="Shopping", exact=True).click()
     expect(part).to_contain_text("Shopping. Every payment to Supermarkt Groen goes here now")
     part.get_by_role("button", name="Undo").click()
-    expect(part).to_contain_text("Groceries.")
+    expect(part.get_by_role("button", name="Groceries")).to_be_visible()
+
+
+@pytest.mark.spec("SUB-019.b")
+def test_a_subscription_gets_another_name(world: World) -> None:
+    page = world.open("/money", viewport=WIDE)
+    page.locator("[data-comes-back]").get_by_role("button", name=re.compile("^Eneco")).click()
+    sheet = page.get_by_role("region", name="Eneco")
+    sheet.get_by_role("button", name="Improve this").click()
+    sheet.get_by_role("button", name="Give it another name").click()
+    sheet.get_by_label("What do you call it?").fill("Power at home")
+    sheet.get_by_role("button", name="Save").click()
+    renamed = page.get_by_role("region", name="Power at home")
+    expect(renamed).to_contain_text("Paid to Eneco.")
+    expect(page.locator("[data-comes-back]")).to_contain_text("Power at home")
+    page.locator("[data-moves]").get_by_role(
+        "button", name=re.compile("^Power at home")
+    ).first.click()
+    expect(page.get_by_text("What the bank says")).to_be_visible()
+    expect(page.locator("dd", has_text="Eneco").first).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_long_bank_reference_stays_inside_the_payment_sheet(world: World, width: int) -> None:
+    page = world.open("/money", viewport={"width": width, "height": 844})
+    long = "FAKE73ZZZ" + "0123456789abcdef" * 4
+
+    def with_long_reference(route: Route) -> None:
+        answer = route.fetch()
+        found = answer.json()
+        found["bank"]["description"] = long
+        route.fulfill(response=answer, json=found)
+
+    page.route(re.compile(r"/api/money/payments/\d+$"), with_long_reference)
+    page.locator("[data-moves]").get_by_role("button", name=re.compile("^Supermarkt Groen")).click()
+    said = page.locator("dd", has_text=long)
+    expect(said).to_be_visible()
+    over = "e => { while (e && getComputedStyle(e).overflowY !== 'auto') e = e.parentElement;"
+    assert said.evaluate(over + " return e.scrollWidth - e.clientWidth }") <= 0
 
 
 @pytest.mark.spec("LED-022.d")
