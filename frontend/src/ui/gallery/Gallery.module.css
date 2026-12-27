@@ -56,6 +56,17 @@
   gap: 10px;
 }
 
+/* The card the choices stand in, as in a payment's sheet. */
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--sheet);
+}
+
 .rows {
   display: flex;
   flex-direction: column;

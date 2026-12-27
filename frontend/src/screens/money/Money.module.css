@@ -307,7 +307,7 @@
 
 .dateField {
   display: grid;
-  grid-template-columns: 9em 1fr;
+  grid-template-columns: 9em minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -336,7 +336,7 @@
 
 .facts div {
   display: grid;
-  grid-template-columns: 9em 1fr;
+  grid-template-columns: 9em minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -608,7 +608,10 @@ button.catRow[aria-pressed="true"] {
 .catPicker {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--card, var(--sheet));
 }
 
 .catChoices {
@@ -617,18 +620,90 @@ button.catRow[aria-pressed="true"] {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
+}
+
+.catChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color var(--quick) var(--ease);
+}
+
+.catChoice:hover {
+  border-color: var(--ink);
 }
 
 .catChoice[aria-pressed="true"] {
+  border-color: transparent;
   background: var(--highlighter);
   color: var(--highlighter-ink);
+  font-weight: 600;
+}
+
+.catNew {
+  border: 2px dashed var(--ink);
 }
 
 .newCategory {
   display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.newCategory input,
+.nameField input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* What does not count as spending, apart from the rest. */
+.catApart {
+  display: flex;
   flex-direction: column;
   gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.catApart small,
+.nameForm small {
+  font-size: 14px;
+}
+
+.filterNone {
+  margin: 0;
+  padding: 6px 12px 8px;
+  font-size: 15px;
+}
+
+/* The name you give a subscription, under Improve this (SUB-019). */
+.nameForm,
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nameForm {
+  padding: 4px 0 12px;
 }
 
 /* On a phone what comes back folds behind one button, so the page stays short (LED-022.d). */

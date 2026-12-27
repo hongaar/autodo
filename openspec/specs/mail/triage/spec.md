@@ -689,3 +689,20 @@ Each mail listed under `For reading` SHALL have `Put it away` on its card, which
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Mail, picks `For reading` and presses `Put it away` on the card of `Weekly letter, group 5`
 - **THEN** that mail SHALL leave the list without having been opened, with a stamped line and Undo, the other mail SHALL still be listed, and pressing Undo SHALL list the mail under `For reading` again
+
+### Requirement: MTR-054 When, where and what to copy
+`mail.extract_actions` SHALL be asked, for each todo, for a why line that says when and where to do it, and for up to 5 values to copy, each with a label. A value SHALL be kept only when the mail holds it, white space aside; any other SHALL be left out on its own.
+
+#### Scenario: MTR-054.a Both are asked for
+- **WHEN** the instructions and the output schema of `mail.extract_actions` are read
+- **THEN** both SHALL name the why line and the values to copy, and neither SHALL be required
+
+#### Scenario: MTR-054.b On the opened card
+- **GIVEN** the mail `Your bill for November` with the text `Pay € 86,40 before Friday. Reference 2026-11-0412.`, and a fake model that extracts a todo with the why line `Due Friday. Pay it from your bank app.` and the values `Amount` `€ 86,40` and `Reference` `2026-11-0412`
+- **WHEN** `mail-sweep` runs and a user opens the todo's card
+- **THEN** the card SHALL show that why line and both values
+
+#### Scenario: MTR-054.c A value the mail does not hold
+- **GIVEN** the same mail, and a fake model that also gives the value `Reference` `2026-99-0000`, which the mail does not hold
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo SHALL keep the other values, and SHALL NOT keep `2026-99-0000`

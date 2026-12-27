@@ -54,6 +54,7 @@ def _subscription(m: Any) -> Subscription:
         m["device_from"],
         m["compare_fact"],
         m["device_fact"],
+        m["given_name"],
     )
 
 
@@ -85,6 +86,7 @@ def _values(sub: Subscription, by: Attribution) -> dict[str, Any]:
         "device_from": sub.device_from,
         "compare_fact": sub.compare_fact,
         "device_fact": sub.device_fact,
+        "given_name": sub.given,
         "updated_at": by.at.astimezone(UTC).isoformat(),
         "updated_by": by.actor,
     }
@@ -97,13 +99,17 @@ class SubscriptionStoreMixin:
         self.c.execute(insert(t.subscription).values(item_id=sub.item_id, **_values(sub, by)))
 
     def put_subscription(self, sub: Subscription, title: str, by: Attribution) -> None:
-        """Store every field of a subscription, and ``title`` as the item's title."""
+        """Store every field of a subscription, and ``title`` as the title of the item and of the
+        date facts it keeps, which name the todos they bring."""
         self.c.execute(
             update(t.subscription)
             .where(t.subscription.c.item_id == sub.item_id)
             .values(**_values(sub, by))
         )
-        self.c.execute(update(t.item).where(t.item.c.id == sub.item_id).values(title=title))
+        items = [sub.item_id, sub.fact_item, sub.compare_fact, sub.device_fact]
+        self.c.execute(
+            update(t.item).where(t.item.c.id.in_([i for i in items if i])).values(title=title)
+        )
 
     def _subscriptions(self) -> Any:
         i = t.item.c

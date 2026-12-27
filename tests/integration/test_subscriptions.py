@@ -15,7 +15,8 @@ from autodo.core.assistant.tools import Effect
 from autodo.core.subscriptions import ACTIVE, CANCEL_BY, DISMISSED, MONTH, QUARTER, STOPPED, YEAR
 from autodo.ports.assistant import State
 from autodo.ports.todos import TodoState
-from autodo.subscriptions import CONTRACT_OF, DATES, DISMISS, STOP, TERMS
+from autodo.scopes import ActionRefused
+from autodo.subscriptions import CONTRACT_OF, DATES, DISMISS, RENAME, STOP, TERMS
 from tests.fixtures.subscriptions import Subs, day, monthly, subscribed
 
 STREAMING = ("2026-09-18", "2026-10-18", "2026-11-18")
@@ -315,8 +316,58 @@ def test_only_internal_effects(subs: Subs) -> None:
         STOP,
         DATES,
         TERMS,
+        RENAME,
     }
     assert {t.effect for t in tools} == {Effect.INTERNAL}
+
+
+# ── SUB-019 ─────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SUB-019.a")
+def test_renamed_found_again_and_undone(subs: Subs) -> None:
+    subs.statement("Example Payments", ("7.00", "2024-12-10"), ("7.00", "2025-12-10"))
+    sub = subs.named("Example Payments")
+    service = subs.instance.subscriptions
+
+    renamed = service.answer("alex", RENAME, sub.item_id, name="  Room   Register ")
+    subs.statement("Example Payments", ("7.00", "2026-12-10"))
+
+    found = subs.named("Example Payments")
+    assert found.last_paid == day("2026-12-10")
+    assert (found.called, found.name) == ("Room Register", "Example Payments")
+    assert subs.instance.assistant.action(renamed).actor == "user:alex"
+    with pytest.raises(ActionRefused):
+        service.answer("alex", RENAME, sub.item_id, name="Room Register")
+    service.answer("alex", RENAME, sub.item_id, name="")
+    assert subs.named("Example Payments").called == "Example Payments"
+
+    again = service.answer("alex", RENAME, sub.item_id, name="Room Register")
+    service.undo("alex", again)
+    assert subs.named("Example Payments").called == "Example Payments"
+
+
+@pytest.mark.spec("SUB-019.c")
+def test_its_todos_follow_the_name(subs: Subs) -> None:
+    subs.statement("Example Payments", ("7.00", "2024-12-10"), ("7.00", "2025-12-10"))
+    sub = subs.named("Example Payments")
+    service = subs.instance.subscriptions
+    service.answer("alex", RENAME, sub.item_id, name="Room Register")
+    service.answer("alex", DATES, sub.item_id, cancel_by="2027-01-05")
+
+    (todo,) = subs.todos("Last day to cancel: Room Register")
+    assert todo.due == day("2027-01-05")
+
+
+def test_a_date_kept_before_the_rename_brings_its_todo_under_the_new_name(subs: Subs) -> None:
+    subs.statement("Example Payments", ("7.00", "2024-12-10"), ("7.00", "2025-12-10"))
+    sub = subs.named("Example Payments")
+    service = subs.instance.subscriptions
+    service.answer("alex", DATES, sub.item_id, cancel_by="2027-06-01")
+    service.answer("alex", RENAME, sub.item_id, name="Room Register")
+
+    subs.today("2027-05-15")
+    subs.instance.run_job("deadlines")
+
+    assert len(subs.todos("Last day to cancel: Room Register")) == 1
 
 
 # ── LNG-016 ─────────────────────────────────────────────────────────────────────

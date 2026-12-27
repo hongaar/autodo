@@ -9,7 +9,7 @@ import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
 import { Story } from "../../screens/history/History";
-import { AccountPicker, CategoryFilter } from "../../screens/money/route";
+import { AccountPicker, CategoryFilter, CategoryPicks } from "../../screens/money/route";
 import { CardView, type Presses } from "../../screens/today/CardView";
 import type { Update as NewerUpdate, Card as TodayCard } from "../../screens/today/contract";
 import { Later } from "../../screens/today/Later";
@@ -130,9 +130,32 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
   );
 }
 
-/** A fixed category for the gallery's filter (CAT-001). */
-function cat(id: number, key: string) {
-  return { id, key, name: key, fixed: true, new: false, spending: true };
+/** Every category of a payment as small pills, with New category and what is not spending (CAT-004). */
+function GalleryCategories() {
+  const [chosen, setChosen] = useState(4);
+  return (
+    <div className={styles.picks}>
+      <CategoryPicks
+        categories={[
+          cat(1, "housing"),
+          cat(2, "energy"),
+          cat(4, "groceries"),
+          cat(5, "eating_out"),
+          cat(6, "transport"),
+          cat(17, "income", false),
+          cat(18, "own", false),
+        ]}
+        chosen={chosen}
+        onChoose={(c) => setChosen(c.id)}
+        onAdd={() => undefined}
+      />
+    </div>
+  );
+}
+
+/** A fixed category for the gallery (CAT-001). */
+function cat(id: number, key: string, spending = true) {
+  return { id, key, name: key, fixed: true, new: false, spending };
 }
 
 function Pieces({ theme }: { theme: string }) {
@@ -223,6 +246,9 @@ function Pieces({ theme }: { theme: string }) {
 
       <Label as="h3">A picker on a heading line: an outlined pill, never a card</Label>
       <GalleryPicker areaId={areaId} />
+
+      <Label as="h3">Many choices as small pills, one of them new</Label>
+      <GalleryCategories />
 
       <Label>A todo that asks for a choice: its answers in place of Show me how and the done words</Label>
       <CardView
