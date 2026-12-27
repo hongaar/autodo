@@ -1994,6 +1994,12 @@
       },
       "text": "71dfd6f47b9df3c8"
     },
+    "CAT-002.e": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_card_payment_is_not_between_own_accounts": "273f871493c3d06b"
+      },
+      "text": "01fa92ad302ca6c5"
+    },
     "CAT-003.a": {
       "tests": {
         "tests/integration/test_categories.py::test_one_batch_redacted": "aba2d25737c87be4"
@@ -2025,6 +2031,13 @@
         "tests/integration/test_categories.py::test_undo": "21c239c58ac6fc44"
       },
       "text": "d6263de4f3e5b0fc"
+    },
+    "CAT-005.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_placed_again": "b71555eb02373028",
+        "tests/integration/test_payees.py::test_placed_again_without_a_model": "8e560d4bd8edc269"
+      },
+      "text": "168e1939789dd490"
     },
     "CFG-007.a": {
       "tests": {
@@ -5508,6 +5521,30 @@
         "tests/integration/web_api/test_bank_api.py::test_where_an_accounts_payments_come_from": "619c69e6b82afca8"
       },
       "text": "e3f6ed35937c0594"
+    },
+    "LED-031.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_card_payment": "731b884fd5fd0332"
+      },
+      "text": "c8d49fc7cadc9216"
+    },
+    "LED-031.b": {
+      "tests": {
+        "tests/integration/test_payees.py::test_through_a_payment_service": "72e8a6cfdee8392a"
+      },
+      "text": "065af268718eb2eb"
+    },
+    "LED-031.c": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_service_that_does_not_say": "59fca7d6ffeb639e"
+      },
+      "text": "2dc73f842ef5f65b"
+    },
+    "LED-031.d": {
+      "tests": {
+        "tests/integration/test_payees.py::test_found_by_the_shops_name": "5b1b2ca4482042bf"
+      },
+      "text": "62d360e906a56259"
     },
     "LLM-001.a": {
       "tests": {
@@ -10173,6 +10210,19 @@
         "tests/integration/test_todo_buttons.py::test_one_todo_not_two": "d958c928430a71ac"
       },
       "text": "0d876eb5b4e1e304"
+    },
+    "SUB-018.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_two_shops_through_one_service": "941dc9c91346772b"
+      },
+      "text": "b67e2f04e518c9ef"
+    },
+    "SUB-018.b": {
+      "tests": {
+        "tests/integration/test_payees.py::test_one_that_mixed_payees_is_stopped": "79eed658cee42a83",
+        "tests/integration/test_payees.py::test_one_that_was_known_by_the_service": "50d1a30261e31a6b"
+      },
+      "text": "07af5895d49435b1"
     },
     "TDO-001.a": {
       "tests": {
