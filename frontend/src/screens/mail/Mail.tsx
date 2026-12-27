@@ -1,10 +1,11 @@
 /**
  * Mail (screens.md 4, MTR-024): everything that came in by mail, already sorted, for looking things up.
  * One sentence with the counts, four folders (a mail you sent that waits for an answer in Waiting, MTR-039), rows with autodo's line, and an opened mail with
- * "Put it away" and "Always put mail like this away" (MTR-044) for reading mail, and "Put all away" for the whole For reading list (MTR-042). Nothing here sends: a reply starts in the person's own mail app.
+ * "Put it away" and "Always put mail like this away" (MTR-044) for reading mail. A card for reading has "Put it away" too (MTR-048), and there is "Put all away" for the whole For reading list (MTR-042). Nothing here sends: a reply starts in the person's own mail app.
  */
 import { useCallback, useContext, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiError } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -63,16 +64,20 @@ function Row({
   folder,
   open,
   current,
+  onPutAway,
 }: {
   row: MailRow;
   folder: Folder;
   open: string;
   current: boolean;
+  /** Put it away from its card (MTR-048), only under For reading. */
+  onPutAway?: () => Promise<void>;
 }) {
   const t = useT();
   const language = useContext(LanguageContext);
   const shell = useShell();
   const area = shell.several ? shell.areaById(row.area)?.name : undefined;
+  const [putting, busy] = useBusy();
   const waits = folder === "waiting" ? daysSince(row.at) : undefined;
   return (
     <li>
@@ -89,8 +94,9 @@ function Row({
           <span className={styles.summary}>{row.summary}</span>
           {(((row.on_today || row.on_today_from) && folder === "needs_you") ||
             area ||
+            onPutAway ||
             waits !== undefined) && (
-            <span className={styles.meta}>
+            <span className={`${styles.meta} ${onPutAway ? styles.withAway : ""}`}>
               {row.on_today && folder === "needs_you" && <Tag marked>{t("mail.on_today")}</Tag>}
               {row.on_today_from && folder === "needs_you" && (
                 <Tag marked>
@@ -109,6 +115,21 @@ function Row({
           )}
         </Link>
       </Card>
+      {onPutAway && (
+        <button
+          type="button"
+          className={`${styles.awayButton} ${styles.rowAway}`}
+          disabled={putting}
+          aria-busy={putting || undefined}
+          aria-label={`${t("mail.put_away")}: ${row.sender}, ${row.subject}`}
+          onClick={() => void busy(onPutAway)}
+          data-row-away
+        >
+          <Icon name="check-circle" size={17} />
+          {t("mail.put_away")}
+          {putting && <BusyMark />}
+        </button>
+      )}
     </li>
   );
 }
@@ -130,13 +151,24 @@ export function Mail() {
   const here = `/mail${folder === "needs_you" ? "" : `?folder=${folder}`}`;
   const pick = (next: Folder) => navigate(`/mail${next === "needs_you" ? "" : `?folder=${next}`}`);
   const close = useCallback(() => navigate(here), [navigate, here]);
-  const putAway = (row: MailRow, subject: string, always?: AlwaysAway) => {
+  const left = (row: MailRow, subject: string, always?: AlwaysAway) => {
     const text = always
       ? t("mail.always_away.line")
       : t("mail.put_away.line", { sender: row.sender, subject });
     setNotes((found) => [{ id: row.id, text, always }, ...found.filter((n) => n.id !== row.id)]);
-    navigate(here);
+    // Another mail that is open beside the list stays open.
+    if (opened === undefined || opened === row.id) navigate(here);
     list.reload();
+  };
+  /** Put it away from its card (MTR-048). A mail that got a todo meanwhile is refused; the list then shows it so. */
+  const putAway = async (row: MailRow) => {
+    try {
+      await api.call("mail.put_away", { params: { mail: row.id } });
+      left(row, row.subject.replace(/^Re: /, ""));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      list.reload();
+    }
   };
   const undo = async (note: Note) => {
     if (note.mails) await api.call("mail.take_all_back", { body: { mails: note.mails } });
@@ -193,11 +225,11 @@ export function Mail() {
           ))}
         </div>
       )}
-      {data && folder === "for_reading" && data.rows.length > 0 && (
+      {data && folder === "for_reading" && data.rows.length > 1 && (
         <div className={styles.putAll}>
           <button
             type="button"
-            className={styles.putAllButton}
+            className={styles.awayButton}
             disabled={putting}
             aria-busy={putting || undefined}
             onClick={() => void putAllAway(data.rows)}
@@ -219,6 +251,7 @@ export function Mail() {
               row={row}
               folder={folder}
               current={row.id === opened}
+              onPutAway={folder === "for_reading" ? () => putAway(row) : undefined}
               open={`/mail/${row.id}${folder === "needs_you" ? "" : `?folder=${folder}`}`}
             />
           ))}
@@ -231,7 +264,7 @@ export function Mail() {
         </p>
       )}
       {opened && (
-        <OpenedMail key={opened} id={opened} onClose={close} onPutAway={putAway} onMoved={list.reload} />
+        <OpenedMail key={opened} id={opened} onClose={close} onPutAway={left} onMoved={list.reload} />
       )}
     </section>
   );

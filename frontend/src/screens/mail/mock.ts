@@ -63,6 +63,7 @@ function row(m: WorldMail): MailRow {
     area: areaOf(m),
     sender: m.from,
     at: m.at,
+    subject: m.subject,
     summary: m.short,
     on_today: m.card !== null && !laterOf(m),
     on_today_from: laterOf(m),

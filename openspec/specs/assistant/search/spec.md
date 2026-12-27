@@ -222,3 +222,16 @@ The index (SRH-001) SHALL also hold every mail (subject, sender, recipients, dat
 - **GIVEN** the user's conversation `Lease questions` in `Household`, in which the assistant replied `The notice period is three months`
 - **WHEN** the user searches for `notice period`
 - **THEN** the results SHALL hold the conversation as `conversation`, with its title and scope
+
+### Requirement: SRH-021 Vectors are made in short turns
+`search-embed` SHALL send a model on this computer (CON-001) one text per call, and SHALL start no new call to it after 60 seconds, leaving the other items to the next run. An item whose call failed SHALL be tried again only after the items that have not failed.
+
+#### Scenario: SRH-021.a A slow model on this computer works in short turns
+- **GIVEN** ten todos without a vector, and an embedding model on this computer that takes 10 seconds per text
+- **WHEN** `search-embed` runs twice
+- **THEN** each call SHALL hold one text, the first run SHALL stop after six calls with six todos having a vector, and the second SHALL embed only the other four
+
+#### Scenario: SRH-021.b A text that fails does not hold up the others
+- **GIVEN** three todos without a vector, and an embedding model on this computer that gives no answer for the first one
+- **WHEN** `search-embed` runs three times
+- **THEN** after the second run the other two SHALL have a vector, and the third run SHALL send the first one again

@@ -7,8 +7,9 @@ and facets need; ``search_dirty`` is filled by triggers (migration 0023).
 
 from __future__ import annotations
 
+import json
 from array import array
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -241,16 +242,18 @@ class SearchStoreMixin:
         return found
 
     # ── vectors (SRH-009, design D9) ───────────────────────────────────────
-    def search_to_embed(self, model_key: str, limit: int) -> list[int]:
-        """Entries that are not sensitive and have no current vector of the model (SRH-009)."""
+    def search_to_embed(self, model_key: str, limit: int, skip: Collection[int] = ()) -> list[int]:
+        """Entries that are not sensitive and have no current vector of the model (SRH-009),
+        without the items in ``skip``."""
         rows = self.c.execute(
             text(
                 "SELECT e.item_id FROM search_entry e "
                 "LEFT JOIN search_vector v ON v.item_id = e.item_id AND v.model_key = :model "
                 "WHERE e.sensitive = 0 AND (v.item_id IS NULL OR v.text_sha != e.embed_sha) "
+                "AND e.item_id NOT IN (SELECT value FROM json_each(:skip)) "
                 "ORDER BY e.item_id LIMIT :limit"
             ),
-            {"model": model_key, "limit": limit},
+            {"model": model_key, "limit": limit, "skip": json.dumps(sorted(skip))},
         )
         return [int(r[0]) for r in rows]
 
