@@ -127,7 +127,7 @@ their days. "Improve this", "This isn't for me" and What happened are the sheet'
 room above it than between sections, so it stands apart from Related. Each is a row of 48px with its icon and words
 in the display type, a hairline between them, and a caret on a row that opens in place. All rows start closed.
 Opened, What happened is fine print: smaller words in the ink at 80% (4.5:1 on every stock and at night); it only tells;
-what puts something right (Move, Remove, Not a subscription) is in Improve this. A calendar event's sheet has its Change, Cancel and Remove below the foot.
+what puts something right (another folder, area or category, Remove, Not a subscription) is in Improve this. A calendar event's sheet has its Change, Cancel and Remove below the foot.
 - A card or box on a sheet is always the other surface, so it stands out: in the side sheet (light) it takes the
   paper's colour, on a phone's full screen (paper) the light one.
 - A section's label is always above its box: the words in the mono label style with one icon, never inside
@@ -422,9 +422,10 @@ a wrong value is refused in a line under the sentence, which says what was kept.
 that are about this todo, in the tinted foot, lined up with the words of its row. No box and no headings: each is an
 underlined line with a smaller line under it that says what comes of it or whom it is about.
 - "Don't make todos like this", on a todo from a mail: it drops the card and learns from it;
-- "No more todos from this sender", with the address under it, noted at once on a line with Undo;
-- "Do it like this from now on": one sentence, kept as a rule of the card's area and used for the next such todo. Its
-  "Remember this" shows once something is typed.
+- "No more todos from this sender", with the address under it, noted at once on a line with Undo.
+
+Each correction asks one thing: another folder and another area are two of them. A todo that isn\'t from a mail has
+nothing to improve, so it has no "Improve this".
 
 What is about a whole area is not here: "Todos from mail" is on the area's page in the Back office.
 

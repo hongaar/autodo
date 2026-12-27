@@ -28,7 +28,7 @@ import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
-import { Correction, Improve, InShort, MailText, Related, Section, SheetFoot } from "../Side";
+import { Asking, Correction, Goal, Improve, InShort, MailText, Related, Section, SheetFoot } from "../Side";
 import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
@@ -763,6 +763,20 @@ function GalleryStory() {
           line="I learn from it: mail like this goes there next time."
           onClick={() => {}}
         />
+        <Asking
+          label="Move to another area"
+          line="With it: its paper, to the same folder."
+          onCancel={() => {}}
+        >
+          <Goal onClick={() => {}}>
+            <AreaMark stock="mint" />
+            Household
+          </Goal>
+          <Goal onClick={() => {}}>
+            <AreaMark stock="sky" />
+            Business
+          </Goal>
+        </Asking>
       </Improve>
       <Story steps={steps} onPress={press} />
     </SheetFoot>

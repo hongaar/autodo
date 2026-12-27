@@ -349,25 +349,6 @@
   font-size: 14px;
 }
 
-.move {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: var(--ink);
-  font-size: 15px;
-  padding: 14px 14px 12px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-sheet);
-}
-
-.moveHead {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .moveBack {
   align-self: flex-start;
 }
@@ -381,6 +362,7 @@
 .moveList {
   display: flex;
   flex-direction: column;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -403,7 +385,7 @@
   flex-grow: 1;
   width: 100%;
   min-height: 52px;
-  padding: 8px 4px;
+  padding: 8px 0;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -439,7 +421,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 4px 4px;
+  padding: 10px 0 4px;
 }
 
 .moveNew input {
@@ -452,11 +434,16 @@
   font: inherit;
 }
 
-.moveActions {
+.moveInto {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.moveRefused {
+  width: 100%;
+  margin: 0;
 }
 
 /* Files from the Inbox folder that need a look (ARC-029) */

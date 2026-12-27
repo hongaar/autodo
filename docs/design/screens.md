@@ -30,11 +30,12 @@ These came out of the owner's feedback and apply everywhere.
   follows the sentence of a step autodo can undo; it strikes the step through, with a stamp and an Undo. Under it come
   autodo's reason, once in the story, and "Learned from you" when your earlier corrections taught it. A question
   autodo asked and your answer are a step each. On a payment and a subscription a line above the steps says where it is. Days in a step read as days ("put it off until 17 December 2026").
-- **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo, a mail, a paper and a
-  subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
-  another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Give it another name", "Not a
-  subscription" and "It has stopped" on a subscription. A payment has none: its area is its account's, and its category
-  opens from its own button.
+- **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo from a
+  mail, a mail, a paper, a payment and a subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
+  another area" on a mail; "Move to another folder", "Move to another area" and "Remove" on a paper, or until when it is
+  kept; "Move to another category" on a payment; "Give it another name", "Not a subscription" and "It has stopped" on a
+  subscription. One that asks something keeps its words in place, asks it under them without a box, and ends with
+  Cancel.
 - **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
   words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
   all as words, the find field on top of the page.
@@ -84,11 +85,10 @@ These came out of the owner's feedback and apply everywhere.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
-  the tinted block at the end: "Improve this", "This isn't for me" on a todo that isn't from a mail, and What happened.
+  the tinted block at the end: "Improve this", or "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
   ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
-  "Don't make todos like this" and "No more todos from this sender" on a todo from a mail, and "Do it like this from now
-  on", one sentence kept as a rule. On any other card "This isn't for me" is the row under it.
+  "Don't make todos like this" and "No more todos from this sender", on a todo from a mail. On any other card "This isn't for me" stands in its place.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt
@@ -132,8 +132,9 @@ It is a child of Today, not a place.
   web mail, and "Answer in your mail app"); and What happened. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
-- With more than one area, an opened mail has "Move to another area" in "Improve this": a box that says what goes along (its
-  papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
+- With more than one area, an opened mail has "Move to another area" in "Improve this". Pressed, its words stay where they are, the line
+  under them says what goes along (its papers, to the same folder, and its todo), and one edged pill per other area
+  comes under that, with Cancel. No box around it. Pressing an area moves the mail
   at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
@@ -180,12 +181,12 @@ It is a child of Today, not a place.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.
-- "Improve this" has "Move" and "Remove". With more than one area, "Move" starts with the areas
-  as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
-  at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
+- "Improve this" has "Move to another folder" ("Now in Bills, Energy."),
+  with more than one area "Move to another area" ("It goes to the same folder there."), and "Remove". Another area is one
+  press on a pill with its name. Another folder lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
   its name, "Straight in Bills", its subfolders to pick, and "+ New folder in Bills". "Move to Bills, Water"
-  moves it and leaves a "Put away" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
+  moves it. Each move leaves a line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
   above the list. A bill, receipt or statement shows instead until when it is kept. People never make, rename
   or remove folders: filing makes them, and one left empty goes away by itself.
 
@@ -226,10 +227,10 @@ It is a child of Today, not a place.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper yet; nothing when it needs no
   paper), In short why, the
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
-  "What the bank says", Related (the papers it pays), "Match a paper" while it pays none, Category (a pill
-  with its category, or "Pick a category", and why it is there under it; the pill opens a card with every category
-  as small pills, a dashed "New category" among them, and "Not spending" apart; a pick moves every payment to that
-  name, with Undo), and What happened (its area and folder first).
+  "What the bank says", Related (the papers it pays), "Match a paper" while it pays none, Category (its
+  category as a tag and why it is there under it), "Improve this" with "Move to another category", or "Pick a category" (every
+  category as small pills, a dashed "New category" among them, and "Not spending" apart; a pick moves every payment to
+  that name, with Undo), and What happened (its area and folder first).
 - In short on a payment that needs no paper says the first that applies: that it comes back and when next, how many
   payments went to that name that month and their total, or when the last one was. With nothing to say it is not there.
 - "Match a paper" lists open bills and receipts in the payment's currency from every area, the same amount

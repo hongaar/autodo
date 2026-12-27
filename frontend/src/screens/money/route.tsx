@@ -25,7 +25,7 @@ import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Press } from "../../ui/Press";
 import { Card, Sheet } from "../../ui/Sheet";
-import { Correction, Improve, InShort, Related, Section, SheetFoot } from "../../ui/Side";
+import { Asking, Correction, Improve, InShort, Related, Section, SheetFoot } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
 import type { OnPress } from "../../ui/usePress";
@@ -1271,7 +1271,6 @@ function Rename({
   const now = typed.trim();
   return (
     <form
-      className={styles.nameForm}
       data-plan-name
       onSubmit={(event) => {
         event.preventDefault();
@@ -1282,26 +1281,25 @@ function Rename({
         });
       }}
     >
-      <label className={styles.nameField}>
-        <span>{t("money.plan.name.ask")}</span>
+      <Asking
+        label={t("money.plan.name")}
+        line={t("money.plan.name.empty", { name })}
+        onCancel={() => setOpen(false)}
+      >
         <input
           type="text"
+          className={styles.field}
           maxLength={60}
+          aria-label={t("money.plan.name.ask")}
           value={typed}
           // biome-ignore lint/a11y/noAutofocus: the field was asked for by the press that opens it
           autoFocus
           onChange={(event) => setTyped(event.target.value)}
         />
-      </label>
-      <small>{t("money.plan.name.empty", { name })}</small>
-      <div className={styles.decide}>
         <Button type="submit" busy={busy} disabled={now === who || (!now && who === name)}>
           {t("money.dates.save")}
         </Button>
-        <Button kind="plain" onClick={() => setOpen(false)}>
-          {t("action.cancel")}
-        </Button>
-      </div>
+      </Asking>
     </form>
   );
 }
@@ -1617,15 +1615,23 @@ function Payment({
       {p.papers.length === 0 && (
         <LinkPaper key={matches.round} payment={row.id} first={p.choices} matches={matches} />
       )}
-      <PaymentCategory
-        payment={row.id}
-        who={row.who}
-        category={row.category}
-        placedBy={p.placed_by}
-        plan={p.plan}
-        onChanged={() => Promise.all([matches.refresh(row.id), onChanged()])}
-      />
+      <Section icon="tag" label={t("money.category")} data-payment-category>
+        {row.category && (
+          <p className={styles.category}>
+            <Tag>{categoryName(row.category, t)}</Tag>
+          </p>
+        )}
+        <Prose>{placedWhy(p.placed_by, row.who, p.plan, t)}</Prose>
+      </Section>
       <SheetFoot>
+        <Improve>
+          <ChangeCategory
+            payment={row.id}
+            who={row.who}
+            category={row.category}
+            onChanged={() => Promise.all([matches.refresh(row.id), onChanged()])}
+          />
+        </Improve>
         <WhatHappened
           item={row.id}
           seen={p}
@@ -1726,25 +1732,20 @@ export function CategoryPicks({
   );
 }
 
-/** A payment's category as a pill with why it is there; the pill opens every category, and a pick puts every
- * payment to the same name there (CAT-004). */
-function PaymentCategory({
+/** Move to another category (CAT-004): a correction that opens every category; a pick puts every payment to the
+ * same name there. */
+function ChangeCategory({
   payment,
   who,
   category,
-  placedBy,
-  plan,
   onChanged,
 }: {
   payment: string;
   who: string | null;
   category: CategoryRef | null;
-  placedBy: string | null;
-  plan: string | null;
   onChanged: () => unknown;
 }) {
   const t = useT();
-  const id = useId();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -1780,43 +1781,32 @@ function PaymentCategory({
       setFailed(true);
     }
   };
+  const label = t(category ? "money.category.change" : "money.category.pick");
+  const line = t("money.category.goes", { who: who ?? t("money.unknown") });
   return (
-    <Section icon="tag" label={t("money.category")} data-payment-category>
+    <div data-change-category>
       {said && <DoneLine stamp="moved" text={said.text} onUndo={() => undo()} />}
-      {!said && (
-        <button
-          type="button"
-          className={`${styles.pill} ${styles.cancel}`}
-          aria-expanded={picking}
-          aria-controls={picking ? id : undefined}
-          data-category-pill
-          onClick={() => setPicking(!picking)}
-        >
-          {category ? categoryName(category, t) : t("money.category.pick")}
-          <span className={styles.turn} data-turned={picking || undefined}>
-            <Icon name="caret-down" size={16} />
-          </span>
-        </button>
-      )}
-      {!said && !picking && <Prose>{placedWhy(placedBy, who, plan, t)}</Prose>}
-      {!said && picking && (
-        <div id={id} className={styles.catPicker} data-category-picker>
-          <Prose>{t("money.category.goes", { who: who ?? t("money.unknown") })}</Prose>
-          {all.data ? (
-            <CategoryPicks
-              categories={all.data.categories}
-              chosen={category?.id ?? null}
-              busy={busy}
-              onChoose={(c) => choose({ category: c.id }, `c${c.id}`, categoryName(c, t))}
-              onAdd={(name) => choose({ new: name }, "new", name)}
-            />
-          ) : (
-            <Waiting />
-          )}
-        </div>
+      {picking ? (
+        <Asking label={label} line={line} onCancel={() => setPicking(false)}>
+          <div className={styles.catPicker} data-category-picker>
+            {all.data ? (
+              <CategoryPicks
+                categories={all.data.categories}
+                chosen={category?.id ?? null}
+                busy={busy}
+                onChoose={(c) => choose({ category: c.id }, `c${c.id}`, categoryName(c, t))}
+                onAdd={(name) => choose({ new: name }, "new", name)}
+              />
+            ) : (
+              <Waiting />
+            )}
+          </div>
+        </Asking>
+      ) : (
+        <Correction label={label} line={line} onClick={() => setPicking(true)} />
       )}
       {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
-    </Section>
+    </div>
   );
 }
 

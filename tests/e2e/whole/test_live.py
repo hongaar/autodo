@@ -48,8 +48,8 @@ def test_an_open_sheet_stays(world: World) -> None:
     ).get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name=title)
     opened.get_by_role("button", name="Improve this").click()
-    field = opened.get_by_role("textbox")
-    field.fill("Only for the synthetic school")
+    choice = opened.get_by_role("button", name="No more todos from this sender")
+    expect(choice).to_be_visible()
     with page.expect_request(
         lambda r: r.method == "GET" and re.search(r"/api/today(\?|$)", r.url) is not None
     ):
@@ -57,7 +57,7 @@ def test_an_open_sheet_stays(world: World) -> None:
         world.instance.notices.announce(["today"])
     page.wait_for_load_state("networkidle")
     expect(opened).to_be_visible()
-    expect(field).to_have_value("Only for the synthetic school")
+    expect(choice).to_be_visible()
 
 
 @pytest.mark.spec("UIX-032.c")

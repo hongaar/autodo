@@ -178,7 +178,7 @@ class Component extends DCLogic {
   }
   /** An opened payment's category: why it is there, and changing it for every payment to the same name. */
   catVals(open, s) {
-    if (!open) return { catShown: false, catApart: [], catGoes: '', catTurn: 'none', addingCat: false, notAdding: true, catName: '', catWhy: '', catPicking: false, catIdle: false, catPicks: [], catDone: false };
+    if (!open) return { moveOpen: false, hasCat: false, catAsk: '', catApart: [], catGoes: '', addingCat: false, notAdding: true, catName: '', catWhy: '', catPicking: false, catIdle: false, catPicks: [], catDone: false };
     const id = this.catOf(open, s);
     const why = s.recat[open.id] ? 'You put it here.' : ({
       plan: 'From your ' + open.who + ' plan in Comes back: energy.',
@@ -199,9 +199,9 @@ class Component extends DCLogic {
     const night = this.props.nightShift, ink = night ? '#FFDDE4' : '#1F2DBA';
     const chip = (c) => { const on = c.id === id; return { name: c.name, on, weight: on ? 700 : 500, bg: on ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', fg: on && night ? '#FFF04D' : ink, edge: on ? 'transparent' : 'color-mix(in srgb, ' + ink + ' 45%, transparent)', isNew: !!c.isNew, pick: () => pick(c.id, c.name) }; };
     return {
-      catName: id ? this.catName(id, s) : 'Pick a category', catIsNew: id === 'pets' || (id || '').startsWith('my-'), catWhy: why,
-      catShown: !done, catIdle: !s.catPicking && !done, catPicking: !!s.catPicking, catTurn: s.catPicking ? 'rotate(180deg)' : 'none',
-      toggleCat: () => this.put({ catPicking: !s.catPicking, addingCat: false, newCat: '' }), catGoes: 'Pick one, and every payment to ' + open.who + ' goes there.',
+      moveOpen: true, hasCat: !!id, catName: id ? this.catName(id, s) : '', catAsk: id ? 'Move to another category' : 'Pick a category', catWhy: why,
+      catIdle: !s.catPicking, catPicking: !!s.catPicking,
+      toggleCat: () => this.put({ catPicking: !s.catPicking, addingCat: false, newCat: '' }), catGoes: 'Every payment to ' + open.who + ' goes along, the earlier ones too.',
       addingCat: !!s.addingCat, notAdding: !s.addingCat, startNewCat: () => this.put({ addingCat: true, newCat: '' }),
       catPicks: this.catList(s).filter((c) => !c.apart).map(chip), catApart: this.catList(s).filter((c) => c.apart).map(chip),
       newCat: s.newCat || '', setNewCat: (e) => this.put({ newCat: e.target.value }),

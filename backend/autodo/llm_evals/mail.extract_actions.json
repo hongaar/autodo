@@ -339,7 +339,14 @@
         "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
       },
       "expect": {
-        "todos": []
+        "todos": [],
+        "events": [
+          {
+            "day": "2027-05-07",
+            "start": "10:30",
+            "change": "new"
+          }
+        ]
       }
     },
     {
@@ -949,6 +956,63 @@
           {
             "day": "2026-12-09",
             "start": "18:00",
+            "change": "new"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Physio <desk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Reminder: your appointment on Monday 8 March",
+          "date": "2027-02-26T18:00:00+00:00",
+          "attachments": [],
+          "text": "This is an automated reminder. You have an appointment at Example Physio on Monday 8 March 2027 at 10:00. Please bring your ID and the completed intake form. If you cannot come, let us know at least 24 hours ahead."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-08"
+          }
+        ],
+        "events": [
+          {
+            "day": "2027-03-08",
+            "start": "10:00",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Fysio Voorbeeld <balie@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Afspraakherinnering - maandag 8 maart",
+          "date": "2027-02-26T18:00:00+00:00",
+          "attachments": [],
+          "text": "Dit is een automatische herinnering. U heeft een afspraak bij Fysio Voorbeeld op maandag 8 maart 2027 om 10:00 uur. Neem uw legitimatie en het ingevulde intakeformulier mee. Bent u verhinderd? Laat het minstens 24 uur van tevoren weten."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-08"
+          }
+        ],
+        "events": [
+          {
+            "day": "2027-03-08",
+            "start": "10:00",
             "change": "new"
           }
         ]

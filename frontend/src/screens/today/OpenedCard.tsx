@@ -99,7 +99,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Improve this" (BRF-027), with dropping in it or in the row under it (BRF-011). In Mail it opens over
+ * Related, and "Improve this" (BRF-029), with dropping in it or in the row under it (BRF-011). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
@@ -130,7 +130,6 @@ export function OpenedCard({
     );
   }
   const { card, mail } = detail;
-  const fromMail = detail.choices?.from_mail === true;
   const title = titleOf(card);
   const actions = (
     <>
@@ -211,11 +210,11 @@ export function OpenedCard({
           {detail.choices && (
             <ChangeHow
               card={card.id}
-              start={detail.choices}
+              sender={detail.choices.sender}
               onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
             />
           )}
-          {card.can_drop && !fromMail && (
+          {card.can_drop && !detail.choices && (
             <FootAction icon="x" label={t("reply.not_for_me")} onClick={() => onDrop(card, false)} />
           )}
           {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}

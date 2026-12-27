@@ -10,7 +10,9 @@ import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { Press } from "../../ui/Press";
 import {
+  Asking,
   Correction,
+  Goal,
   Improve,
   InShort,
   MailText,
@@ -76,24 +78,23 @@ function MoveArea({
         />
       )}
       {moving ? (
-        <div role="group" aria-label={t("mail.move.to")} className={styles.move}>
-          <p className={styles.moveHead}>{t("mail.move.to")}</p>
-          <p className={styles.moveAlong}>
-            {along.length > 0 && `${t("mail.move.along", { along: along.join(t("mail.move.and")) })} `}
-            {t("mail.move.learn")}
-          </p>
-          <div className={styles.moveActions}>
-            {others.map((a) => (
-              <Button key={a.id} kind="act" onClick={() => move(a.id, false)} data-move-to={a.name}>
-                <AreaMark stock={a.stock} />
-                {a.name}
-              </Button>
-            ))}
-            <Button kind="plain" onClick={() => setMoving(false)}>
-              {t("action.cancel")}
-            </Button>
-          </div>
-        </div>
+        <Asking
+          label={t("mail.move")}
+          line={[
+            along.length > 0 && t("mail.move.along", { along: along.join(t("mail.move.and")) }),
+            t("mail.move.learn"),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          onCancel={() => setMoving(false)}
+        >
+          {others.map((a) => (
+            <Goal key={a.id} onClick={() => move(a.id, false)} data-move-to={a.name}>
+              <AreaMark stock={a.stock} />
+              {a.name}
+            </Goal>
+          ))}
+        </Asking>
       ) : (
         <Correction
           label={t("mail.move")}
@@ -333,7 +334,7 @@ export function OpenedMail({
             </p>
           ) : (
             <p className={styles.make}>
-              <span>{t(data.folder === "needs_you" ? "mail.make.why.needs_you" : "mail.make.why")}</span>
+              <span>{t(`mail.make.why.${data.no_todo}`)}</span>
               <Press className={styles.makeLink} onClick={() => makeTodo()}>
                 {t("mail.make")}
               </Press>

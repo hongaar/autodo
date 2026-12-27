@@ -242,9 +242,9 @@ fetch every view on screen once.
 - **THEN** its card SHALL appear on Today without a reload and without a loading mark
 
 #### Scenario: UIX-032.b An open sheet stays
-- **GIVEN** Today with a card's sheet open and text typed in its answer field
+- **GIVEN** Today with a card's sheet open and `Improve this` opened in it
 - **WHEN** a change to Today is announced
-- **THEN** the sheet SHALL stay open with the typed text, and the cards behind it SHALL show the new answer
+- **THEN** the sheet SHALL stay open with `Improve this` open, and the cards behind it SHALL show the new answer
 
 #### Scenario: UIX-032.c Back after a break
 - **GIVEN** Mail open and its stream broken
@@ -306,10 +306,10 @@ the app SHALL NOT show an answer from before it. The app SHALL keep these answer
 - **THEN** the mails from before SHALL NOT show
 
 ### Requirement: UIX-036 Improve this on every sheet that can be put right
-The side sheet of a mail, a paper and a subscription SHALL have `Improve this` above What happened, closed until
-opened, with the ways to put right what autodo did with it: `Move to another area` on a mail (MTR-029), `Move` and
-`Remove`, or until when it is kept, on a paper (ARC-025, ARC-027), and `Not a subscription` and `It has stopped` on a
-subscription (SUB-007). Each SHALL say what comes of it. What happened SHALL NOT offer them.
+The side sheet of a mail, a paper, a payment and a subscription SHALL have `Improve this` above What happened, closed
+until opened, with the ways to put right what autodo did with it: MTR-029 on a mail, ARC-025 and ARC-027 on a paper,
+CAT-004 on a payment, and SUB-007 and SUB-019 on a subscription. Each SHALL say what comes of it, and one that asks
+something SHALL ask it in its own place. What happened SHALL NOT offer them.
 
 #### Scenario: UIX-036.a Moving a mail is in Improve this
 - **GIVEN** the areas `Household` and `Business`, and an opened mail in `Household`
