@@ -132,7 +132,6 @@ export function Installation({ onChange }: { onChange: () => void }) {
             )}
           </Group>
           <Logins logins={c.logins} changed={answer.reload} />
-          <p>{t("installation.remove")}</p>
         </>
       )}
     </>

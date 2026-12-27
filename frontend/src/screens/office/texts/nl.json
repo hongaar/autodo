@@ -401,7 +401,6 @@
   "installation.health.checking": "Ik controleer alles. Dat kan even duren.",
   "installation.logins": "Wie kan inloggen",
   "installation.logins.you": "Jij",
-  "installation.remove": "autodo remove verwijdert autodo en zijn gegevens van deze computer.",
   "office.section.profile": "Je profiel",
   "office.state.profile": "{name}. {passkeys}",
   "office.state.profile.passkeys.one": "Eén toegangssleutel.",
