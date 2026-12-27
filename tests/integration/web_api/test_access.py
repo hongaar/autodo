@@ -490,9 +490,9 @@ def test_manifest_names_autodo(site: Site) -> None:
 def test_app_icon_has_no_clear_pixel(name: str) -> None:
     """Shrunk for the Windows taskbar, clear pixels turn black: dark edges at the corners."""
     with Image.open(ROOT / "frontend" / "public" / name) as icon:
-        lowest, highest = icon.getchannel("A").getextrema()
-    assert 0 < lowest < 6, "the corners look clear, but are not"
-    assert highest == 255
+        alpha = icon.getchannel("A").tobytes()
+    assert 0 < min(alpha) < 6, "the corners look clear, but are not"
+    assert max(alpha) == 255
 
 
 @pytest.mark.spec("WEB-005.b")
