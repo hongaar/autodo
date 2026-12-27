@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from starlette.requests import Request
 
 from autodo.adapters.state import save_settings
@@ -18,6 +19,8 @@ from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
 from tests.integration.web_api.conftest import app_client
 from tests.integration.web_api.test_firstrun import call, to_sheet
+
+ROOT = Path(__file__).resolve().parents[3]
 
 NEW_PASSWORD = "a brand new passphrase"  # noqa: S105 - synthetic
 HEADERS = {"Origin": ORIGIN}
@@ -481,6 +484,15 @@ def test_manifest_names_autodo(site: Site) -> None:
     assert {"any", "192x192", "512x512"} <= sizes
     for icon in found["icons"]:
         assert client.get(icon["src"]).headers["content-type"] == icon["type"]
+
+
+@pytest.mark.parametrize("name", ["icon-192.png", "icon-512.png"])
+def test_app_icon_has_no_clear_pixel(name: str) -> None:
+    """Shrunk for the Windows taskbar, clear pixels turn black: dark edges at the corners."""
+    with Image.open(ROOT / "frontend" / "public" / name) as icon:
+        alpha = icon.getchannel("A").tobytes()
+    assert 0 < min(alpha) < 6, "the corners look clear, but are not"
+    assert max(alpha) == 255
 
 
 @pytest.mark.spec("WEB-005.b")
