@@ -143,7 +143,7 @@ export const mock: Mocks<Endpoints> = {
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: {
         name: "Proton Mail" as const,
-        url: `https://mail.proton.me/u/0/all-mail/${m.id}#keyword=${encodeURIComponent(m.subject.toLowerCase())}`,
+        url: `https://mail.proton.me/u/0/all-mail#begin=${Date.parse(m.at) / 1000 - 1}&end=${Date.parse(m.at) / 1000 + 1}`,
       },
       attachments: m.attachments,
       where: { where: m.where, why: m.why, labels: [], moved_to: null },

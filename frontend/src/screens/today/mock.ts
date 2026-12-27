@@ -171,7 +171,7 @@ function fromMail(c: WorldCard): FromMail | null {
     body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
     webmail: {
       name: "Proton Mail",
-      url: `https://mail.proton.me/u/0/all-mail/${m.id}#keyword=${encodeURIComponent(m.subject.toLowerCase())}`,
+      url: `https://mail.proton.me/u/0/all-mail#begin=${Date.parse(m.at) / 1000 - 1}&end=${Date.parse(m.at) / 1000 + 1}`,
     },
   };
 }

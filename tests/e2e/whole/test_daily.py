@@ -177,9 +177,7 @@ def test_a_shops_mail_reads_well(world: World) -> None:
         expect(opened.locator("[data-mail-pair]").first).to_contain_text("Arriving")
         expect(opened.locator("[data-mail-pair]").first).to_contain_text("Tuesday 15 December")
         expect(opened.get_by_role("link", name="Open in Proton Mail")).to_have_attribute(
-            "href",
-            "https://mail.proton.me/u/0/all-mail/world-parcel%3D%3D"
-            "#keyword=your%20parcel%20is%20on%20its%20way",
+            "href", re.compile(r"^https://mail\.proton\.me/u/0/all-mail#begin=\d+&end=\d+$")
         )
         sideways = opened.evaluate(
             "el => [el, ...el.querySelectorAll('*')].some(e => e.scrollWidth > e.clientWidth + 1"

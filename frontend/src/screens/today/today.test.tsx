@@ -334,7 +334,7 @@ spec(["BRF-019.a", "MTR-053.a"], "the mail it came from, inside the todo", async
   expect(opened.querySelector('a[href="/mail/beer"]')).toBeNull();
   expect(within(opened).getByRole("link", { name: /Answer in Proton Mail/ })).toHaveAttribute(
     "href",
-    expect.stringMatching(/^https:\/\/mail\.proton\.me\/.*#keyword=renewal%202027/),
+    expect.stringMatching(/^https:\/\/mail\.proton\.me\/u\/0\/all-mail#begin=\d+&end=\d+$/),
   );
   expect(within(opened).queryByRole("link", { name: /Answer in your mail app/ })).toBeNull();
   await user.click(within(mail).getByRole("button", { name: "Show the whole mail" }));

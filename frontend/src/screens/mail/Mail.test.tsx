@@ -24,7 +24,7 @@ spec(["MTR-024.a", "MTR-053.a"], "reading a mail and putting it away", async () 
   for (const name of [/Open in Proton Mail/, /Answer in Proton Mail/])
     expect(within(opened).getByRole("link", { name })).toHaveAttribute(
       "href",
-      expect.stringMatching(/^https:\/\/mail\.proton\.me\/.*#keyword=weekly%20letter/),
+      expect.stringMatching(/^https:\/\/mail\.proton\.me\/u\/0\/all-mail#begin=\d+&end=\d+$/),
     );
   expect(within(opened).queryByRole("link", { name: /Answer in your mail app/ })).toBeNull();
   await user.click(within(opened).getByRole("button", { name: "Put it away" }));
