@@ -3,6 +3,7 @@ Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 
 from __future__ import annotations
 
+import base64
 import re
 from typing import Any
 
@@ -12,6 +13,11 @@ from playwright.sync_api import Browser, FloatRect, Page, expect
 from tests.e2e.test_app import PHONE, SETTLED, WIDE, App, app, log_in, new_context
 
 __all__ = ["app"]
+
+# One black pixel.
+PICTURE = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="
+)
 
 # Notes every move of the page with the parts it animates, and every sheet that grows or shrinks
 # with its place at the start and at the end. `slow` stretches the page's moves, so a test can act
@@ -180,6 +186,42 @@ def test_a_row_becomes_its_sheet(
     assert (out["from"], out["to"]) == (near(start, abs=1), near(end, abs=1))
     # It goes back the same way: from its own place to the row.
     assert (back["from"], back["to"]) == (near(end, abs=1), near(start, abs=1))
+    page.context.close()
+
+
+@pytest.mark.spec("UIX-034.a")
+@pytest.mark.parametrize("closed_by", ["use", "key"])
+def test_a_sheet_with_a_chosen_file_goes_back(app: App, browser: Browser, closed_by: str) -> None:
+    page = moving(app, browser, WIDE)
+    broken: list[str] = []
+    page.on("pageerror", lambda error: broken.append(str(error)))
+    page.get_by_role("button", name="Your menu").click()
+    page.get_by_role("menuitem", name="Your profile").click()
+    page.get_by_role("button", name=re.compile("(Add a|Change the) picture")).click()
+    sheet = page.locator("[data-profile-sheet=picture]:not([inert] *)")
+    sheet.locator("input[type=file]").set_input_files(
+        {"name": "me.png", "mimeType": "image/png", "buffer": PICTURE}
+    )
+    page.wait_for_function(SETTLED)
+    # The still copy of the sheet has the chosen file too, so its name stays while the sheet closes.
+    page.evaluate("""() => {
+      window.copied = [];
+      new MutationObserver(() => {
+        for (const field of document.querySelectorAll('[data-picture] input[type=file]'))
+          window.copied.push(field.files[0]?.name);
+      }).observe(document.body, { childList: true, subtree: true });
+    }""")
+    if closed_by == "use":
+        with page.expect_response(re.compile("/api/office/profile/picture")) as answer:
+            sheet.get_by_role("button", name="Use this picture").click()
+        assert answer.value.ok
+    else:
+        page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    expect(page.locator("[data-growing], [data-picture]")).to_have_count(0)
+    expect(page.locator("[data-profile]")).to_be_visible()
+    assert broken == []
+    assert set(page.evaluate("() => window.copied")) == {"me.png"}
     page.context.close()
 
 
