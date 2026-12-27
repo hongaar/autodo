@@ -23,7 +23,6 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.subscriptions import (
     ACTIVE,
-    ANSWERS,
     DEVICE_PAID_OFF,
     DISMISSED,
     FIXED_UNTIL,
@@ -34,6 +33,7 @@ from autodo.core.subscriptions import (
     PAPER,
     STOPPED,
     USER,
+    UTILITY_KINDS,
     Payment,
     clean_name,
     compare_on,
@@ -70,16 +70,8 @@ FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "inter
 SOURCE = "subscriptions"
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
-NEW_TODO = "New subscription: {name}. Keep it?"
-PERIODS = {"month": "month", "quarter": "quarter", "year": "year"}
 NO_SUCH = "there is no such subscription"
 REQUESTED = ("applied", "proposed")
-LABELS = {
-    "subscription.cancel_by": "Cancel by",
-    "subscription.renews_on": "Renews on",
-    FIXED_UNTIL: "Fixed until",
-    DEVICE_PAID_OFF: "Phone paid off",
-}
 
 
 def _dump(sub: Subscription) -> dict[str, Any]:
@@ -354,7 +346,7 @@ class SubscriptionService:
         session: SqliteSession = call.session
         self._undo_facts(session, call.at, result.get("facts") or {})
         for raw in result.get("changed", []):
-            session.put_subscription(_load(raw), call.at)
+            self._store(session, _load(raw), call.at)
         for item_id in result.get("made", []):
             sub = session.subscription(int(item_id))
             if sub is not None and sub.fact_item is not None:
@@ -369,6 +361,7 @@ class SubscriptionService:
     # ── follow-ups (SUB-005, SUB-006) ───────────────────────────────────────
     def _follow_up(self) -> int:
         asked = 0
+        language = self.instance.language()
         for sub in self.listed():
             if not sub.todo_asked:
                 if self._is_new(sub):
@@ -376,23 +369,27 @@ class SubscriptionService:
                         CREATE,
                         sub.scope_id,
                         {
-                            "title": NEW_TODO.format(name=sub.name),
+                            "title": rs.reason("subs.new", language, name=sub.name),
                             "follows_up": [sub.item_id],
                             "source": SOURCE,
                         },
-                        rs.reason("subs.found", self.instance.language(), name=sub.name),
+                        rs.reason("subs.found", language, name=sub.name),
                         context_items=(sub.item_id,),
                     )
                     asked += 1
                 self._mark(sub.changed(todo_asked=True))
             if went_up(sub.previous, sub.minor) and sub.rise_asked != sub.minor:
                 assert sub.previous is not None  # noqa: S101 - went_up says so
-                text = (
-                    f"{sub.name} went up from {amount_text(sub.previous, sub.currency)} "
-                    f"to {amount_text(sub.minor, sub.currency)} a {PERIODS[sub.cadence]}. Keep it?"
+                text = rs.reason(
+                    f"subs.up.{sub.cadence}",
+                    language,
+                    name=sub.name,
+                    old=amount_text(sub.previous, sub.currency),
+                    new=amount_text(sub.minor, sub.currency),
                 )
+                answers = (rs.reason("subs.keep", language), rs.reason("subs.cancel", language))
                 self.instance.chat.raise_question(
-                    sub.scope_id, text, item_id=sub.item_id, answers=ANSWERS
+                    sub.scope_id, text, item_id=sub.item_id, answers=answers
                 )
                 self._mark(self.get(sub.item_id).changed(rise_asked=sub.minor))
                 asked += 1
@@ -409,7 +406,7 @@ class SubscriptionService:
 
     def _mark(self, sub: Subscription) -> None:
         with self._session() as session:
-            session.put_subscription(sub, self.instance.attribution(ASSISTANT))
+            self._store(session, sub, self.instance.attribution(ASSISTANT))
 
     # ── filed contracts (SUB-003) ───────────────────────────────────────────
     def after_filing(self, document_id: int) -> None:
@@ -661,14 +658,14 @@ class SubscriptionService:
             session.remove_subscription(item_id)
             session.delete_item(item_id, call.at.at)
         else:
-            session.put_subscription(_load(result["before"]), call.at)
+            self._store(session, _load(result["before"]), call.at)
         for subject in result.get("subjects", []):
             session.delete_item(int(subject), call.at.at)
 
     def _undo_answer(self, call: Call, result: Mapping[str, Any]) -> None:
         session: SqliteSession = call.session
         self._undo_facts(session, call.at, result.get("facts") or {})
-        session.put_subscription(_load(result["before"]), call.at)
+        self._store(session, _load(result["before"]), call.at)
         if result.get("link"):
             session.remove_link(int(result["link"]))
 
@@ -716,10 +713,20 @@ class SubscriptionService:
         so its deadline todo settles (TSK-005); a slot with no date keeps no fact."""
         for slot, wanted in self._wanted(session, sub).items():
             sub = sub.changed(**{slot: self._keep(session, sub, slot, wanted, at, facts)})
-        session.put_subscription(sub, at)
+        self._store(session, sub, at)
 
-    @staticmethod
+    def _title(self, sub: Subscription) -> str:
+        """The item's title: ``<counterparty>, <kind>`` for an energy, phone or internet plan, so
+        its deadline todos say what it is (SUB-013, TSK-004)."""
+        if sub.kind not in UTILITY_KINDS:
+            return sub.name
+        return rs.reason(f"subs.titled.{sub.kind}", self.instance.language(), name=sub.name)
+
+    def _store(self, session: SqliteSession, sub: Subscription, at: Attribution) -> None:
+        session.put_subscription(sub, self._title(sub), at)
+
     def _keep(
+        self,
         session: SqliteSession,
         sub: Subscription,
         slot: str,
@@ -735,13 +742,13 @@ class SubscriptionService:
         fact_item: int | None = None
         if wanted is not None:
             key, when = wanted
+            language = self.instance.language()
             fact_item = session.add_item(
-                sub.scope_id, FACT_KIND, sub.title, f"{KIND}:{sub.item_id}", at.actor, at
+                sub.scope_id, FACT_KIND, self._title(sub), f"{KIND}:{sub.item_id}", at.actor, at
             )
-            label = LABELS.get(key, "Renews on")
             session.add_fact(
                 fact_item,
-                f"{sub.name}: {label} {when.isoformat()}",
+                rs.reason(f"subs.fact.{key}", language, name=sub.name, date=when.isoformat()),
                 1000,
                 False,
                 None,

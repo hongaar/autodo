@@ -49,13 +49,5 @@ class Subscription:
     device_fact: int | None = None
     """The fact ``contract.device_paid_off`` it keeps (SUB-014)."""
 
-    @property
-    def title(self) -> str:
-        """The item's title: ``<counterparty>, <kind>`` for an energy, phone or internet plan, so
-        its deadline todos say what it is (SUB-013, TSK-004)."""
-        if self.kind in ("energy", "phone", "internet"):
-            return f"{self.name}, {self.kind}"
-        return self.name
-
     def changed(self, **values: Any) -> Subscription:
         return replace(self, **values)

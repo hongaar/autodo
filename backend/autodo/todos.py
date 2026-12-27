@@ -246,7 +246,7 @@ class TodoService:
         from autodo.ports.scopes import SUBJECT_ANCHOR
 
         key = self.instance.assistant.keys.get(fact.fact_key or "")
-        label = (key.label or key.name) if key is not None else fact.fact_key
+        label = key.named(self.instance.language()) if key is not None else fact.fact_key
         anchor_id: int | None = None
         if fact.anchor_kind == SUBJECT_ANCHOR:
             subject = session.get_item(fact.anchor_id)

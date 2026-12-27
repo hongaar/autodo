@@ -5987,6 +5987,25 @@
       },
       "text": "e5b8fe64dc955a0d"
     },
+    "LNG-016.a": {
+      "tests": {
+        "tests/integration/test_words.py::test_every_deadline_has_a_label_in_each_language": "66858858ece15d9e",
+        "tests/integration/test_words.py::test_every_text_by_rule_is_in_each_language": "210b28f56fea3303"
+      },
+      "text": "bcea7feebf5c6b81"
+    },
+    "LNG-016.b": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_dutch_todos_and_questions": "7d827905811a8108"
+      },
+      "text": "04d7415dbd3293d2"
+    },
+    "LNG-016.c": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_dutch_card_to_renew": "4f945c5976f72b1f"
+      },
+      "text": "4d40c0dcbbb69968"
+    },
     "LNK-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_link_types_are_checked": "8f58639dc4015f11"

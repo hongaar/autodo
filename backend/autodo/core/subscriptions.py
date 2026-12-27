@@ -39,15 +39,30 @@ PAPER, USER = "paper", "user"
 CANCEL_BY = "subscription.cancel_by"
 RENEWS_ON = "subscription.renews_on"
 CANCEL_KEY = FactKey(
-    CANCEL_BY, ValueType.DATE, lead_days=30, module=MODULE, label="Last day to cancel"
+    CANCEL_BY,
+    ValueType.DATE,
+    lead_days=30,
+    module=MODULE,
+    label="Last day to cancel",
+    dutch="Laatste dag om op te zeggen",
 )
 RENEW_KEY = FactKey(
-    RENEWS_ON, ValueType.DATE, lead_days=14, module=MODULE, label="Decide on renewal"
+    RENEWS_ON,
+    ValueType.DATE,
+    lead_days=14,
+    module=MODULE,
+    label="Decide on renewal",
+    dutch="Beslissen over verlengen",
 )
 FIXED_UNTIL = "contract.fixed_until"
 DEVICE_PAID_OFF = "contract.device_paid_off"
 COMPARE_KEY = FactKey(
-    FIXED_UNTIL, ValueType.DATE, lead_days=60, module=MODULE, label="Compare offers"
+    FIXED_UNTIL,
+    ValueType.DATE,
+    lead_days=60,
+    module=MODULE,
+    label="Compare offers",
+    dutch="Aanbiedingen vergelijken",
 )
 DEVICE_KEY = FactKey(
     DEVICE_PAID_OFF,
@@ -55,13 +70,11 @@ DEVICE_KEY = FactKey(
     lead_days=30,
     module=MODULE,
     label="Phone paid off, consider SIM-only",
+    dutch="Toestel afbetaald, denk aan sim-only",
 )
 KEYS = (CANCEL_KEY, RENEW_KEY, COMPARE_KEY, DEVICE_KEY)
 UTILITY_KINDS = ("energy", "phone", "internet")
 ENERGY, PHONE, RENEWS = "energy", "phone", "renews"
-
-KEEP, CANCEL = "Keep it", "I'll cancel it"
-ANSWERS = (KEEP, CANCEL)
 
 _NOT_LETTERS = re.compile(r"[^a-z ]+")
 

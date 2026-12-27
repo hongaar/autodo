@@ -438,7 +438,7 @@ def _todos(rig: Rig) -> list[tuple[str, str | None, TodoState]]:
     return [
         (t.title, t.due.isoformat() if t.due else None, t.state)
         for t in found
-        if t.title.startswith("Renew")
+        if t.title.startswith(("Renew", "Vernieuw"))
     ]
 
 
@@ -456,6 +456,20 @@ def test_a_card_two_weeks_ahead(rig: Rig) -> None:
     rig.instance.run_job("deadlines")
     rig.instance.run_job("deadlines")
     assert _todos(rig) == [("Renew your bank connection: Fakebank", "2026-12-20", TodoState.OPEN)]
+
+
+@pytest.mark.spec("LNG-016.c")
+def test_a_dutch_card_to_renew(rig: Rig) -> None:
+    rig.instance.set_language("alex", "nl")
+    _two_accounts(rig)
+    rig.eb.valid_until = "2026-12-20T00:00:00+00:00"
+    rig.clock.now = datetime(2026, 12, 6, 9, tzinfo=UTC)
+    rig.set_up()
+    rig.connect("Fakebank")
+    rig.instance.run_job("deadlines")
+    assert _todos(rig) == [
+        ("Vernieuw de verbinding met je bank: Fakebank", "2026-12-20", TodoState.OPEN)
+    ]
 
 
 @pytest.mark.spec("SEB-005.b")

@@ -90,7 +90,8 @@ class DeadlineService:
     def deadlines(self, scope_ids: list[int] | None = None) -> list[Deadline]:
         with self._session() as session:
             values = self._values(session)
-        found = derive(values, self.instance.assistant.keys.keys, self.today())
+        keys = self.instance.assistant.keys.keys
+        found = derive(values, keys, self.today(), self.instance.language())
         if scope_ids is None:
             return found
         return [d for d in found if d.scope_id in scope_ids]

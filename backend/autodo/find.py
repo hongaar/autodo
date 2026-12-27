@@ -347,7 +347,9 @@ class FindService:
         for f in facts:
             key = keys.get(f.fact_key) if f.fact_key else None
             if key is not None and f.value is not None:
-                knows.append(Knows(f.item_id, key.shown, f.value, f.sensitive))
+                knows.append(
+                    Knows(f.item_id, key.named(self.instance.language()), f.value, f.sensitive)
+                )
             else:
                 knows.append(Knows(f.item_id, None, f.text, f.sensitive))
         return About(subject.item_id, subject.scope_id, subject.name, subject.kind, knows, counts)

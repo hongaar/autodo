@@ -31,6 +31,16 @@ NUMBER = {
     ID_CARD: "ID card number",
     DRIVING_LICENCE: "Driving licence number",
 }
+RENEW_NL = {
+    PASSPORT: "Paspoort vernieuwen",
+    ID_CARD: "ID-kaart vernieuwen",
+    DRIVING_LICENCE: "Rijbewijs vernieuwen",
+}
+NUMBER_NL = {
+    PASSPORT: "Paspoortnummer",
+    ID_CARD: "ID-kaartnummer",
+    DRIVING_LICENCE: "Rijbewijsnummer",
+}
 MODULE = "identity"
 
 
@@ -52,6 +62,7 @@ ID_KEYS: tuple[FactKey, ...] = tuple(
             lead_days=LEAD_DAYS,
             module=MODULE,
             label=RENEW[paper],
+            dutch=RENEW_NL[paper],
         ),
         FactKey(
             number_key(paper),
@@ -61,6 +72,7 @@ ID_KEYS: tuple[FactKey, ...] = tuple(
             redacted=True,
             module=MODULE,
             label=NUMBER[paper],
+            dutch=NUMBER_NL[paper],
         ),
     )
 )

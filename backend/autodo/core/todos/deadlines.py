@@ -74,9 +74,9 @@ def state_of(due: date, lead_days: int, today: date) -> DeadlineState:
 
 
 def derive(
-    values: Iterable[KeyedValue], keys: Mapping[str, FactKey], today: date
+    values: Iterable[KeyedValue], keys: Mapping[str, FactKey], today: date, language: str = "en"
 ) -> list[Deadline]:
-    """Every keyed date with a deadline rule, by date (TSK-001)."""
+    """Every keyed date with a deadline rule, by date (TSK-001), labelled in ``language``."""
     found: list[Deadline] = []
     for v in values:
         key = keys.get(v.key)
@@ -93,7 +93,7 @@ def derive(
                 v.anchor,
                 v.scope_id,
                 v.key,
-                key.shown,
+                key.named(language),
                 due,
                 key.lead_days,
                 state_of(due, key.lead_days, today),

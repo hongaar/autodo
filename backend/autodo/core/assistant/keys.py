@@ -37,10 +37,16 @@ class FactKey:
     module: str = "core"
     label: str | None = None
     """A name for people to read, 1 to 60 characters (SBJ-002), used in deadline todos (TSK-004)."""
+    dutch: str | None = None
+    """The label on a Dutch instance (LNG-016)."""
 
     @property
     def shown(self) -> str:
         return self.label or self.name
+
+    def named(self, language: str) -> str:
+        """The label in ``language``, else the English one, else the key (LNG-016)."""
+        return (self.dutch if language == "nl" else None) or self.shown
 
     @property
     def always_sensitive(self) -> bool:
@@ -52,7 +58,8 @@ def check_key(key: FactKey) -> None:
         raise KeyRejected(f"the key {key.name} needs a lowercase dotted name")
     if key.always_sensitive and not key.sensitive:
         raise KeyRejected(f"the key {key.name} holds identifiers, which are always sensitive")
-    if key.label is not None and not 1 <= len(key.label.strip()) <= LABEL_MAX:
+    labels = [text for text in (key.label, key.dutch) if text is not None]
+    if any(not 1 <= len(text.strip()) <= LABEL_MAX for text in labels):
         raise KeyRejected(f"the key {key.name} needs a label of 1 to {LABEL_MAX} characters")
     if key.lead_days is not None and (key.value_type is not ValueType.DATE or key.lead_days < 0):
         raise KeyRejected(f"the key {key.name} has a deadline rule but is not a date")
