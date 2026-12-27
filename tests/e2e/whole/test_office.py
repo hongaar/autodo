@@ -226,6 +226,21 @@ def test_a_long_return_address_stays_inside_the_bank_sheet(world: World, width: 
     assert body.evaluate("e => e.scrollWidth - e.clientWidth") <= 0
 
 
+def test_a_landing_stamp_does_not_widen_the_page(world: World) -> None:
+    page = world.open("/profile", viewport=PHONE, reduced_motion="no-preference")
+    page.get_by_role("button", name="Change your name").click()
+    page.get_by_label("Name", exact=True).fill("Alexandra")
+    page.get_by_role("button", name="Save").click()
+    stamp = page.locator("#root [data-row=me] [data-stamp]")
+    expect(stamp).to_be_visible()
+    # It lands from more than twice its size; it is held there to measure the page.
+    stamp.evaluate("e => e.getAnimations().forEach(a => { a.pause(); a.currentTime = 50 })")
+    assert stamp.evaluate("e => e.getBoundingClientRect().right > window.innerWidth")
+    page.evaluate("() => window.scrollTo(200, 0)")
+    root = page.locator("html")
+    assert root.evaluate("e => [e.scrollWidth - e.clientWidth, window.scrollX]") == [0, 0]
+
+
 def come_back_from(page: Page, site: str, address: str) -> None:
     """Another site sends the browser to ``address``, as after signing in there."""
     link = f'<!doctype html><a href="{html.escape(address)}">Back</a>'
