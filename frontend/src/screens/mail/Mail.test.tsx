@@ -63,6 +63,38 @@ test("undo brings the mail back to For reading", async () => {
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
 });
 
+spec(["MTR-048.a"], "putting a mail away from its card, and Undo", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/mail?folder=for_reading" />);
+  await screen.findByText(/The museum trip is on 17 December/);
+  await user.click(screen.getByRole("button", { name: "Put it away: De Regenboog, Weekly letter, group 5" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("De Regenboog: Weekly letter, group 5.");
+  await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
+  expect(screen.queryByRole("region", { name: "Weekly letter, group 5" })).not.toBeInTheDocument();
+  // One mail is left: its card has the button, so there is no Put all away.
+  expect(screen.getAllByRole("button", { name: /^Put it away/ })).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: /Put all/ })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
+  await user.click(screen.getByRole("radio", { name: /Needs you/ }));
+  await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: /^Put it away/ })).not.toBeInTheDocument();
+});
+
+test("putting one mail away leaves another open beside the list", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/regenboog?folder=for_reading" />);
+  await screen.findByRole("region", { name: "Weekly letter, group 5" });
+  const other = screen
+    .getAllByRole("button", { name: /^Put it away: / })
+    .find((b) => !b.getAttribute("aria-label")?.includes("Weekly letter"));
+  await user.click(other as HTMLElement);
+  await waitFor(() => expect(state()).toHaveTextContent("1 is for reading"));
+  expect(screen.getByRole("region", { name: "Weekly letter, group 5" })).toBeInTheDocument();
+});
+
 spec(["MTR-042.b"], "putting all mail for reading away, and back with one Undo", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail?folder=for_reading" />);
