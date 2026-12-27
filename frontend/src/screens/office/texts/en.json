@@ -401,7 +401,6 @@
   "installation.health.checking": "I'm checking everything. This can take a moment.",
   "installation.logins": "Who can log in",
   "installation.logins.you": "You",
-  "installation.remove": "autodo remove removes autodo and its data from this computer.",
   "office.section.profile": "Your profile",
   "office.state.profile": "{name}. {passkeys}",
   "office.state.profile.passkeys.one": "One passkey.",
