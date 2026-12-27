@@ -12,9 +12,9 @@ together, empty ones included. With a second area the screen fills with empty ti
 
 ## Capabilities
 ### Modified Capabilities
-- `documents/archive`: new ARC-040 (starter folders reuse names), new ARC-041 (empty folders are no tiles)
+- `documents/archive`: new ARC-041 (starter folders reuse names), new ARC-042 (empty folders are no tiles)
 
-Scenarios added: ARC-040.a, ARC-041.a, ARC-041.b. Modified: none. Removed: none.
+Scenarios added: ARC-041.a, ARC-042.a, ARC-042.b. Modified: none. Removed: none.
 
 ## Impact
 - **LLM egress**: `archive.taxonomy` gets one new field, `other_folders`: top-level folder names of the other
