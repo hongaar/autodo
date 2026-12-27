@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -189,11 +189,22 @@ class EventService:
                 if link.type == TODO_LINK and link.from_item == event_id
             ]
 
+    def between(self, first: date, last: date, states: Sequence[EventState]) -> list[Event]:
+        """The events of these days in the instance's time zone, all-day first, then by start. One
+        made in another zone may be stored under the day before or after (EVT-010.b)."""
+        day = timedelta(days=1)
+        with self._session() as session:
+            zone = time_zone(session)
+            near = session.calendar_events(first - day, last + day, states=list(states))
+        found = [replace(e, when=rules.in_zone(e.when, zone)) for e in near]
+        return sorted(
+            (e for e in found if e.when.day <= last and e.when.last_day >= first), key=_in_order
+        )
+
     def week(self, view: View, monday: date) -> list[WeekDay]:
         """One ISO week of the area in view: the shown events and what is due (EVT-006)."""
         sunday = monday + timedelta(days=6)
-        with self._session() as session:
-            found = session.calendar_events(monday, sunday, states=list(SHOWN))
+        found = self.between(monday, sunday, SHOWN)
         due = self.instance.today.due(view, monday, sunday)
         days: list[WeekDay] = []
         for n in range(7):
@@ -286,9 +297,18 @@ class EventService:
     def _one(self, source: Source, entry: Found) -> Requested | None:
         zone = self.zone()
         try:
-            when = rules.check_when(entry.day, entry.start, entry.end, zone, entry.last_day)
+            own = rules.check_when(
+                entry.day, entry.start, entry.end, entry.time_zone or zone, entry.last_day
+            )
         except EventRejected:
             return None
+        when = rules.in_zone(own, zone)
+        if own.starts_at and when.starts_at and own.starts_at.time() != when.starts_at.time():
+            day, start, end = _clock(when)
+            at_hand = entry.at_hand
+            if entry.change != CANCELLED:
+                at_hand = rules.with_own_time(at_hand or {}, own)
+            entry = replace(entry, day=day, start=start, end=end, at_hand=at_hand)
         unsure = entry.confidence_pm < source.threshold_pm
         assistant = self.instance.assistant
         call_ids: Sequence[str] = source.call_ids

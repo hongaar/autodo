@@ -18,6 +18,7 @@ from autodo.core.events.rules import (
     check_title,
     clean_at_hand,
     parse_day,
+    zone,
 )
 
 MAX_EVENTS = 3
@@ -45,6 +46,7 @@ EVENT_SCHEMA: dict[str, Any] = {
         "last_day": {"type": "string"},
         "start": {"type": "string"},
         "end": {"type": "string"},
+        "time_zone": {"type": "string"},
         "place": {"type": "string"},
         "change": {"type": "string", "enum": list(CHANGES)},
         "todo": {"type": "integer"},
@@ -63,10 +65,12 @@ EVENTS_SCHEMA: dict[str, Any] = {
 INSTRUCTIONS = (
     "Also list the `events` it names, zero to three: appointments, meetings, deliveries, "
     "trips and other things that happen at a set date. Each has a short title, its `day` "
-    "(YYYY-MM-DD), its `start` and `end` as HH:MM in the sender's time, or both empty for an "
-    "event that lasts all day, its `place` when given, and a `confidence` from 0 to 1. Read "
-    "relative dates like 'next Tuesday' against the date of the {source}. Set `change` to "
-    "`new`, or to `moved` or `cancelled` when it moves or cancels an event named earlier, with "
+    "(YYYY-MM-DD), its `start` and `end` as HH:MM, just as the {source} writes them, or both "
+    "empty for an event that lasts all day, the `time_zone` of those times as an IANA name like "
+    "`Europe/Amsterdam` when the {source} names one ('CET', 'London time') or, for a flight or "
+    "train, that of the place of departure, else empty, its `place` when given, "
+    "and a `confidence` from 0 to 1. Read relative dates like 'next Tuesday' "
+    "against the date of the {source}. Set `change` to `new`, or to `moved` or `cancelled` when it moves or cancels an event named earlier, with "
     "that event's title. A due date is not an event. When a todo prepares for an event, give "
     "the todo's position in `todos` (from 0) as the event's `todo`. A stay, holiday or car hire "
     "lasts all day from its `day` to its `last_day`. Give each event what to have at hand on the "
@@ -94,6 +98,17 @@ class Found:
     last_day: str | None = None
     at_hand: Mapping[str, Any] | None = None
     """What to have at hand, as the tools' inputs; wrong values left out (MTR-040.b)."""
+    time_zone: str | None = None
+    """The time zone the source names for its times (MTR-055)."""
+
+
+def _time_zone(raw: object) -> str | None:
+    """A time zone that exists; a wrong one is left out on its own."""
+    name = str(raw or "").strip()
+    try:
+        return zone(name).key if name else None
+    except EventRejected:
+        return None
 
 
 def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
@@ -130,6 +145,7 @@ def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
                 todo if isinstance(todo, int) and not isinstance(todo, bool) else None,
                 last_day,
                 clean_at_hand(e),
+                _time_zone(e.get("time_zone")),
             )
         )
     return kept

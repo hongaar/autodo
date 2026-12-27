@@ -125,9 +125,14 @@ def text(raw: bytes) -> str:
 
 
 def for_reading(raw: bytes) -> list[reading.Block]:
-    """The mail for reading (MIN-014, MIN-015)."""
+    """The mail for reading (MIN-014..016). When leaving out the clutter leaves nothing, all
+    words of the HTML part, so a mail with text is never shown without it."""
     plain, html = _parts(raw)
-    return reading.read(html, plain, _header(_message(raw), "Subject"))
+    subject = _header(_message(raw), "Subject")
+    blocks = reading.read(html, plain, subject)
+    if not blocks and html is not None:
+        return reading.read(None, html_to_text(html), subject)
+    return blocks
 
 
 def header(raw: bytes, name: str) -> str:

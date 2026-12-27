@@ -224,3 +224,16 @@ Images, scripts, styles, forms, hidden text, spacer characters, empty blocks and
 - **GIVEN** a mail whose HTML part holds a link `click here` to `javascript:alert(1)`
 - **WHEN** it is given for reading
 - **THEN** `click here` SHALL be kept as plain words, without a link
+
+### Requirement: MIN-016 A mail with text never reads as empty
+Words inside a box with font size 0 that have a size of their own SHALL NOT count as hidden text (MIN-015). When leaving out the clutter leaves nothing of the HTML part, a mail for reading SHALL hold the text part, and without a text part all words of the HTML part.
+
+#### Scenario: MIN-016.a A box with font size 0 around the text
+- **GIVEN** a mail whose HTML part holds a table cell with font size 0, with `unseen` directly in it and inside it a box with font size 13 pixels that holds `Hi Alex, your visit is booked.`
+- **WHEN** it is given for reading
+- **THEN** it SHALL hold `Hi Alex, your visit is booked.` and SHALL NOT hold `unseen`
+
+#### Scenario: MIN-016.b Only hidden text
+- **GIVEN** a mail without a text part whose HTML part holds only hidden text, `Hi Alex, your visit is booked.`
+- **WHEN** it is given for reading
+- **THEN** it SHALL hold `Hi Alex, your visit is booked.`

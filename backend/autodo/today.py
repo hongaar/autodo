@@ -679,8 +679,7 @@ class TodayService:
 
     def _events(self, view: View, first: date, last: date) -> list[Coming]:
         """Planned events in the outlook (BRF-013.c); a stay under way is not coming (EVT-013)."""
-        with self.instance.store.session() as session:
-            found = session.calendar_events(first, last, states=[EventState.PLANNED])
+        found = self.instance.events.between(first, last, [EventState.PLANNED])
         return [
             Coming(
                 e.when.day,
@@ -699,8 +698,7 @@ class TodayService:
         view = view or Everywhere()
         today = self.instance.clock().date()
         shown = [EventState.PLANNED, EventState.PROPOSED]
-        with self.instance.store.session() as session:
-            found = session.calendar_events(today, today, states=shown)
+        found = self.instance.events.between(today, today, shown)
         return [e for e in found if view.keeps(e.scope_id)]
 
     def _link_of_event(self, event_id: int) -> tuple[Place, int, str] | None:

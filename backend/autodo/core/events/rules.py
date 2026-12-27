@@ -39,7 +39,7 @@ class EventRejected(Exception):
 def zone(name: str) -> ZoneInfo:
     try:
         return ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         raise EventRejected(f"there is no time zone {name}", "time_zone") from None
 
 
@@ -105,6 +105,15 @@ def check_when(
     if ends <= starts:
         raise EventRejected("an event ends after it starts", "end", "too_small")
     return When(starts.date(), starts, ends, zone_name)
+
+
+def in_zone(when: When, zone_name: str) -> When:
+    """The same moment on the clock of ``zone_name``; an all-day event keeps its days (EVT-010)."""
+    if when.starts_at is None or when.ends_at is None:
+        return when
+    tz = zone(zone_name)
+    starts = when.starts_at.astimezone(tz)
+    return When(starts.date(), starts, when.ends_at.astimezone(tz), zone_name)
 
 
 def _text(raw: object, name: str, field: str, limit: int) -> str | None:
@@ -237,6 +246,18 @@ def at_hand_inputs(at_hand: AtHand) -> dict[str, Any]:
         if at_hand.link_label:
             found["link_label"] = at_hand.link_label
     return found
+
+
+def with_own_time(at_hand: Mapping[str, Any], own: When) -> dict[str, Any]:
+    """What to have at hand, its note led by the time as the source wrote it: ``17:15 Amsterdam``
+    (MTR-055)."""
+    assert own.starts_at is not None  # noqa: S101 - only a timed event has a time of its own
+    note = f"{own.starts_at:%H:%M} {own.zone.rsplit('/', 1)[-1].replace('_', ' ')}"
+    if at_hand.get("note"):
+        note += f" · {at_hand['note']}"
+    if len(note) > NOTE_MAX:
+        note = note[: NOTE_MAX - 1].rstrip() + "…"
+    return {**at_hand, "note": note}
 
 
 def normalise(title: str) -> str:
