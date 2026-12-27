@@ -312,7 +312,7 @@ A user SHALL be able to put away a mail in `for_reading`, which SHALL move it to
 - **THEN** it SHALL be refused as `has_card`, and the mail SHALL stay in `needs_you`
 
 ### Requirement: MTR-024 The Mail screen
-The app SHALL have a Mail place: one sentence with the counts, the four folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt. An opened mail SHALL offer `Put it away` (MTR-023) only in `for_reading`, and `Answer in your mail app`, and SHALL show its todos and question (MTR-030). Its find field SHALL search in mail (SRH-014).
+The app SHALL have a Mail place: one sentence with the counts, the four folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt. An opened mail SHALL offer `Put it away` (MTR-023) only in `for_reading`, and a way to answer it (MTR-053), and SHALL show its todos and question (MTR-030). Its find field SHALL search in mail (SRH-014).
 
 #### Scenario: MTR-024.a Reading and putting away
 - **GIVEN** the synthetic world
@@ -341,12 +341,12 @@ dismissal SHALL store the example of what stands for its mail again.
 - **THEN** the todo SHALL be open again, and the example of its mail SHALL hold `Check the new terms`
 
 ### Requirement: MTR-026 Opening a mail at its web mail
-When a mail's connection has a web mail (CON-022), the Mail API SHALL give the name of that web mail and the address that opens the mail there: for `Proton Mail` from the mail's Proton id, for `Gmail` from its Message-ID and the connection's user. Without a web mail, or without the id it needs, it SHALL give none.
+When a mail's connection has a web mail (CON-022), the Mail API SHALL give the name of that web mail and the address that opens the mail there: for `Proton Mail` from the mail's Proton id, for `Gmail` from its Message-ID and the connection's user. Without a web mail, or without the id it needs, it SHALL give none. The address for `Proton Mail` SHALL also search for the mail's bare subject, or its sender without one: only then is the id read as a mail's.
 
 #### Scenario: MTR-026.a Opened in Proton Mail
-- **GIVEN** a mail with the header `X-Pm-Internal-Id: m1-proton==` from a connection whose web mail is `Proton Mail`
+- **GIVEN** a mail `Re: Renewal 2027` with the header `X-Pm-Internal-Id: m1-proton==` from a connection whose web mail is `Proton Mail`
 - **WHEN** a user opens it
-- **THEN** the answer SHALL name `Proton Mail` with the address `https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D`
+- **THEN** the answer SHALL name `Proton Mail` with the address `https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D#keyword=renewal%202027`
 
 #### Scenario: MTR-026.b Opened in Gmail
 - **GIVEN** a mail with the Message-ID `<m1@example.com>` from a connection with user `alex@example.com` whose web mail is `Gmail`
@@ -357,6 +357,11 @@ When a mail's connection has a web mail (CON-022), the Mail API SHALL give the n
 - **GIVEN** a mail from a connection without a web mail, and a mail from a `Proton Mail` connection without `X-Pm-Internal-Id`
 - **WHEN** a user opens each
 - **THEN** neither answer SHALL hold a web mail address
+
+#### Scenario: MTR-026.d Opened in Proton Mail without a subject
+- **GIVEN** a mail without a subject from `alex@example.com`, with the header `X-Pm-Internal-Id: m2-proton==`, from a connection whose web mail is `Proton Mail`
+- **WHEN** a user opens it
+- **THEN** the answer SHALL name `Proton Mail` with the address `https://mail.proton.me/u/0/all-mail/m2-proton%3D%3D#keyword=alex%40example.com`
 
 ### Requirement: MTR-027 An opened mail reads well
 An opened mail SHALL show its text for reading as headings, paragraphs, lists and labels with their values. A link SHALL show its own words with an outbound mark, name its site when pointed at, and open in a new tab without telling the site where it came from. It SHALL show `In short` only when the mail has a gist, and `Open in <web mail>` when the API gives that address. Nothing in it SHALL scroll sideways.
@@ -681,3 +686,16 @@ After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the 
 - **GIVEN** a mail that needs review, opened over Mail or over Today
 - **WHEN** a user presses `Nothing, put it away`, and then Undo
 - **THEN** the opened mail SHALL close without an error, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, and after Undo the line SHALL be gone and the mail SHALL ask its question again
+
+### Requirement: MTR-053 Answering a mail
+An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer in <web mail>`, which opens the mail there, when the API gives that address, and otherwise `Answer in your mail app`, which starts a new message to its sender.
+
+#### Scenario: MTR-053.a Answering at the web mail
+- **GIVEN** a mail whose address at `Proton Mail` the API gives, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in Proton Mail` with that address, and no `Answer in your mail app`
+
+#### Scenario: MTR-053.b Answering without a web mail
+- **GIVEN** a mail without a web mail address, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in your mail app`, a new message to the sender with the subject after `Re:`

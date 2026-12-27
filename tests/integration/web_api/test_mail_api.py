@@ -1,6 +1,6 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b/c, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b,
+MTR-020.a/b, MTR-021.a/b/c, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c/d, MTR-030.a/b,
 MTR-033.a/b/c, MTR-042.a, MTR-045.a/b, BRF-019.a.
 Synthetic only: example.com senders.
 """
@@ -476,13 +476,24 @@ def _webmail(m: Mail, webmail: str) -> None:
 @pytest.mark.spec("MTR-026.a")
 def test_opened_in_proton_mail(m: Mail) -> None:
     _webmail(m, "proton")
-    m.t.deliver("Proton", headers={"X-Pm-Internal-Id": "m1-proton=="})
+    m.t.deliver("Re: Renewal 2027", headers={"X-Pm-Internal-Id": "m1-proton=="})
     m.t.sweep()
-    found = m.client.get(f"/api/mail/{m.id('Proton')}").json()
+    found = m.client.get(f"/api/mail/{m.id('Re: Renewal 2027')}").json()
     assert found["webmail"] == {
         "name": "Proton Mail",
-        "url": "https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D",
+        "url": "https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D#keyword=renewal%202027",
     }
+
+
+@pytest.mark.spec("MTR-026.d")
+def test_opened_in_proton_mail_without_a_subject(m: Mail) -> None:
+    _webmail(m, "proton")
+    m.t.deliver("", sender="Alex <alex@example.com>", headers={"X-Pm-Internal-Id": "m2-proton=="})
+    m.t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('')}").json()
+    assert found["webmail"]["url"] == (
+        "https://mail.proton.me/u/0/all-mail/m2-proton%3D%3D#keyword=alex%40example.com"
+    )
 
 
 @pytest.mark.spec("MTR-026.b")

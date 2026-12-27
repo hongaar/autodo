@@ -275,8 +275,8 @@ function Pieces({ theme }: { theme: string }) {
             {
               key: "answer",
               icon: "arrow-bend-up-left",
-              label: t("side.answer"),
-              href: "mailto:info@example.com",
+              label: t("side.answer.web", { name: "Proton Mail" }),
+              href: "https://mail.proton.me/",
             },
           ]}
         />

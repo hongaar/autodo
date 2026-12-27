@@ -269,7 +269,7 @@ also the area it is for, and its answers SHALL say what each does. When it rests
 - **THEN** its card SHALL have the answers `Leave it out` and `It is a subscription`, and no `Yes` or `No`
 
 ### Requirement: BRF-019 The mail inside its todo
-An opened todo that follows up a mail SHALL show that mail under `The mail it came from`: its sender, date and subject, and the first two blocks of its text with `Show the whole mail`. `Related` SHALL offer the mail on the web, where its mailbox names a web mail, and `Answer in your mail app`. It SHALL NOT link to the mail in Mail, and SHALL NOT list what autodo read in it.
+An opened todo that follows up a mail SHALL show that mail under `The mail it came from`: its sender, date and subject, and the first two blocks of its text with `Show the whole mail`. `Related` SHALL offer the mail on the web, where its mailbox names a web mail, and a way to answer it (MTR-053). It SHALL NOT link to the mail in Mail, and SHALL NOT list what autodo read in it.
 
 #### Scenario: BRF-019.a The mail it came from, inside the todo
 - **GIVEN** the open todo `Sign the daycare renewal`, following up the mail `Renewal 2027` from `De Kleine Beer` with three paragraphs

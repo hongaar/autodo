@@ -110,7 +110,7 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
    under it says "The mail came from …" with a small warning icon and heavier words; no box, no red.
 3. **The mail it came from.** For a todo from a mail: the mail itself, its sender, date and subject on top,
    then the start of its text with "Show the whole mail". No link to the mail: it is right here.
-4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
+4. **Related.** The papers and payments it came from, the mail on the web and "Answer in Proton Mail" (or "in your mail app").
 5. "Improve this", with a graduation cap: it unfolds the choices on the card itself (see "Change this from
    where you are"). On a todo from a mail, "Don't make todos like this" is the first choice in it (autodo was
    wrong; it drops the card and learns). Any other card has "This isn't for me" in the row under it: it drops the card

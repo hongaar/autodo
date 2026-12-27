@@ -43,7 +43,7 @@ def test_mail_in_its_folders_and_in_one_area(world: World) -> None:
     expect(page.get_by_role("list", name="Needs you").get_by_role("listitem")).to_have_count(1)
 
 
-@pytest.mark.spec("MTR-022.a", "MTR-023.b")
+@pytest.mark.spec("MTR-022.a", "MTR-023.b", "MTR-053.b")
 def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     page = world.open("/mail")
     page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
@@ -176,7 +176,9 @@ def test_a_shops_mail_reads_well(world: World) -> None:
         expect(opened.locator("[data-mail-pair]").first).to_contain_text("Arriving")
         expect(opened.locator("[data-mail-pair]").first).to_contain_text("Tuesday 15 December")
         expect(opened.get_by_role("link", name="Open in Proton Mail")).to_have_attribute(
-            "href", "https://mail.proton.me/u/0/all-mail/world-parcel%3D%3D"
+            "href",
+            "https://mail.proton.me/u/0/all-mail/world-parcel%3D%3D"
+            "#keyword=your%20parcel%20is%20on%20its%20way",
         )
         sideways = opened.evaluate(
             "el => [el, ...el.querySelectorAll('*')].some(e => e.scrollWidth > e.clientWidth + 1"

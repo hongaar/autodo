@@ -265,6 +265,7 @@
   "side.question": "A question for you",
   "side.webmail": "Open in {name}",
   "side.answer": "Answer in your mail app",
+  "side.answer.web": "Answer in {name}",
   "action.three_days": "In three days",
   "side.change": "Improve this",
   "sort.noise": "Put away",
