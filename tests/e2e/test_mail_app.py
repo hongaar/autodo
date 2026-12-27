@@ -36,6 +36,29 @@ def test_reading_and_putting_away(app: App, browser: Browser, viewport: dict[str
     context.close()
 
 
+@pytest.mark.spec("MTR-048.a")
+@pytest.mark.parametrize("viewport", [PHONE, WIDE], ids=["phone", "wide"])
+def test_putting_away_from_the_card(app: App, browser: Browser, viewport: dict[str, int]) -> None:  # noqa: F811
+    context = new_context(browser, viewport=viewport)
+    page = log_in(context, app.url, "/mail")
+    page.get_by_role("radio", name=re.compile("For reading")).click()
+    row = page.get_by_role("listitem").filter(has_text="The museum trip is on 17 December")
+    button = row.get_by_role("button", name="Put it away")
+    # The words of the card and its caret keep clear of the button.
+    box = button.bounding_box()
+    text = row.get_by_text(re.compile("The museum trip")).bounding_box()
+    assert box is not None and text is not None
+    assert box["y"] >= text["y"] + text["height"]
+    button.click()
+    expect(page.get_by_role("status")).to_contain_text("De Regenboog: Weekly letter, group 5.")
+    expect(row).to_have_count(0)
+    expect(page.locator("[data-opened]")).to_have_count(0)
+    expect(page.locator("[data-row-away]")).to_have_count(1)
+    page.get_by_role("button", name="Undo").click()
+    expect(row).to_be_visible()
+    context.close()
+
+
 @pytest.mark.spec("MTR-042.b")
 def test_putting_all_away(app: App, browser: Browser) -> None:  # noqa: F811
     context = new_context(browser, viewport=WIDE)

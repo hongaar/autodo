@@ -22,6 +22,7 @@ class MailRow(Model):
     area: int | None
     sender: str
     at: datetime
+    subject: str
     summary: str
     on_today: bool
     """It has a card on Today now."""

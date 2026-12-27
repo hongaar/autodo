@@ -6939,7 +6939,7 @@
     },
     "MTR-023.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_put_away_and_back": "d51602b030225566",
+        "tests/e2e/whole/test_daily.py::test_put_away_and_back": "c3dd96dd9fecd6eb",
         "tests/integration/web_api/test_mail_api.py::test_put_away_and_back": "8080669231d13c58"
       },
       "text": "2b0905e75039f453"
@@ -7300,7 +7300,7 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "258acc5ce0751a97"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "b57e09c272f86021"
       },
       "text": "9eb0346804dc7b85"
     },
@@ -7329,6 +7329,13 @@
         "frontend/src/screens/mail/Mail.test.tsx::answering that it is nothing closes the mail, and Undo asks again": "bd148f06db36c0e2"
       },
       "text": "05f5fb1597fb962a"
+    },
+    "MTR-048.a": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::putting a mail away from its card, and Undo": "71d980a573463704",
+        "tests/e2e/test_mail_app.py::test_putting_away_from_the_card": "7384fbf02f49d984"
+      },
+      "text": "95d5a157c9fb9d37"
     },
     "MTR-053.a": {
       "tests": {
