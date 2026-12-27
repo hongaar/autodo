@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 
 import pytest
 
 from autodo.core.health import Status
-from autodo.core.vault import HEADER_NAME
+from autodo.core.vault import HEADER_NAME, PasskeySlot
 from autodo.health import HealthService, distinct_filesystems
 from tests.fixtures.cloud import fake_google
 from tests.fixtures.instance import Claimed, claim
@@ -100,6 +101,69 @@ def test_expired_cloud_sign_in_fails_with_a_link(claimed: Claimed) -> None:
     assert result.status is Status.FAIL
     assert "sign in again" in result.summary
     assert "Connections" in result.hint
+
+
+def _connected_with_passkeys(claimed: Claimed) -> PasskeySlot:
+    """Cloud storage and two passkeys; returns the first."""
+    instance = claimed.instance
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
+    made = [
+        instance.vault.add_passkey(
+            instance.keys,
+            PasskeySlot(
+                id=f"passkey-{label}",
+                user="alex",
+                credential_id=secrets.token_bytes(16),
+                public_key=secrets.token_bytes(77),
+                sign_count=0,
+                host="autodo.example.com",
+                label=label,
+                added="2026-12-01T09:00:00+00:00",
+                last_used=None,
+                prf_salt=secrets.token_bytes(32),
+                nonce=b"",
+                wrapped=b"",
+            ),
+            secrets.token_bytes(32),
+        )
+        for label in ("laptop", "phone")
+    ]
+    return made[0]
+
+
+@pytest.mark.spec("HLT-008.c")
+def test_a_login_being_noted_is_no_problem(
+    claimed: Claimed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slot = _connected_with_passkeys(claimed)
+    instance = claimed.instance
+    during: list[tuple[Status, str]] = []
+    upload = instance.cloud.header_changed
+
+    def slow_upload(header: bytes) -> None:
+        """The checks run while the note is still on its way to the cloud folder."""
+        result = HealthService(instance).run().results[0]
+        during.append((result.status, result.summary))
+        upload(header)
+
+    monkeypatch.setattr(instance.cloud, "header_changed", slow_upload)
+    instance.vault.update_passkey(slot.id, 1, "2026-12-27T00:03:00+00:00")
+    [(status, summary)] = during
+    assert status is Status.OK, summary
+
+
+@pytest.mark.spec("HLT-008.b")
+@pytest.mark.parametrize("cloud", ["without the passkey", "unreadable"])
+def test_a_cloud_header_that_unlocks_something_else_fails(claimed: Claimed, cloud: str) -> None:
+    slot = _connected_with_passkeys(claimed)
+    instance = claimed.instance
+    header = instance.vault.header().without_passkey(slot.id).to_bytes()
+    instance.cloud.backend().put("vault.json", b"{}" if cloud == "unreadable" else header)
+    result = HealthService(instance).run().results[0]
+    assert result.status is Status.FAIL
+    assert "vault.json in Google Drive differs" in result.summary
 
 
 def test_distinct_filesystems_dedupes(tmp_path: Path) -> None:

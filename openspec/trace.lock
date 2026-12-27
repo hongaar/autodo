@@ -4331,12 +4331,19 @@
     },
     "HLT-008.b": {
       "tests": {
+        "tests/integration/test_health_service.py::test_a_cloud_header_that_unlocks_something_else_fails": "acd8d7f563283047",
         "tests/integration/test_health_service.py::test_expired_cloud_sign_in_fails_with_a_link": "fdaca1af5dc09417",
         "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
         "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
         "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "11a3456045096515"
       },
       "text": "8d59bd81b47979e9"
+    },
+    "HLT-008.c": {
+      "tests": {
+        "tests/integration/test_health_service.py::test_a_login_being_noted_is_no_problem": "af026bf23c471ef2"
+      },
+      "text": "6f950b8dc543ee2e"
     },
     "HLT-010.a": {
       "tests": {
@@ -11729,7 +11736,7 @@
     },
     "WWW-016.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_a_long_block_starts_closed": "2cb8f11e80d400c8"
+        "tests/devtools/test_site.py::test_a_long_block_starts_closed": "eb847d192c92b3ba"
       },
       "text": "6cc2567a9f3785a0"
     },
