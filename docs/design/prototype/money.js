@@ -46,12 +46,14 @@ class Component extends DCLogic {
   }
   /** The subscriptions under the name you gave them; `bank` keeps the name the bank says. */
   named(s) { return this.subs().map((x) => ({ ...x, bank: x.who, who: s.names[x.id] || x.who, what: s.names[x.id] ? '' : x.what })); }
+  /** A payment under the name you gave its subscription (#571). */
+  whoOf(m, s) { const x = this.named(s).find((y) => y.bank === m.who && y.bank !== y.who); return x ? { ...m, who: x.who, bank: m.who } : m; }
   nameVals(o, s) {
     const done = (text, names) => this.put({ naming: false, names, said2: { text, prev: s.names } });
     return {
       subRenamed: !!s.names[o.id], subBank: o.bank, naming: !!s.naming, notNaming: !s.naming, newName: s.newName ?? o.who,
       setName: (e) => this.put({ newName: e.target.value }), startName: () => this.put({ naming: true, newName: o.who, said2: null }), stopName: () => this.put({ naming: false }),
-      saveName: () => { const n = (s.newName || '').trim(); const names = { ...s.names }; if (n && n !== o.bank) names[o.id] = n; else delete names[o.id]; done(names[o.id] ? 'You call it ' + n + ' now.' : 'It has the bank’s name again.', names); },
+      saveName: () => { const n = (s.newName || '').trim(); const names = { ...s.names }; if (n && n !== o.bank) names[o.id] = n; else delete names[o.id]; done(names[o.id] ? 'You call it ' + n + ' now.' : 'It is called ' + o.bank + ' again.', names); },
       nameDone: !!s.said2, nameSaid: s.said2 ? s.said2.text : '', undoName: () => this.put({ names: s.said2.prev, said2: null })
     };
   }
@@ -189,7 +191,7 @@ class Component extends DCLogic {
     })[open.catFrom];
     const done = s.catSaid[open.id];
     const pick = (cid, name, extra) => {
-      const same = this.moves().filter((m) => m.who === open.who);
+      const same = this.moves().filter((m) => m.who === (open.bank || open.who));
       const recat = { ...s.recat }; same.forEach((m) => { recat[m.id] = cid; });
       const earlier = open.who === 'Supermarkt Groen' ? 6 : 2;
       this.put({ ...(extra || {}), recat, catPicking: false, newCat: '', catSaid: { ...s.catSaid, [open.id]: { text: name + '. Every payment to ' + open.who + ' goes here now, and the ' + earlier + ' earlier ones too.', prev: { ...s.recat } } } });
@@ -332,7 +334,8 @@ class Component extends DCLogic {
     add('worth', eur(worth), 'is what you have all together, ' + round(change) + ' more than a month ago.', accs.map((a) => [a.name, eur(a.bal)]));
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
     const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || this.catOf(m, s) === s.cat));
-    const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
+    const found = s.open ? this.moves().find((m) => m.id === s.open) : null;
+    const open = found ? this.whoOf(found, s) : null;
     const sub = s.sub ? this.named(s).find((x) => x.id === s.sub) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
@@ -343,7 +346,7 @@ class Component extends DCLogic {
       accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen, catListOpen: false }),
       accName: s.acc ? accName(s.acc) : 'All accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
       accDot: s.acc ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : '#FF6F91',
-      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; const what = f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what; return { hasWhat: !!what, cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
+      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; const what = f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what; return { hasWhat: !!what, cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: this.whoOf(m, s).who, date: m.date, what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
         hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
         hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
       subRows: subs.map((x) => ({ strip: (s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[x.area] : 'transparent'), who: x.who, what: x.what, when: ({ month: 'every month', quarter: 'every quarter', year: 'every year' })[x.per] + ' · next ' + x.next, amt: eur(x.amt), tag: x.isNew ? 'New' : x.was ? 'Went up' : (x.cancel && x.per !== 'month') ? 'Cancel by ' + x.cancel.replace(/ \d{4}$/, '') : x.contract ? (x.contract.fixed ? 'Fixed until ' + x.contract.fixed.replace(/ \d{4}$/, '') : 'Runs on monthly') : '', hasTag: !!(x.isNew || x.was || (x.cancel && x.per !== 'month') || x.contract), ring: s.sub === x.id ? ink : 'transparent', open: () => this.put({ sub: x.id, open: null, closing: false, dating: false, terming: false, naming: false, said2: null }) })),
@@ -366,7 +369,7 @@ class Component extends DCLogic {
       ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
-      openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
+      openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.bank || open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
       openFiled: open ? open.filed : ''
     };
   }
