@@ -320,3 +320,37 @@ task that an update is wanted: which version comes, and how, is up to the NAS.
 ::: with bridge
 - Anyone with administrator rights on the NAS can read Bridge's session and the mail it keeps.
 :::
+
+## Uninstall me {#uninstall}
+
+Only taking a break? Open **Project**, then `autodo`, then **Action**, then **Stop**. Everything stays, and **Start**
+brings me back.
+
+To remove me and my data from the NAS for good:
+
+1. Think you may come back? Make a last [backup in your cloud storage](/docs/cloud-storage/#when) and keep your recovery
+   sheet. After step 4 they are the only way to get your data back.
+2. If you [let me update at night](#nightly), delete the task `Update autodo` in DSM's **Control Panel**, **Task
+   Scheduler**.
+3. In **Container Manager**, open **Project**, then `autodo`. Choose **Action**, then **Stop**, and then **Action**, then
+   **Delete**.
+4. Delete the volumes, which hold my data, with a DSM task that you run once. In **Control Panel**, **Task
+   Scheduler**, choose **Create**, **Triggered Task**, **User-defined script**. Choose the user `root`, untick
+   **Enabled**, and paste this under **Task Settings**. Then select the task, choose **Run**, and delete the task.
+
+```
+PATH=$PATH:/usr/local/bin
+docker volume rm -f autodo_state autodo-before-update
+::: with ollama
+docker volume rm -f autodo_ollama
+:::
+::: with bridge
+docker volume rm -f autodo_protonmail
+:::
+```
+
+5. Under **Image** in Container Manager, delete `ghcr.io/hongaar/autodo` and the images of the other services. In
+   **File Station**, delete the folder `docker/autodo`.
+
+The names in step 4 are right when the project is called `autodo`, as in this guide. Your mail stays in your mailbox. For
+your cloud storage, Tailscale and your devices, see [What stays elsewhere](/docs/getting-started/#uninstall-elsewhere).

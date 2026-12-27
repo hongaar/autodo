@@ -87,6 +87,27 @@ again.
 No **Update** button? It shows only at `https://localhost`, on the computer I run on. From another device, or when I run
 in WSL, run `autodo upgrade` on that computer. On a NAS, [let me update at night](/docs/nas/#nightly).
 
+## Uninstall me {#uninstall}
+
+On a NAS, follow [Uninstall me](/docs/nas/#uninstall) there. On a computer, choose what should happen to your data:
+
+- **Keep it:** run `autodo uninstall`. I'm gone, and my data stays on this computer in the volume `autodo-state`. When
+  you install me again, I carry on with it.
+- **Remove it too:** run `autodo uninstall --purge`, and type `autodo` when it asks. This can't be undone. Only a
+  [backup in your cloud storage](/docs/cloud-storage/), together with your password or recovery key, brings the data
+  back.
+
+### What stays elsewhere {#uninstall-elsewhere}
+
+Neither touches anything outside autodo. Your mail stays in your mailbox. Remove the rest yourself if you don't want it
+anymore:
+
+- **Cloud storage:** the folders with your backup and your papers. Keep them if you may come back, or if another
+  computer still uses them.
+- **Papers on this computer:** the folder with the readable copy, if you chose one.
+- **Tailscale:** the machines `autodo` and `autodo-feed`, and the key, in the Tailscale admin console.
+- **Your devices:** the installed app, and my certificate where you trusted it.
+
 ## Without the autodo command {#by-hand}
 
 You can also run me with Docker or Podman yourself:
@@ -103,3 +124,4 @@ Use the tag `next` instead of `stable` for the previews.
 - Keep `127.0.0.1:` in front of the port unless you want me on the home network.
 - `docker logs autodo` shows the setup code. To upgrade, pull the new image and run the same command again; the
   volume keeps your data.
+- To uninstall, run `docker rm -f autodo`. That keeps your data. `docker volume rm autodo-state` deletes it for good.
