@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from autodo.adapters.llm.fake import FakeModel
+from autodo.ports.llm import EmbedAnswer, EmbedRequest, Unreachable
 from tests.fixtures.search import Searching, searching
 
 CARS = ("car", "insurance", "vehicle", "policy")
@@ -117,3 +118,58 @@ def test_sensitive_facts_are_never_embedded(s: Searching) -> None:
     sent = model.embedded_texts()
     assert any("Alarm serviced in May" in t for t in sent)
     assert not any("4321" in t for t in sent)
+
+
+@pytest.mark.spec("SRH-021.a")
+def test_a_slow_local_model_works_in_short_turns(
+    s: Searching, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = s.scope()
+    model = embedder(s)
+    run_embed(s)  # whatever a new instance holds, so that only the todos are left
+    model.embedded.clear()
+    todos = {s.todo(home.id, f"Task {n}") for n in range(10)}
+    now = [0.0]
+    answer = model.embed
+
+    def slow(request: EmbedRequest) -> EmbedAnswer:
+        now[0] += 10.0 * len(request.texts)
+        return answer(request)
+
+    monkeypatch.setattr(model, "embed", slow)
+    monkeypatch.setattr(s.instance.search, "monotonic", lambda: now[0])
+    assert run_embed(s) == "embedded 6 items; the rest at the next run"
+    first = {i for i, _ in vectors(s)} & todos
+    assert len(first) == 6
+    assert run_embed(s) == "embedded 4 items"
+    assert todos <= {i for i, _ in vectors(s)}
+    assert [len(r.texts) for r in model.embedded] == [1] * 10
+    assert len(set(model.embedded_texts())) == 10
+
+
+@pytest.mark.spec("SRH-021.b")
+def test_a_failing_text_does_not_hold_up_the_others(
+    s: Searching, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = s.scope()
+    model = embedder(s)
+    run_embed(s)
+    first, *others = [s.todo(home.id, f"Task {n}") for n in range(3)]
+    sent: list[str] = []
+    answer = model.embed
+
+    def picky(request: EmbedRequest) -> EmbedAnswer:
+        sent.extend(request.texts)
+        if "Task 0" in request.texts[0]:
+            raise Unreachable("no answer in time")
+        return answer(request)
+
+    monkeypatch.setattr(model, "embed", picky)
+    assert run_embed(s).startswith("embedded 0 items")
+    run_embed(s)
+    embedded = {i for i, _ in vectors(s)}
+    assert set(others) <= embedded
+    assert first not in embedded
+    sent.clear()
+    run_embed(s)
+    assert [t for t in sent if "Task 0" in t] == sent != []

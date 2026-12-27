@@ -8,6 +8,7 @@ the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, 
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -46,6 +47,10 @@ VERSION_SETTING = "search.index_version"
 EMBED_JOB = "search-embed"
 EMBED_WORKLOAD = "index.embed"
 EMBED_BATCH = 32
+"""Texts per call to an online model. A model on this computer gets one, so a slow one finishes
+within the call's time and every finished text is kept (SRH-021.a)."""
+EMBED_TURN_S = 60.0
+"""How long one run keeps a model on this computer busy; the next run goes on (SRH-021.a)."""
 QUERY_TIMEOUT_S = 5.0
 LIMIT = 50
 TOOL_LIMIT = 20
@@ -108,6 +113,9 @@ def _plain(snippet: str) -> str:
 class SearchService:
     def __init__(self, instance: Instance) -> None:
         self.instance = instance
+        self.monotonic: Callable[[], float] = time.monotonic
+        self._failed: set[int] = set()
+        """Items whose last embedding call failed: they wait until the others are done."""
 
     def _session(self):
         return self.instance.store.session()
@@ -336,18 +344,28 @@ class SearchService:
         done = 0
         chosen = self.instance.llm.chosen_embedding()
         model_key = "" if chosen is None else chosen.key
+        local = chosen is not None and chosen.is_local
+        started = self.monotonic()
         while not interrupted():
+            if local and self.monotonic() - started >= EMBED_TURN_S:
+                return f"embedded {done} items; the rest at the next run"
             with self._session() as session:
-                pending = session.search_to_embed(model_key, EMBED_BATCH)
+                pending = session.search_to_embed(
+                    model_key, 1 if local else EMBED_BATCH, self._failed
+                )
                 sources = session.search_embed_sources(pending)
             if not pending:
+                # only failed ones are left: the next run tries them again (SRH-021.b)
+                self._failed.clear()
                 break
             texts = [embed_text(*sources[i][1:]) for i in pending]
             try:
                 got = gateway.embed(EMBED_WORKLOAD, texts, "job:" + EMBED_JOB)
             except GatewayError as exc:
+                self._failed.update(pending)
                 return f"embedded {done} items; then {exc.kind}"
             if not isinstance(got, Embedded):
+                self._failed.update(pending)
                 return f"embedded {done} items; then waiting: {got.reason}"
             with self._session() as session:
                 for item_id, vector in zip(pending, got.vectors, strict=True):

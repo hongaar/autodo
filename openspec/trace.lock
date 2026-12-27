@@ -9575,6 +9575,18 @@
       },
       "text": "d85578b56a8db2fb"
     },
+    "SRH-021.a": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_a_slow_local_model_works_in_short_turns": "9e5e4f4537ea9a45"
+      },
+      "text": "13dd16bd2bfaa859"
+    },
+    "SRH-021.b": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_a_failing_text_does_not_hold_up_the_others": "a8a7f7f8fc9c505b"
+      },
+      "text": "48d96e33f5f1172d"
+    },
     "STO-001.a": {
       "tests": {
         "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c"
