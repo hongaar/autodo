@@ -22,7 +22,10 @@ export function picture(of: HTMLElement): Picture {
     const twin = copies[i] as HTMLElement;
     if (node.scrollTop || node.scrollLeft) scrolled.push([twin, node.scrollLeft, node.scrollTop]);
     if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) {
-      (twin as HTMLInputElement).value = node.value;
+      // A page may not write the name of a chosen file, only hand over the file itself.
+      if (node instanceof HTMLInputElement && node.type === "file")
+        (twin as HTMLInputElement).files = node.files;
+      else (twin as HTMLInputElement).value = node.value;
       // Two radio buttons with one name cannot both be chosen: the copy would take the choice.
       twin.removeAttribute("name");
     }
