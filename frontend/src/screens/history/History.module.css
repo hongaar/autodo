@@ -1,5 +1,5 @@
 /*
- * Where an item is and what happened to it (ACT-018.a, #461), opened in a side sheet's foot: smaller words in the
+ * What happened to an item (ACT-018), opened in a side sheet's foot: smaller words in the
  * stock's own ink at 80%, which keeps 4.5:1 on every stock and at night (UIX-024).
  */
 .fine {
@@ -21,25 +21,41 @@
   margin: 0;
 }
 
-.steps {
+.day {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+/* Each day after the first thing in the fine print, below a fainter rule. */
+.fine > * + .day {
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.day h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The times share one column, as wide as the widest: `09:21`, or `9:21 AM`. */
+.steps {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The steps under the place line, below a fainter rule. */
-.where + .steps {
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-}
-
 .step {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
-  gap: 12px;
 }
 
 /* Put back: struck through, in the same ink, so the words keep their contrast. */
@@ -48,13 +64,14 @@
 }
 
 .when {
-  display: flex;
-  flex: 0 0 88px;
-  flex-direction: column;
   white-space: nowrap;
   font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.5;
+}
+
+/* A time the step above has already: kept for a screen reader, not shown. */
+.when[data-again] {
+  opacity: 0;
 }
 
 .text {
@@ -73,15 +90,17 @@
   font-size: 13px;
 }
 
-.marks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
+.back {
+  white-space: nowrap;
+}
+
+.back .link {
+  margin-left: 8px;
 }
 
 .learned {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 4px;
   padding: 2px 6px;
@@ -93,11 +112,10 @@
   text-transform: uppercase;
 }
 
-/* A quiet link in the fine print: the section's ink, underlined. */
+/* A quiet link after its sentence: the section's ink, underlined, pressed on a taller spot than its words. */
 .fine .link {
-  align-self: flex-start;
-  min-height: 40px;
-  padding: 4px 0;
+  margin-block: -8px;
+  padding: 8px 0;
   background: none;
   border: none;
   color: inherit;

@@ -7,12 +7,14 @@ codes; the frontend writes the sentences (ADR 0018).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.core import tuning as tu
-from autodo.core.archive.fields import FILED_FROM
+from autodo.core.archive.fields import FILE, FILED_FROM
+from autodo.core.archive.folders import Tree
+from autodo.core.mail import triage as tr
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.assistant import ASSISTANT, Action, State
@@ -21,6 +23,8 @@ from autodo.scopes import ActionRefused
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession as Session
     from autodo.instance import Instance
+    from autodo.ports.scopes import Item
+    from autodo.ports.store import AuditEvent
 
 AUTODO = "autodo"
 MADE_FROM = (FOLLOWS_UP, FILED_FROM, PAYS)
@@ -93,22 +97,33 @@ class History:
             scope = session.get_scope(item.scope_id)
             actions = self._actions(session, item_id, item.kind)
             again = {a.restores: a for a in actions if a.restores is not None}
-            steps = [*self._links(session, item_id), *self._triage(session, item_id, item.scope_id)]
-            shown = {a.id: s for a in actions if (s := self._action(a, again)) is not None}
+            events = session.list_events(0, EVENTS, subject=str(item_id), codes=ITEM_CODES)
+            steps = [*self._links(session, item_id), *self._triage(session, item, events)]
+            shown = {a.id: s for a in actions if (s := self._action(session, a, again)) is not None}
             steps += shown.values()
             steps += [
                 Step(
                     f"e{e.id}", e.at, who(e.actor), e.code, {k: str(v) for k, v in e.facts.items()}
                 )
-                for e in session.list_events(0, EVENTS, subject=str(item_id), codes=ITEM_CODES)
+                for e in events
             ]
+            triage = session.triage(item_id)
+            answered = any(e.code == "mail.category" for e in events)
+            said = {triage.reason} if answered and triage and triage.reason else set[str]()
+            # A user added the paper, so its filing is no step of autodo: the first step names it.
+            filing = next((a for a in actions if a.tool == FILE and a.actor != ASSISTANT), None)
+            placed = self._named(session, filing) if filing else {}
+            why = filing.reason if filing else ""
         made = any(
             a.id in shown and a.item_id == item_id and a.tool.endswith(".create") for a in actions
         )
         if not made:
-            facts = {"kind": item.kind, "area": scope.name if scope else ""}
-            steps.append(Step(f"i{item_id}", item.created_at, who(item.created_by), "came", facts))
-        return sorted(steps, key=_order, reverse=True)
+            moved = [e for e in events if e.code == "item.moved"]
+            area = str(moved[-1].facts["old"]) if moved else scope.name if scope else ""
+            facts = {"kind": item.kind, "area": area, **placed}
+            by = who(item.created_by)
+            steps.append(Step(f"i{item_id}", item.created_at, by, "came", facts, why))
+        return _said_once(sorted(steps, key=_order, reverse=True), said)
 
     def _actions(self, session: Session, item_id: int, kind: str) -> list[Action]:
         found = {a.id: a for a in session.actions(item_id=item_id, limit=EVENTS)}
@@ -118,7 +133,7 @@ class History:
                     found[a.id] = a
         return list(found.values())
 
-    def _action(self, action: Action, again: dict[int, Action]) -> Step | None:
+    def _action(self, session: Session, action: Action, again: dict[int, Action]) -> Step | None:
         """autodo's action as a step, as the receipt has it (ACT-009, ACT-017)."""
         tool = self.instance.assistant.tools.get(action.tool)
         if tool is None or not tool.kind_of_action or action.actor != ASSISTANT:
@@ -132,12 +147,26 @@ class History:
             action.decided_at or action.created_at,
             AUTODO,
             "action",
-            {"name": tool.name_code},
+            {"name": tool.name_code, **self._named(session, action)},
             action.reason,
             how="asked" if action.decided_by is not None else "own",
             undo=undo,
             action=action.id,
         )
+
+    def _named(self, session: Session, action: Action) -> dict[str, str]:
+        """What the action's sentence names: the label, or the folder it put the item in."""
+        result = action.result or {}
+        if action.tool == tr.LABEL:
+            return {"label": str(action.inputs["label"])}
+        if action.tool == tr.MOVE and result.get("to"):
+            return {"folder": str(result["to"])}
+        if "folder_id" in result:
+            names = self.instance.archive.subject_names(session)
+            tree = Tree(session.folders(action.scope_id), names)
+            folder = result["folder_id"]
+            return {"folder": tree.path(folder)} if folder is None or folder in tree.folders else {}
+        return {}
 
     def _links(self, session: Session, item_id: int) -> list[Step]:
         steps: list[Step] = []
@@ -158,31 +187,30 @@ class History:
             steps.append(Step(f"l{link.id}", link.created_at, who(link.created_by), code, facts))
         return steps
 
-    def _triage(self, session: Session, item_id: int, scope_id: int) -> list[Step]:
-        triage = session.triage(item_id)
-        if triage is None or triage.category is None or triage.triaged_at is None:
+    def _triage(self, session: Session, item: Item, events: list[AuditEvent]) -> list[Step]:
+        """What autodo decided by itself: a user's answer since then is a step of its own."""
+        triage = session.triage(item.id)
+        if triage is None or triage.triaged_at is None:
             return []
-        mail = session.get_mail(item_id)
+        answers = [e for e in events if e.code == "mail.category"]
+        category = triage.category or tr.REVIEW
+        reason, at = triage.reason or "", triage.triaged_at
+        if answers:
+            first = answers[-1]
+            category, reason = str(first.facts["old"]), str(first.facts.get("reason", ""))
+            tries = session.attempts_for([triage.call_id]) if triage.call_id else []
+            at = tries[-1].at if tries else item.created_at
+        mail = session.get_mail(item.id)
         sender = tu.address(mail.sender) if mail is not None else ""
-        since = triage.triaged_at - timedelta(days=EXAMPLE_DAYS)
+        since = at - timedelta(days=EXAMPLE_DAYS)
         learned = sum(
             1
-            for e in session.examples([scope_id], TRIAGE)
-            if sender and e.sender == sender and e.item_id != item_id
-            if since <= e.created_at <= triage.triaged_at
+            for e in session.examples([item.scope_id], TRIAGE)
+            if sender and e.sender == sender and e.item_id != item.id
+            if since <= e.created_at <= at
         )
-        facts = {"category": triage.category}
-        return [
-            Step(
-                f"t{item_id}",
-                triage.triaged_at,
-                AUTODO,
-                "triaged",
-                facts,
-                triage.reason or "",
-                learned,
-            )
-        ]
+        facts = {"category": category}
+        return [Step(f"t{item.id}", at, AUTODO, "triaged", facts, reason, learned)]
 
     # ── Put it back, and back again (ACT-017) ───────────────────────────────
     def put_back(self, by: str, item_id: int, action_id: int) -> None:
@@ -218,6 +246,16 @@ ORDER = {"came": 0, "from": 1, "triaged": 2, "made": 3}
 
 def _order(step: Step) -> tuple[datetime, int, int]:
     return (step.at, ORDER.get(step.code, 4), int(step.id[1:]))
+
+
+def _said_once(steps: list[Step], said: set[str]) -> list[Step]:
+    """Each reason on the oldest step that gives it, and none that ``said`` has: what a user's own
+    answer says (ACT-019)."""
+    found: list[Step] = []
+    for step in reversed(steps):
+        found.append(replace(step, reason="") if step.reason in said else step)
+        said.add(step.reason)
+    return found[::-1]
 
 
 def _current(action: Action, again: dict[int, Action]) -> Action:

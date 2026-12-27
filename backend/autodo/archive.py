@@ -165,7 +165,7 @@ class ArchiveService:
 
     # ── folders (ARC-009, ARC-023) ──────────────────────────────────────────
     @staticmethod
-    def _subject_names(session: SqliteSession) -> dict[int, str]:
+    def subject_names(session: SqliteSession) -> dict[int, str]:
         """Each subject's shown name, following merges (ARC-009.b)."""
         every = {s.item_id: s for s in session.subjects(include_merged=True)}
         names: dict[int, str] = {}
@@ -181,7 +181,7 @@ class ArchiveService:
         return names
 
     def _tree(self, session: SqliteSession, scope_id: int) -> Tree:
-        return Tree(session.folders(scope_id), self._subject_names(session))
+        return Tree(session.folders(scope_id), self.subject_names(session))
 
     def tree(self, scope_id: int) -> Tree:
         with self._session() as session:

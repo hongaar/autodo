@@ -168,6 +168,24 @@
       },
       "text": "a5a9765776b10dac"
     },
+    "ACT-015.b": {
+      "tests": {
+        "tests/integration/web_api/test_history.py::test_autodo_asked_and_you_answered": "a27ed6c111216fe1"
+      },
+      "text": "c2a78852611e31f0"
+    },
+    "ACT-015.c": {
+      "tests": {
+        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "e7c2ce32499b0705"
+      },
+      "text": "c443064ef53dbeef"
+    },
+    "ACT-015.d": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "53d54f869a80422f"
+      },
+      "text": "4a11cf54030c18a4"
+    },
     "ACT-016.a": {
       "tests": {
         "tests/integration/web_api/test_history.py::test_learned_from_your_corrections": "645fe42ddf514c4f"
@@ -182,16 +200,23 @@
     },
     "ACT-018.a": {
       "tests": {
-        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened, closed until you open it": "0ccb0f588ff9c7ec",
-        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "0f4c085c08f47bc1"
+        "frontend/src/screens/history/History.test.tsx::an opened mail ends with what happened, closed until you open it": "21b194467678c676",
+        "tests/e2e/test_mail_app.py::test_what_happened_on_a_mail": "7ad6b39d1fbcd7d6"
       },
-      "text": "6bb85c7d5f759d06"
+      "text": "77436f203520ab85"
+    },
+    "ACT-018.b": {
+      "tests": {
+        "frontend/src/screens/history/History.test.tsx::steps stand under their day, a time they share shown once": "0d20674c9d1fd633"
+      },
+      "text": "3a7ae17008eba95b"
     },
     "ACT-019.a": {
       "tests": {
-        "frontend/src/screens/history/History.test.tsx::the place line heads the fine print, its reason is not said twice, and days read as days": "e1ecbb45bad8c726"
+        "frontend/src/screens/history/History.test.tsx::a day in a step reads as a day": "67620d6f3a9dbe74",
+        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "e7c2ce32499b0705"
       },
-      "text": "6847ff447027de31"
+      "text": "42cc7d8e75d8daff"
     },
     "ACT-020.a": {
       "tests": {
@@ -790,7 +815,7 @@
     },
     "ARC-021.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "d757970f006fb69a",
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "53d54f869a80422f",
         "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "1d8b7b91c6e7025e"
       },
       "text": "0401ddc62c4c4394"
@@ -798,7 +823,7 @@
     "ARC-022.a": {
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
-        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "c4d2b27b5849907a",
+        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "8d188aadca6c2b23",
         "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "8eb5f943b612efdb"
       },
       "text": "7d3f8d26b6cdfd08"
@@ -829,7 +854,7 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "6feff4b63c8ca0bb",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "f86a38bb606d3e50",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
       "text": "8baddcf147ba6c1f"
@@ -869,7 +894,7 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "a08ef2020a5d9d05"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "7f289f934d648e6e"
       },
       "text": "66bc1012792cd8b9"
     },
@@ -6926,7 +6951,7 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf",
         "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "22e0d317cbbc20f2"
       },
       "text": "52d2892571e8ea38"
@@ -6946,7 +6971,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -7010,7 +7035,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "5d0067d4f5160930"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "266bdc19f8ae5b59"
       },
       "text": "334358b734066a6f"
     },
@@ -10867,7 +10892,7 @@
     },
     "UIX-036.a": {
       "tests": {
-        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "87e165e1ae92107d"
+        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "09ca2dbef1377743"
       },
       "text": "3d6469a2014b287e"
     },
