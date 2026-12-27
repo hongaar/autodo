@@ -34,6 +34,7 @@ from autodo.core.subscriptions import (
     STOPPED,
     USER,
     UTILITY_KINDS,
+    Found,
     Payment,
     clean_name,
     compare_on,
@@ -154,14 +155,14 @@ class SubscriptionService:
             for t in txs
             if t.amount_minor < 0
             and t.currency == sub.currency
-            and group_key(t.counterparty, t.counterparty_iban) == sub.key
+            and group_key(t.payee, t.payee_iban) == sub.key
         ]
 
     def cadence_of(self, transaction: Transaction) -> str | None:
         """How often a payment comes back, when it is one of an active subscription's (SUB-008)."""
         if transaction.amount_minor >= 0:
             return None
-        key = group_key(transaction.counterparty, transaction.counterparty_iban)
+        key = group_key(transaction.payee, transaction.payee_iban)
         if key is None:
             return None
         with self._session() as session:
@@ -188,8 +189,9 @@ class SubscriptionService:
                 t.booked,
                 -t.amount_minor,
                 t.currency,
-                t.counterparty or "",
-                t.counterparty_iban,
+                t.payee or "",
+                t.payee_iban,
+                group_key(t.counterparty, t.counterparty_iban),
             )
             for t in session.bank_transactions(account_id)
             if t.amount_minor < 0
@@ -201,12 +203,14 @@ class SubscriptionService:
         if account is None:
             return []
         changes: list[Subscription | None] = []
-        for found in find(self._outgoing(session, account_id)):
-            old = session.subscription_by_key(account_id, found.key)
+        payments = self._outgoing(session, account_id)
+        changes.extend(self._emptied(session, account_id, payments))
+        for found in find(payments):
+            old = self._known(session, account_id, found)
             if old is None:
                 changes.append(None)
                 continue
-            if old.state == DISMISSED:
+            if old.state == DISMISSED and old.key == found.key:
                 continue
             new = self._found_again(old, found)
             if new != old:
@@ -214,18 +218,52 @@ class SubscriptionService:
         return changes
 
     @staticmethod
-    def _found_again(old: Subscription, found: Any) -> Subscription:
+    def _found_again(old: Subscription, found: Found) -> Subscription:
         """A group found again: its latest payment, and active again after a new one (SUB-007)."""
+        if old.state == DISMISSED:  # only its payee is read differently now
+            return old.changed(name=found.name, key=found.key)
         newer = old.last_paid is None or found.last > old.last_paid
         state = ACTIVE if old.state == ACTIVE or newer else old.state
         return old.changed(
             name=old.name if old.kind else found.name,
+            key=found.key,
             cadence=found.cadence,
             minor=found.minor,
             previous=found.previous,
             last_paid=found.last,
             state=state,
         )
+
+    @staticmethod
+    def _known(session: SqliteSession, account_id: int, found: Found) -> Subscription | None:
+        """The subscription of a group: by its key, else the one that held its payments while they
+        were known by what the bank called the other side (LED-031)."""
+        known = session.subscription_by_key(account_id, found.key)
+        bank_key = found.payments[0].bank_key
+        if known is not None or bank_key is None:
+            return known
+        old = session.subscription_by_key(account_id, bank_key)
+        if old is None or (old.last_paid, old.minor) not in {
+            (p.booked, p.minor) for p in found.payments
+        }:
+            return None
+        return old
+
+    def _emptied(
+        self, session: SqliteSession, account_id: int, payments: Sequence[Payment]
+    ) -> list[Subscription]:
+        """Active subscriptions that mixed several payees under one name of the bank's, stopped:
+        none of their payments is known by it any more, and no group takes them over (LED-031)."""
+        keys = {group_key(p.name, p.iban) for p in payments}
+        gone = {p.bank_key for p in payments} - keys
+        taken = {
+            old.item_id for f in find(payments) if (old := self._known(session, account_id, f))
+        }
+        return [
+            sub.changed(state=STOPPED)
+            for sub in session.subscriptions(account_ids=[account_id])
+            if sub.state == ACTIVE and sub.key in gone and sub.item_id not in taken
+        ]
 
     @staticmethod
     def _paper_plan(session: SqliteSession, call: Call, name: str) -> Subscription | None:
@@ -290,8 +328,14 @@ class SubscriptionService:
             account = session.bank_account(account_id)
             if account is None or account.scope_id != call.scope_id:
                 continue
-            for found in find(self._outgoing(session, account_id)):
-                old = session.subscription_by_key(account_id, found.key)
+            payments = self._outgoing(session, account_id)
+            for new in self._emptied(session, account_id, payments):
+                old = session.subscription(new.item_id)
+                assert old is not None  # noqa: S101 - it was just listed
+                self._put(session, new, call.at, facts)
+                changed.append(_dump(old))
+            for found in find(payments):
+                old = self._known(session, account_id, found)
                 paper = None if old is not None else self._paper_plan(session, call, found.name)
                 if paper is not None:
                     self._put(
@@ -332,7 +376,7 @@ class SubscriptionService:
                     session.add_subscription(new, call.at)
                     made.append(item)
                     continue
-                if old.state == DISMISSED:
+                if old.state == DISMISSED and old.key == found.key:
                     continue
                 new = self._found_again(old, found)
                 if new == old:

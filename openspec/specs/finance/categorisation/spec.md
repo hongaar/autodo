@@ -20,7 +20,7 @@ Categories SHALL be stored data, the same for every area. A new instance SHALL s
 - **THEN** `Garden` SHALL be listed and marked new, the second SHALL be refused, and on `2027-01-02` `Garden` SHALL no longer be marked new
 
 ### Requirement: CAT-002 Rules first, no model
-After each statement import, each transaction of any area without a category SHALL get one, with its source, by the first rule that applies, without a model: to one of the user's own accounts (LED-008): `Between your accounts` (`own`); a remembered choice for the counterparty (CAT-004), by IBAN else by name as in SUB-002 (`rule`); a payment of a plan of kind `energy`, `phone`, `internet` or `insurance`: its matching category (`plan`); money in: `Income` (`income`).
+After each statement import, each transaction of any area without a category SHALL get one, with its source, by the first rule that applies, without a model: to a payee (LED-031) with the IBAN of one of the user's own accounts (LED-008): `Between your accounts` (`own`); a remembered choice for the payee (CAT-004), by IBAN else by name as in SUB-002 (`rule`); a payment of a plan of kind `energy`, `phone`, `internet` or `insurance`: its matching category (`plan`); money in: `Income` (`income`).
 
 #### Scenario: CAT-002.a Between your own accounts
 - **GIVEN** a current account and a savings account with a generated `FAKE` IBAN each, and a payment of `-300.00` `EUR` from the current account to the savings account's IBAN
@@ -42,8 +42,13 @@ After each statement import, each transaction of any area without a category SHA
 - **WHEN** it is imported
 - **THEN** the payment SHALL be in `Income` with source `income`
 
+#### Scenario: CAT-002.e A card payment is not between your own accounts
+- **GIVEN** a card payment for which the bank gives no name and the account's own IBAN
+- **WHEN** it is imported with no AI model connected
+- **THEN** the payment SHALL be `Not sorted yet`
+
 ### Requirement: CAT-003 The AI model for the rest
-Payments no rule placed SHALL go to the chosen AI model as the workload `ledger.categorise`, at most 50 a request, each with only its counterparty name and the bank's description, with the spending category names, redacted as ADR 0020 says. A listed name in the answer SHALL place it (`model`); a new name SHALL add that category (CAT-001); a bad answer or no model SHALL leave it `Not sorted yet`, tried again after the next import. Each placement SHALL be logged with its reason.
+Payments no rule placed SHALL go to the chosen AI model as the workload `ledger.categorise`, at most 50 a request, each with only its payee (LED-031) and the bank's description, with the spending category names, redacted as ADR 0020 says. A listed name in the answer SHALL place it (`model`); a new name SHALL add that category (CAT-001); a bad answer or no model SHALL leave it `Not sorted yet`, tried again after the next import. Each placement SHALL be logged with its reason.
 
 #### Scenario: CAT-003.a One batch, redacted
 - **GIVEN** the fake LLM adapter, and a statement with payments to `Example Pizzeria` and `J. de Vries`, the second with a generated `FAKE` IBAN in its description
@@ -72,3 +77,11 @@ A user SHALL be able to put a payment in another category, or in a new one (CAT-
 - **GIVEN** the change from CAT-004.a
 - **WHEN** `alex` undoes it
 - **THEN** the three payments SHALL be in `Groceries` again, and no choice SHALL be remembered for `Supermarkt Groen`
+
+### Requirement: CAT-005 Wrongly between your own accounts
+After each statement import and daily, a payment that a rule put in `Between your accounts` (`own`) only because the bank gave the IBAN of the account it is on (LED-031) SHALL be placed again by CAT-002 and CAT-003, or be `Not sorted yet`, logged with its reason. Any other payment there SHALL stay.
+
+#### Scenario: CAT-005.a Placed again
+- **GIVEN** the fake LLM adapter answering `Eating out` for `LUNCHROOM ABC`, a card payment to it kept in `Between your accounts` with source `own`, one a user put there, and a real payment to the user's savings account
+- **WHEN** the daily check runs
+- **THEN** the first SHALL be in `Eating out` with source `model`, and the other two SHALL stay where they were

@@ -130,7 +130,7 @@ Each transaction SHALL have one state for the person: `matched` when it has a co
 - **THEN** their states SHALL be `matched`, `needs_you`, `no_paper_needed` and `no_paper_yet`
 
 ### Requirement: LED-019 In and out
-The Money API SHALL list the transactions of the areas in view, newest first, 50 at a time, each with its counterparty, date, amount, area, state, the title of the document it is matched to if any, the documents proposed for it (REC-005) with their link, title, date, amount and area, whether it has a card on Today, and its category (CAT-002). The list SHALL be able to be narrowed to one category.
+The Money API SHALL list the transactions of the areas in view, newest first, 50 at a time, each with its payee (LED-031), date, amount, area, state, the title of the document it is matched to if any, the documents proposed for it (REC-005) with their link, title, date, amount and area, whether it has a card on Today, and its category (CAT-002). The list SHALL be able to be narrowed to one category.
 
 #### Scenario: LED-019.a The newest first
 - **GIVEN** 60 transactions in `Household`, the newest one matched to `Eneco, bill for November`
@@ -148,7 +148,7 @@ The Money API SHALL list the transactions of the areas in view, newest first, 50
 - **THEN** each payment SHALL carry its category, and the second list SHALL hold only the payment to `Supermarkt Groen`
 
 ### Requirement: LED-020 A payment, opened
-The Money API SHALL return for one transaction: its amount, state, what the bank says (its description, counterparty and booking date as imported, LED-011), the documents it pays with the reason of the match, the documents proposed for it, and where it was put: its area and the folder of the matched document. When it pays no document yet, it SHALL also return the papers it may be linked to (LED-026).
+The Money API SHALL return for one transaction: its amount, state, what the bank says (its description, counterparty and booking date as imported, LED-011, or the payee of LED-031 when the bank named none), the documents it pays with the reason of the match, the documents proposed for it, and where it was put: its area and the folder of the matched document. When it pays no document yet, it SHALL also return the papers it may be linked to (LED-026).
 
 #### Scenario: LED-020.a Opened
 - **GIVEN** a transaction of `€ 142,10` with the description `Direct debit, customer 55 20 183`, matched by the unique matcher to `Eneco, bill for November` in `Bills/Energy`
@@ -289,3 +289,26 @@ The Money API SHALL say for each bank account (LED-017) where its payments come 
 - **GIVEN** an account fetched from the connection `Fakebank` today at `03:10`, and an account read only from a statement of `2026-12-08`
 - **WHEN** the Money API lists the accounts
 - **THEN** the first SHALL name `Fakebank` with that fetch time, and the second statement files with `2026-12-08`
+
+### Requirement: LED-031 Who was paid
+Each transaction SHALL have a payee, read without a model from what the bank says, which stays as imported: the counterparty, or who was paid through it when it is a payment service and the bank says so. Without a name it SHALL be the shop of a card payment, else the start of the description without references. The IBAN of the transaction's own account SHALL NOT be the payee's, unless the user has that IBAN in two currencies.
+
+#### Scenario: LED-031.a A card payment
+- **GIVEN** a bank that gives a card payment no counterparty name, the account's own IBAN, and the description `BCK*LUNCHROOM ABC 0104 - EXAMPLETOWN - Terminal XX000001 - 17-12-2026 16:21 - CONTACTLOOS`
+- **WHEN** the payment is fetched and opened in the Money API
+- **THEN** its payee SHALL be `LUNCHROOM ABC`, and the description SHALL be as the bank gave it
+
+#### Scenario: LED-031.b Through a payment service
+- **GIVEN** a payment to `STICHTING DERDENGELDEN BUCKAROO` with a mandate reference and `Huurhulp regio Oost: HO-000001 Kosten voor inschrijving` as its description
+- **WHEN** the Money API lists and opens it
+- **THEN** its payee SHALL be `Huurhulp regio Oost`, and what the bank says SHALL still name `STICHTING DERDENGELDEN BUCKAROO`
+
+#### Scenario: LED-031.c A payment service that doesn't say
+- **GIVEN** a payment to `Stichting Mollie Payments` with the description `Order 1234`
+- **WHEN** the Money API lists it
+- **THEN** its payee SHALL be `Stichting Mollie Payments`
+
+#### Scenario: LED-031.d Found by the shop's name
+- **GIVEN** the payment of LED-031.a
+- **WHEN** a user searches for `lunchroom`
+- **THEN** the payment SHALL be found with the title `LUNCHROOM ABC`

@@ -15,7 +15,7 @@ A subscription SHALL be an item of kind `subscription` in exactly one area: a co
 - **THEN** it SHALL show `Vodafone`, `month`, `€ 25,00`, `Household` and `Sam`, and `Sam` SHALL list the subscription among the items about it
 
 ### Requirement: SUB-002 Found in payments, without a model
-After each statement import and daily, an account's outgoing transactions SHALL be grouped by counterparty: its IBAN, else its name ignoring case, digits and punctuation. A group SHALL be a subscription when it has 3 payments, or 2 yearly, each gap within 20% of 30, 91 or 365 days (the median gap picks the cadence) and each amount within 20% of the latest. No model SHALL be called. Finding it again SHALL only update its latest payment; a `dismissed` group SHALL never return.
+After each statement import and daily, an account's outgoing transactions SHALL be grouped by payee (LED-031): its IBAN, else its name ignoring case, digits and punctuation. A group SHALL be a subscription when it has 3 payments, or 2 yearly, each gap within 20% of 30, 91 or 365 days (the median gap picks the cadence) and each amount within 20% of the latest. No model SHALL be called. Finding it again SHALL only update its latest payment; a `dismissed` group SHALL never return.
 
 #### Scenario: SUB-002.a Three monthly payments
 - **GIVEN** payments of `-13.99` `EUR` to `Example Streaming` with a generated `FAKE` IBAN on `2026-09-18`, `2026-10-18` and `2026-11-18`
@@ -235,3 +235,16 @@ Answering `I'll cancel it` on the question of SUB-006 SHALL leave one open todo 
 - **GIVEN** the open todo `New subscription: Example Streaming. Keep it?` and the open question about its rise
 - **WHEN** a user answers `I'll cancel it` on the question
 - **THEN** the only open todo about it SHALL be `Cancel Example Streaming`
+
+### Requirement: SUB-018 Known by its payee
+Payments through one payment service SHALL be separate groups by payee (LED-031). A subscription found under what the bank called the other side SHALL move to the payee once that is known, with its state and dates; an active one that mixed payees and fits none SHALL be stopped.
+
+#### Scenario: SUB-018.a Two shops through one payment service
+- **GIVEN** three monthly payments of `-7.00` `EUR` and three of `-12.50` `EUR` to `STICHTING DERDENGELDEN BUCKAROO` with one IBAN, the first described `Huurhulp regio Oost: Kosten`, the second `Example Sports: Lidmaatschap`
+- **WHEN** the statement is imported
+- **THEN** two active subscriptions SHALL exist, `Huurhulp regio Oost` and `Example Sports`
+
+#### Scenario: SUB-018.b One that was known by the payment service
+- **GIVEN** an active and a dismissed subscription kept under a payment service's name and IBAN, each with payments that name their payee
+- **WHEN** the daily check runs
+- **THEN** each SHALL have its payee's name, the first SHALL be active and the second dismissed, and no other subscription SHALL exist
