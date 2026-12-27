@@ -378,6 +378,31 @@ def test_what_comes_back(world: World) -> None:
     expect(question.get_by_role("button", name="Undo")).to_be_visible()
 
 
+@pytest.mark.spec("BRF-028.a", "BRF-028.b", "BRF-028.c")
+def test_a_new_subscription_is_a_choice(world: World) -> None:
+    page = world.open("/money")
+    pick_area(page, "Household")
+    back = page.locator("[data-comes-back]")
+    back.get_by_role("button", name=re.compile("^Spotify")).click()
+    asks = page.get_by_role("region", name="Spotify").locator("[data-plan-asks]")
+    expect(asks).to_contain_text("New subscription: Spotify. Keep it?")
+    expect(asks.get_by_role("link", name="Look at the payments")).to_have_count(0)
+    expect(asks.get_by_role("button", name="Show me how")).to_have_count(0)
+    asks.get_by_role("button", name="I'll cancel it").click()
+    expect(asks.get_by_role("heading", name="Cancel Spotify")).to_be_visible()
+    expect(asks.get_by_role("button", name="How to cancel")).to_be_visible()
+    asks.get_by_role("button", name="Undo").click()
+    expect(asks.get_by_role("button", name="Keep it", exact=True)).to_be_visible()
+
+    page.goto(f"{world.url}/")
+    more = page.get_by_role("button", name=re.compile(r"^and \d+ more$"))
+    more.click()
+    new = page.locator("[data-card]").filter(has_text="New subscription: Spotify. Keep it?")
+    expect(new.get_by_role("link", name="Look at the payments")).to_be_visible()
+    new.get_by_role("button", name="Keep it", exact=True).click()
+    expect(new).to_have_count(0)
+
+
 @pytest.mark.spec("LED-016.a", "LED-024.a")
 def test_household_money(world: World) -> None:
     page = world.open("/money")

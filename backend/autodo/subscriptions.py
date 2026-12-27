@@ -45,7 +45,8 @@ from autodo.core.subscriptions import (
     per_month,
     went_up,
 )
-from autodo.core.todos.rules import CREATE
+from autodo.core.todos import words as wd
+from autodo.core.todos.rules import CREATE, LEAD_MAX
 from autodo.find import amount_text
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.scopes import Source
@@ -67,7 +68,7 @@ TERMS = "subscription.set_terms"
 ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS)
 FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "internet": "house"}
 """The kind of a subject a contract names when there is none yet (SUB-015)."""
-SOURCE = "subscriptions"
+SOURCE = wd.FROM_SUBSCRIPTIONS
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
 NO_SUCH = "there is no such subscription"
@@ -387,13 +388,45 @@ class SubscriptionService:
                     old=amount_text(sub.previous, sub.currency),
                     new=amount_text(sub.minor, sub.currency),
                 )
-                answers = (rs.reason("subs.keep", language), rs.reason("subs.cancel", language))
+                answers = tuple(text for _, text in wd.answers(wd.CANCEL, language))
                 self.instance.chat.raise_question(
                     sub.scope_id, text, item_id=sub.item_id, answers=answers
                 )
                 self._mark(self.get(sub.item_id).changed(rise_asked=sub.minor))
                 asked += 1
         return asked
+
+    def cancel_todo(self, by: str, item_id: int) -> dict[str, Any]:
+        """The user cancels a subscription after a price rise (SUB-017): the todo that asks
+        whether to keep it becomes the one to cancel it, else there is a new one. Answers what
+        :meth:`undo_cancel_todo` needs."""
+        todos = self.instance.todos
+        sub = self.get(item_id)
+        language = self.instance.language()
+        new = wd.turned(wd.CANCEL, sub.name, language)
+        about = [item_id, *([sub.fact_item] if sub.fact_item is not None else [])]
+        for todo in (t for i in about for t in todos.following(i) if not t.closed):
+            choice = todos.choice(todo)
+            if choice is not None and choice.kind == wd.CANCEL:
+                return {"turned": todo.item_id, "was": todos.turn(by, todo.item_id)}
+            if todo.title == new.title:
+                return {}
+        inputs: dict[str, Any] = {
+            "title": new.title,
+            "follows_up": [item_id],
+            "details": {"open_words": new.words.open, "done_words": new.words.done},
+        }
+        due = sub.cancel_by or sub.renews_on
+        if due is not None and due >= self.instance.clock().date():
+            inputs |= {"due": due.isoformat(), "lead_days": LEAD_MAX}
+        done = self.instance.assistant.request(CREATE, sub.scope_id, inputs, actor=f"user:{by}")
+        return {"action": done.action_id}
+
+    def undo_cancel_todo(self, by: str, made: Mapping[str, Any]) -> None:
+        if isinstance(made.get("turned"), int):
+            self.instance.todos.turn_back(by, int(made["turned"]), str(made["was"]))
+        elif isinstance(made.get("action"), int):
+            self.instance.assistant.undo(by, int(made["action"]))
 
     def _is_new(self, sub: Subscription) -> bool:
         """Whether it began after its account was added, not found in its history (SUB-005)."""

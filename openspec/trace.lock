@@ -1505,6 +1505,12 @@
       },
       "text": "d6f576711300f51b"
     },
+    "BRF-018.e": {
+      "tests": {
+        "frontend/src/app/sentence.test.ts::a question where yes and no confuse has answers that say what they do": "a39174bbeb0c8c40"
+      },
+      "text": "fb0137ccf6d42575"
+    },
     "BRF-019.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::the mail it came from, inside the todo": "ada91445a7de1711",
@@ -1635,6 +1641,28 @@
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
       },
       "text": "4a362ed0afd9a5cf"
+    },
+    "BRF-028.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "8b78fc8fcec614d2",
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "tests/integration/test_todo_buttons.py::test_keep_it_and_undo": "a51c4896581be994"
+      },
+      "text": "9fdc31574be17a34"
+    },
+    "BRF-028.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "tests/integration/test_todo_buttons.py::test_keep_it_and_undo": "a51c4896581be994"
+      },
+      "text": "8cef3f07915a3207"
+    },
+    "BRF-028.c": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "tests/integration/test_todo_buttons.py::test_i_will_cancel_it_and_undo": "ed078e719e6253b2"
+      },
+      "text": "39f1c2ee29fb981d"
     },
     "BUD-001.a": {
       "tests": {
@@ -6812,6 +6840,12 @@
       },
       "text": "fb7310f1093442fe"
     },
+    "MTR-019.d": {
+      "tests": {
+        "tests/unit/test_todo_steps_schema.py::test_the_done_words_are_asked_for": "765888930e25f541"
+      },
+      "text": "0b11dfceaa42e3dd"
+    },
     "MTR-020.a": {
       "tests": {
         "tests/integration/web_api/test_mail_api.py::test_the_gist_is_kept": "eb2b8434aec8d025"
@@ -10102,6 +10136,18 @@
       },
       "text": "ec0d83989b6903f1"
     },
+    "SUB-017.a": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_cancel_after_a_rise": "ac59be68cdb18669"
+      },
+      "text": "45c344d6efbdca66"
+    },
+    "SUB-017.b": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_one_todo_not_two": "d958c928430a71ac"
+      },
+      "text": "0d876eb5b4e1e304"
+    },
     "TDO-001.a": {
       "tests": {
         "tests/integration/test_todos.py::test_a_user_adds_a_todo": "0749da789c800ef7"
@@ -10321,6 +10367,31 @@
         "tests/integration/test_step_actions.py::test_an_older_todo_that_names_a_site": "612d3245b067a640"
       },
       "text": "0bf9e199f3a53542"
+    },
+    "TDO-016.a": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_a_last_day_to_cancel": "e0777d08c0aefa46"
+      },
+      "text": "c6bc90a595182cca"
+    },
+    "TDO-016.b": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_in_dutch": "df07fa7123318cfa"
+      },
+      "text": "2a5fd1e01fcef925"
+    },
+    "TDO-017.a": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_words_by_kind": "5db0495a00634fb2"
+      },
+      "text": "c6bf58d074b8b688"
+    },
+    "TDO-017.b": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_a_deadline_card_has_its_words": "93ce4497ef44f314",
+        "tests/integration/test_todo_buttons.py::test_words_by_kind": "5db0495a00634fb2"
+      },
+      "text": "d1d781ec5deca209"
     },
     "TSK-001.a": {
       "tests": {
@@ -11729,7 +11800,7 @@
     },
     "WWW-016.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_a_long_block_starts_closed": "2cb8f11e80d400c8"
+        "tests/devtools/test_site.py::test_a_long_block_starts_closed": "eb847d192c92b3ba"
       },
       "text": "6cc2567a9f3785a0"
     },

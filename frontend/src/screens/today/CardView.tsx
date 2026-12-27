@@ -165,9 +165,10 @@ export function CardView({
       </Button>
     );
   }
-  /** A proposal that came from a mail links to it beside its answers (BRF-023). */
+  /** A proposal that came from a mail links to it beside its answers (BRF-023), a todo that asks for a
+   * choice to what it is about (BRF-028). */
   const look = card.kind === "question" && card.answers.length > 0 && card.goes_to && (
-    <OpenLink to={to(card.goes_to)}>{t(`today.open.${card.goes_to.place}`)}</OpenLink>
+    <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
   );
   const done = !card.problem && !card.goes_to && card.kind === "do" && (
     <button type="button" className={styles.cardAction} onClick={() => presses.done(card)}>

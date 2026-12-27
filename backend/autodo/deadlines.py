@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from autodo.core import reasons as rs
 from autodo.core.todos.deadlines import Deadline, KeyedValue, derive
 from autodo.core.todos.rules import CREATE, DONE, FOLLOWS_UP
+from autodo.core.todos.words import FROM_DEADLINE
 from autodo.ports.scopes import SUBJECT_ANCHOR, Fact
 from autodo.ports.todos import Todo, TodoState
 
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
     from autodo.instance import Instance
 
-SOURCE = "deadline"
+SOURCE = FROM_DEADLINE
 """The source of a deadline todo (TDO-001)."""
 JOB = "deadlines"
 REQUESTED = ("applied", "proposed")

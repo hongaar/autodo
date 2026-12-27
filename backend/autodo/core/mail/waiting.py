@@ -145,6 +145,7 @@ _WORDS: dict[str, dict[str, Any]] = {
             "Ask again: reply to it in your mail app, or call them.",
             "Your new mail starts a new wait. If they stay quiet, I'll remind you again.",
         ],
+        "open_words": "What you asked",
         "done_words": "I've followed up",
     },
     "nl": {
@@ -155,6 +156,7 @@ _WORDS: dict[str, dict[str, Any]] = {
             "Vraag het nog eens: beantwoord je mail in je mailapp, of bel ze.",
             "Je nieuwe mail begint een nieuwe wachttijd. Blijft het stil, dan herinner ik je weer.",
         ],
+        "open_words": "Wat je vroeg",
         "done_words": "Ik heb het nagevraagd",
     },
 }
@@ -168,6 +170,7 @@ def follow_up(subject: str, sent_on: date, after: int, language: str) -> dict[st
         "details": {
             "why": words["why"].format(sent=sent_on.isoformat(), days=after),
             "steps": list(words["steps"]),
+            "open_words": words["open_words"],
             "done_words": words["done_words"],
         },
     }

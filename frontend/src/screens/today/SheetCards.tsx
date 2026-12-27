@@ -93,6 +93,10 @@ export function useSheetCards(reload: () => void) {
         presses={{
           ...presses,
           done: after(presses.done),
+          answer: (card, answer) => {
+            presses.answer(card, answer);
+            goBack();
+          },
           later: (card, until) => {
             presses.later(card, until);
             goBack();
@@ -108,8 +112,7 @@ export function useSheetCards(reload: () => void) {
   return { presses, lines, undo, failed, openedCard };
 }
 
-/** The question Today asks about the opened item (BRF-025). On the mail a proposal came from, its
- * link to that mail is left out. */
+/** The question Today asks about the opened item (BRF-025). */
 export function SheetQuestions({
   cards,
   sheet,
@@ -121,10 +124,10 @@ export function SheetQuestions({
   mail?: string;
 }) {
   const t = useT();
-  const here = (card: Card) => card.goes_to?.place === "mail" && card.goes_to.id === mail;
   return (
     <SheetCards
-      cards={cards.map((card) => (here(card) ? { ...card, goes_to: null } : card))}
+      cards={cards}
+      here={mail ? { place: "mail", id: mail } : undefined}
       sheet={sheet}
       icon="question"
       label={t("side.question")}
@@ -133,15 +136,18 @@ export function SheetQuestions({
   );
 }
 
-/** A section of cards with the lines left by presses; nothing when both are empty. */
+/** A section of cards with the lines left by presses; nothing when both are empty. A question's link to
+ * the item that is open (``here``) is left out. */
 export function SheetCards({
   cards,
+  here,
   sheet,
   icon,
   label,
   ...rest
 }: {
   cards: Card[];
+  here?: NonNullable<Card["goes_to"]>;
   sheet: ReturnType<typeof useSheetCards>;
   icon: IconName;
   label: string;
@@ -149,13 +155,15 @@ export function SheetCards({
 }) {
   const t = useT();
   if (cards.length === 0 && sheet.lines.length === 0) return null;
+  const isHere = (card: Card) =>
+    card.kind === "question" && card.goes_to?.place === here?.place && card.goes_to?.id === here?.id;
   const day = new Date().toISOString().slice(0, 10);
   return (
     <Section icon={icon} label={label} {...rest}>
       {cards.map((card) => (
         <CardView
           key={card.id}
-          card={card}
+          card={isHere(card) ? { ...card, goes_to: null } : card}
           today={day}
           current={false}
           leaving={undefined}

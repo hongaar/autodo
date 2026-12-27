@@ -16,7 +16,7 @@ class Component extends DCLogic {
         steps: ['Read what you asked in your mail below.', 'Ask again: reply to it in your mail app, or call them.', "Your new mail starts a new wait. If they stay quiet, I'll remind you again."], go: '', sources: ['Your mail to Example Insurance, 10 Dec'],
         mail: { from: 'You, to Example Insurance', date: '10 Dec', subject: 'Claim for the broken window', short: 'You asked whether they need a quote from the glazier before they pay the claim.', attach: ['Quote-glazier.pdf, in Papers'], body: ['Dear claims team,', 'Last week a storm broke our living room window. I attached the quote from the glazier. Do you need anything else before you can pay the claim?', { kv: ['Policy', 'HV-55120'] }, 'Kind regards, Alex'] }, copy: [],
         meta: 'Mail you sent · Household', body: 'You asked them something and no answer came. When their answer arrives, I close this todo myself.', facts: 'Sent     10 Dec\nTo       Example Insurance\nWaiting  5 days', done: "I've followed up", stamp: 'Done', said: 'Followed up on the window claim.' },
-      bank: { id: 'bank', area: null, kind: 'task', due: 11, title: 'Renew your bank connection: Fakebank', why: 'You allowed me to look until 20 December. Your bank asks again every 180 days.',
+      bank: { id: 'bank', area: null, kind: 'task', due: 11, title: 'Renew your bank connection: Fakebank', why: 'You allowed me to look until 20 December. Your bank asks again every 180 days.', detail: 'How to renew it',
         steps: ['Open Connections in the Back office and press Renew.', 'Sign in at Fakebank as you do in your bank app, and allow autodo again.', "You come back by yourself. I go on fetching every night."], go: 'Open Connections', sources: ['Fakebank, through Enable Banking, connected 28 June'], copy: [],
         meta: 'Bank', body: 'Banks let an app look for 180 days at a time. Renew before 20 December, or I stop fetching your payments until you do. I can only look; renewing changes nothing else.', facts: 'Ends      20 Dec 2026\nAccounts  current account, savings', done: "I've renewed it", stamp: 'Renewed', said: 'Bank connection renewed until June.' },
       vote: { id: 'vote', area: 'Household', kind: 'task', due: 4, title: "Vote on the members' meeting decisions", why: 'You can vote online until 8 January.', detail: 'How to vote', sender: 'Woonvereniging De Linde',
@@ -34,13 +34,15 @@ class Component extends DCLogic {
         mail: { from: 'De Regenboog', date: '7 Dec', subject: 'Museum trip', short: 'Group 5 goes to the museum on 17 December. The permission form must be back by Tuesday.', attach: ['Trip-form.pdf, in Papers'], body: ['Dear parents,', 'On 17 December group 5 visits the museum. Your child brought a permission form home on Monday. Please sign it, add an emergency number and hand it in by Tuesday 15 December.', 'Lost it? The form is attached to this mail.', 'Team group 5'] }, copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
       netflix: { id: 'netflix', area: 'Household', kind: 'question', due: 3, title: 'Netflix went up from € 11,99 to € 13,99 a month. Keep it?', why: '', answers: ['Keep it', "I'll cancel it"] },
-      spotify: { id: 'spotify', area: 'Household', kind: 'task', due: 4, title: 'New subscription: Spotify. Keep it?', why: '€ 17,99 every month since October. Cancel it with Spotify if you don\u2019t want it.',
-        steps: ['Want to keep it? Press I keep it, and I stop asking.', 'Not wanted? Cancel it in your Spotify account, under Manage your plan.', "I'll see when the payments stop."], go: '', sources: ['3 payments to Spotify on the current account, since 3 Oct'], copy: [],
-        meta: 'Subscription · Household', body: 'I saw this one for the first time: three payments of € 17,99, a month apart. I can only look; I never cancel anything.', facts: 'Amount   € 17,99 a month\nSince    3 Oct 2026\nNext     3 Jan', done: 'I keep it', stamp: 'Kept', said: 'Spotify stays in Comes back.' },
+      spotify: { id: 'spotify', area: 'Household', kind: 'question', due: 4, title: 'New subscription: Spotify. Keep it?', why: '€ 17,99 every month since October. I saw it for the first time.', answers: ['Keep it', "I'll cancel it"], look: 'Look at the payments',
+        said: { 'Keep it': 'Spotify stays in Comes back.', "I'll cancel it": 'Cancel Spotify is a todo now.' },
+        turn: { on: "I'll cancel it", kind: 'task', title: 'Cancel Spotify', why: '€ 17,99 every month since October.', detail: 'How to cancel', answers: [], look: '',
+          steps: ['Open your account on the Spotify site, under Manage your plan.', 'Cancel it there. I can only look; I never cancel anything.', "I'll see when the payments stop."], go: '', sources: ['3 payments to Spotify on the current account, since 3 Oct'], copy: [],
+          meta: 'Subscription · Household', body: 'I saw this one for the first time: three payments of € 17,99, a month apart.', facts: 'Amount   € 17,99 a month\nSince    3 Oct 2026\nNext     3 Jan', done: "I've cancelled it", stamp: 'Done', said: 'Spotify cancelled.' } },
       eneco: { id: 'eneco', area: 'Household', kind: 'task', due: 48, title: 'Compare offers: Eneco, energy', why: 'Your fixed price ends on 1 February. After that it runs on monthly at their variable price.',
-        steps: ['Compare offers on a comparison site you trust. You pay € 142,10 a month; your yearly statement from Eneco says how much you use.', 'Switching? The new supplier cancels Eneco for you. The notice is 30 days.', "Press Done when you have decided."], go: '', sources: ['Eneco, energy contract 2025, in Papers', 'Eneco in Comes back, € 142,10 every month'], copy: [],
-        meta: 'Energy contract · Household', body: 'I can only look: I never compare prices online or switch anything for you.', facts: 'Fixed until  1 Feb 2027\nNotice       30 days\nFor          Home', done: 'Done', stamp: 'Done', said: 'Compared the Eneco offers.' },
-      passport: { id: 'passport', area: 'Household', kind: 'task', due: 108, title: 'Renew passport: Noor', why: "It runs out on 2 April 2027. Renewing takes a few weeks.",
+        steps: ['Compare offers on a comparison site you trust. You pay € 142,10 a month; your yearly statement from Eneco says how much you use.', 'Switching? The new supplier cancels Eneco for you. The notice is 30 days.', "Press I've compared them when you have decided."], go: '', sources: ['Eneco, energy contract 2025, in Papers', 'Eneco in Comes back, € 142,10 every month'], copy: [],
+        meta: 'Energy contract · Household', body: 'I can only look: I never compare prices online or switch anything for you.', facts: 'Fixed until  1 Feb 2027\nNotice       30 days\nFor          Home', detail: 'How to compare', done: "I've compared them", stamp: 'Done', said: 'Compared the Eneco offers.' },
+      passport: { id: 'passport', area: 'Household', kind: 'task', due: 108, title: 'Renew passport: Noor', why: "It runs out on 2 April 2027. Renewing takes a few weeks.", detail: 'How to renew it',
         steps: ['Make an appointment with your municipality.', 'Take a recent passport photo and the old passport along.', "Add a scan of the new one to Papers, or tell me its date. I'll close this todo."], go: '', sources: ['Passport Noor, scan of 11 Dec, in Papers'], copy: [],
         meta: 'Passport · Household', body: "Many countries want a passport that is valid for 3 to 6 months after you travel, so I put this todo here 4 months ahead.", facts: 'Runs out  2 Apr 2027\nFor       Noor', done: "I've renewed it", stamp: 'Done', said: 'Passport renewal noted.' },
       car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
@@ -86,8 +88,18 @@ class Component extends DCLogic {
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  live(s) {
+  // A choice that leaves something to do turns its card into that todo.
+  now(s) {
     const all = this.all();
+    Object.keys(s.turned || {}).forEach((id) => { if (s.turned[id]) all[id] = { ...all[id], ...all[id].turn }; });
+    return all;
+  }
+  answer(c, label) {
+    const text = c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.";
+    this.remove(c.id, 'Noted', text, !!c.turn && c.turn.on === label);
+  }
+  live(s) {
+    const all = this.now(s);
     const list = this.initial(s.sit).filter((id) => !s.gone[id]).map((id) => all[id]).filter((c) => s.area === 'Everything' || !c.area || c.area === s.area);
     return s.news && !s.gone.update ? [...list, this.update(s)] : list;
   }
@@ -101,17 +113,17 @@ class Component extends DCLogic {
   }
   // The first three, and a new version always after them.
   shown(s) { const l = this.live(s); return s.more ? l : [...l.filter((c) => c.id !== 'update').slice(0, 3), ...l.filter((c) => c.id === 'update')]; }
-  remove(id, stamp, text) {
+  remove(id, stamp, text, turn) {
     const s = this.cur();
     if (s.leaving) return;
     const start = () => {
       const c = this.cur();
-      this.put({ leaving: { id, stamp }, notes: [{ id, stamp, text }, ...c.notes], fresh: { ['note:' + id]: true } });
+      this.put({ leaving: { id, stamp }, notes: [{ id, stamp, text }, ...c.notes.filter((x) => x.id !== id)], fresh: { ['note:' + id]: true } });
       this.after(1000, () => {
         const d = this.cur();
         const before = this.shown(d).map((x) => x.id);
-        const next = { gone: { ...d.gone, [id]: true }, leaving: null };
-        const fresh = {};
+        const next = turn ? { turned: { ...d.turned, [id]: true }, leaving: null } : { gone: { ...d.gone, [id]: true }, leaving: null };
+        const fresh = turn ? { ['card:' + id]: true } : {};
         this.shown({ ...d, ...next }).forEach((x) => { if (!before.includes(x.id)) fresh['card:' + x.id] = true; });
         this.change({ ...next, fresh });
       });
@@ -122,7 +134,7 @@ class Component extends DCLogic {
     const s = this.cur();
     if (s.noteLeaving) return;
     const gone = { ...s.gone }; delete gone[id];
-    this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
+    this.change({ gone, turned: { ...s.turned, [id]: s.gone[id] ? (s.turned || {})[id] : false }, noteLeaving: id, fresh: { ['card:' + id]: true } });
     this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
   }
   open(id) { this.put({ open: id, opening: true, whole: false, menu: false, copied: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
@@ -148,7 +160,7 @@ class Component extends DCLogic {
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
-    const all = this.all();
+    const all = this.now(s);
     const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' };
     const sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
     const strong = { Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' };
@@ -159,7 +171,7 @@ class Component extends DCLogic {
     const inArea = this.live(s);
     const n = inArea.filter((c) => c.id !== 'update').length;
     const rest = inArea.filter((c) => c.id !== 'fog');
-    const names = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+    const names = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
     const headline = this.head(s);
     const subs = {
       'All clear.': 'Nothing is waiting, and nothing is due this week.',
@@ -177,13 +189,13 @@ class Component extends DCLogic {
         title: c.title, why: c.why, strip: s.area === 'Everything' && c.area ? strong[c.area] : 'transparent', whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
-        isTask: task, openLabel: c.detail || 'Open', doneLabel: c.done,
+        isTask: task, openLabel: c.detail || 'Show me how', doneLabel: c.done, look: c.look || '', go: () => { try { location.href = '__MONEY__'; } catch (e) {} },
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
         canLater: task && !c.noLater,
         tomorrow: () => this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'),
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
-        answers: (c.answers || []).map((label, i) => ({ label, main: c.id !== 'update' || i === 0, quiet: c.id === 'update' && i > 0, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => c.id === 'update' ? this.pickUpdate(c, label) : this.remove(c.id, 'Noted', c.said ? c.said[label] : label + ". I'll remember that for Bakker Dakwerken.") }))
+        answers: (c.answers || []).map((label, i) => ({ label, main: c.id !== 'update' || i === 0, quiet: c.id === 'update' && i > 0, isArea: !!c.areaQ, strong: strong[label] || 'transparent', pick: () => c.id === 'update' ? this.pickUpdate(c, label) : this.answer(c, label) }))
       };
     });
     // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).

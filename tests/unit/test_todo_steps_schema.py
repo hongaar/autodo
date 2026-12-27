@@ -36,3 +36,10 @@ def test_the_how_request_fits_its_schema() -> None:
     jsonschema.validate(data, TODO_HOW.input_schema)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate({"steps": [], "confidence": 0.9}, TODO_HOW.output_schema)
+
+
+@pytest.mark.spec("MTR-019.d")
+def test_the_done_words_are_asked_for() -> None:
+    todo = MAIL_EXTRACT_ACTIONS.output_schema["properties"]["todos"]["items"]
+    assert "done_words" in todo["properties"]["details"]["properties"]
+    assert "done_words" in MAIL_EXTRACT_ACTIONS.instructions
