@@ -32,6 +32,7 @@ from autodo.core.categories import (
     place,
     rule_keys,
     spending,
+    to_own,
 )
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import Workload, confidence_schema
@@ -244,15 +245,44 @@ class CategoryService:
         """Every payment without a category gets one: rules first, then the model."""
         self.place_all(rs.reason("money.statement", self.instance.language()))
 
-    def place_all(self, reason: str) -> int:
+    def check(self) -> str:
+        """The daily look for payments in Between your accounts that weren't (CAT-005)."""
+        moved = self.place_all(
+            rs.reason("money.not_own", self.instance.language()), only_wrong=True
+        )
+        return f"{moved} payments placed again"
+
+    @staticmethod
+    def _not_own(
+        txs: Sequence[Transaction], placed: Mapping[int, Placed], own: Sequence[str]
+    ) -> set[int]:
+        """Payments a rule put in Between your accounts only because the bank gave
+        the IBAN of the account they are on (CAT-005). A transfer to an account that was removed
+        since stays where it is."""
+        return {
+            tx.item_id
+            for tx in txs
+            if (p := placed.get(tx.item_id)) is not None
+            and p.source == "own"
+            and tx.payee_iban != tx.counterparty_iban
+            and not to_own(tx.payee_iban, own)
+        }
+
+    def place_all(self, reason: str, only_wrong: bool = False) -> int:
+        """Give every payment without a category one, and place again what a rule wrongly took for
+        a payment between the user's own accounts; with ``only_wrong``, just those (CAT-005)."""
         with self._session() as session:
             accounts = session.bank_accounts()
             own = [a.iban for a in accounts]
             txs = [tx for a in accounts for tx in session.bank_transactions(a.id)]
-            done = session.placed([tx.item_id for tx in txs])
+            placed = session.placed([tx.item_id for tx in txs])
             rules = session.category_rules()
             cats = {c.id: c for c in session.categories()}
+        wrong = self._not_own(txs, placed, own)
+        done = placed.keys() - wrong
         todo = [tx for tx in txs if tx.item_id not in done]
+        if only_wrong:
+            todo = [tx for tx in todo if tx.item_id in wrong]
         if not todo:
             return 0
         kinds = {
@@ -264,12 +294,8 @@ class CategoryService:
         found: dict[int, dict[str, Any]] = {}
         rest: list[Transaction] = []
         for tx in todo:
-            kind = kinds.get(
-                (tx.account_id, group_key(tx.counterparty, tx.counterparty_iban) or "", tx.currency)
-            )
-            payment = Payment(
-                tx.item_id, tx.amount_minor, tx.counterparty, tx.counterparty_iban, kind
-            )
+            kind = kinds.get((tx.account_id, group_key(tx.payee, tx.payee_iban) or "", tx.currency))
+            payment = Payment(tx.item_id, tx.amount_minor, tx.payee, tx.payee_iban, kind)
             got = place(payment, own, rule_keys_to)
             if got is None:
                 rest.append(tx)
@@ -281,8 +307,14 @@ class CategoryService:
         scope_of = {tx.item_id: tx.scope_id for tx in todo}
         for item_id, p in found.items():
             by_scope.setdefault(scope_of[item_id], []).append(p)
-        for scope_id, placements in sorted(by_scope.items()):
-            self.instance.assistant.request(PLACE, scope_id, {"placements": placements}, reason)
+        again: dict[int, list[int]] = {}
+        for item_id in sorted(wrong):
+            again.setdefault(scope_of[item_id], []).append(item_id)
+        for scope_id in sorted(by_scope.keys() | again.keys()):
+            inputs: dict[str, Any] = {"placements": by_scope.get(scope_id, [])}
+            if scope_id in again:
+                inputs["again"] = again[scope_id]
+            self.instance.assistant.request(PLACE, scope_id, inputs, reason)
         return len(found)
 
     def _ask(
@@ -294,7 +326,7 @@ class CategoryService:
         data = {
             "categories": [c.name for c in spend],
             "payments": [
-                {"id": tx.item_id, "who": tx.counterparty or "", "description": tx.description}
+                {"id": tx.item_id, "who": tx.payee or "", "description": tx.description}
                 for tx in txs
             ],
         }
@@ -334,6 +366,13 @@ class CategoryService:
         session: SqliteSession = call.session
         placed: list[int] = []
         made: list[int] = []
+        again = [int(i) for i in call.inputs.get("again", [])]
+        before: dict[str, int] = {}
+        for item_id, was in session.placed(again).items():
+            found = session.bank_transaction(item_id)
+            if found is not None and found[0].scope_id == call.scope_id and was.source == "own":
+                before[str(item_id)] = was.category_id
+                session.unplace(item_id)
         for p in call.inputs.get("placements", []):
             item_id = int(p["item_id"])
             found = session.bank_transaction(item_id)
@@ -354,15 +393,18 @@ class CategoryService:
             reason = p.get("reason")
             session.place(Placed(item_id, cat.id, str(p["source"]), reason), call.at)
             placed.append(item_id)
-        if not placed:
+        if not placed and not before:
             raise ActionRefused("there is no payment to place")
-        return {"placed": placed, "made": made}
+        return {"placed": placed, "made": made, "before": before}
 
     @staticmethod
     def _undo_place(call: Call, result: Mapping[str, Any]) -> None:
         session: SqliteSession = call.session
         for item_id in result.get("placed", []):
             session.unplace(int(item_id))
+        was: Mapping[str, int] = result.get("before") or {}
+        for item_id, category_id in was.items():
+            session.place(Placed(int(item_id), int(category_id), "own", None), call.at)
         for category_id in result.get("made", []):
             if not session.category_in_use(int(category_id)):
                 session.remove_category(int(category_id))
@@ -438,12 +480,12 @@ class CategoryService:
             if got is None:
                 raise ActionRefused("there is no such category")
             cat = got
-        keys = rule_keys(tx.counterparty, tx.counterparty_iban)
+        keys = rule_keys(tx.payee, tx.payee_iban)
         mine = set(keys)
         same: list[int] = []
         for account in session.bank_accounts():
             for other in session.bank_transactions(account.id):
-                theirs = rule_keys(other.counterparty, other.counterparty_iban)
+                theirs = rule_keys(other.payee, other.payee_iban)
                 if other.item_id == tx.item_id or (theirs and theirs[0] in mine):
                     same.append(other.item_id)
         before = session.placed(same)
@@ -530,13 +572,14 @@ class CategoryService:
     # ── the tools ──────────────────────────────────────────────────────────
     @staticmethod
     def _describe_place(call: Call) -> dict[str, str | None]:
-        return {"payments": str(len(call.inputs.get("placements", [])))}
+        placed = {int(p["item_id"]) for p in call.inputs.get("placements", [])}
+        return {"payments": str(len(placed | set(call.inputs.get("again", []))))}
 
     @staticmethod
     def _describe_set(call: Call) -> dict[str, str | None]:
         session: SqliteSession = call.session
         found = session.bank_transaction(int(call.inputs["item_id"]))
-        who = found[0].counterparty if found else None
+        who = found[0].payee if found else None
         if call.inputs.get("new"):
             return {"who": who, "category": str(call.inputs["new"])}
         cat = session.category(int(call.inputs.get("category_id") or 0))
@@ -593,7 +636,8 @@ class CategoryService:
                 {
                     "type": "object",
                     "properties": {
-                        "placements": {"type": "array", "items": placement, "minItems": 1}
+                        "placements": {"type": "array", "items": placement},
+                        "again": {"type": "array", "items": {"type": "integer", "minimum": 1}},
                     },
                     "required": ["placements"],
                     "additionalProperties": False,

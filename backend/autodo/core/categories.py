@@ -97,13 +97,17 @@ class Payment:
     """The kind of the plan it is a payment of, if any (SUB-011)."""
 
 
+def to_own(iban: str | None, own_ibans: Iterable[str]) -> bool:
+    """Whether a payee's IBAN is one of the user's own accounts (CAT-002)."""
+    own = {"".join(i.split()).upper() for i in own_ibans}
+    return "".join((iban or "").split()).upper() in own
+
+
 def place(
     payment: Payment, own_ibans: Iterable[str], rules: Mapping[str, str]
 ) -> tuple[str, str] | None:
     """The category key and source the first rule gives, or ``None`` for the model (CAT-002)."""
-    own = {"".join(i.split()).upper() for i in own_ibans}
-    iban = "".join((payment.counterparty_iban or "").split()).upper()
-    if iban and iban in own:
+    if to_own(payment.counterparty_iban, own_ibans):
         return OWN, "own"
     for key in rule_keys(payment.counterparty, payment.counterparty_iban):
         if key in rules:

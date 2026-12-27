@@ -231,17 +231,21 @@ def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) 
 def transaction_entry(tx: Transaction) -> SearchEntry:
     """A payment: who, what it says, its amount and its day (SRH-013).
 
-    Its title is the counterparty, or the description when there is none; the amount is searched
+    Its title is the payee (LED-031), or the description when there is none; the amount is searched
     as a term without its sign, so ``142,10`` finds a payment of -142.10.
     """
-    title = tx.counterparty or tx.description or "Payment"
+    title = tx.payee or tx.description or "Payment"
     amount = abs(tx.amount_minor)
     return _entry(
         tx.item_id,
         EntryKind.TRANSACTION,
         tx.scope_id,
         title,
-        " ".join(p for p in (tx.counterparty or "", _amount_text(amount, tx.currency)) if p),
+        " ".join(
+            p
+            for p in (tx.payee or "", tx.counterparty or "", _amount_text(amount, tx.currency))
+            if p
+        ),
         tx.description,
         (amount_term(amount), date_term(tx.booked)),
         tx.booked,

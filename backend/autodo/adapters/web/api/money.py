@@ -149,7 +149,7 @@ def _row(row: Row, areas: _deps.Areas, instance: Instance) -> PaymentRow:
         id=str(t.item_id),
         account=f"bank:{t.account_id}",
         area=areas.area_of(t.scope_id),
-        who=t.counterparty,
+        who=t.payee,
         day=t.booked,
         matched=None if row.matched is None else row.matched.title,
         amount=_money(t.amount_minor, t.currency),
@@ -251,7 +251,7 @@ def payment(
         plan=opened.plan,
         bank=BankSays(
             description=t.description,
-            counterparty=t.counterparty,
+            counterparty=t.counterparty or t.payee,
             booked=t.booked,
             account=opened.number,
         ),

@@ -85,7 +85,7 @@ def clean_name(name: str | None) -> str:
 
 
 def group_key(name: str | None, iban: str | None) -> str | None:
-    """The key payments are grouped by: the counterparty's IBAN, else its cleaned name (SUB-002)."""
+    """The key payments are grouped by: the payee's IBAN, else its cleaned name (SUB-002)."""
     if iban and iban.strip():
         return "iban:" + "".join(iban.split()).upper()
     cleaned = clean_name(name)
@@ -101,7 +101,10 @@ class Payment:
     minor: int
     currency: str
     name: str
+    """The payee (LED-031), and its own account if the bank gave it."""
     iban: str | None
+    bank_key: str | None = None
+    """The key of the other side as the bank named it."""
 
 
 @dataclass(frozen=True, slots=True)
