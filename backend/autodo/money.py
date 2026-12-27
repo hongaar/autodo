@@ -468,7 +468,7 @@ class MoneyView:
                 for link in mine
                 if link.state == PROPOSED and (found := documents.get(link.document)) is not None
             )
-            key = group_key(t.counterparty, t.counterparty_iban) if t.amount_minor < 0 else None
+            key = group_key(t.payee, t.payee_iban) if t.amount_minor < 0 else None
             plan = plans.get((t.account_id, key or "", t.currency))
             every, called = (plan.cadence, plan.given) if plan else (None, None)
             cat, why = placed.get(t.item_id, (None, None))
@@ -574,7 +574,7 @@ class MoneyView:
 
     def _plan_of(self, t: Transaction) -> Subscription | None:
         """The active subscription a payment is one of (SUB-008)."""
-        key = group_key(t.counterparty, t.counterparty_iban) if t.amount_minor < 0 else None
+        key = group_key(t.payee, t.payee_iban) if t.amount_minor < 0 else None
         return next(
             (
                 s
@@ -587,7 +587,7 @@ class MoneyView:
     def _before(self, row: Row) -> Before | None:
         """The payments of its area with the same other side, going the same way (LED-032)."""
         this = row.transaction
-        key = group_key(this.counterparty, this.counterparty_iban)
+        key = group_key(this.payee, this.payee_iban)
         if key is None or (row.placed is not None and row.placed.source == OWN):
             return None
         same = [
@@ -596,7 +596,7 @@ class MoneyView:
             for t in self.instance.ledger.transactions(a.id)
             if (t.amount_minor < 0) == (this.amount_minor < 0)
             and t.currency == this.currency
-            and group_key(t.counterparty, t.counterparty_iban) == key
+            and group_key(t.payee, t.payee_iban) == key
         ]
         month = [
             t

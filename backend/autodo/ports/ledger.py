@@ -30,9 +30,14 @@ class Transaction:
     amount_minor: int
     currency: str
     counterparty: str | None
+    """The other side as the bank named it (LED-011)."""
     counterparty_iban: str | None
     description: str
     bank_ref: str | None
+    payee: str | None
+    """Who it was really with, read from all the bank says (LED-031)."""
+    payee_iban: str | None
+    """The payee's own account; never the account the transaction is on."""
 
 
 @dataclass(frozen=True, slots=True)
