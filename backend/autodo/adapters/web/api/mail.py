@@ -32,6 +32,7 @@ from autodo.adapters.web.api.contracts.mail import (
     MailRow,
     MoveArea,
     MovedArea,
+    NoTodo,
     PutAway,
     Waits,
 )
@@ -40,6 +41,7 @@ from autodo.core.mail import triage as tr
 from autodo.instance import Instance
 from autodo.mail import TODO_CREATE, ActionRefused, MailView, ShelfRefused, Shelved
 from autodo.ports.assistant import State
+from autodo.ports.mail import Triage
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -137,8 +139,20 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         and not found.sent
         and not todo_asked
         and instance.mail.can_make_todo(found.mail.item_id),
+        no_todo=_no_todo(view.triage),
         waits=_waits(instance, found),
     )
+
+
+def _no_todo(triage: Triage | None) -> NoTodo:
+    """Why a mail has no todo (MTR-048)."""
+    if triage is None or triage.category != tr.ACTION:
+        return "nothing"
+    if triage.no_todo == tr.TODOS_OFF:
+        return "off"
+    if triage.extract is None or triage.extract == mail_service.FINISHED:
+        return "not_found"
+    return "unread"
 
 
 def _waits(instance: Instance, found: Shelved) -> Waits | None:
@@ -208,7 +222,7 @@ def make_todo(mail: str, user: _deps.User, instance: Inst) -> MadeTodo:
         made = instance.mail.make_todo(user, found.mail.item_id)
     except ActionRefused:
         raise ApiError(409, "refused") from None
-    return MadeTodo(action=made.action_id, was=made.was)
+    return MadeTodo(action=made.action_id, was=made.was, events=list(made.events))
 
 
 @router.post("/mail/{mail}/todo/undo", response_model=Done)
@@ -216,7 +230,8 @@ def unmake_todo(mail: str, body: MadeTodo, user: _deps.User, instance: Inst) -> 
     """Undo Make a todo from this (MTR-033.b)."""
     found = _shelved(instance, mail)
     try:
-        instance.mail.unmake_todo(user, found.mail.item_id, body.action, body.was)
+        undo = mail_service.MadeTodo(body.action, body.was, tuple(body.events))
+        instance.mail.unmake_todo(user, found.mail.item_id, undo)
     except ActionRefused:
         raise ApiError(409, "refused") from None
     return Done()

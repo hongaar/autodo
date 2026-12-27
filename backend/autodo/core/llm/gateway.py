@@ -445,7 +445,8 @@ class Gateway:
             return self._wait(call, blocked or NO_MODEL)
         if call.progress is not None:
             call.progress(target.model.name)
-        tried = self._attempt(target, self._request(call, target), call.workload.output_schema)
+        accepted = call.workload.accepts or call.workload.output_schema
+        tried = self._attempt(target, self._request(call, target), accepted)
         call.tried = tried
         if tried.thinking and call.thoughts is not None:
             # Shown on this computer only, never stored (LLM-022); names put back (RED-002).
@@ -537,7 +538,7 @@ class Gateway:
             instructions,
             _input_json(data),
             asked_schema(call.workload, call.output_schema),
-            max_output_tokens=THINKING_OUTPUT_TOKENS if thinking else 1024,
+            max_output_tokens=THINKING_OUTPUT_TOKENS if thinking else call.workload.output_tokens,
             thinking=thinking,
         )
 

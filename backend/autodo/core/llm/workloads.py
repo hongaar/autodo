@@ -43,6 +43,11 @@ class Workload:
     """Its input is texts and its result one vector per text; no output schema (LLM-018)."""
     tuning: Tunable | None = None
     """How it can be tuned per area, if it sorts items (TUN-001)."""
+    accepts: dict[str, Any] | None = None
+    """A wider schema its answers are checked against, for a workload that checks each part itself
+    and leaves out only the wrong one (MTR-049). ``None``: ``output_schema``."""
+    output_tokens: int = 1024
+    """How long an answer may be, thinking left out."""
 
 
 LANGUAGE_SENTENCES: dict[str, str] = {

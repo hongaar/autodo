@@ -23,8 +23,11 @@ from typing import TYPE_CHECKING, Any, cast
 from autodo.core import redaction as secrets
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
 from autodo.core.events.extract import found_events, names_date
+from autodo.core.events.rules import CHANGE as EVENT_CHANGE
+from autodo.core.events.rules import CREATE as EVENT_CREATE
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.gateway import Answered, GatewayError
+from autodo.core.llm.gateway import Outcome as Reply
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.mail import offers as of
 from autodo.core.mail import parse, reading
@@ -108,7 +111,8 @@ WORKLOADS: tuple[Workload, ...] = (tr.MAIL_TRIAGE, tr.MAIL_EXTRACT_ACTIONS, wt.M
 ADAPTER_VERSION = "imap-1"
 PENDING, WAITING, DONE = "pending", "waiting", "done"
 SEEN = "\\Seen"
-DUE, LATER, FINISHED = "due", "waiting", "done"
+EVENT_TOOLS = (EVENT_CREATE, EVENT_CHANGE)
+DUE, LATER, FINISHED, FAILED = "due", "waiting", "done", "failed"
 """The states of a mail's follow-up steps (MTR-010, MTR-011)."""
 PDF = "application/pdf"
 _STATEMENT_TYPES = ("text/plain", "application/octet-stream")
@@ -262,6 +266,8 @@ class MadeTodo:
     action_id: int
     was: str | None
     """The mail's category before."""
+    events: tuple[int, ...] = ()
+    """The actions that put its events on the Calendar."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1024,6 +1030,7 @@ class MailService:
             review=review,
             open_todo=bool(todos),
             todo_done=any(t.state is TodoState.DONE for t in following),
+            no_todo=not following,
             put_away=away,
             waiting=waiting,
         )
@@ -1689,10 +1696,10 @@ class MailService:
             {"mail": told, "scope_context": context},
         )
         gateway = self.instance.llm.gateway
-        try:
-            outcome = gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)
-        except GatewayError:
-            return FINISHED
+        outcome = self._read_for_todos(data)
+        if outcome is None:
+            self._no_todo(mail.item_id, tr.UNREAD)
+            return FAILED
         if not isinstance(outcome, Answered):
             return LATER
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
@@ -1703,8 +1710,14 @@ class MailService:
         action = self._category(mail.item_id) == tr.ACTION
         if not kept and action:
             self._no_todo(mail.item_id, given or "the model found nothing to do")
+        prepared = self.instance.events.prepared(
+            scope_id, mail.item_id, found_events(outcome.output, confidence)
+        )
         made: list[int | None] = []
-        for title, entry in kept:
+        for n, (title, entry) in enumerate(kept):
+            if n in prepared:
+                made.append(None)
+                continue
             inputs: dict[str, Any] = {
                 "title": title,
                 "follows_up": mail.item_id,
@@ -1731,20 +1744,44 @@ class MailService:
             )
             todo = (done.result or {}).get("todo_id")
             made.append(todo if isinstance(todo, int) else None)
+        self._events(mail, scope_id, outcome, why, tuple(made))
+        return FINISHED
+
+    def _read_for_todos(self, data: dict[str, Any]) -> Reply | None:
+        """The model's answer about a mail's todos and events, asked again when it is not usable;
+        ``None`` when none was (MTR-048)."""
+        for _ in range(tr.READINGS):
+            try:
+                return self.instance.llm.gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)
+            except GatewayError as exc:
+                log.info("reading a mail for todos failed: %s", exc.why or exc.kind)
+        return None
+
+    def _events(
+        self,
+        mail: MailRecord,
+        scope_id: int,
+        outcome: Answered,
+        why: str,
+        todos: tuple[int | None, ...],
+    ) -> tuple[int, ...]:
+        """Request the events an answer names; their actions (MTR-031)."""
         source = Source(
             scope_id,
             mail.item_id,
             tr.MAIL_EXTRACT_ACTIONS.name,
             why,
             (outcome.call_id,),
-            gateway.threshold_pm(),
-            tuple(made),
+            self.instance.llm.gateway.threshold_pm(),
+            todos,
         )
-        events = found_events(outcome.output, confidence)
-        for action_id in self.instance.events.from_source(source, events):
+        confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        found = found_events(outcome.output, confidence)
+        actions = self.instance.events.from_source(source, found)
+        for action_id in actions:
             with self._session() as session:
                 session.link_mail_action(action_id, mail.item_id)
-        return FINISHED
+        return tuple(actions)
 
     # ── a todo the user asks for (MTR-033) ──────────────────────────────────
     def can_make_todo(self, item_id: int) -> bool:
@@ -1754,7 +1791,8 @@ class MailService:
 
     def make_todo(self, by: str, item_id: int) -> MadeTodo:
         """Make one todo from a mail, as the user asks: the model writes it whatever the area's
-        todo choices, the mail becomes an action mail and an example with it (MTR-033)."""
+        todo choices, the mail becomes an action mail and an example with it (MTR-033). The events
+        the mail names go on the Calendar when it has none there (MTR-052)."""
         if not self.can_make_todo(item_id):
             raise ActionRefused("this mail has a todo")
         mail = self._record(item_id)
@@ -1766,7 +1804,8 @@ class MailService:
         if was != tr.ACTION:
             self.set_category(by, item_id, tr.ACTION)
         scope_id = self.instance.scopes.item(item_id).scope_id
-        title, inputs = self._wanted(mail, scope_id)
+        title, inputs, answered = self._wanted(mail, scope_id)
+        why = tr.reason("asked", self.instance.language(), subject=mail.subject)
         done = self.instance.assistant.request(
             TODO_CREATE,
             scope_id,
@@ -1776,7 +1815,7 @@ class MailService:
                 "follows_up": item_id,
                 "source": tr.MAIL_EXTRACT_ACTIONS.name,
             },
-            tr.reason("asked", self.instance.language(), subject=mail.subject),
+            why,
             actor=f"user:{by}",
             context_items=(item_id,),
         )
@@ -1785,15 +1824,26 @@ class MailService:
             session.save_triage(dataclasses.replace(now, extract=FINISHED, no_todo=None))
         self.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
         assert done.action_id is not None  # noqa: S101 - a user's own action is applied
-        return MadeTodo(done.action_id, was)
+        events: tuple[int, ...] = ()
+        if answered is not None and not self.instance.events.following(item_id):
+            todo = (done.result or {}).get("todo_id")
+            made = (todo if isinstance(todo, int) else None,)
+            events = self._events(mail, scope_id, answered, why, made)
+        return MadeTodo(done.action_id, was, events)
 
-    def unmake_todo(self, by: str, item_id: int, action_id: int, was: str | None) -> None:
-        """Undo ``make_todo``: the todo goes, the mail gets its category back, and its example
-        is what stands again (MTR-033.b)."""
-        action = self.instance.assistant.action(action_id)
-        if action.tool != TODO_CREATE or action.inputs.get("follows_up") != item_id:
-            raise ActionRefused("this is not a todo made from this mail")
-        self.instance.assistant.undo(by, action_id)
+    def unmake_todo(self, by: str, item_id: int, undo: MadeTodo) -> None:
+        """Undo ``make_todo``: the todo and its events go, the mail gets its category back, and its
+        example is what stands again (MTR-033.b)."""
+        assistant, was = self.instance.assistant, undo.was
+        wanted = ((undo.action_id, (TODO_CREATE,)), *((e, EVENT_TOOLS) for e in undo.events))
+        for action_id, tools in wanted:
+            action = assistant.action(action_id)
+            if action.tool not in tools or action.inputs.get("follows_up") != item_id:
+                raise ActionRefused("this is not made from this mail")
+        for action_id in reversed(undo.events):
+            if assistant.action(action_id).state is State.APPLIED:
+                assistant.undo(by, action_id)
+        assistant.undo(by, undo.action_id)
         if was is not None and was != tr.ACTION:
             self.set_category(by, item_id, was)
             with self._session() as session:
@@ -1802,9 +1852,11 @@ class MailService:
                     session.save_triage(dataclasses.replace(found, extract=FINISHED))
         self.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
 
-    def _wanted(self, mail: MailRecord, scope_id: int) -> tuple[str, dict[str, Any]]:
-        """The todo the model writes for a mail the user wants one from; the subject when it
-        writes none (MTR-033)."""
+    def _wanted(
+        self, mail: MailRecord, scope_id: int
+    ) -> tuple[str, dict[str, Any], Answered | None]:
+        """The todo the model writes for a mail the user wants one from, the subject when it
+        writes none, and its whole answer (MTR-033)."""
         tuning = self.instance.tuning
         context = self.instance.scopes.context(
             scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
@@ -1818,15 +1870,12 @@ class MailService:
         index = 1 if self.instance.language() == "nl" else 0
         data["guidance"] = [*data.get("guidance", []), tr.WANTED[index]]
         fallback = check_title(mail.subject or "(no subject)")
-        try:
-            outcome = self.instance.llm.gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)
-        except GatewayError:
-            return fallback, {}
+        outcome = self._read_for_todos(data)
         if not isinstance(outcome, Answered):
-            return fallback, {}
+            return fallback, {}, None
         kept = todo_entries(outcome.output, {tr.TODO_MAX: "1"})
         if not kept:
-            return fallback, {"call_id": outcome.call_id}
+            return fallback, {"call_id": outcome.call_id}, outcome
         title, entry = kept[0]
         inputs: dict[str, Any] = {"call_id": outcome.call_id}
         try:
@@ -1838,7 +1887,7 @@ class MailService:
         details = self._details(entry.get("details"), offers)
         if details:
             inputs["details"] = details
-        return title, inputs
+        return title, inputs, outcome
 
     def _category(self, item_id: int) -> str | None:
         with self._session() as session:

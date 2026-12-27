@@ -228,3 +228,11 @@ When a source names an event that its area already holds as planned, Maybe or di
 - **GIVEN** that event, dismissed with Not right
 - **WHEN** the mail `Reminder` is swept
 - **THEN** there SHALL be no new event, and the dismissed event SHALL follow up only `Booked`
+
+### Requirement: EVT-016 An end that does not fit
+When a source names an event whose end is not a time after its start, the end SHALL be left out and the event SHALL be requested with its start alone.
+
+#### Scenario: EVT-016.a An end equal to the start
+- **GIVEN** a fake model that reads an appointment on `2027-03-08` from `10:00` to `10:00`, to `09:00`, or to `around noon`
+- **WHEN** the mail is swept
+- **THEN** the event SHALL be on `2027-03-08` from `10:00` to `11:00`

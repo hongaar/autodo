@@ -3973,6 +3973,12 @@
       },
       "text": "02f60037a3aca220"
     },
+    "EVT-016.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_an_end_that_does_not_fit_is_left_out": "abac52f62998230d"
+      },
+      "text": "ea32dc96cf5271b8"
+    },
     "FX-001.a": {
       "tests": {
         "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5"
@@ -6843,7 +6849,7 @@
     },
     "MTR-019.c": {
       "tests": {
-        "tests/unit/test_todo_steps_schema.py::test_steps_are_asked_for_every_todo": "b02abf4cc10a16c3"
+        "tests/unit/test_todo_steps_schema.py::test_steps_are_asked_for_every_todo": "b63ba7b4a384bf74"
       },
       "text": "fb7310f1093442fe"
     },
@@ -7286,6 +7292,61 @@
         "frontend/src/screens/mail/Mail.test.tsx::answering that it is nothing closes the mail, and Undo asks again": "bd148f06db36c0e2"
       },
       "text": "05f5fb1597fb962a"
+    },
+    "MTR-048.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_an_unusable_answer_is_asked_again": "2a75b9128359e544"
+      },
+      "text": "ac28858f79c6b333"
+    },
+    "MTR-048.b": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_a_mail_that_could_not_be_read_says_so": "a93b6b3772bed9a9"
+      },
+      "text": "d89d14db8d848dec"
+    },
+    "MTR-048.c": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_an_action_mail_without_a_todo_is_for_reading": "f5a71496059fe1ed",
+        "tests/integration/test_mail_missed_appointment.py::test_todos_that_are_off_are_named": "382313fe956dbe73"
+      },
+      "text": "411c3d2065fa1a12"
+    },
+    "MTR-049.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_a_wrong_part_costs_only_itself": "7d0a1c123ba7d0db"
+      },
+      "text": "990a033d11ce8790"
+    },
+    "MTR-049.b": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_room_for_a_long_answer": "bfa217fe556874d5"
+      },
+      "text": "d3a4603a6e520f9a"
+    },
+    "MTR-050.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_the_eval_set_covers_reminders_with_something_to_bring": "20ec23ff4f222e21"
+      },
+      "text": "c1bbbd17842c568a"
+    },
+    "MTR-050.b": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_a_reminder_asks_for_nothing_twice": "f44c46d775080900"
+      },
+      "text": "d041465387232a78"
+    },
+    "MTR-051.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_an_action_mail_without_a_todo_is_for_reading": "f5a71496059fe1ed"
+      },
+      "text": "7b8f03b651fcbccc"
+    },
+    "MTR-052.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_a_todo_made_from_a_mail_brings_its_event": "6364a5f36e9165ce"
+      },
+      "text": "03d16db421c52e8c"
     },
     "NW-001.a": {
       "tests": {
@@ -10773,7 +10834,8 @@
     },
     "UIX-034.a": {
       "tests": {
-        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b"
+        "tests/e2e/test_moves.py::test_a_row_becomes_its_sheet": "7b1770598bae881b",
+        "tests/e2e/test_moves.py::test_a_sheet_with_a_chosen_file_goes_back": "3c68c1e4d7079e54"
       },
       "text": "beb727a8dda90bdd"
     },

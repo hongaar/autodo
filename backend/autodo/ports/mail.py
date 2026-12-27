@@ -340,9 +340,10 @@ class Triage:
     model: str | None = None
     triaged_at: datetime | None = None
     extract: str | None = None
-    """Todos from an action mail (MTR-010): ``None``, ``due``, ``waiting`` or ``done``."""
+    """Todos from an action mail (MTR-010): ``None``, ``due``, ``waiting``, ``done`` or
+    ``failed`` when no answer was usable (MTR-048)."""
     file: str | None = None
-    """Filing its files (MTR-011): the same states as ``extract``."""
+    """Filing its files (MTR-011): the same states as ``extract``, without ``failed``."""
     corrected: bool = False
     """A user moved it back after a move (MTR-013): nothing more is requested for it."""
     completed: bool = False

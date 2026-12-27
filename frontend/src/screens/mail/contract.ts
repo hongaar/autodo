@@ -159,6 +159,8 @@ export interface MadeTodo {
   action: number;
   /** The mail's category before. */
   was: string | null;
+  /** The actions that put its events on the Calendar. */
+  events: number[];
 }
 
 export interface MailDetail {
@@ -188,6 +190,8 @@ export interface MailDetail {
   can_put_away: boolean;
   /** No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033). */
   can_make_todo: boolean;
+  /** Why it has no todo, told where one can be made (MTR-048). */
+  no_todo: "nothing" | "not_found" | "unread" | "off";
   /** It waits for an answer: They answered and No answer needed are offered (MTR-039). */
   waits: Waits | null;
 }

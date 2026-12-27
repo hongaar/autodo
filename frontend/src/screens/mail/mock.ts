@@ -145,6 +145,7 @@ export const mock: Mocks<Endpoints> = {
       where: { where: m.where, why: m.why, labels: [], moved_to: null },
       can_put_away: folder === "for_reading",
       can_make_todo: m.card === null && !asking.has(m.id) && !made.has(m.id) && m.folder !== "waiting",
+      no_todo: m.folder === "needs_you" ? "not_found" : "nothing",
       waits: folder === "waiting" ? { since: m.at, ask: m.ask ?? null, follow_up_days: 5 } : null,
     };
   },
@@ -168,7 +169,7 @@ export const mock: Mocks<Endpoints> = {
   "mail.make_todo": ({ params }) => {
     const m = find(params.mail);
     made.add(m.id);
-    return { action: 1, was: m.folder === "needs_you" ? "action" : "fyi" };
+    return { action: 1, was: m.folder === "needs_you" ? "action" : "fyi", events: [] };
   },
   "mail.unmake_todo": ({ params }) => {
     made.delete(String(params.mail));

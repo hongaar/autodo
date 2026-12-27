@@ -150,6 +150,10 @@ TODO_MODE, TODO_MAX = "todos", "max"
 CLEAR, EVERY, NEVER = "clear", "every", "never"
 TODOS_OFF = "todos from mail are off"
 """Why a mail got no todo when ``Todos from mail`` is ``Never`` (MTR-016)."""
+UNREAD = "the answer could not be read"
+"""Why a mail got no todo when no answer about it was usable (MTR-048)."""
+READINGS = 2
+"""How often a mail is read for todos and events in one run before that counts (MTR-048)."""
 REASONS: dict[str, dict[str, str]] = {
     "en": {
         "none": "No reason given.",
@@ -214,11 +218,15 @@ TODO_CHOICES = (
                     "Make a todo only when the mail clearly asks the reader to reply, pay, sign, "
                     "decide or do something. Automated reminders, announcements and things that "
                     "happen by themselves, like a direct debit, need no todo: then return no "
-                    "todos.",
+                    "todos. A reminder that asks the reader to bring, fill in or prepare "
+                    "something does need one, due on the day itself. Events are listed either "
+                    "way.",
                     "Maak alleen een taak als de mail de lezer duidelijk vraagt te antwoorden, "
                     "betalen, tekenen, beslissen of iets te doen. Automatische herinneringen, "
                     "aankondigingen en dingen die vanzelf gebeuren, zoals een incasso, hoeven geen "
-                    "taak: geef dan geen taken.",
+                    "taak: geef dan geen taken. Een herinnering die de lezer vraagt iets mee te "
+                    "nemen, in te vullen of voor te bereiden krijgt er wel een, voor de dag zelf. "
+                    "Geef de events in beide gevallen.",
                 ),
             ),
             Option(
@@ -263,6 +271,8 @@ def _with_links(schema: dict[str, Any]) -> dict[str, Any]:
     return found
 
 
+_ENTRIES: dict[str, Any] = {"type": "array", "items": {"type": "object"}}
+
 MAIL_EXTRACT_ACTIONS = Workload(
     name="mail.extract_actions",
     description=(
@@ -305,8 +315,10 @@ MAIL_EXTRACT_ACTIONS = Workload(
             "events": EVENTS_SCHEMA,
             "reason": {"type": "string"},
         },
-        ["todos", "reason"],
+        ["todos", "events", "reason"],
     ),
+    accepts=confidence_schema({"todos": _ENTRIES, "events": _ENTRIES}, ["todos"]),
+    output_tokens=2048,
     context_tokens=3000,
     eval_fields=("todos", "events"),
     writes_for_people=True,
