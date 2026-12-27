@@ -78,7 +78,9 @@ export function stepText(
   const thing = () => t(`history.thing.${THINGS.has(f.kind ?? "") ? f.kind : "other"}`);
   switch (step.code) {
     case "came":
-      return t(`history.came.${CAME.has(f.kind ?? "") ? f.kind : "other"}`, { area: f.area ?? "" });
+      return f.kind === "document" && f.folder
+        ? t("history.came.document.in", { area: f.area ?? "", folder: named(t, f.folder) })
+        : t(`history.came.${CAME.has(f.kind ?? "") ? f.kind : "other"}`, { area: f.area ?? "" });
     case "from":
     case "made": {
       const link = LINKS.has(f.link ?? "") ? f.link : "follows_up";

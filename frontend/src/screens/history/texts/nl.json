@@ -18,6 +18,7 @@
   "history.thing.other": "iets",
   "history.came.mail": "vond hem in je mailbox en zette hem in het gebied {area}.",
   "history.came.document": "zette hem bij je papieren, in het gebied {area}.",
+  "history.came.document.in": "zette hem bij je papieren, in het gebied {area}. Hij kwam in de map ‘{folder}’.",
   "history.came.todo": "maakte hem, in het gebied {area}.",
   "history.came.event": "zette hem in je agenda, in het gebied {area}.",
   "history.came.transaction": "haalde hem op bij je bank en zette hem in het gebied {area}.",

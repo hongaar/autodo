@@ -180,6 +180,12 @@
       },
       "text": "c443064ef53dbeef"
     },
+    "ACT-015.d": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "53d54f869a80422f"
+      },
+      "text": "4a11cf54030c18a4"
+    },
     "ACT-016.a": {
       "tests": {
         "tests/integration/web_api/test_history.py::test_learned_from_your_corrections": "645fe42ddf514c4f"
@@ -809,7 +815,7 @@
     },
     "ARC-021.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "d757970f006fb69a",
+        "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "53d54f869a80422f",
         "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "1d8b7b91c6e7025e"
       },
       "text": "0401ddc62c4c4394"
@@ -848,7 +854,7 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "6feff4b63c8ca0bb",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "f86a38bb606d3e50",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
       "text": "8baddcf147ba6c1f"
@@ -888,7 +894,7 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "a08ef2020a5d9d05"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "7f289f934d648e6e"
       },
       "text": "66bc1012792cd8b9"
     },
@@ -6945,7 +6951,7 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf",
         "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "22e0d317cbbc20f2"
       },
       "text": "52d2892571e8ea38"
@@ -6965,7 +6971,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "1686b52744f619cf",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -7029,7 +7035,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "5d0067d4f5160930"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "266bdc19f8ae5b59"
       },
       "text": "334358b734066a6f"
     },

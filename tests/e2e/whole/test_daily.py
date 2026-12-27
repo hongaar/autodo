@@ -201,7 +201,7 @@ def test_the_shelf_by_year_and_just_in(world: World) -> None:
     expect(page.locator("[data-back]")).to_contain_text("Bills")
 
 
-@pytest.mark.spec("ARC-021.a")
+@pytest.mark.spec("ARC-021.a", "ACT-015.d")
 def test_a_paper_opened_and_corrected(world: World) -> None:
     page = world.open("/papers")
     page.locator('[data-folder="bills"]').click()
@@ -211,7 +211,10 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
     expect(opened).to_contain_text("142.10")
     expect(opened.get_by_role("link", name="Your bill for November")).to_be_visible()
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Household, Bills, Energy. It is matched to the direct debit")
+    first = opened.locator("[data-step]").last
+    expect(first).to_contain_text("You added it to your papers, in the area Household.")
+    expect(first).to_contain_text("It went in the folder “Bills / Energy”.")
+    expect(first).to_contain_text("It is matched to the direct debit")
     opened.get_by_role("button", name="Correct: Amount").click()
     field = opened.get_by_role("textbox", name="The right amount")
     field.fill("124.10")
@@ -234,9 +237,10 @@ def test_a_paper_moved_into_a_new_folder(world: World) -> None:
     picker.get_by_role("button", name="Move to Bills, Water").click()
     expect(opened.get_by_role("status")).to_contain_text("Moved to Bills, Water.")
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Household, Bills, Water.")
+    steps = opened.locator("[data-step]")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Water”.")
     opened.get_by_role("button", name="Undo").click()
-    expect(opened).to_contain_text("Household, Bills, Energy.")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Energy”.")
 
 
 @pytest.mark.spec("ARC-025.b")

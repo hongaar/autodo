@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.core import tuning as tu
-from autodo.core.archive.fields import FILED_FROM
+from autodo.core.archive.fields import FILE, FILED_FROM
 from autodo.core.archive.folders import Tree
 from autodo.core.mail import triage as tr
 from autodo.core.reconciliation import PAYS
@@ -110,14 +110,19 @@ class History:
             triage = session.triage(item_id)
             answered = any(e.code == "mail.category" for e in events)
             said = {triage.reason} if answered and triage and triage.reason else set[str]()
+            # A user added the paper, so its filing is no step of autodo: the first step names it.
+            filing = next((a for a in actions if a.tool == FILE and a.actor != ASSISTANT), None)
+            placed = self._named(session, filing) if filing else {}
+            why = filing.reason if filing else ""
         made = any(
             a.id in shown and a.item_id == item_id and a.tool.endswith(".create") for a in actions
         )
         if not made:
             moved = [e for e in events if e.code == "item.moved"]
             area = str(moved[-1].facts["old"]) if moved else scope.name if scope else ""
-            facts = {"kind": item.kind, "area": area}
-            steps.append(Step(f"i{item_id}", item.created_at, who(item.created_by), "came", facts))
+            facts = {"kind": item.kind, "area": area, **placed}
+            by = who(item.created_by)
+            steps.append(Step(f"i{item_id}", item.created_at, by, "came", facts, why))
         return _said_once(sorted(steps, key=_order, reverse=True), said)
 
     def _actions(self, session: Session, item_id: int, kind: str) -> list[Action]:

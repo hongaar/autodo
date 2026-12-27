@@ -189,6 +189,11 @@ answer a step of that user.
 - **WHEN** a user asks for its history
 - **THEN** the labelling step SHALL name `Household` and the move step SHALL name `Archive`
 
+#### Scenario: ACT-015.d A paper you added
+- **GIVEN** a paper that `alex` added, which went in the folder `Bills / Energy` for a reason
+- **WHEN** a user opens What happened on the paper
+- **THEN** its first step SHALL name `alex`, the area, the folder `Bills / Energy` and the reason
+
 ### Requirement: ACT-016 A step learned from you
 A triage step SHALL be marked learned, with the number of examples, only when the area had examples of a user's
 corrections for the same sender before the mail was triaged (TUN-004, TUN-005).
