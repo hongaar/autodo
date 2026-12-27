@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import Row, func, insert, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.events import AtHand, Event, EventState, EventValues, When
+from autodo.ports.events import AtHand, Event, EventState, EventValues, FileRef, When
 from autodo.ports.store import Attribution
 
 if TYPE_CHECKING:
@@ -65,6 +65,12 @@ def _at_hand_json(at_hand: AtHand) -> str | None:
     )
 
 
+def _file(m: Any) -> FileRef | None:
+    if m["file_uid"] is None:
+        return None
+    return FileRef(str(m["file_uid"]), int(m["file_sequence"]), str(m["file_content"]))
+
+
 def _event(row: Row[Any]) -> Event:
     m = row._mapping  # pyright: ignore[reportPrivateUsage]
     return Event(
@@ -81,6 +87,7 @@ def _event(row: Row[Any]) -> Event:
         call_id=m["call_id"],
         todo_id=None if m["todo_id"] is None else int(m["todo_id"]),
         at_hand=_at_hand(m["at_hand"]),
+        file=_file(m),
     )
 
 
@@ -128,6 +135,9 @@ class EventStoreMixin:
             "state": values.state.value,
             "todo_id": values.todo_id,
             "at_hand": _at_hand_json(values.at_hand),
+            "file_uid": values.file and values.file.uid,
+            "file_sequence": values.file and values.file.sequence,
+            "file_content": values.file and values.file.content,
             "updated_at": _ts(by.at),
             "updated_by": by.actor,
         }
@@ -144,7 +154,7 @@ class EventStoreMixin:
         self.c.execute(
             update(t.calendar_event)
             .where(t.calendar_event.c.item_id == item_id)
-            .values(fingerprint=None)
+            .values(fingerprint=None, file_uid=None)
         )
 
     def get_calendar_event(self, item_id: int) -> Event | None:
@@ -155,6 +165,18 @@ class EventStoreMixin:
         """The event with ``fingerprint``, dismissed or removed ones too (EVT-003)."""
         e = t.calendar_event.c
         found = self.c.execute(select(e.item_id).where(e.fingerprint == fingerprint)).first()
+        return None if found is None else int(found[0])
+
+    def event_by_file(self, uid: str, scope_id: int) -> int | None:
+        """The newest event of an area a calendar file knows by ``uid``, dismissed or removed ones
+        too (EVT-017, EVT-018)."""
+        e = t.calendar_event.c
+        found = self.c.execute(
+            select(e.item_id)
+            .join(t.item, t.item.c.id == e.item_id)
+            .where(e.file_uid == uid, t.item.c.scope_id == scope_id)
+            .order_by(e.item_id.desc())
+        ).first()
         return None if found is None else int(found[0])
 
     def calendar_events(

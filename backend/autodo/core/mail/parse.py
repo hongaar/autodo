@@ -23,6 +23,7 @@ _BLOCK = frozenset(
         "table", "ul", "ol", "blockquote", "pre", "hr", "section", "article",
     }
 )  # fmt: skip
+_CALENDAR = frozenset({"text/calendar", "application/ics"})
 _DROP = frozenset({"script", "style", "head", "title", "noscript", "template", "svg"})
 
 
@@ -157,6 +158,22 @@ def attachments(raw: bytes) -> list[Attachment]:
                 inline,
             )
         )
+    return found
+
+
+def calendars(raw: bytes) -> list[bytes]:
+    """The calendar files of a mail, attached or as a part of its body: an invitation often has
+    the same one twice (MTR-059)."""
+    found: list[bytes] = []
+    for part in _message(raw).walk():
+        if part.is_multipart():
+            continue
+        named = (part.get_filename() or "").lower().endswith(".ics")
+        if not named and part.get_content_type() not in _CALENDAR:
+            continue
+        payload = part.get_payload(decode=True)
+        if isinstance(payload, bytes) and payload.strip() and payload not in found:
+            found.append(payload)
     return found
 
 

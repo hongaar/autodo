@@ -93,7 +93,10 @@ def _licence_texts(dist: md.Distribution) -> list[str]:
         Path(str(dist.locate_file(f))).read_text(encoding="utf-8", errors="replace").strip()
         for f in files
     ]
-    return sorted(texts)
+    # A text another one of the package holds in full, how its lines break aside, is there already.
+    words = [" ".join(t.split()) for t in texts]
+    held = [any(w in o and len(w) < len(o) for o in words) for w in words]
+    return sorted(t for t, h in zip(texts, held, strict=True) if not h)
 
 
 def _config() -> dict[str, Any]:

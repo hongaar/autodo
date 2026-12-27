@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from tools import notices
 from tools.guardrails.selfcheck import check_history_scan, check_notices, check_workflow_triggers
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -198,3 +199,19 @@ def test_bundled_version_bump_without_a_notice_fails(tmp_path: Path) -> None:
     )
 
     assert any("Proton Drive CLI" in p and "0.9.1" in p for p in check_notices(root))
+
+
+def test_a_licence_inside_another_of_the_package_is_listed_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    files = {"LICENSE": "Be kind.\nShare alike.", "SOURCES": "Data:\n  Be kind. Share\n  alike.\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+
+    class Dist:
+        files = tuple(f"x.dist-info/licenses/{name}" for name in ("LICENSE", "SOURCES"))
+
+        def locate_file(self, path: str) -> Path:
+            return tmp_path / Path(path).name
+
+    assert notices._licence_texts(Dist()) == [files["SOURCES"].strip()]  # type: ignore[arg-type]
