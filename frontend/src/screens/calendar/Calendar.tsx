@@ -153,7 +153,7 @@ export function Calendar() {
   const event = (e: EventLine) => ({ params: { event: e.id }, query });
   const acts = {
     keep: (e: EventLine) =>
-      void run(
+      run(
         () => api.call("calendar.keep", event(e)),
         () => ({
           event: e.id,
@@ -162,7 +162,7 @@ export function Calendar() {
         }),
       ),
     notRight: (e: EventLine) => {
-      void run(
+      const done = run(
         () => api.call("calendar.not_right", event(e)),
         () => ({
           event: e.id,
@@ -171,9 +171,10 @@ export function Calendar() {
         }),
       );
       if (params.get("event") === e.id) close();
+      return done;
     },
     cancel: (e: EventLine) =>
-      void run(
+      run(
         () => api.call("calendar.cancel", event(e)),
         () => ({
           event: e.id,
@@ -182,7 +183,7 @@ export function Calendar() {
         }),
       ),
     remove: (e: EventLine) => {
-      void run(
+      const done = run(
         () => api.call("calendar.remove", event(e)),
         () => ({
           event: e.id,
@@ -191,6 +192,7 @@ export function Calendar() {
         }),
       );
       close();
+      return done;
     },
     change: (e: EventLine) => go({ change: e.id }),
   };
@@ -278,21 +280,21 @@ export function Calendar() {
   const cardPresses: Presses = {
     open: () => {},
     done: (card) =>
-      void todo(
+      todo(
         card,
         () => todayApi.call("today.done", { params: { card: card.id }, query: { area } }),
         card.stamp,
         t("calendar.line.done", { title: card.title }),
       ),
     answer: (card, answer) =>
-      void todo(
+      todo(
         card,
         () => todayApi.call("today.answer", { params: { card: card.id }, query: { area }, body: { answer } }),
         "noted",
         t("calendar.line.answered", { title: card.title }),
       ),
     later: (card, until) =>
-      void todo(
+      todo(
         card,
         () => todayApi.call("today.later", { params: { card: card.id }, query: { area }, body: { until } }),
         "later",
@@ -300,7 +302,7 @@ export function Calendar() {
       ),
   };
   const drop = (card: Card) =>
-    void todo(
+    todo(
       card,
       () => todayApi.call("today.not_for_me", { params: { card: card.id }, query: { area } }),
       "removed",

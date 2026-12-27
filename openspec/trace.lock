@@ -10871,6 +10871,30 @@
       },
       "text": "3d6469a2014b287e"
     },
+    "UIX-037.a": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_done_later_and_undo_show_at_once": "c993254130d1e4c0"
+      },
+      "text": "9be505e556754473"
+    },
+    "UIX-037.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_todo_in_a_sheet_stays_until_its_press_is_done": "dc92df25a83700ee"
+      },
+      "text": "f25b0ae2d7b1ae26"
+    },
+    "UIX-037.c": {
+      "tests": {
+        "frontend/src/ui/Waiting.test.tsx::a press that fails takes a press again": "c404e68878cd847f"
+      },
+      "text": "9b6df38520ff0a59"
+    },
+    "UIX-037.d": {
+      "tests": {
+        "frontend/src/ui/Waiting.test.tsx::a pressed pill shows as chosen before the answer, and goes back when refused": "fb58ef06dd58e8c9"
+      },
+      "text": "628fc36c55732ee6"
+    },
     "USR-001.a": {
       "tests": {
         "tests/integration/web_api/test_access.py::test_adding_a_user": "fc0fa592b08f762e"

@@ -2,6 +2,8 @@ import { type CSSProperties, useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { useShell } from "../../app/shell-state";
 import { Icon } from "../../ui/Icon";
+import { Press } from "../../ui/Press";
+import type { OnPress } from "../../ui/usePress";
 import styles from "./Calendar.module.css";
 import type { Day, DueLine, EventLine, Week } from "./contract";
 import { minutes, noon } from "./dates";
@@ -9,8 +11,8 @@ import { minutes, noon } from "./dates";
 export interface WeekPresses {
   event: (event: EventLine) => void;
   due: (due: DueLine) => void;
-  keep: (event: EventLine) => void;
-  notRight: (event: EventLine) => void;
+  keep: OnPress<[EventLine]>;
+  notRight: OnPress<[EventLine]>;
 }
 
 /** What is due, in words: a todo's title, a deadline's label and what it is for, a VAT period's end. */
@@ -392,12 +394,12 @@ export function KeepOrNot({
   const t = useT();
   return (
     <div className={styles.keep}>
-      <button type="button" className={styles.keepButton} onClick={() => presses.keep(event)}>
+      <Press className={styles.keepButton} onClick={() => presses.keep(event)}>
         {t("calendar.keep")}
-      </button>
-      <button type="button" className={styles.wrongButton} onClick={() => presses.notRight(event)}>
+      </Press>
+      <Press className={styles.wrongButton} onClick={() => presses.notRight(event)}>
         {t("calendar.not_right")}
-      </button>
+      </Press>
     </div>
   );
 }

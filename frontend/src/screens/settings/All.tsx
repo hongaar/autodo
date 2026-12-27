@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useT } from "../../app/i18n";
 import { Button, OpenLink } from "../../ui/Button";
+import { Press } from "../../ui/Press";
 import { Label } from "../../ui/Type";
 import { Control } from "./Control";
 import type { Setting } from "./contract";
@@ -40,18 +41,17 @@ function Row({ setting, store }: { setting: Setting; store: Store }) {
         {setting.changed && (
           <p className={styles.changed} data-changed>
             {t("settings.changed")} ·{" "}
-            <button
-              type="button"
+            <Press
               className={styles.link}
               aria-label={t("settings.reset_named", { name })}
               title={t("settings.came_as", { value: shown(t, setting, setting.default) })}
               onClick={() => {
                 setRefusal(null);
-                void store.reset(setting.key);
+                return store.reset(setting.key);
               }}
             >
               {t("settings.reset")}
-            </button>
+            </Press>
           </p>
         )}
       </div>

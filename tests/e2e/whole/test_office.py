@@ -580,6 +580,7 @@ def test_your_look_in_your_profile(world: World) -> None:
     expect(night.get_by_role("radio", name="Follow this device")).to_be_checked()
     night.get_by_role("radio", name="Always").click()
     expect(night.get_by_role("radio", name="Always")).to_be_checked()
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     page.get_by_role("radiogroup", name="Text size").get_by_role("radio", name="Large").click()
     expect(page.locator("html")).to_have_attribute("data-text", "large")
     expect(page.get_by_role("button", name="Save")).to_have_count(0)
@@ -592,10 +593,11 @@ def test_your_look_in_your_profile(world: World) -> None:
 def test_regional_settings(world: World) -> None:
     page = world.open("/office/region")
     expect(page.get_by_role("heading", name="Regional settings")).to_be_visible()
-    page.get_by_role("radiogroup", name="Time format").get_by_role("radio", name="12-hour").click()
-    expect(
-        page.get_by_role("radiogroup", name="Time format").get_by_role("radio", name="12-hour")
-    ).to_be_checked()
+    twelve = page.get_by_role("radiogroup", name="Time format").get_by_role("radio", name="12-hour")
+    # The pill shows as chosen before the answer (UIX-037), so the store is read after it.
+    with page.expect_response(re.compile(r"/api/settings/region\.time_format")):
+        twelve.click()
+    expect(twelve).to_be_checked()
     assert world.instance.setting_store.get("alex", "region.time_format") == "12h"
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{world.url}/office")

@@ -59,7 +59,7 @@ export function Recorder({ recorder, reload }: { recorder: RecorderView | null; 
               })}
               stateText={t("privacy.on")}
               links={
-                <TextButton busy={stopping} onClick={() => void whileStopping(stop)}>
+                <TextButton busy={stopping} onClick={() => whileStopping(stop)}>
                   {t("recorder.stop")}
                 </TextButton>
               }
@@ -148,7 +148,7 @@ function RecordSheet({ onClose, onDone }: { onClose: () => void; onDone: () => v
         <p>{t("recorder.ask.who")}</p>
         {failed && <p role="alert">{t("recorder.failed")}</p>}
         <div className={styles.links}>
-          <Button kind="act" busy={busy} onClick={() => void whileBusy(start)}>
+          <Button kind="act" busy={busy} onClick={() => whileBusy(start)}>
             {t("recorder.confirm")}
           </Button>
           <TextButton onClick={onClose}>{t("recorder.cancel")}</TextButton>
@@ -253,7 +253,7 @@ function CallParts({ call }: { call: RecordedCallView }) {
                   tried ? (
                     <TextButton onClick={() => setTried(null)}>{t("call.try.back")}</TextButton>
                   ) : (
-                    <TextButton busy={trying} onClick={() => void whileTrying(tryIt)}>
+                    <TextButton busy={trying} onClick={() => whileTrying(tryIt)}>
                       {t("call.try")}
                     </TextButton>
                   )

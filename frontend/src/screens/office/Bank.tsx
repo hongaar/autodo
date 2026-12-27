@@ -138,14 +138,14 @@ export function BankGroup({
             links={
               <>
                 {c.state !== "ended" && (
-                  <TextButton busy={busy === c.id} onClick={() => void fetchNow(c)}>
+                  <TextButton busy={busy === c.id} onClick={() => fetchNow(c)}>
                     {t("bank.fetch_now")}
                   </TextButton>
                 )}
                 <TextButton onClick={() => open({ bank: "change", connection: c.id })}>
                   {t("connections.change")}
                 </TextButton>
-                <TextButton disabled={busy === c.id} onClick={() => void remove(c)}>
+                <TextButton disabled={busy === c.id} onClick={() => remove(c)}>
                   {t("connections.remove")}
                 </TextButton>
               </>
@@ -457,7 +457,7 @@ function Signing({
           <>
             <p>{t("bank.sign_in.line", { bank: name })}</p>
             <div className={styles.links}>
-              <Button kind="go" onClick={() => void start()}>
+              <Button kind="go" onClick={() => start()}>
                 {t("bank.sign_in.button", { bank: name })}
               </Button>
               <Button kind="plain" onClick={() => open({ bank: "choose" })}>
@@ -586,11 +586,11 @@ function Areas({
       </Group>
       <div className={styles.links}>
         {count > 0 ? (
-          <Button kind="act" busy={saving} onClick={() => void whileSaving(save)} data-bank-connect>
+          <Button kind="act" busy={saving} onClick={() => whileSaving(save)} data-bank-connect>
             {count === 1 ? t("bank.areas.connect.one") : t("bank.areas.connect", { count })}
           </Button>
         ) : (
-          <Button kind="plain" busy={saving} onClick={() => void whileSaving(save)} data-bank-connect>
+          <Button kind="plain" busy={saving} onClick={() => whileSaving(save)} data-bank-connect>
             {t("bank.areas.nothing")}
           </Button>
         )}
@@ -711,7 +711,7 @@ function Change({
         ))}
       </Group>
       <div className={styles.links}>
-        <Button kind="act" busy={saving} onClick={() => void whileSaving(save)}>
+        <Button kind="act" busy={saving} onClick={() => whileSaving(save)}>
           {t("bank.done")}
         </Button>
         {connection.how === "sign_in" ? (

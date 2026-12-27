@@ -8,6 +8,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import type { StampWord } from "../../ui/Stamp";
 import { useBusy } from "../../ui/useBusy";
+import type { OnPress } from "../../ui/usePress";
 import type { IdPaper, KnownItem, Subject, Summary, Warranty } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -45,8 +46,8 @@ export function Know({ onChange }: { onChange: () => void }) {
       return rest;
     });
   const reload = () => {
-    answer.reload();
     onChange();
+    return answer.reload();
   };
 
   // With All areas chosen, the API puts it in the default area.
@@ -86,9 +87,9 @@ export function Know({ onChange }: { onChange: () => void }) {
     const was = merged[subject.id];
     if (!was) return;
     await api.call("office.undo_subject_change", { params: { action: was.action } });
+    await reload();
     setMerged(({ [subject.id]: _, ...rest }) => rest);
     unstamp(subject.id);
-    reload();
   };
   const notSame = async (subject: Subject) => {
     const done = await api.call("office.not_same", { params: { subject: subject.id } });
@@ -99,8 +100,8 @@ export function Know({ onChange }: { onChange: () => void }) {
     const other = apart[subject.id];
     if (!other) return;
     await api.call("office.same_again", { params: { subject: subject.id }, body: { into: other } });
+    await reload();
     setApart(({ [subject.id]: _, ...rest }) => rest);
-    reload();
   };
 
   const area = (id: number | null | undefined) => shell.areaById(id)?.name;
@@ -151,7 +152,7 @@ export function Know({ onChange }: { onChange: () => void }) {
           line={t("know.now_one", { name: was.into })}
           struck
           stamp="put_together"
-          links={<TextButton onClick={() => void unmerge(s)}>{t("action.undo")}</TextButton>}
+          links={<TextButton onClick={() => unmerge(s)}>{t("action.undo")}</TextButton>}
         />
       );
     const maybe = s.maybe_same && !apart[s.id] && !merged[s.maybe_same.id] ? s.maybe_same : undefined;
@@ -176,7 +177,7 @@ export function Know({ onChange }: { onChange: () => void }) {
         act={
           maybe &&
           other && (
-            <Button kind="act" onClick={() => void sameAs(s, other)}>
+            <Button kind="act" onClick={() => sameAs(s, other)}>
               {t("know.same_as", { name: maybe.name })}
             </Button>
           )
@@ -184,8 +185,8 @@ export function Know({ onChange }: { onChange: () => void }) {
         links={
           <>
             <TextButton onClick={() => setSheet({ subject: s })}>{t("know.change")}</TextButton>
-            {maybe && <TextButton onClick={() => void notSame(s)}>{t("know.not_same")}</TextButton>}
-            {apart[s.id] && <TextButton onClick={() => void sameAgain(s)}>{t("action.undo")}</TextButton>}
+            {maybe && <TextButton onClick={() => notSame(s)}>{t("know.not_same")}</TextButton>}
+            {apart[s.id] && <TextButton onClick={() => sameAgain(s)}>{t("action.undo")}</TextButton>}
           </>
         }
       />
@@ -309,7 +310,7 @@ export function Know({ onChange }: { onChange: () => void }) {
               !merged[o.id],
           )}
           onClose={() => setSheet(undefined)}
-          onSame={(into) => void sameAs(sheet.subject, into)}
+          onSame={(into) => sameAs(sheet.subject, into)}
           onMoved={() => {
             setSheet(undefined);
             stamp(sheet.subject.id, "moved");
@@ -322,7 +323,7 @@ export function Know({ onChange }: { onChange: () => void }) {
 }
 
 /** The areas to choose from in a sheet, with the one in use marked Here (CFG-035, CFG-036). */
-function AreaChoice({ current, onPick }: { current: number | null; onPick: (area: number) => void }) {
+function AreaChoice({ current, onPick }: { current: number | null; onPick: OnPress<[number]> }) {
   const t = useT();
   const shell = useShell();
   if (!shell.several) return null;
@@ -642,7 +643,7 @@ function IdPapers({ subject, onPick }: { subject: Subject; onPick: (paper: IdPap
                   {t(p.expiry ? "know.change" : "know.paper.add")}
                 </TextButton>
                 {p.last && (
-                  <TextButton onClick={() => (whole ? hide(p) : void show(p))}>
+                  <TextButton onClick={() => (whole ? hide(p) : show(p))}>
                     {t(whole ? "know.paper.hide" : "know.paper.show")}
                   </TextButton>
                 )}
@@ -732,7 +733,7 @@ function SubjectSheet({
   subject: Subject;
   others: Subject[];
   onClose: () => void;
-  onSame: (into: Subject) => void;
+  onSame: OnPress<[Subject]>;
   onMoved: () => void;
 }) {
   const t = useT();
@@ -772,7 +773,7 @@ function SubjectSheet({
             />
           ))}
         </Group>
-        <AreaChoice current={subject.area} onPick={(a) => void move(a)} />
+        <AreaChoice current={subject.area} onPick={(a) => move(a)} />
         {refused && <p role="alert">{t("know.refused")}</p>}
         <p className={styles.meta}>{t("know.move_foot", { name: subject.name })}</p>
       </div>

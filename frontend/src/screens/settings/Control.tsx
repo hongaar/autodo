@@ -46,7 +46,7 @@ export function Control({ setting, onSet, onRefusal, label, describedBy }: Props
           value={value}
           onChange={(chosen) => {
             const next: Value = setting.kind === "switch" ? chosen === "on" : chosen === "" ? null : chosen;
-            void onSet(next).then(onRefusal);
+            return onSet(next).then(onRefusal);
           }}
         />
       </span>

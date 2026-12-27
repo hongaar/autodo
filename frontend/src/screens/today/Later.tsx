@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../../app/i18n";
 import { Icon } from "../../ui/Icon";
+import { Press } from "../../ui/Press";
+import { type OnPress, usePress } from "../../ui/usePress";
 import styles from "./Today.module.css";
 
 export type Until = "tomorrow" | "three_days" | "next_week";
@@ -18,13 +20,15 @@ export function Later({
   title,
   inBar = false,
 }: {
-  onLater: (until: Until) => void;
+  /** Returns its work: "Later" itself is busy until it is done, since the choices close at once. */
+  onLater: OnPress<[Until]>;
   title: string;
   /** In a sheet's bar: a filled button like Done, its choices opening upwards; else a plain one on a card. */
   inBar?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [busy, later] = usePress(onLater);
   const group = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLSpanElement>(null);
@@ -63,9 +67,9 @@ export function Later({
         if (to && !event.currentTarget.contains(to)) setOpen(false);
       }}
     >
-      <button
+      <Press
         ref={button}
-        type="button"
+        busy={busy}
         className={inBar ? styles.barButton : styles.cardAction}
         aria-expanded={open}
         aria-label={`${t("action.later")}: ${title}`}
@@ -73,7 +77,7 @@ export function Later({
       >
         <Icon name="alarm" size={inBar ? 18 : 17} />
         {t("action.later")}
-      </button>
+      </Press>
       {open && (
         <span ref={menu} className={styles.laterMenu} data-pop>
           {CHOICES.map((until) => (
@@ -84,7 +88,7 @@ export function Later({
               aria-label={`${t(`action.${until}`)}: ${title}`}
               onClick={() => {
                 setOpen(false);
-                onLater(until);
+                later(until);
               }}
             >
               {t(`action.${until}`)}

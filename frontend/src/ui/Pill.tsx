@@ -1,6 +1,7 @@
-import { type KeyboardEvent, useCallback, useEffect } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 import styles from "./Pill.module.css";
 import { useHop } from "./useHop";
+import { type OnPress, usePress } from "./usePress";
 
 export interface Choice<T extends string> {
   value: T;
@@ -16,7 +17,8 @@ interface Props<T extends string> {
   label: string;
   choices: Choice<T>[];
   value: T | null;
-  onChange: (value: T) => void;
+  /** Returns its work when it waits on the server: the pressed pill shows as chosen until the answer is in. */
+  onChange: OnPress<[T]>;
   /** Pressing the chosen pill again clears the choice (the year switch in Papers). */
   clearable?: boolean;
   onClear?: () => void;
@@ -31,12 +33,19 @@ interface Props<T extends string> {
 export function FilterRow<T extends string>({
   label,
   choices,
-  value,
+  value: settled,
   onChange,
   clearable,
   onClear,
   look = "pills",
 }: Props<T>) {
+  const [pressed, setPressed] = useState<T>();
+  const [busy, press] = usePress(onChange);
+  const choose = (next: T) => {
+    setPressed(next);
+    press(next);
+  };
+  const value = busy && pressed !== undefined ? pressed : settled;
   const tabs = look === "tabs";
   const row = useHop<HTMLDivElement>(tabs ? value : null);
   /** On which side the tabs go on beyond the row, for its fade. */
@@ -67,7 +76,7 @@ export function FilterRow<T extends string>({
     const found = row.current?.querySelectorAll<HTMLButtonElement>("button")[next];
     found?.focus();
     const choice = choices[next];
-    if (choice) onChange(choice.value);
+    if (choice) choose(choice.value);
   };
   const focusable = choices.some((c) => c.value === value) ? value : choices[0]?.value;
   return (
@@ -88,7 +97,7 @@ export function FilterRow<T extends string>({
             aria-checked={chosen}
             tabIndex={choice.value === focusable ? 0 : -1}
             className={`${tabs ? styles.tab : styles.pill} ${look === "small" ? styles.small : ""} ${chosen ? styles.chosen : ""}`}
-            onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
+            onClick={() => (chosen && clearable ? onClear?.() : choose(choice.value))}
             onKeyDown={(event) => move(event, index)}
             data-tint={choice.tint}
             data-hop={tabs ? choice.value : undefined}

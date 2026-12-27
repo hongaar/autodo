@@ -5,8 +5,10 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { useClock, useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Icon } from "../../ui/Icon";
+import { Press } from "../../ui/Press";
 import { FootFold } from "../../ui/Side";
 import { Stamp } from "../../ui/Stamp";
+import type { OnPress } from "../../ui/usePress";
 import { type Endpoints, endpoints, type Step } from "./contract";
 import styles from "./History.module.css";
 
@@ -103,7 +105,7 @@ function Row({
 }: {
   step: Step;
   shown: string;
-  onPress: (how: "put_back" | "undo") => void;
+  onPress: OnPress<["put_back" | "undo"]>;
 }) {
   const t = useT();
   const language = useContext(LanguageContext);
@@ -137,16 +139,16 @@ function Row({
               </span>
             )}
             {step.undo === "can" && (
-              <button type="button" className={styles.link} onClick={() => onPress("put_back")}>
+              <Press className={styles.link} onClick={() => onPress("put_back")}>
                 {t("history.put_back")}
-              </button>
+              </Press>
             )}
             {back && (
               <>
                 <Stamp word="put_back" />
-                <button type="button" className={styles.link} onClick={() => onPress("undo")}>
+                <Press className={styles.link} onClick={() => onPress("undo")}>
                   {t("history.undo")}
-                </button>
+                </Press>
               </>
             )}
           </span>
@@ -172,7 +174,7 @@ export function Story({
   where?: ReactNode;
   shown?: string;
   failed?: boolean;
-  onPress: (step: Step, how: "put_back" | "undo") => void;
+  onPress: OnPress<[Step, "put_back" | "undo"]>;
 }) {
   const t = useT();
   if (steps.length === 0 && !where) return null;
@@ -209,7 +211,7 @@ export function WhatHappened({
   seen?: unknown;
   where?: ReactNode;
   shown?: string;
-  onChange?: () => void;
+  onChange?: () => unknown;
 }) {
   const [failed, setFailed] = useState(false);
   const found = useAnswer(() => api.call("history.get", { params: { item } }), [item, seen]);
@@ -223,8 +225,7 @@ export function WhatHappened({
     } catch {
       setFailed(true);
     }
-    found.reload();
-    onChange?.();
+    await Promise.all([found.reload(), onChange?.()]);
   };
   return (
     <Story
@@ -232,7 +233,7 @@ export function WhatHappened({
       where={where}
       shown={shown}
       failed={failed}
-      onPress={(step, how) => void press(step, how)}
+      onPress={(step, how) => press(step, how)}
     />
   );
 }

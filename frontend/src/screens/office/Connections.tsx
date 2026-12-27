@@ -74,13 +74,13 @@ export function Connections({ onChange }: { onChange: () => void }) {
     try {
       await work();
     } finally {
+      onChange();
+      await answer.reload();
       setBusy((b) => {
         const next = new Set(b);
         next.delete(id);
         return next;
       });
-      answer.reload();
-      onChange();
     }
   };
   const close = () => setSheet(null);
@@ -90,8 +90,8 @@ export function Connections({ onChange }: { onChange: () => void }) {
     onChange();
   }, [answer.reload, onChange]);
   const reload = useCallback(() => {
-    answer.reload();
     onChange();
+    return answer.reload();
   }, [answer.reload, onChange]);
   // A bank sheet about one connection may name one made a moment ago, so the list is fetched again.
   const openBank = useCallback(
@@ -534,7 +534,7 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
             {state?.drivers
               .filter((d) => !connected.has(d.id))
               .map((d) => (
-                <Button key={d.id} kind="act" onClick={() => void start(d.id, d.label)}>
+                <Button key={d.id} kind="act" onClick={() => start(d.id, d.label)}>
                   {t("cloud.sign_in", { label: d.label })}
                 </Button>
               ))}
@@ -603,7 +603,7 @@ function Drive({
             </p>
             {backup && <p>{t("drive.disconnect.backup")}</p>}
             <div className={styles.links}>
-              <Button kind="act" onClick={() => void disconnect()}>
+              <Button kind="act" onClick={() => disconnect()}>
                 {t("drive.disconnect")}
               </Button>
               <TextButton onClick={() => setAsking(false)}>{t("drive.keep")}</TextButton>
@@ -802,7 +802,7 @@ function PapersSheet({
   const pick = (id: string) => {
     if (id === "nowhere") setStep("off");
     else if (id === "this_computer" && !papers.here) setStep("here");
-    else void put(id);
+    else return put(id);
   };
   const option = (id: string, title: string, line: string) => (
     <Row
@@ -828,7 +828,7 @@ function PapersSheet({
           <p>{t("keep.here_how")}</p>
           <p className={styles.code}>autodo papers ~/autodo-papers</p>
           <div className={styles.links}>
-            <Button kind="act" onClick={() => void put("this_computer")}>
+            <Button kind="act" onClick={() => put("this_computer")}>
               {t("keep.here_done")}
             </Button>
             <TextButton onClick={() => setStep("choose")}>{t("action.back")}</TextButton>
@@ -842,10 +842,10 @@ function PapersSheet({
         <div className={styles.form} data-papers-off>
           <p>{t("keep.off_line")}</p>
           <div className={styles.links}>
-            <Button kind="act" onClick={() => void put("nowhere")}>
+            <Button kind="act" onClick={() => put("nowhere")}>
               {t("keep.off_leave")}
             </Button>
-            <TextButton onClick={() => void put("nowhere", true)}>{t("keep.off_remove")}</TextButton>
+            <TextButton onClick={() => put("nowhere", true)}>{t("keep.off_remove")}</TextButton>
             <TextButton onClick={() => setStep("choose")}>{t("action.back")}</TextButton>
           </div>
         </div>
@@ -905,7 +905,7 @@ function Backup({
       stateText={current === id ? t("backup.in_use") : undefined}
       act={
         current !== id && (
-          <Button kind="act" onClick={() => void pick(id)}>
+          <Button kind="act" onClick={() => pick(id)}>
             {t("backup.use")}
           </Button>
         )

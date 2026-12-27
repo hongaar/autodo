@@ -1,6 +1,8 @@
 import { useT } from "../app/i18n";
 import styles from "./Done.module.css";
+import { Press } from "./Press";
 import { Stamp, type StampWord } from "./Stamp";
+import type { OnPress } from "./usePress";
 
 /**
  * A done thing (screens.md, rules on every screen): it folds away and leaves a stamped line with Undo.
@@ -16,7 +18,8 @@ export function DoneLine({
   text: string;
   /** Opened under a leaving card: the stamp lands once the line is open. */
   late?: boolean;
-  onUndo?: () => void;
+  /** Returns its work, so Undo shows it is on its way. */
+  onUndo?: OnPress;
 }) {
   const t = useT();
   return (
@@ -24,9 +27,9 @@ export function DoneLine({
       <Stamp word={stamp} landing late={late} />
       <span className={styles.text}>{text}</span>
       {onUndo && (
-        <button type="button" className={styles.undo} onClick={onUndo}>
+        <Press className={styles.undo} onClick={() => onUndo()}>
           {t("action.undo")}
-        </button>
+        </Press>
       )}
     </div>
   );

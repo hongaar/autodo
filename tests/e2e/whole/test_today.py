@@ -338,6 +338,33 @@ def test_checking_again_shows_it_is_busy(world: World) -> None:
     assert len(held) == 1
 
 
+@pytest.mark.spec("UIX-037.a")
+def test_done_later_and_undo_show_at_once(world: World) -> None:
+    page = world.open()
+    held: list[Route] = []
+    page.route(
+        re.compile(r"/api/today/cards/[^/]+/(done|later|undo)"), lambda route: held.append(route)
+    )
+
+    def shows(button: Locator) -> None:
+        expect(button).to_be_disabled()
+        expect(button).to_have_attribute("aria-busy", "true")
+        expect(button).to_have_css("opacity", "0.6")
+        held.pop().continue_()
+
+    todo = cards(page).filter(has=page.get_by_role("button", name="I've paid it")).first
+    todo.get_by_role("button", name="I've paid it").click()
+    shows(todo.get_by_role("button", name="I've paid it"))
+    undo = page.get_by_role("button", name="Undo")
+    undo.click()
+    shows(undo)
+    expect(undo).to_have_count(0)
+    todo.get_by_role("button", name=re.compile("^Later")).click()
+    todo.get_by_role("button", name=re.compile("^Tomorrow")).click()
+    shows(todo.get_by_role("button", name=re.compile("^Later")))
+    expect(page.get_by_role("button", name="Undo")).to_be_visible()
+
+
 @pytest.mark.spec("BRF-015.b")
 def test_checking_a_problem_again(world: World) -> None:
     """The mail server is a local double: Check again asks it, and it answers as told."""

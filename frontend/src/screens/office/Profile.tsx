@@ -119,9 +119,7 @@ export function Profile() {
                     {t(p.picture ? "profile.change_picture" : "profile.add_picture")}
                   </TextButton>
                   {p.picture && (
-                    <TextButton onClick={() => void removePicture()}>
-                      {t("profile.remove_picture")}
-                    </TextButton>
+                    <TextButton onClick={() => removePicture()}>{t("profile.remove_picture")}</TextButton>
                   )}
                 </>
               }
@@ -154,7 +152,7 @@ export function Profile() {
                 line={passkeyLine(k)}
                 stateText={k.in_use ? undefined : t("profile.passkey.not_in_use")}
                 links={
-                  <TextButton onClick={() => void remove(k.id)} busy={removing === k.id}>
+                  <TextButton onClick={() => remove(k.id)} busy={removing === k.id}>
                     {t("profile.passkey.remove")}
                   </TextButton>
                 }
@@ -177,7 +175,7 @@ export function Profile() {
               stamp={adding === "added" ? "made" : undefined}
               act={
                 canAdd && (
-                  <Button kind="act" onClick={() => void add()} busy={adding === "busy"}>
+                  <Button kind="act" onClick={() => add()} busy={adding === "busy"}>
                     {t("profile.passkey.add")}
                   </Button>
                 )
@@ -217,7 +215,7 @@ export function Profile() {
             <Row
               testId="logout"
               title={t("profile.logout_line")}
-              links={<TextButton onClick={() => void logOut()}>{t("profile.logout")}</TextButton>}
+              links={<TextButton onClick={() => logOut()}>{t("profile.logout")}</TextButton>}
             />
           </Group>
           {sheet === "name" && (

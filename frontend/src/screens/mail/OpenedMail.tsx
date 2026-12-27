@@ -8,6 +8,7 @@ import { AreaMark } from "../../ui/AreaMark";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
+import { Press } from "../../ui/Press";
 import {
   Correction,
   Improve,
@@ -45,7 +46,7 @@ function MoveArea({
   area: number;
   papers: number;
   todo: boolean;
-  onMoved: () => void;
+  onMoved: () => unknown;
 }) {
   const t = useT();
   const shell = useShell();
@@ -60,7 +61,7 @@ function MoveArea({
     const done = await api.call("mail.move", { params: { mail: id }, body: { area: to, back } });
     setMoving(false);
     setMoved(back ? undefined : { from: done.came_from_area, to });
-    onMoved();
+    await onMoved();
   };
   return (
     <div data-move-area>
@@ -71,7 +72,7 @@ function MoveArea({
             area: shell.areaById(moved.to)?.name ?? "",
             along: along.join(t("mail.move.and")),
           })}
-          onUndo={() => void move(moved.from, true)}
+          onUndo={() => move(moved.from, true)}
         />
       )}
       {moving ? (
@@ -83,7 +84,7 @@ function MoveArea({
           </p>
           <div className={styles.moveActions}>
             {others.map((a) => (
-              <Button key={a.id} kind="act" onClick={() => void move(a.id, false)} data-move-to={a.name}>
+              <Button key={a.id} kind="act" onClick={() => move(a.id, false)} data-move-to={a.name}>
                 <AreaMark stock={a.stock} />
                 {a.name}
               </Button>
@@ -135,7 +136,7 @@ export function OpenedMail({
   /** The mail was put away, so its sheet closes. ``always`` is what undoes ``Always put mail like this
    * away`` (MTR-044) or the answer that it is nothing (MTR-047). */
   onPutAway: (row: MailRow, subject: string, always?: AlwaysAway) => void;
-  onMoved: () => void;
+  onMoved: () => unknown;
 }) {
   const t = useT();
   const language = useContext(LanguageContext);
@@ -146,10 +147,7 @@ export function OpenedMail({
   const [made, setMade] = useState<MadeTodo>();
   const [ended, setEnded] = useState<Ended>();
   const [making, setMaking] = useState(false);
-  const changed = () => {
-    reload();
-    onMoved();
-  };
+  const changed = () => Promise.all([reload(), onMoved()]);
   const todos = useSheetCards(changed);
   const questions = useSheetCards(changed);
   if (error) {
@@ -198,7 +196,7 @@ export function OpenedMail({
         return;
       }
       setAnswered(kind);
-      changed();
+      await changed();
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
@@ -209,7 +207,7 @@ export function OpenedMail({
     setMaking(true);
     try {
       setMade(await api.call("mail.make_todo", { params: { mail: id } }));
-      changed();
+      await changed();
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
     } finally {
@@ -221,7 +219,7 @@ export function OpenedMail({
     try {
       await api.call("mail.unmake_todo", { params: { mail: id }, body: undo });
       setMade(undefined);
-      changed();
+      await changed();
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
@@ -242,7 +240,7 @@ export function OpenedMail({
     try {
       await api.call("mail.wait_undo", { params: { mail: id } });
       setEnded(undefined);
-      changed();
+      await changed();
     } catch (found) {
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
@@ -280,9 +278,9 @@ export function OpenedMail({
             <Button kind="act" onClick={putAway}>
               {t("mail.put_away")}
             </Button>
-            <button type="button" className={styles.always} onClick={() => void alwaysAway()}>
+            <Press className={styles.always} onClick={() => alwaysAway()}>
               {t("mail.always_away")}
-            </button>
+            </Press>
           </div>
         ) : data.todos.length > 0 ? (
           <span className={styles.stays}>{t("mail.stays")}</span>
@@ -304,7 +302,7 @@ export function OpenedMail({
               <p className={styles.questionWhy}>{t("mail.kind.why")}</p>
               <div className={styles.answers}>
                 {KINDS.map((kind) => (
-                  <Button key={kind} kind="act" onClick={() => void answer(kind)}>
+                  <Button key={kind} kind="act" onClick={() => answer(kind)}>
                     {t(`mail.kind.${kind}`)}
                   </Button>
                 ))}
@@ -324,7 +322,7 @@ export function OpenedMail({
         <DoneLine
           stamp="noted"
           text={t(made.was === "action" ? "mail.make.line" : "mail.make.line.moved")}
-          onUndo={() => void unmakeTodo(made)}
+          onUndo={() => unmakeTodo(made)}
         />
       )}
       {data.can_make_todo && !made && todos.lines.length === 0 && (
@@ -336,9 +334,9 @@ export function OpenedMail({
           ) : (
             <p className={styles.make}>
               <span>{t(data.folder === "needs_you" ? "mail.make.why.needs_you" : "mail.make.why")}</span>
-              <button type="button" className={styles.makeLink} onClick={() => void makeTodo()}>
+              <Press className={styles.makeLink} onClick={() => makeTodo()}>
                 {t("mail.make")}
-              </button>
+              </Press>
             </p>
           )}
         </Section>
@@ -346,7 +344,7 @@ export function OpenedMail({
       {(data.waits || ended) && (
         <Section icon="question" label={t("side.question")} data-mail-wait>
           {ended ? (
-            <DoneLine stamp="put_away" text={t(`mail.wait.line.${ended}`)} onUndo={() => void undoWait()} />
+            <DoneLine stamp="put_away" text={t(`mail.wait.line.${ended}`)} onUndo={() => undoWait()} />
           ) : (
             data.waits && (
               <div className={styles.question}>
@@ -358,7 +356,7 @@ export function OpenedMail({
                 </p>
                 <div className={styles.answers}>
                   {ENDINGS.map((how) => (
-                    <Button key={how} kind="act" onClick={() => void endWait(how)} data-wait-end={how}>
+                    <Button key={how} kind="act" onClick={() => endWait(how)} data-wait-end={how}>
                       {t(`mail.wait.${how}`)}
                     </Button>
                   ))}

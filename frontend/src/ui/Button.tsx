@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import styles from "./Button.module.css";
-import { BusyMark } from "./Waiting";
+import { Press, type PressProps } from "./Press";
 
 /**
  * The kinds of button (screens.md, rules on every screen): solid ink acts right here and now, an ink edge with
@@ -10,14 +10,9 @@ import { BusyMark } from "./Waiting";
  */
 export type ButtonKind = "act" | "go" | "open" | "plain";
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface Props extends Omit<PressProps, "end"> {
   kind?: ButtonKind;
   children: ReactNode;
-  /**
-   * The press is being done: it takes no second press, and after 0.4s a small scribble follows its words (in place
-   * of an edged button's arrow) until it is done.
-   */
-  busy?: boolean;
 }
 
 /** The pen-drawn arrow on an edged button (prototype `ARROW`). */
@@ -81,38 +76,22 @@ export function BackMark() {
 }
 
 /** A step back in a flow: the chevron, then its words underlined. */
-export function Back({
-  children,
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+export function Back({ children, ...rest }: PressProps & { children: ReactNode }) {
   return (
-    <button type="button" className={`${styles.button} ${styles.back}`} {...rest}>
+    <Press className={`${styles.button} ${styles.back}`} {...rest}>
       <BackMark />
       <span className={styles.backLabel}>{children}</span>
-    </button>
+    </Press>
   );
 }
 
-export function Button({
-  kind = "act",
-  children,
-  className,
-  type = "button",
-  busy,
-  disabled,
-  ...rest
-}: Props) {
+export function Button({ kind = "act", className, ...rest }: Props) {
   return (
-    <button
-      type={type}
+    <Press
       className={`${styles.button} ${styles[kind]} ${className ?? ""}`}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
+      end={(kind === "open" || kind === "go") && <Arrow />}
       {...rest}
-    >
-      {children}
-      {busy ? <BusyMark /> : (kind === "open" || kind === "go") && <Arrow />}
-    </button>
+    />
   );
 }
 

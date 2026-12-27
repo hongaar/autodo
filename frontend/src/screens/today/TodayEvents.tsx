@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useT } from "../../app/i18n";
+import { Press } from "../../ui/Press";
 import { Label } from "../../ui/Type";
 import { api as calendar } from "../calendar/api";
 import { dayOf } from "../calendar/Week";
@@ -15,12 +16,12 @@ export function TodayEvents({
 }: {
   events: EventLine[];
   day: string;
-  onChange: () => void;
+  onChange: () => unknown;
 }) {
   const t = useT();
   if (events.length === 0) return null;
   const press = (call: "calendar.keep" | "calendar.not_right", event: EventLine) =>
-    void calendar
+    calendar
       .call(call, { params: { event: event.id }, query: {} })
       .then(onChange)
       .catch(onChange);
@@ -58,20 +59,12 @@ export function TodayEvents({
             </Link>
             {event.state === "proposed" && (
               <div className={styles.eventKeep}>
-                <button
-                  type="button"
-                  className={styles.keepButton}
-                  onClick={() => press("calendar.keep", event)}
-                >
+                <Press className={styles.keepButton} onClick={() => press("calendar.keep", event)}>
                   {t("calendar.keep")}
-                </button>
-                <button
-                  type="button"
-                  className={styles.wrongButton}
-                  onClick={() => press("calendar.not_right", event)}
-                >
+                </Press>
+                <Press className={styles.wrongButton} onClick={() => press("calendar.not_right", event)}>
                   {t("calendar.not_right")}
-                </button>
+                </Press>
               </div>
             )}
           </li>

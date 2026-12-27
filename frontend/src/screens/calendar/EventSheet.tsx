@@ -6,7 +6,9 @@ import { useAnswer } from "../../app/useAnswer";
 import { CopyRow, GoLink } from "../../ui/Copy";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
+import { Press } from "../../ui/Press";
 import { InShort, PLACE_ICON, Related, Section, SheetFoot } from "../../ui/Side";
+import type { OnPress } from "../../ui/usePress";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
@@ -18,10 +20,10 @@ import type { Note } from "./notes";
 import { dayOf, KeepOrNot } from "./Week";
 
 export interface EventActs {
-  keep: (event: EventLine) => void;
-  notRight: (event: EventLine) => void;
-  cancel: (event: EventLine) => void;
-  remove: (event: EventLine) => void;
+  keep: OnPress<[EventLine]>;
+  notRight: OnPress<[EventLine]>;
+  cancel: OnPress<[EventLine]>;
+  remove: OnPress<[EventLine]>;
   change: (event: EventLine) => void;
 }
 
@@ -191,13 +193,9 @@ export function EventSheet({
             {t("calendar.event.change")}
           </button>
           {event.state !== "cancelled" && (
-            <button type="button" onClick={() => acts.cancel(event)}>
-              {t("calendar.event.cancel")}
-            </button>
+            <Press onClick={() => acts.cancel(event)}>{t("calendar.event.cancel")}</Press>
           )}
-          <button type="button" onClick={() => acts.remove(event)}>
-            {t("calendar.event.remove")}
-          </button>
+          <Press onClick={() => acts.remove(event)}>{t("calendar.event.remove")}</Press>
         </div>
       </div>
     </Opened>

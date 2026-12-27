@@ -7,17 +7,19 @@ import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { Tag } from "../../ui/Pill";
+import { Press } from "../../ui/Press";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
+import type { OnPress } from "../../ui/usePress";
 import type { Card } from "./contract";
 import { Later, type Until } from "./Later";
 import styles from "./Today.module.css";
 
 export interface Presses {
   open: (card: Card) => void;
-  done: (card: Card) => void;
-  answer: (card: Card, answer: string) => void;
-  later: (card: Card, until: Until) => void;
+  done: OnPress<[Card]>;
+  answer: OnPress<[Card, string]>;
+  later: OnPress<[Card, Until]>;
 }
 
 export function day(iso: string, language: string): string {
@@ -171,10 +173,10 @@ export function CardView({
     <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
   );
   const done = !card.problem && !card.goes_to && card.kind === "do" && (
-    <button type="button" className={styles.cardAction} onClick={() => presses.done(card)}>
+    <Press className={styles.cardAction} onClick={() => presses.done(card)}>
       <Icon name="check-circle" size={17} />
       {card.done_label ?? t("today.done")}
-    </button>
+    </Press>
   );
   return (
     <Sheet

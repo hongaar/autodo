@@ -7,6 +7,7 @@ import { DoneLine } from "../../ui/Done";
 import type { IconName } from "../../ui/Icon";
 import { Section } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
+import type { OnPress } from "../../ui/usePress";
 import { api as today } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
 import type { Card } from "./contract";
@@ -23,7 +24,7 @@ interface Line {
 }
 
 /** The presses for cards in a sheet; ``reload`` runs after each one, ``open`` opens a todo. */
-export function useSheetCards(reload: () => void) {
+export function useSheetCards(reload: () => unknown) {
   const t = useT();
   const titleOf = useTitle();
   const [lines, setLines] = useState<Line[]>([]);
@@ -34,7 +35,7 @@ export function useSheetCards(reload: () => void) {
     try {
       await call();
       setLines((now) => [...now.filter((l) => l.card.id !== card.id), { card, stamp, text }]);
-      reload();
+      await reload();
     } catch {
       setFailed(true);
     }
@@ -42,7 +43,7 @@ export function useSheetCards(reload: () => void) {
   const presses: Presses = {
     open: (card) => setOpened(card.id),
     done: (card) =>
-      void press(
+      press(
         card,
         () => today.call("today.done", { params: { card: card.id } }),
         card.stamp,
@@ -50,7 +51,7 @@ export function useSheetCards(reload: () => void) {
       ),
     answer: (card, answer) => {
       const label = card.answers.find((a) => a.id === answer);
-      void press(
+      press(
         card,
         () => today.call("today.answer", { params: { card: card.id }, body: { answer } }),
         "noted",
@@ -58,7 +59,7 @@ export function useSheetCards(reload: () => void) {
       );
     },
     later: (card, until: Until) =>
-      void press(
+      press(
         card,
         () => today.call("today.later", { params: { card: card.id }, body: { until } }),
         "later",
@@ -66,7 +67,7 @@ export function useSheetCards(reload: () => void) {
       ),
   };
   const drop = (card: Card, fromMail: boolean) =>
-    void press(
+    press(
       card,
       () => today.call("today.not_for_me", { params: { card: card.id } }),
       "removed",
@@ -74,38 +75,32 @@ export function useSheetCards(reload: () => void) {
     );
   const undo = async (line: Line) => {
     await today.call("today.undo", { params: { card: line.card.id } });
+    await reload();
     setLines((now) => now.filter((l) => l !== line));
-    reload();
   };
   /** The opened todo, in place of the sheet, or null. ``from`` is what it returns to. */
   const openedCard = (from: From, onClose: () => void): ReactNode => {
     if (!opened) return null;
     const goBack = () => setOpened(undefined);
-    const after = (act: (card: Card) => void) => (card: Card) => {
-      act(card);
-      goBack();
-    };
+    /** It goes back once the press is done, so the pressed button shows it until then. */
+    const after =
+      <A extends unknown[]>(act: OnPress<A>): OnPress<A> =>
+      async (...args) => {
+        await act(...args);
+        goBack();
+      };
     return (
       <OpenedCard
         id={opened}
         onClose={onClose}
         back={{ label: t(`today.back_to.${from}`), onBack: goBack }}
         presses={{
-          ...presses,
+          open: presses.open,
           done: after(presses.done),
-          answer: (card, answer) => {
-            presses.answer(card, answer);
-            goBack();
-          },
-          later: (card, until) => {
-            presses.later(card, until);
-            goBack();
-          },
+          answer: after(presses.answer),
+          later: after(presses.later),
         }}
-        onDrop={(card, fromMail) => {
-          drop(card, fromMail);
-          goBack();
-        }}
+        onDrop={after(drop)}
       />
     );
   };
@@ -172,12 +167,7 @@ export function SheetCards({
         />
       ))}
       {sheet.lines.map((line) => (
-        <DoneLine
-          key={line.card.id}
-          stamp={line.stamp}
-          text={line.text}
-          onUndo={() => void sheet.undo(line)}
-        />
+        <DoneLine key={line.card.id} stamp={line.stamp} text={line.text} onUndo={() => sheet.undo(line)} />
       ))}
       {sheet.failed && <p role="alert">{t("error.failed")}</p>}
     </Section>

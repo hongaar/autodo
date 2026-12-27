@@ -145,7 +145,7 @@ export function MailboxSheet({
                   role="switch"
                   aria-checked={box.tidy.on}
                   disabled={tidyBusy}
-                  onClick={() => void switchTidy(!box.tidy.on)}
+                  onClick={() => switchTidy(!box.tidy.on)}
                 >
                   {t(box.tidy.on ? "ai.turn_off" : "ai.turn_on")}
                 </TextButton>
@@ -309,7 +309,7 @@ function Certificate({
         </Group>
         {refused && <p role="alert">{t("certificate.refused")}</p>}
         <div className={styles.links}>
-          <Button kind="act" busy={busy} onClick={() => void trust()}>
+          <Button kind="act" busy={busy} onClick={() => trust()}>
             {t("certificate.trust")}
           </Button>
           <TextButton onClick={onClose}>{t("certificate.not_now")}</TextButton>
@@ -486,7 +486,7 @@ function OlderSheet({
           {!box.tidy.on && <p className={styles.meta}>{t("older.tidy.needs")}</p>}
           {refused && <p role="alert">{t("older.refused")}</p>}
           <div className={styles.links}>
-            <Button kind="act" busy={busy} onClick={() => void confirm()}>
+            <Button kind="act" busy={busy} onClick={() => confirm()}>
               {t("older.confirm")}
             </Button>
             <TextButton onClick={() => setCounted(null)}>{t("older.again")}</TextButton>

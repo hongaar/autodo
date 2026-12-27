@@ -4,6 +4,7 @@ import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Correction, Improve } from "../../ui/Side";
 import { useBusy } from "../../ui/useBusy";
+import type { OnPress } from "../../ui/usePress";
 import { api } from "./api";
 import type { Change, Choices } from "./contract";
 import styles from "./Today.module.css";
@@ -28,7 +29,7 @@ export function ChangeHow({
   /** The choices of a todo. */
   start: Choices;
   /** Drops a todo from a mail, and learns from it (BRF-011.e). */
-  onDrop?: () => void;
+  onDrop?: OnPress;
 }) {
   const t = useT();
   const [choices, setChoices] = useState<Choices>(start);
@@ -82,9 +83,7 @@ export function ChangeHow({
         <Correction
           label={t("today.change.mute")}
           line={sender}
-          onClick={() =>
-            void make("mute", { what: "mute", value: "" }, t("today.change.line.mute", { sender }))
-          }
+          onClick={() => make("mute", { what: "mute", value: "" }, t("today.change.line.mute", { sender }))}
         />
       )}
       <form
@@ -110,7 +109,7 @@ export function ChangeHow({
       </form>
       {failed && <p role="alert">{t("today.change.failed")}</p>}
       {lines.map((line) => (
-        <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => void undo(line)} />
+        <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => undo(line)} />
       ))}
     </Improve>
   );
