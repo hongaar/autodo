@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
+import { answerText } from "../../app/sentence";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { CopyRow, GoLink } from "../../ui/Copy";
@@ -131,10 +132,23 @@ export function OpenedCard({
   const title = titleOf(card);
   const actions = (
     <>
-      <button type="button" className={styles.barButton} onClick={() => presses.done(card)}>
-        <Icon name="check-circle" />
-        {card.done_label ?? t("today.done")}
-      </button>
+      {card.answers.length > 0 ? (
+        card.answers.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            className={styles.barButton}
+            onClick={() => presses.answer(card, a.id)}
+          >
+            {a.label ?? answerText(t, card.proposal, a.id)}
+          </button>
+        ))
+      ) : (
+        <button type="button" className={styles.barButton} onClick={() => presses.done(card)}>
+          <Icon name="check-circle" />
+          {card.done_label ?? t("today.done")}
+        </button>
+      )}
       {card.can_later && <Later title={title} inBar onLater={(until) => presses.later(card, until)} />}
     </>
   );

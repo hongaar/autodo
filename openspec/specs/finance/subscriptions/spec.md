@@ -223,15 +223,28 @@ A user SHALL be able to set a subscription's contract terms: the end of its fixe
 - **WHEN** a user opens `Eneco` in Money and marks that todo done
 - **THEN** the todo SHALL be done with a way to undo it, and the sheet SHALL still show the Contract part
 
-### Requirement: SUB-017 Known by its payee
+### Requirement: SUB-017 Cancelling after a price rise leaves a todo
+Answering `I'll cancel it` on the question of SUB-006 SHALL leave one open todo `Cancel <counterparty>` that follows up the subscription, with the user as actor, due on its Cancel by or else its Renews on when that is ahead. An open todo that asks whether to keep the same subscription SHALL become that todo in place of a second one. Undo SHALL ask the question again and take the todo back.
+
+#### Scenario: SUB-017.a A todo to cancel, and Undo
+- **GIVEN** the open question about the rise of `Example Streaming` from SUB-006.b
+- **WHEN** a user answers `I'll cancel it`, and then presses Undo
+- **THEN** the open todo `Cancel Example Streaming` SHALL first follow up the subscription, and then be gone with the question open again
+
+#### Scenario: SUB-017.b One todo, not two
+- **GIVEN** the open todo `New subscription: Example Streaming. Keep it?` and the open question about its rise
+- **WHEN** a user answers `I'll cancel it` on the question
+- **THEN** the only open todo about it SHALL be `Cancel Example Streaming`
+
+### Requirement: SUB-018 Known by its payee
 Payments through one payment service SHALL be separate groups by payee (LED-031). A subscription found under what the bank called the other side SHALL move to the payee once that is known, with its state and dates; an active one that mixed payees and fits none SHALL be stopped.
 
-#### Scenario: SUB-017.a Two shops through one payment service
+#### Scenario: SUB-018.a Two shops through one payment service
 - **GIVEN** three monthly payments of `-7.00` `EUR` and three of `-12.50` `EUR` to `STICHTING DERDENGELDEN BUCKAROO` with one IBAN, the first described `Huurhulp regio Oost: Kosten`, the second `Example Sports: Lidmaatschap`
 - **WHEN** the statement is imported
 - **THEN** two active subscriptions SHALL exist, `Huurhulp regio Oost` and `Example Sports`
 
-#### Scenario: SUB-017.b One that was known by the payment service
+#### Scenario: SUB-018.b One that was known by the payment service
 - **GIVEN** an active and a dismissed subscription kept under a payment service's name and IBAN, each with payments that name their payee
 - **WHEN** the daily check runs
 - **THEN** each SHALL have its payee's name, the first SHALL be active and the second dismissed, and no other subscription SHALL exist

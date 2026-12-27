@@ -253,7 +253,8 @@ export function Today() {
       after(LEAVE_MS, () => {
         setLeaving(undefined);
         setLines((now) => now.map((l) => (l.id === card.id ? { ...l, fresh: false } : l)));
-        take(pressed);
+        // A choice that left something to do comes back as that todo (BRF-028).
+        take(pressed, pressed.today.cards.some((c) => c.id === card.id) ? [card.id] : []);
       });
     } catch (found) {
       if (found instanceof ApiError && found.status === 409) {

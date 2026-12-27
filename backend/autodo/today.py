@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from autodo.assistant import ActionRefused as AssistantRefused
 from autodo.core import health as health_rules
+from autodo.core import reasons as rs
 from autodo.core.assistant import today as rules
 from autodo.core.assistant.links import PROPOSED
 from autodo.core.assistant.today import Answer, Card, Place, Proposal, Until, Weather
@@ -27,6 +28,7 @@ from autodo.core.mail.offers import named_site, same_site, step_actions
 from autodo.core.mail.reading import site
 from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE
 from autodo.core.reconciliation import PAYS
+from autodo.core.todos import words as wd
 from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
 from autodo.core.tuning import address
@@ -37,6 +39,7 @@ from autodo.ports.events import Event, EventState
 from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
 from autodo.receipt import per_place, start_of_yesterday
 from autodo.todos import ActionRefused as TodoGone
+from autodo.todos import Choice
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -293,6 +296,12 @@ class TodayService:
 
     def _todo_card(self, view: View, todo: Todo, later: date | None = None) -> Card:
         d = todo.details
+        choice = self.instance.todos.choice(todo)
+        if choice is not None:
+            return self._choice_card(view, todo, choice, later)
+        own = self.instance.todos.words(todo)
+        open_words = d.open_words or (own.open if own else None)
+        done_words = d.done_words or (own.done if own else None)
         return Card(
             f"todo:{todo.item_id}",
             "do",
@@ -301,9 +310,34 @@ class TodayService:
             d.why,
             todo.due,
             todo.created_at,
-            open_words=d.open_words,
-            done_words=d.done_words,
-            stamp=rules.stamp_for(d.done_words),
+            open_words=open_words,
+            done_words=done_words,
+            stamp=rules.stamp_for(done_words),
+            details={"todo": todo.item_id},
+            later=later,
+        )
+
+    def _choice_card(self, view: View, todo: Todo, choice: Choice, later: date | None) -> Card:
+        """A todo that asks for a choice: two answers, and a link to what it is about (BRF-028)."""
+        language = self.instance.language()
+        goes_to: tuple[Place, str] | None = None
+        if choice.item is not None:
+            kind, item_id = choice.item
+            goes_to = (
+                ("papers", str(item_id)) if kind == "document" else ("money", f"plan-{item_id}")
+            )
+        return Card(
+            f"todo:{todo.item_id}",
+            "question",
+            view.area_of(todo.scope_id),
+            todo.title,
+            todo.details.why,
+            todo.due,
+            todo.created_at,
+            open_words=rs.reason(f"todo.look.{choice.look}", language),
+            answers=tuple(Answer(a, text) for a, text in wd.answers(choice.kind, language)),
+            stamp="noted",
+            goes_to=goes_to,
             details={"todo": todo.item_id},
             later=later,
         )
@@ -810,16 +844,19 @@ class TodayService:
         return tuple(found)
 
     def writes_how(self, card: Card) -> bool:
-        """Whether an opened card's todo has no steps yet, so they are written (TDO-012)."""
+        """Whether an opened card's todo has no steps yet, so they are written (TDO-012); one
+        that asks for a choice gets them once there is something to do (BRF-028)."""
         todo_id = card.details.get("todo")
-        return isinstance(todo_id, int) and not self.instance.todos.todo(todo_id).details.steps
+        if card.answers or not isinstance(todo_id, int):
+            return False
+        return not self.instance.todos.todo(todo_id).details.steps
 
     def write_how(self, card_id: str) -> bool:
         """Steps for a todo without them, from one ``todo.how`` call, kept on the todo
         (TDO-012). ``False`` when they could not be written."""
         card = self.card(card_id)
         todo_id = card.details.get("todo")
-        if not isinstance(todo_id, int):
+        if card.answers or not isinstance(todo_id, int):
             raise PressRefused("only a thing to do has steps")
         instance = self.instance
         view = instance.todos.view(todo_id)
@@ -934,8 +971,14 @@ class TodayService:
         kind, _, key = card_id.partition(":")
         instance = self.instance
         if kind == "question":
+            question = instance.chat.question(int(key))
             instance.chat.pick(user, int(key), answer)
-            self._remember(user, card_id, ANSWER, answer=answer)
+            made: dict[str, Any] = {}
+            if question.item_id is not None and wd.cancels(answer):
+                made = self._cancel(user, question.item_id)
+            self._remember(user, card_id, ANSWER, answer=answer, **made)
+        elif kind == "todo":
+            self._answer_todo(user, int(key), answer)
         elif kind == "action":
             if answer == YES:
                 instance.assistant.approve(user, int(key))
@@ -959,6 +1002,23 @@ class TodayService:
             self._remember(user, card_id, ANSWER, answer=answer, **_was(was))
         else:
             raise PressRefused("this card has no answers")
+
+    def _cancel(self, user: str, item_id: int) -> dict[str, Any]:
+        """I'll cancel it, on a question about a subscription, leaves a todo for it (SUB-017)."""
+        with self.instance.store.session() as session:
+            if session.subscription(item_id) is None:
+                return {}
+        return self.instance.subscriptions.cancel_todo(user, item_id)
+
+    def _answer_todo(self, user: str, todo_id: int, answer: str) -> None:
+        """A choice on a todo (BRF-028): keeping finishes it, else it becomes what to do."""
+        todos = self.instance.todos
+        if answer == wd.TURN:
+            was = todos.turn(user, todo_id)
+            self._remember(user, f"todo:{todo_id}", ANSWER, answer=answer, was=was)
+            return
+        todos.set_state(user, todo_id, TodoState.DONE)
+        self._remember(user, f"todo:{todo_id}", ANSWER, answer=answer)
 
     def _answer_link(self, user: str, link_id: int, yes: bool) -> None:
         if yes:
@@ -1043,9 +1103,12 @@ class TodayService:
         instance = self.instance
         if press.press == LATER and kind == "todo":
             instance.todos.take_back_put_off(user, int(key))
+        elif kind == "todo" and "was" in press.data:
+            instance.todos.turn_back(user, int(key), str(press.data["was"]))
         elif kind == "todo":
             instance.todos.set_state(user, int(key), TodoState.OPEN)
         elif kind == "question":
+            instance.subscriptions.undo_cancel_todo(user, press.data)
             instance.chat.reopen(user, int(key))
         elif kind == "action" and press.press != LATER:
             self._undo_action(user, int(key))

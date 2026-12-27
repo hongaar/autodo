@@ -250,6 +250,10 @@ For each todo it returns, `mail.extract_actions` SHALL return 1 to 5 steps that 
 - **WHEN** the output schema of `mail.extract_actions` is read
 - **THEN** each todo SHALL require its details, and the details SHALL require 1 to 5 steps
 
+#### Scenario: MTR-019.d The done words are asked for
+- **WHEN** the instructions and the output schema of `mail.extract_actions` are read
+- **THEN** both SHALL name the words of a todo's done button
+
 ### Requirement: MTR-020 A mail in one line
 A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 characters, in the instance language (LNG-003), that says what the mail is about for the person. The gist SHALL be kept with the mail and SHALL NOT be sent to any model again. A mail whose triage gave no gist SHALL use its subject in its place.
 

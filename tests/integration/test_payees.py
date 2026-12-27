@@ -1,5 +1,5 @@
 """Who was really paid: card payments and payment services, for new payments and ones imported
-before (LED-031, SUB-017, CAT-002.e, CAT-005).
+before (LED-031, SUB-018, CAT-002.e, CAT-005).
 
 Synthetic only: IBANs are made at runtime with the bank code ``FAKE`` and every shop is made up."""
 
@@ -80,7 +80,7 @@ def test_found_by_the_shops_name(cats: Cats) -> None:
     assert [(h.item_id, h.title) for h in hits] == [(made, "LUNCHROOM ABC")]
 
 
-# ── SUB-017 ─────────────────────────────────────────────────────────────────────
+# ── SUB-018 ─────────────────────────────────────────────────────────────────────
 MONTHS = ("2026-09-18", "2026-10-18", "2026-11-18")
 
 
@@ -117,7 +117,7 @@ def as_before(subs: Subs, sub: Subscription, iban: str, state: str = ACTIVE) -> 
         )
 
 
-@pytest.mark.spec("SUB-017.a")
+@pytest.mark.spec("SUB-018.a")
 def test_two_shops_through_one_service(subs: Subs) -> None:
     through(
         subs,
@@ -129,7 +129,7 @@ def test_two_shops_through_one_service(subs: Subs) -> None:
     assert found == {("Huurhulp regio Oost", 700, ACTIVE), ("Example Sports", 1250, ACTIVE)}
 
 
-@pytest.mark.spec("SUB-017.b")
+@pytest.mark.spec("SUB-018.b")
 @pytest.mark.parametrize("state", [ACTIVE, DISMISSED])
 def test_one_that_was_known_by_the_service(subs: Subs, state: str) -> None:
     iban = fake_iban()
@@ -144,7 +144,7 @@ def test_one_that_was_known_by_the_service(subs: Subs, state: str) -> None:
     assert subs.all() == [now]
 
 
-@pytest.mark.spec("SUB-017.b")
+@pytest.mark.spec("SUB-018.b")
 def test_one_that_mixed_payees_is_stopped(subs: Subs) -> None:
     iban = fake_iban()
     through(subs, iban, ("7.00", "Huurhulp regio Oost: Kosten"))

@@ -217,6 +217,21 @@ class Header:
         except (ValueError, KeyError, TypeError) as exc:
             raise VaultError(f"the vault header is damaged: {type(exc).__name__}") from None
 
+    def unlocks_like(self, other: Header) -> bool:
+        """Whether both hold the same vault, key slots and passkeys. The notes of a passkey's use
+        (CFG-032), which also move its slot, don't count: every login writes them, and the cloud
+        copy gets them a little later (HLT-008.c)."""
+
+        def core(header: Header) -> Header:
+            unused = (replace(p, sign_count=0, last_used=None) for p in header.passkeys)
+            return replace(
+                header,
+                slots=tuple(sorted(header.slots, key=lambda s: s.id)),
+                passkeys=tuple(sorted(unused, key=lambda p: p.id)),
+            )
+
+        return core(self) == core(other)
+
     def passkey(self, credential_id: bytes) -> PasskeySlot | None:
         return next((p for p in self.passkeys if p.credential_id == credential_id), None)
 
