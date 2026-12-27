@@ -771,6 +771,9 @@ calendar_event = Table(
     Column("fingerprint", Text),
     Column("todo_id", Integer),
     Column("at_hand", Text),
+    Column("file_uid", Text),
+    Column("file_sequence", Integer),
+    Column("file_content", Text),
     Column("created_at", Text, nullable=False),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),
@@ -778,6 +781,7 @@ calendar_event = Table(
 )
 Index("ix_calendar_event_day", calendar_event.c.day)
 Index("ux_calendar_event_fingerprint", calendar_event.c.fingerprint, unique=True)
+Index("ix_calendar_event_file_uid", calendar_event.c.file_uid)
 
 # ── Today: the last press on each card (redesign-today, BRF-011, TDO-010) ───
 card_press = Table(

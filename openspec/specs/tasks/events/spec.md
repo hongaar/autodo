@@ -241,3 +241,29 @@ When a source names an event whose end is not a time after its start, the end SH
 - **GIVEN** a fake model that reads an appointment on `2027-03-08` from `10:00` to `10:00`, to `09:00`, or to `around noon`
 - **WHEN** the mail is swept
 - **THEN** the event SHALL be on `2027-03-08` from `10:00` to `11:00`
+
+### Requirement: EVT-017 An event known by its id
+An event from a calendar file (MTR-059) SHALL keep the id the file gives it. When a later file in the same area holds that id, autodo SHALL request `event.change` on that event with the new times and place, or as cancelled, whatever the titles, with the later source linked, and SHALL NOT make a second event. Without an event of that id, EVT-005 and EVT-015 SHALL apply, and the event found SHALL take the id.
+
+#### Scenario: EVT-017.a Moved, under another title
+- **GIVEN** the event `Year end with the accountant` from a calendar file, on `2026-12-15` at `09:30`
+- **WHEN** a later mail is swept whose calendar file holds the same id with a higher sequence, titled `Updated: year end`, on `2026-12-16` at `13:00`
+- **THEN** there SHALL be one event, still titled `Year end with the accountant`, on `2026-12-16` at `13:00`, following up both mails, and Undo SHALL put it back on `2026-12-15` at `09:30`
+
+#### Scenario: EVT-017.b Cancelled
+- **GIVEN** that event
+- **WHEN** a later mail is swept whose calendar file cancels that id
+- **THEN** the event SHALL be `cancelled`
+
+### Requirement: EVT-018 A calendar file that changes nothing
+A later file with the id of an event (EVT-017) and the same content or a lower sequence SHALL only link its source to that event, so times a user changed stay. An event that was dismissed or removed SHALL stay so.
+
+#### Scenario: EVT-018.a The same file again
+- **GIVEN** the event of EVT-017.a, moved to `11:00` by a user
+- **WHEN** a reminder with the same calendar file is swept
+- **THEN** there SHALL be one event, still at `11:00`, following up both mails
+
+#### Scenario: EVT-018.b Dismissed stays dismissed
+- **GIVEN** the event of EVT-017.a, dismissed with Not right
+- **WHEN** a later mail is swept whose calendar file moves that id
+- **THEN** there SHALL be no new event, and the event SHALL be `dismissed`

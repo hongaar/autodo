@@ -308,7 +308,7 @@ def _words(text: str | None) -> set[str]:
     return {w for w in normalise(text or "").split() if len(w) >= WORD_MIN}
 
 
-def _related(one: str | None, other: str | None) -> bool:
+def related(one: str | None, other: str | None) -> bool:
     """A long word of one inside the other, either way: ``Afspraak tandartspraktijk`` and
     ``Tandartsafspraak Zeist`` share ``afspraak``, compounds included (EVT-015)."""
     a, b = normalise(one or ""), normalise(other or "")
@@ -325,10 +325,10 @@ def already_there(
         if e.state is EventState.CANCELLED or e.when.all_day != when.all_day:
             continue
         if when.all_day:
-            if e.when.day == when.day and _related(e.title, title):
+            if e.when.day == when.day and related(e.title, title):
                 return e
         elif e.when.starts_at == when.starts_at and (
-            _related(e.title, title) or (place and e.place and _related(e.place, place))
+            related(e.title, title) or (place and e.place and related(e.place, place))
         ):
             return e
     return None

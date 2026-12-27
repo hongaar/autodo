@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
@@ -20,7 +20,7 @@ from autodo.core.events.extract import CANCELLED, MOVED, NEW, Found
 from autodo.core.events.rules import CHANGE, CREATE, EVENT_KIND, REMOVE, EventRejected
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import FOLLOWS_UP
-from autodo.ports.events import SHOWN, AtHand, Event, EventState, EventValues, When
+from autodo.ports.events import SHOWN, AtHand, Event, EventState, EventValues, FileRef, When
 from autodo.ports.scopes import Outcome
 from autodo.scopes import ActionRefused
 from autodo.settings.region import time_zone
@@ -45,6 +45,29 @@ WHEN_SCHEMA: dict[str, Any] = {
 }
 
 
+FILE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "uid": {"type": "string"},
+        "sequence": {"type": "integer"},
+        "content": {"type": "string"},
+    },
+    "required": ["uid", "sequence", "content"],
+    "additionalProperties": False,
+}
+"""What a calendar file knows an event by, as an input of the event tools (EVT-017)."""
+
+
+def _file_input(file: FileRef) -> dict[str, Any]:
+    return {"uid": file.uid, "sequence": file.sequence, "content": file.content}
+
+
+def _file_ref(raw: Mapping[str, Any] | None) -> FileRef | None:
+    if not raw:
+        return None
+    return FileRef(str(raw["uid"]), int(raw["sequence"]), str(raw["content"]))
+
+
 def _refuse(exc: EventRejected) -> ActionRefused:
     return ActionRefused(str(exc), exc.code, exc.field)
 
@@ -63,7 +86,7 @@ def _clock(when: When) -> tuple[str, str | None, str | None]:
 
 def _values(found: Event) -> EventValues:
     return EventValues(
-        found.title, found.when, found.place, found.state, found.todo_id, found.at_hand
+        found.title, found.when, found.place, found.state, found.todo_id, found.at_hand, found.file
     )
 
 
@@ -81,6 +104,7 @@ def _dump(values: EventValues, scope_id: int) -> dict[str, Any]:
         "todo_id": values.todo_id,
         "scope_id": scope_id,
         "at_hand": rules.at_hand_inputs(values.at_hand),
+        "file": None if values.file is None else _file_input(values.file),
     }
 
 
@@ -95,6 +119,7 @@ def _load(raw: Mapping[str, Any]) -> EventValues:
         EventState(str(raw["state"])),
         raw.get("todo_id"),
         rules.check_at_hand(raw.get("at_hand") or {}),
+        _file_ref(raw.get("file")),
     )
 
 
@@ -303,10 +328,21 @@ class EventService:
         assistant = self.instance.assistant
         call_ids: Sequence[str] = source.call_ids
         context_items: Sequence[int] = (source.item_id,)
-        if entry.change in (MOVED, CANCELLED):
+        held = self._held(source.scope_id, entry)
+        if held is not None and (held.gone or not self._changes(held, entry, when)):
+            return None if held.event is None else self._again(source, held.event)
+        if held is not None or entry.change in (MOVED, CANCELLED):
             with self._session() as session:
                 live = session.calendar_events(scope_ids=[source.scope_id])
-            earlier = rules.same_happening(live, entry.title, when.day)
+            earlier = (
+                held.event
+                if held is not None
+                else rules.same_happening(
+                    [e for e in live if entry.file is None or e.file is None],
+                    entry.title,
+                    when.day,
+                )
+            )
             if earlier is not None:
                 inputs: dict[str, Any] = {"event_id": earlier.item_id, "follows_up": source.item_id}
                 if entry.change == CANCELLED:
@@ -318,6 +354,12 @@ class EventService:
                     )
                     if entry.last_day:
                         inputs["last_day"] = entry.last_day
+                    if entry.file and entry.place:
+                        inputs["place"] = entry.place
+                    if held is not None and self._called_off(earlier):
+                        inputs["state"] = EventState.PLANNED.value
+                if entry.file and not (held is not None and held.one_date):
+                    inputs["file"] = _file_input(entry.file)
                 inputs |= entry.at_hand or {}
                 return assistant.request(
                     CHANGE,
@@ -334,7 +376,7 @@ class EventService:
             return None
         known = self._known(source.scope_id, entry, when)
         if known is not None:
-            return self._again(source, known)
+            return self._again(source, known, entry.file)
         inputs = {
             "title": entry.title,
             "day": entry.day,
@@ -348,6 +390,8 @@ class EventService:
         if entry.last_day:
             inputs["last_day"] = entry.last_day
         inputs |= entry.at_hand or {}
+        if entry.file:
+            inputs["file"] = _file_input(entry.file)
         if source.call_ids:
             inputs["call_id"] = source.call_ids[-1]
         if entry.todo is not None and 0 <= entry.todo < len(source.todos):
@@ -389,6 +433,57 @@ class EventService:
             at_hand = rules.with_own_time(at_hand or {}, own)
         return replace(found, day=day, start=start, end=end, at_hand=at_hand), when
 
+    def _held(self, scope_id: int, entry: Found) -> _Held | None:
+        """The event of the area that the entry's calendar file knows by its id (EVT-017). One
+        date of a repeating event is also the event that stands on that date (MTR-060.b)."""
+        if entry.file is None:
+            return None
+        series, _, one_date = entry.file.uid.partition("|")
+        with self._session() as session:
+            item_id = session.event_by_file(entry.file.uid, scope_id)
+            if item_id is not None:
+                return _Held(session.get_calendar_event(item_id))
+            item_id = session.event_by_file(series, scope_id) if one_date else None
+            event = None if item_id is None else session.get_calendar_event(item_id)
+        if event is None or not one_date:
+            return None
+        start = event.when.starts_at
+        stands = event.when.day.isoformat() if start is None else start.astimezone(UTC).isoformat()
+        return _Held(event, one_date=True) if one_date.startswith(stands) else None
+
+    @staticmethod
+    def _changes(held: _Held, entry: Found, when: When) -> bool:
+        """Whether a calendar file really changes the event it knows: not the same content again,
+        not an older one, and not what the event already says (EVT-018)."""
+        event, new = held.event, entry.file
+        if event is None or event.state is EventState.DISMISSED or new is None:
+            return False
+        if entry.change == CANCELLED:
+            return event.state is not EventState.CANCELLED
+        old = event.file
+        if old is not None and EventService._called_off(event):
+            return new.sequence > old.sequence
+        older = old is not None and new.sequence < old.sequence
+        same = old is not None and new.content == old.content
+        if not held.one_date and (older or same):
+            return False
+        same_time = (event.when.day, event.when.last, event.when.starts_at, event.when.ends_at) == (
+            when.day,
+            when.last,
+            when.starts_at,
+            when.ends_at,
+        )
+        return not same_time or (entry.place is not None and entry.place != event.place)
+
+    @staticmethod
+    def _called_off(event: Event) -> bool:
+        """Cancelled by its organiser, in a calendar file, so a newer file can put it back."""
+        return (
+            event.state is EventState.CANCELLED
+            and event.file is not None
+            and event.file.content == CANCELLED
+        )
+
     def _known(self, scope_id: int, entry: Found, when: When) -> Event | None:
         """The event an answer names that its area already holds (EVT-015)."""
         with self._session() as session:
@@ -401,24 +496,31 @@ class EventService:
         done: set[int] = set()
         for entry in found:
             timed = self._when(entry)
-            if entry.todo is None or entry.change != NEW or timed is None:
+            if entry.todo is None or timed is None or entry.change == CANCELLED:
                 continue
-            known = self._known(scope_id, *timed)
+            held = self._held(scope_id, timed[0])
+            if held is None and entry.change != NEW:
+                continue
+            known = self._known(scope_id, *timed) if held is None else held.event
             if known is None or item_id in self.sources(known.item_id):
                 continue
             if self.todos(known.item_id):
                 done.add(entry.todo)
         return done
 
-    def _again(self, source: Source, known: Event) -> Requested | None:
+    def _again(self, source: Source, known: Event, file: FileRef | None = None) -> Requested | None:
         """A source that names an event already on the Calendar, a reminder or a second
-        confirmation: link it to that event as one more source, never a second event (EVT-015)."""
+        confirmation: link it to that event as one more source, never a second event (EVT-015). An
+        event without one takes the id of the calendar ``file`` (EVT-017)."""
         if known.state is EventState.DISMISSED or source.item_id in self.sources(known.item_id):
             return None
+        inputs: dict[str, Any] = {"event_id": known.item_id, "follows_up": source.item_id}
+        if file is not None and known.file is None:
+            inputs["file"] = _file_input(file)
         return self.instance.assistant.request(
             CHANGE,
             source.scope_id,
-            {"event_id": known.item_id, "follows_up": source.item_id},
+            inputs,
             source.reason,
             call_ids=source.call_ids,
             context_items=(source.item_id,),
@@ -481,7 +583,9 @@ class EventService:
             call.scope_id, EVENT_KIND, new.title, source, call.actor, call.at
         )
         todo = todo_id if isinstance(todo_id, int) else None
-        values = EventValues(new.title, new.when, new.place, state, todo, new.at_hand)
+        values = EventValues(
+            new.title, new.when, new.place, state, todo, new.at_hand, _file_ref(i.get("file"))
+        )
         session.add_calendar_event(
             item_id, values, source, str(call_id) if call_id else None, print_, call.at
         )
@@ -538,7 +642,10 @@ class EventService:
         )
         state = EventState(str(i.get("state", found.state.value)))
         before = _dump(_values(found), found.scope_id)
-        values = EventValues(new.title, new.when, new.place, state, found.todo_id, new.at_hand)
+        file = _file_ref(i.get("file")) or found.file
+        values = EventValues(
+            new.title, new.when, new.place, state, found.todo_id, new.at_hand, file
+        )
         session.change_calendar_event(found.item_id, values, call.at)
         scope_id = i.get("area")
         if isinstance(scope_id, int) and scope_id != found.scope_id:
@@ -609,6 +716,7 @@ class EventService:
                     },
                     "todo_id": {"type": "integer"},
                     "source": {"type": "string"},
+                    "file": FILE_SCHEMA,
                     "call_id": {"type": "string"},
                 },
                 "required": ["title", "day"],
@@ -636,6 +744,7 @@ class EventService:
                     "all_day": {"type": "boolean"},
                     "area": {"type": "integer"},
                     "state": {"enum": STATES},
+                    "file": FILE_SCHEMA,
                     "follows_up": {
                         "anyOf": [
                             {"type": "integer"},
@@ -691,6 +800,20 @@ class Source:
     threshold_pm: int
     todos: tuple[int | None, ...] = ()
     """The todos made from the same answer, in its order, for an event's ``todo`` (MTR-031.c)."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Held:
+    """The event a calendar file knows by its id (EVT-017)."""
+
+    event: Event | None
+    """``None`` when it was removed."""
+    one_date: bool = False
+    """The file changes one date of a repeating event, and the event stands on that date."""
+
+    @property
+    def gone(self) -> bool:
+        return self.event is None
 
 
 @dataclass(frozen=True, slots=True)

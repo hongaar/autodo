@@ -20,9 +20,11 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
+from autodo.adapters.calendar import ics_read
 from autodo.core import redaction as secrets
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
-from autodo.core.events.extract import found_events, names_date
+from autodo.core.events.extract import Found, found_events, names_date
+from autodo.core.events.files import combined
 from autodo.core.events.rules import CHANGE as EVENT_CHANGE
 from autodo.core.events.rules import CREATE as EVENT_CREATE
 from autodo.core.jobs import JobFailed
@@ -1287,6 +1289,7 @@ class MailService:
                     dataclasses.replace(found, state=DONE, review=exc.kind, triaged_at=now)
                 )
             run.triaged += 1
+            self._calendar_events(mail, scope_id, sorted_=False)
             return
         if not isinstance(outcome, Answered):
             with self._session() as session:
@@ -1331,6 +1334,8 @@ class MailService:
         with self._session() as session:
             session.save_triage(found)
         run.triaged += 1
+        if chosen is None:
+            self._calendar_events(mail, scope_id, sorted_=False)
         if found.category and found.tidy and c.tidy:
             self._tidy(run, mail.item_id, scope_id, found)
 
@@ -1668,12 +1673,18 @@ class MailService:
             return
         scope_id = self.instance.scopes.item(mail.item_id).scope_id
         summary = self._summary(mail)
+        # The first time, the calendar file's events are requested: with the answer about the
+        # mail's todos and events, else on their own (MTR-059).
+        first = found.extract == DUE or (found.extract is None and found.file == DUE)
+        answered = False
         if found.extract in (DUE, LATER):
-            extract = self._extract(mail, scope_id, summary, found)
+            extract, answered = self._extract(mail, scope_id, summary, found)
             with self._session() as session:
                 # Re-read: extracting may have kept why the mail got no todo (MTR-010).
                 found = dataclasses.replace(session.triage(mail.item_id) or found, extract=extract)
                 session.save_triage(found)
+        if first and not answered:
+            self._calendar_events(mail, scope_id)
         if found.file in (DUE, LATER):
             found = dataclasses.replace(found, file=self._file(mail, scope_id, summary, found))
             with self._session() as session:
@@ -1681,14 +1692,14 @@ class MailService:
 
     def _extract(
         self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage
-    ) -> str:
+    ) -> tuple[str, bool]:
         """Todos from an action mail, as the area tunes them; an unsure answer only proposes
-        them (MTR-010, MTR-016)."""
+        them (MTR-010, MTR-016). Whether a model answered goes with the new state."""
         tuning = self.instance.tuning
         options = tuning.options(scope_id, tr.MAIL_EXTRACT_ACTIONS.name)
         if options[tr.TODO_MODE] == tr.NEVER:
             self._no_todo(mail.item_id, tr.TODOS_OFF)
-            return FINISHED
+            return FINISHED, False
         context = self.instance.scopes.context(
             scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
         ).text
@@ -1702,9 +1713,9 @@ class MailService:
         outcome = self._read_for_todos(data)
         if outcome is None:
             self._no_todo(mail.item_id, tr.UNREAD)
-            return FAILED
+            return FAILED, False
         if not isinstance(outcome, Answered):
-            return LATER
+            return LATER, False
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
         unsure = confidence < gateway.threshold_pm()
         given = str(outcome.output.get("reason", "")).strip()
@@ -1713,9 +1724,10 @@ class MailService:
         action = self._category(mail.item_id) == tr.ACTION
         if not kept and action:
             self._no_todo(mail.item_id, given or "the model found nothing to do")
-        prepared = self.instance.events.prepared(
-            scope_id, mail.item_id, found_events(outcome.output, confidence)
-        )
+        named = self._named(mail, found_events(outcome.output, confidence))
+        if found.extract == LATER:  # the calendar file's events were requested at once
+            named = [e for e in named if e.file is None]
+        prepared = self.instance.events.prepared(scope_id, mail.item_id, named)
         made: list[int | None] = []
         for n, (title, entry) in enumerate(kept):
             if n in prepared:
@@ -1747,8 +1759,8 @@ class MailService:
             )
             todo = (done.result or {}).get("todo_id")
             made.append(todo if isinstance(todo, int) else None)
-        self._events(mail, scope_id, outcome, why, tuple(made))
-        return FINISHED
+        self._events(mail, scope_id, named, why, (outcome.call_id,), tuple(made))
+        return FINISHED, True
 
     def _read_for_todos(self, data: dict[str, Any]) -> Reply | None:
         """The model's answer about a mail's todos and events, asked again when it is not usable;
@@ -1764,27 +1776,51 @@ class MailService:
         self,
         mail: MailRecord,
         scope_id: int,
-        outcome: Answered,
+        found: list[Found],
         why: str,
-        todos: tuple[int | None, ...],
+        call_ids: tuple[str, ...] = (),
+        todos: tuple[int | None, ...] = (),
     ) -> tuple[int, ...]:
-        """Request the events an answer names; their actions (MTR-031)."""
+        """Request the events of a mail; their actions (MTR-031, MTR-059)."""
         source = Source(
             scope_id,
             mail.item_id,
             tr.MAIL_EXTRACT_ACTIONS.name,
             why,
-            (outcome.call_id,),
+            call_ids,
             self.instance.llm.gateway.threshold_pm(),
             todos,
         )
-        confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
-        found = found_events(outcome.output, confidence)
         actions = self.instance.events.from_source(source, found)
         for action_id in actions:
             with self._session() as session:
                 session.link_mail_action(action_id, mail.item_id)
         return tuple(actions)
+
+    def _in_files(self, mail: MailRecord) -> list[Found]:
+        """The events in the mail's calendar files, read here (MTR-059)."""
+        files = parse.calendars(self._objects().get(mail.sha256))
+        if not files:
+            return []
+        sent = mail.sent_at or mail.internal_date or self._now()
+        title = mail.subject or tr.reason("the_mail", self.instance.language())
+        reading = ics_read.Reading(
+            self.instance.events.zone(), sent, title, self.instance.language()
+        )
+        return ics_read.read(files, reading)
+
+    def _named(self, mail: MailRecord, told: list[Found]) -> list[Found]:
+        """The events of a mail: its calendar file's, completed by the answer's (MTR-061)."""
+        return combined(self._in_files(mail), told)
+
+    def _calendar_events(self, mail: MailRecord, scope_id: int, *, sorted_: bool = True) -> None:
+        """The events of the calendar files alone, when no model answered about the mail; a Maybe
+        for a mail that could not be sorted (MTR-059)."""
+        found = self._in_files(mail)
+        if not sorted_:
+            found = [dataclasses.replace(e, confidence_pm=0) for e in found]
+        why = tr.reason("calendar", self.instance.language(), subject=mail.subject)
+        self._events(mail, scope_id, found, why)
 
     # ── a todo the user asks for (MTR-033) ──────────────────────────────────
     def can_make_todo(self, item_id: int) -> bool:
@@ -1831,7 +1867,9 @@ class MailService:
         if answered is not None and not self.instance.events.following(item_id):
             todo = (done.result or {}).get("todo_id")
             made = (todo if isinstance(todo, int) else None,)
-            events = self._events(mail, scope_id, answered, why, made)
+            confidence = round(float(answered.output.get("confidence", 0)) * PER_MILLE)
+            named = self._named(mail, found_events(answered.output, confidence))
+            events = self._events(mail, scope_id, named, why, (answered.call_id,), made)
         return MadeTodo(done.action_id, was, events)
 
     def unmake_todo(self, by: str, item_id: int, undo: MadeTodo) -> None:

@@ -790,3 +790,52 @@ When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked 
 - **GIVEN** the instance's time zone `Europe/Amsterdam` and the same event in the time zone `Mars/Base`
 - **WHEN** `mail-sweep` runs
 - **THEN** the event SHALL start at `2027-01-04T17:15+01:00` and have no note
+
+### Requirement: MTR-059 The calendar file of a mail
+For a mail triaged anything but `noise`, `mail-sweep` SHALL read the calendar files (iCalendar) it carries, attached or in its body, on the instance, and SHALL request each event in them (at most 20) following up the mail, whether or not a model answers about its todos. The event's note SHALL name the organiser, and its link SHALL be the online meeting's. When the mail could not be sorted, the event SHALL be a Maybe (EVT-004). An answer to an invitation and an unreadable file SHALL add nothing.
+
+#### Scenario: MTR-059.a Without the model
+- **GIVEN** an `action` mail with a calendar file, and a fake model whose answers about its todos and events are not usable
+- **WHEN** `mail-sweep` runs
+- **THEN** the file's event SHALL be `planned`, and follow up the mail
+
+#### Scenario: MTR-059.b Noise, and a mail that could not be sorted
+- **GIVEN** a mail with a calendar file triaged `noise`, and one triaged with a confidence below the threshold
+- **WHEN** `mail-sweep` runs
+- **THEN** the first SHALL give no event, and the second a `proposed` one
+
+#### Scenario: MTR-059.c An answer to an invitation
+- **GIVEN** a mail whose calendar file is a `REPLY`, and one whose calendar file is damaged
+- **WHEN** `mail-sweep` runs
+- **THEN** there SHALL be no event, and the sweep SHALL succeed
+
+#### Scenario: MTR-059.d All day, over several days
+- **GIVEN** a calendar file with an all-day event whose start is `2027-02-01` and whose end, not included, is `2027-02-04`
+- **WHEN** `mail-sweep` runs
+- **THEN** the event SHALL be all day from `2027-02-01` to `2027-02-03`
+
+### Requirement: MTR-060 A repeating appointment in a calendar file
+An event that repeats SHALL be requested once, on its first date on or after the date of the mail, and its note SHALL say that it repeats.
+
+#### Scenario: MTR-060.a The next date
+- **GIVEN** a mail of `2027-01-12` with a calendar file holding `Choir` every week from `2027-01-04` at `20:00`, without `2027-01-18`
+- **WHEN** `mail-sweep` runs
+- **THEN** there SHALL be one event, on `2027-01-25` at `20:00`, whose note says that it repeats every week
+
+#### Scenario: MTR-060.b One date moved
+- **GIVEN** that event, and a later mail whose calendar file moves only the date `2027-01-25` to `2027-01-26` at `19:00`
+- **WHEN** the later mail is swept
+- **THEN** there SHALL be one event, on `2027-01-26` at `19:00`
+
+### Requirement: MTR-061 What the model adds to a calendar file
+For a mail with a calendar file, an event of `mail.extract_actions` that shares its day or title with one of the file SHALL NOT be requested. Its note, values to copy, link, place and todo SHALL complete the file's event, and SHALL NOT replace its title or times.
+
+#### Scenario: MTR-061.a The file's times win
+- **GIVEN** the instance's time zone `Europe/London`, and a mail with a calendar file holding `Garden plan` on `2027-01-04` from `17:15` to `17:45` in `Europe/Amsterdam` by the organiser `Anna Example`, for which a fake model extracts `Garden plan` on `2027-01-04` at `17:15` with the value `Booking reference` `K7QX2M` and a todo that goes with it
+- **WHEN** `mail-sweep` runs
+- **THEN** there SHALL be one event, from `2027-01-04T16:15+00:00` to `2027-01-04T16:45+00:00`, that names `Anna Example`, carries that value and links to the todo
+
+#### Scenario: MTR-061.b Another event in the words
+- **GIVEN** a mail with a calendar file holding `Flight to Lisbon` on `2027-02-01`, for which a fake model also extracts `Dinner at Casa Example` on `2027-02-03`
+- **WHEN** `mail-sweep` runs
+- **THEN** both events SHALL exist

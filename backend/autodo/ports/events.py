@@ -61,6 +61,18 @@ class AtHand:
 
 
 @dataclass(frozen=True, slots=True)
+class FileRef:
+    """What a calendar file knows an event by (EVT-017)."""
+
+    uid: str
+    """Its own id; for one date of a repeating event, followed by that date."""
+    sequence: int
+    """Raised by the organiser with every real change."""
+    content: str
+    """A digest of its times and place in the file, to see that nothing changed (EVT-018)."""
+
+
+@dataclass(frozen=True, slots=True)
 class Event:
     item_id: int
     scope_id: int
@@ -77,6 +89,7 @@ class Event:
     todo_id: int | None = None
     """The todo it links to, if any (EVT-001)."""
     at_hand: AtHand = AtHand()
+    file: FileRef | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,3 +102,4 @@ class EventValues:
     state: EventState
     todo_id: int | None = None
     at_hand: AtHand = AtHand()
+    file: FileRef | None = None

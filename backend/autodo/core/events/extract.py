@@ -20,6 +20,7 @@ from autodo.core.events.rules import (
     parse_day,
     zone,
 )
+from autodo.ports.events import FileRef
 
 MAX_EVENTS = 3
 NEW, MOVED, CANCELLED = "new", "moved", "cancelled"
@@ -102,6 +103,8 @@ class Found:
     """What to have at hand, as the tools' inputs; wrong values left out (MTR-040.b)."""
     time_zone: str | None = None
     """The time zone the source names for its times (MTR-055)."""
+    file: FileRef | None = None
+    """What a calendar file knows it by (EVT-017)."""
 
 
 def _time_zone(raw: object) -> str | None:

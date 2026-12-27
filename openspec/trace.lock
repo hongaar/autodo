@@ -4017,6 +4017,30 @@
       },
       "text": "ea32dc96cf5271b8"
     },
+    "EVT-017.a": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_moved_under_another_title": "7cb5665d9f1e73aa"
+      },
+      "text": "cafc39960862c07c"
+    },
+    "EVT-017.b": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_cancelled_and_planned_again": "13e392566bb12855"
+      },
+      "text": "4b94b1375fca9b00"
+    },
+    "EVT-018.a": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_the_same_file_again": "437025d502b094f0"
+      },
+      "text": "14b8d495027595d0"
+    },
+    "EVT-018.b": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_dismissed_and_removed_stay_so": "136cc546ccecd4e4"
+      },
+      "text": "c2b5ee0661516d1e"
+    },
     "FX-001.a": {
       "tests": {
         "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5"
@@ -7490,6 +7514,54 @@
         "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf"
       },
       "text": "f543fac4ee7b619c"
+    },
+    "MTR-059.a": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_without_the_model": "91ae3550a0e72852"
+      },
+      "text": "691696e09bb81e04"
+    },
+    "MTR-059.b": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_noise_and_a_mail_that_could_not_be_sorted": "4ae5d943f13762a6"
+      },
+      "text": "36e8e47019c8eb24"
+    },
+    "MTR-059.c": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_an_answer_and_a_damaged_file": "4dd0409ee36f8f4a"
+      },
+      "text": "9b10718c576b46b8"
+    },
+    "MTR-059.d": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_all_day_over_several_days": "d1274bb5570e5625"
+      },
+      "text": "cc35599d18127e9a"
+    },
+    "MTR-060.a": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_the_next_date": "6d69f2fb2e1d3b30"
+      },
+      "text": "4630c3249c37220f"
+    },
+    "MTR-060.b": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_one_date_moved": "16fdaa00609ad61e"
+      },
+      "text": "8a13c95e9f5d7149"
+    },
+    "MTR-061.a": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_the_files_times_win": "7b5a3bf0e1375bcc"
+      },
+      "text": "d8e3a45ee8ecb842"
+    },
+    "MTR-061.b": {
+      "tests": {
+        "tests/integration/test_calendar_files.py::test_another_event_in_the_words": "8483667059aef684"
+      },
+      "text": "342dc84a91859fda"
     },
     "NW-001.a": {
       "tests": {
