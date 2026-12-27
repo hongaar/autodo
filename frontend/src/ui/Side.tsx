@@ -7,7 +7,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { useT } from "../app/i18n";
-import { Out } from "./Button";
+import { Button, Out } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import styles from "./Side.module.css";
 
@@ -107,6 +107,49 @@ export function Correction({
     >
       <span id={id}>{label}</span>
       {line && <small id={`${id}-line`}>{line}</small>}
+    </button>
+  );
+}
+
+/** A correction that was pressed and asks something first: its name and line stay, what it asks is under them. */
+export function Asking({
+  label,
+  line,
+  onCancel,
+  children,
+}: {
+  label: string;
+  line?: string;
+  onCancel: () => void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className={styles.asking}>
+      <p>
+        <span id={id}>{label}</span>
+        {line && <small>{line}</small>}
+      </p>
+      <div className={styles.goals}>
+        {children}
+        <Button kind="plain" onClick={onCancel}>
+          {t("action.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** A place it can go to: one press moves it there. */
+export function Goal({
+  onClick,
+  children,
+  ...rest
+}: { onClick: () => void; children: ReactNode } & Record<`data-${string}`, unknown>) {
+  return (
+    <button type="button" className={styles.goal} onClick={onClick} {...rest}>
+      {children}
     </button>
   );
 }

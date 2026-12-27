@@ -146,12 +146,17 @@ Pressing an event SHALL open it in the side sheet (UIX-028): in short, for a May
 - **THEN** the Calendar SHALL show week 52 with that event, and the action log SHALL record it as `alex`'s
 
 ### Requirement: EVT-010 Times in the instance's time zone
-Times SHALL be local times in the instance's time zone, the setting `region.time_zone` (an IANA name, by default the container's `TZ`, else `UTC`), and SHALL be stored with that zone, so a later change of the setting does not move an event. The end SHALL come after the start, on the same day or a later one.
+Times SHALL be local times in the instance's time zone, the setting `region.time_zone` (an IANA name, by default the container's `TZ`, else `UTC`), and SHALL be stored with that zone, so a later change of the setting does not move an event. The Calendar, Today and an opened event SHALL show each event on the clock of the time zone set now. The end SHALL come after the start, on the same day or a later one.
 
 #### Scenario: EVT-010.a A later zone change
 - **GIVEN** the event `Parents' evening` at `16:00` made while the zone was `Europe/Amsterdam`
 - **WHEN** the setting `region.time_zone` becomes `Europe/London`
 - **THEN** the event SHALL still start at `2026-12-09T16:00+01:00`
+
+#### Scenario: EVT-010.b Shown in the time zone set now
+- **GIVEN** the event `Night train` from `23:30` to `23:50` on `2026-12-09`, made while the zone was `Europe/London`
+- **WHEN** the setting `region.time_zone` becomes `Europe/Amsterdam`
+- **THEN** the Calendar SHALL show it on `2026-12-10` from `00:30` to `00:50`
 
 ### Requirement: EVT-011 What is due in the week
 For each day of the week, the Calendar API SHALL return what is due without tick boxes: open todos by due date, deadlines (TSK-001) without an open todo, and the end of the VAT period of each filing area (VAT-002), each with its title, area and what it links to.

@@ -33,8 +33,11 @@ _BREAK = frozenset(
 _HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
 _HIDDEN = re.compile(
     r"display:none|visibility:hidden|mso-hide:all|opacity:0(?![.\d])"
-    r"|max-height:0(?![.\d])|font-size:0(?![.\d])|max-width:0(?![.\d])"
+    r"|max-height:0(?![.\d])|max-width:0(?![.\d])"
 )
+_SIZE = re.compile(r"(?:^|;)font-size:([^;!]+)")
+_NO_SIZE = re.compile(r"0(?:\.0*)?(?:[a-z%]+)?")
+_OF_PARENT = re.compile(r"[\d.]+(?:em|%)|inherit|smaller|larger")
 _SPACERS = dict.fromkeys(map(ord, "​‌‍⁠﻿­͏᠎"), None)
 _TOP = 3
 """How many blocks at the top may be left out for only repeating the subject."""
@@ -110,6 +113,15 @@ def _squash(runs: list[Run]) -> tuple[Run, ...]:
     return tuple(r for r in out if r.text)
 
 
+def _tiny(style: str, parent: bool) -> bool:
+    """Whether an element's own words have font size 0. Unlike the other ways to hide, words
+    inside it with a size of their own do show: mail templates set 0 on a box to close gaps."""
+    sizes = _SIZE.findall(style)
+    if not sizes or (_OF_PARENT.fullmatch(sizes[-1]) and not _NO_SIZE.fullmatch(sizes[-1])):
+        return parent
+    return bool(_NO_SIZE.fullmatch(sizes[-1]))
+
+
 @dataclass
 class _Row:
     start: int
@@ -122,7 +134,8 @@ class _Reader(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.blocks: list[Block] = []
         self.runs: list[Run] = []
-        self.stack: list[tuple[str, bool]] = []
+        self.stack: list[tuple[str, bool, bool]] = []
+        """The open tags: the name, whether it hides all inside it, whether it has font size 0."""
         self.hidden = 0
         self.href: str | None = None
         self.heading = 0
@@ -139,6 +152,9 @@ class _Reader(HTMLParser):
             return "quote"
         return "paragraph"
 
+    def _in_tiny(self) -> bool:
+        return bool(self.stack) and self.stack[-1][2]
+
     def flush(self) -> None:
         runs = _squash(self.runs)
         self.runs = []
@@ -153,7 +169,7 @@ class _Reader(HTMLParser):
             if tag in ("br", "hr") and not self.hidden:
                 self.flush()
             return
-        self.stack.append((tag, hides))
+        self.stack.append((tag, hides, _tiny(style, self._in_tiny())))
         if hides:
             self.hidden += 1
         if self.hidden:
@@ -174,10 +190,10 @@ class _Reader(HTMLParser):
             self.href = _safe(values.get("href"))
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in _VOID or not any(t == tag for t, _ in self.stack):
+        if tag in _VOID or not any(t == tag for t, _, _ in self.stack):
             return
         while self.stack:
-            open_tag, hid = self.stack.pop()
+            open_tag, hid, _ = self.stack.pop()
             if hid:
                 self.hidden -= 1
             elif not self.hidden:
@@ -220,7 +236,7 @@ class _Reader(HTMLParser):
         self.blocks[row.start :] = [Block("pair", value.runs, words)]
 
     def handle_data(self, data: str) -> None:
-        if not self.hidden:
+        if not self.hidden and not self._in_tiny():
             self.runs.append(Run(data, self.href))
 
 
@@ -329,7 +345,7 @@ def tidy(blocks: list[Block], subject: str) -> list[Block]:
 def read(html: str | None, text: str | None, subject: str) -> list[Block]:
     """The mail for reading: from its HTML part when there is one, else from its text part."""
     if html is not None and html.strip():
-        blocks = _from_html(html)
+        blocks = tidy(_from_html(html), subject)
         if blocks:
-            return tidy(blocks, subject)
+            return blocks
     return tidy(_from_text(text or ""), subject)

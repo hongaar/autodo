@@ -60,7 +60,7 @@ function card(c: WorldCard): Card {
   };
 }
 
-/** The address of the mail a card was made from, for "No more todos from" (BRF-027). */
+/** The address of the mail a card was made from, for "No more todos from" (BRF-029). */
 function senderOf(c: WorldCard): string | null {
   return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }
@@ -202,6 +202,7 @@ function step(text: string): CardDetail["steps"][number] {
 function detail(c: WorldCard): CardDetail {
   const draft = c.copy.find(([key]) => key === "Draft");
   const mail = fromMail(c);
+  const sender = c.kind === "task" ? senderOf(c) : null;
   return {
     card: card(c),
     body: c.body,
@@ -213,7 +214,7 @@ function detail(c: WorldCard): CardDetail {
     sources: c.sources.filter((s) => !(mail && s.place === "mail" && s.id === mail.id)),
     mail,
     writes_how: c.kind === "task" && c.steps.length === 0,
-    choices: c.kind === "task" ? { from_mail: senderOf(c) !== null, sender: senderOf(c) } : null,
+    choices: sender ? { sender } : null,
   };
 }
 
@@ -229,13 +230,7 @@ export const mock: Mocks<Endpoints> = {
     state.putAway = !body.show;
     return { ok: true };
   },
-  "today.change": ({ params }) => {
-    const c = find(String(params.card));
-    return {
-      undo: { what: "forget", value: "1" },
-      choices: { from_mail: senderOf(c) !== null, sender: senderOf(c) },
-    };
-  },
+  "today.change": () => ({ undo: { what: "forget", value: "1" } }),
   "today.done": ({ params, query }) => {
     const c = find(String(params.card));
     if (c.kind === "failure" && state.failing) return { today: today(query?.area), done: false };

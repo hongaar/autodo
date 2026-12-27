@@ -1018,6 +1018,31 @@
         ]
       },
       "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Gardens <visits@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Appointment booked: Garden plan @ Mon 4 Jan 2027 17:15 - 17:45 (CET)",
+          "date": "2026-12-22T23:12:00+00:00",
+          "attachments": [],
+          "text": "Garden plan\nMonday 4 Jan 2027, 17:15 - 17:45 (Central European Time - Amsterdam)\nOnline. You do not need to prepare anything."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2027-01-04",
+            "start": "17:15",
+            "time_zone": "Europe/Amsterdam",
+            "change": "new"
+          }
+        ]
+      }
     }
   ]
 }

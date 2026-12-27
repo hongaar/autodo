@@ -1,6 +1,7 @@
 """Events from mail and papers: extraction, one per happening, Maybe, later changes.
 
-MTR-031.a/b/c, MTR-032.a/b, ARC-031.a/b, EVT-003.a, EVT-004.a, EVT-005.a/b, EVT-015.a/b/c.
+MTR-031.a/b/c, MTR-032.a/b, MTR-055.a/b, ARC-031.a/b, EVT-003.a, EVT-004.a,
+EVT-005.a/b, EVT-015.a/b/c.
 """
 
 from __future__ import annotations
@@ -125,6 +126,57 @@ def test_an_event_and_its_todo(t: Triaged) -> None:
     with t.instance.store.session() as session:
         links = [(link.from_item, link.to_item) for link in session.links_of(todo.item_id)]
     assert (found.item_id, todo.item_id) in links
+
+
+# ── the time zone a mail names (MTR-055) ────────────────────────────────────
+def _garden_plan(t: Triaged, zone: str, **more: Any) -> Event:
+    event = _event("Garden plan", "2027-01-04", "17:15", "17:45", time_zone=zone, **more)
+    _info(t, "Appointment booked", "Your appointment is on 4 January", event)
+    _sweep(t)
+    (found,) = _events(t)
+    return found
+
+
+@pytest.mark.spec("MTR-055.a")
+def test_another_time_zone_than_the_instances(t: Triaged) -> None:
+    t.instance.setting_store.set("alex", TIME_ZONE_SETTING, "Europe/London")
+    found = _garden_plan(t, "Europe/Amsterdam")
+    assert found.when.starts_at is not None and found.when.ends_at is not None
+    assert found.when.starts_at.isoformat() == "2027-01-04T16:15:00+00:00"
+    assert found.when.ends_at.isoformat() == "2027-01-04T16:45:00+00:00"
+    assert found.at_hand.note == "17:15 Amsterdam"
+
+
+def test_the_time_as_written_leads_the_note(t: Triaged) -> None:
+    found = _garden_plan(t, "America/New_York", note="Bring the map. " * 10)
+    assert found.when.starts_at is not None
+    assert found.when.starts_at.isoformat() == "2027-01-04T23:15:00+01:00"
+    assert found.at_hand.note is not None
+    assert found.at_hand.note.startswith("17:15 New York · Bring the map.")
+
+
+def test_a_time_zone_with_the_same_clock_adds_no_note(t: Triaged) -> None:
+    found = _garden_plan(t, "Europe/Paris")
+    assert found.when.zone == "Europe/Amsterdam"
+    assert found.at_hand.note is None
+
+
+def test_a_reminder_in_another_time_zone_adds_no_second_event(t: Triaged) -> None:
+    found = _garden_plan(t, "")
+    again = _event("Garden plan", "2027-01-04", "16:15", time_zone="Europe/London")
+    _info(t, "Reminder", "Your appointment is on 4 January", again)
+    _sweep(t)
+    (only,) = _events(t)
+    assert only.item_id == found.item_id
+    assert len(t.instance.events.sources(only.item_id)) == 2
+
+
+@pytest.mark.spec("MTR-055.b")
+def test_no_such_time_zone(t: Triaged) -> None:
+    found = _garden_plan(t, "Mars/Base")
+    assert found.when.starts_at is not None
+    assert found.when.starts_at.isoformat() == "2027-01-04T17:15:00+01:00"
+    assert found.at_hand.note is None
 
 
 # ── info mail with a date, and the eval set (MTR-032) ───────────────────────

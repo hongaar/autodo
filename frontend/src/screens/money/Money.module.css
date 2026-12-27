@@ -609,9 +609,11 @@ button.catRow[aria-pressed="true"] {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--card, var(--sheet));
+  width: 100%;
+}
+
+.category {
+  margin: 0;
 }
 
 .catChoices {
@@ -661,7 +663,7 @@ button.catRow[aria-pressed="true"] {
 }
 
 .newCategory input,
-.nameField input {
+.field {
   flex: 1;
   min-width: 0;
   min-height: var(--control);
@@ -683,8 +685,7 @@ button.catRow[aria-pressed="true"] {
   border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
 
-.catApart small,
-.nameForm small {
+.catApart small {
   font-size: 14px;
 }
 
@@ -692,18 +693,6 @@ button.catRow[aria-pressed="true"] {
   margin: 0;
   padding: 6px 12px 8px;
   font-size: 15px;
-}
-
-/* The name you give a subscription, under Improve this (SUB-019). */
-.nameForm,
-.nameField {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.nameForm {
-  padding: 4px 0 12px;
 }
 
 /* On a phone what comes back folds behind one button, so the page stays short (LED-022.d). */

@@ -178,7 +178,7 @@ def today(
 def _choices(found: FoundChoices | None) -> Choices | None:
     if found is None:
         return None
-    return Choices(from_mail=found.from_mail, sender=found.sender)
+    return Choices(sender=found.sender)
 
 
 def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
@@ -242,15 +242,12 @@ def how(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> Wrote:
 
 @router.post("/today/cards/{card}/change", response_model=Changed)
 def change(card: str, choice: Change, user: _deps.User, instance: Inst) -> Changed:
-    """One choice of ``Improve this`` (BRF-027)."""
+    """One choice of ``Improve this`` (BRF-029)."""
     try:
         what, value = instance.today.change(user, card, choice.what, choice.value)
-        found = instance.today.choices(instance.today.card(card))
     except REFUSED as exc:
         raise _refused(exc) from None
-    return Changed.model_validate(
-        {"undo": {"what": what, "value": value}, "choices": _choices(found)}
-    )
+    return Changed.model_validate({"undo": {"what": what, "value": value}})
 
 
 @router.post("/today/cards/{card}/done", response_model=Pressed)

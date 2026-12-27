@@ -1,5 +1,5 @@
-"""Steps written for a todo when its card is opened, and the choices of ``Change how this
-works`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-027; change
+"""Steps written for a todo when its card is opened, and the choices of ``Improve
+this`` on a todo's card (tasks/todos TDO-012, assistant/briefing BRF-029; change
 ``actionable-todo-cards``). Synthetic mail from example.com only."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS
-from autodo.today import FORGET, HOW, MUTE, PressRefused
+from autodo.today import FORGET, MUTE, PressRefused
 from tests.fixtures.llm import make_rig
 from tests.fixtures.triage import Triaged, triaged
 
@@ -76,11 +76,11 @@ def test_no_model_no_steps(tmp_path: Path) -> None:
         rig.instance.close()
 
 
-@pytest.mark.spec("BRF-027.a")
+@pytest.mark.spec("BRF-029.a")
 def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     card = from_mail(t)
     choices = t.instance.today.choices(t.instance.today.card(card))
-    assert choices is not None and choices.from_mail and choices.sender == "news@example.com"
+    assert choices is not None and choices.sender == "news@example.com"
     what, line = t.instance.today.change("alex", card, MUTE, "")
     assert what == FORGET
     lines = t.instance.tuning.lines(t.household, MAIL_EXTRACT_ACTIONS.name)
@@ -91,17 +91,6 @@ def test_no_more_todos_from_a_sender(t: Triaged) -> None:
     assert "news@example.com" in t.extract_requests[-1]["scope_context"]
     t.instance.today.change("alex", card, FORGET, line)
     assert t.instance.tuning.lines(t.household, MAIL_EXTRACT_ACTIONS.name) == []
-
-
-@pytest.mark.spec("BRF-027.b")
-def test_the_users_own_how_to(t: Triaged) -> None:
-    card = from_mail(t)
-    words = "Confirm newsletters only for shops I use"
-    _, line = t.instance.today.change("alex", card, HOW, words)
-    rule = t.instance.scopes.item(int(line))
-    assert rule.kind == "rule" and rule.source == "user" and rule.scope_id == t.household
-    t.instance.today.write_how(f"todo:{by_hand(t)}")
-    assert words in t.how_requests[-1]["scope_context"]
 
 
 def test_a_choice_that_does_not_fit_is_refused(t: Triaged) -> None:

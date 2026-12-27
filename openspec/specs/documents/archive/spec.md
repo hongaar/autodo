@@ -306,11 +306,11 @@ Each scope SHALL have a tree of folders made by filing (ARC-007 to ARC-009), at 
 - **THEN** the old contract SHALL first be hidden and then listed as superseded
 
 ### Requirement: ARC-025 Moving and removing a paper
-The Papers API SHALL move a paper within its area, to an existing folder or one new folder as filing may (ARC-008), as a correction (ARC-008.c), and remove it through `archive.remove` (ARC-012) with undo. An opened paper SHALL offer `Move` (a folder, a subfolder or a new folder) and `Remove`, or, for a business record before its keep-until date, say until when it is kept. A move and a removal SHALL each leave a done line with `Undo`.
+The Papers API SHALL move a paper within its area, to an existing folder or one new folder as filing may (ARC-008), as a correction (ARC-008.c), and remove it through `archive.remove` (ARC-012) with undo. An opened paper SHALL offer `Move to another folder` (a folder, a subfolder or a new folder) and `Remove`, or, for a business record before its keep-until date, say until when it is kept. A move and a removal SHALL each leave a done line with `Undo`.
 
 #### Scenario: ARC-025.a Moving into a new folder
 - **GIVEN** the paper `Eneco, bill for November` in `Household` under `Bills / Energy`
-- **WHEN** `alex` opens it, presses `Move`, picks `Bills`, types the new folder `Water` and moves it
+- **WHEN** `alex` opens it, presses `Move to another folder`, picks `Bills`, types the new folder `Water` and moves it
 - **THEN** it SHALL sit in `Bills / Water`, the screen SHALL show `Moved to Bills, Water.` with `Undo`, and its scope SHALL get an episode `corrected`
 
 #### Scenario: ARC-025.b Removing a paper, and undoing it
@@ -329,7 +329,7 @@ The Papers API SHALL move a paper within its area, to an existing folder or one 
 - **THEN** it SHALL be refused and the paper SHALL stay where it was
 
 ### Requirement: ARC-027 Moving a paper to another area
-The Papers API SHALL move a paper to another area (SCP-006), undoable. Without a folder it SHALL keep its folder path there, and the folders it needs SHALL be made there. With more than one area, the opened paper's `Move` (ARC-025) SHALL first show the areas, the paper's own chosen, and then the folders of the chosen area; the done line SHALL name the area.
+The Papers API SHALL move a paper to another area (SCP-006), undoable. Without a folder it SHALL keep its folder path there, and the folders it needs SHALL be made there. With more than one area, an opened paper SHALL offer `Move to another area` beside `Move to another folder` (ARC-025): a button per other area, which moves it there at once in the same folder; the done line SHALL name the area.
 
 #### Scenario: ARC-027.a Moving to another area keeps the folder
 - **GIVEN** the paper `Tandartspraktijk Linde, bill 2026-1187` in `Household` under `Bills / Health`, and the area `Business` without a folder `Bills`
@@ -338,8 +338,8 @@ The Papers API SHALL move a paper to another area (SCP-006), undoable. Without a
 
 #### Scenario: ARC-027.b Picking a folder in the other area
 - **GIVEN** the areas `Household` and `Business`, the paper of ARC-027.a, and the folder `Receipts / Costs` in `Business`
-- **WHEN** `alex` opens it, presses `Move`, picks `Business`, then `Receipts` and `Costs`, and moves it
-- **THEN** it SHALL sit in `Business` under `Receipts / Costs`, and the screen SHALL show `Moved to Business, Receipts, Costs.` with `Undo`
+- **WHEN** `alex` opens it, presses `Move to another area` and `Business`, and then moves it to another folder, `Receipts` and `Costs`
+- **THEN** the screen SHALL first show `Moved to Business, Bills, Health.` with `Undo`, and then the paper SHALL sit in `Business` under `Receipts / Costs`
 
 ### Requirement: ARC-026 Inbox folder files that need a look
 The Papers API SHALL return the files taken from the Inbox folder (INB-003) in the last 7 days that need a look, in the areas in view, newest first: `not added` for a file marked `failed` (INB-005), saying whether it is a bank statement; `waiting` for a file marked `waiting`; and `check` for a filed file whose area `scope.assign` was unsure of (INB-004.c) and that no user has answered, with its paper and that paper's folder. Uploads, duplicates and files filed without doubt SHALL NOT be listed.

@@ -189,11 +189,22 @@ class EventService:
                 if link.type == TODO_LINK and link.from_item == event_id
             ]
 
+    def between(self, first: date, last: date, states: Sequence[EventState]) -> list[Event]:
+        """The events of these days in the instance's time zone, all-day first, then by start. One
+        made in another zone may be stored under the day before or after (EVT-010.b)."""
+        day = timedelta(days=1)
+        with self._session() as session:
+            zone = time_zone(session)
+            near = session.calendar_events(first - day, last + day, states=list(states))
+        found = [replace(e, when=rules.in_zone(e.when, zone)) for e in near]
+        return sorted(
+            (e for e in found if e.when.day <= last and e.when.last_day >= first), key=_in_order
+        )
+
     def week(self, view: View, monday: date) -> list[WeekDay]:
         """One ISO week of the area in view: the shown events and what is due (EVT-006)."""
         sunday = monday + timedelta(days=6)
-        with self._session() as session:
-            found = session.calendar_events(monday, sunday, states=list(SHOWN))
+        found = self.between(monday, sunday, SHOWN)
         due = self.instance.today.due(view, monday, sunday)
         days: list[WeekDay] = []
         for n in range(7):
@@ -353,17 +364,30 @@ class EventService:
         )
 
     def _when(self, entry: Found) -> tuple[Found, When] | None:
-        """When an event of an answer is; an end that does not fit, such as one equal to the
-        start, is left out (EVT-016). ``None``: its day or start is not usable."""
+        """When an event of an answer is, on the instance's clock; an end that does not fit, such as
+        one equal to the start, is left out (EVT-016). ``None``: its day or start is not usable."""
+        zone = self.zone()
         for found in (entry, replace(entry, end=None)):
             try:
-                when = rules.check_when(
-                    found.day, found.start, found.end, self.zone(), found.last_day
+                own = rules.check_when(
+                    found.day, found.start, found.end, found.time_zone or zone, found.last_day
                 )
             except EventRejected:
                 continue
-            return found, when
+            return self._on_our_clock(found, own, rules.in_zone(own, zone))
         return None
+
+    @staticmethod
+    def _on_our_clock(found: Found, own: When, when: When) -> tuple[Found, When]:
+        """The event at the same moment on the instance's clock; its note keeps the time as the
+        source wrote it when that differs (MTR-055)."""
+        if not own.starts_at or not when.starts_at or own.starts_at.time() == when.starts_at.time():
+            return found, when
+        day, start, end = _clock(when)
+        at_hand = found.at_hand
+        if found.change != CANCELLED:
+            at_hand = rules.with_own_time(at_hand or {}, own)
+        return replace(found, day=day, start=start, end=end, at_hand=at_hand), when
 
     def _known(self, scope_id: int, entry: Found, when: When) -> Event | None:
         """The event an answer names that its area already holds (EVT-015)."""

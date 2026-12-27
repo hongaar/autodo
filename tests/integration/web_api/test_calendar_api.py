@@ -1,7 +1,7 @@
 """The Calendar's endpoints and the events on Today and in the feed (tasks/events).
 
-EVT-004.c (the week), EVT-006.a/b/c, EVT-011.a, BRF-020.a/c, BRF-013.c, CAL-004.a, EVT-013.a/b/c/d,
-EVT-014.a/b. Synthetic only.
+EVT-004.c (the week), EVT-006.a/b/c, EVT-010.b, EVT-011.a, BRF-020.a/c, BRF-013.c, CAL-004.a,
+EVT-013.a/b/c/d, EVT-014.a/b. Synthetic only.
 """
 
 from __future__ import annotations
@@ -316,3 +316,19 @@ def test_a_link_that_is_not_a_web_address_is_refused(s: Site, app: Any) -> None:
             "event.create", home(s), FLIGHT | {"link": "javascript:alert(1)"}, "a bad link"
         )
     assert s.instance.events.events() == []
+
+
+@pytest.mark.spec("EVT-010.b")
+def test_shown_in_the_time_zone_set_now(s: Site, app: Any) -> None:
+    s.instance.setting_store.set("alex", TIME_ZONE_SETTING, "Europe/London")
+    item = s.instance.events.add("alex", home(s), "Night train", "2026-12-09", "23:30", "23:50")
+    s.instance.setting_store.set("alex", TIME_ZONE_SETTING, "Europe/Amsterdam")
+    week = Week.model_validate(app.get("/api/calendar?week=2026-W50").json())
+    assert titles(week, "2026-12-09") == []
+    (shown,) = next(d for d in week.days if d.day == date(2026, 12, 10)).events
+    assert (shown.start, shown.end) == ("00:30", "00:50")
+    opened = app.get(f"/api/calendar/events/{item}").json()
+    assert (opened["event"]["day"], opened["event"]["start"]) == ("2026-12-10", "00:30")
+    assert opened["time_zone"] == "Europe/Amsterdam"
+    s.clock.now = datetime(2026, 12, 10, 9, 0, tzinfo=UTC)
+    assert [e.title for e in s.instance.today.events_today()] == ["Night train"]

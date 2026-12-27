@@ -28,7 +28,7 @@ from autodo.adapters.web.api.contracts.calendar import (
 from autodo.adapters.web.api.today import asking_about, cards
 from autodo.calendar_feed import FeedRefused, KeyNeeded
 from autodo.core.assistant.tools import InvalidInput
-from autodo.core.events.rules import monday, week_of
+from autodo.core.events.rules import in_zone, monday, week_of
 from autodo.instance import Instance
 from autodo.scopes import ActionRefused
 
@@ -115,7 +115,7 @@ def _changed(
 ) -> Changed:
     """The week as it is now; with ``follow``, the week the event is in (EVT-009.a)."""
     if follow and event is not None:
-        first = monday(instance.events.event(event).when.day)
+        first = monday(in_zone(instance.events.event(event).when, instance.events.zone()).day)
     return Changed(
         week=_week(instance, areas, first),
         action=None if action is None else str(action),
@@ -224,7 +224,7 @@ def event(event: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
             link=hand.link,
             link_label=hand.link_label,
         ),
-        time_zone=found.when.zone,
+        time_zone=instance.events.zone(),
         sources=links,
         mail=mail,
         questions=asking_about(instance, found.item_id),

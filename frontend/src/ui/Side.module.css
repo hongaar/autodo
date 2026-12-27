@@ -197,6 +197,73 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .correction:hover {
+    opacity: 0.8;
+  }
+}
+
+/* A correction that was pressed: its name and line stay in their place, and what it asks opens under them. */
+.asking {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.asking > :first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.asking small {
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 100%;
+}
+
+/* A place it can go to: a pill with an ink edge. */
+.goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  cursor: pointer;
+  transition:
+    background-color var(--quick) var(--ease),
+    transform var(--press) var(--ease);
+}
+
+.goal:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .goal:hover {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
 }
 
 .correction span {

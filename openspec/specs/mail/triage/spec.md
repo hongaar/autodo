@@ -358,6 +358,19 @@ When a mail's connection has a web mail (CON-022), the Mail API SHALL give the n
 - **WHEN** a user opens each
 - **THEN** neither answer SHALL hold a web mail address
 
+### Requirement: MTR-058 Answering a mail
+An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer in <web mail>`, which finds the mail there, when the API gives that address, and otherwise `Answer in your mail app`, which starts a new message to its sender.
+
+#### Scenario: MTR-058.a Answering at the web mail
+- **GIVEN** a mail whose address at `Proton Mail` the API gives, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in Proton Mail` with that address, and no `Answer in your mail app`
+
+#### Scenario: MTR-058.b Answering without a web mail
+- **GIVEN** a mail without a web mail address, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in your mail app`, a new message to the sender with the subject after `Re:`
+
 ### Requirement: MTR-027 An opened mail reads well
 An opened mail SHALL show its text for reading as headings, paragraphs, lists and labels with their values. A link SHALL show its own words with an outbound mark, name its site when pointed at, and open in a new tab without telling the site where it came from. It SHALL show `In short` only when the mail has a gist, and `Open in <web mail>` when the API gives that address. Nothing in it SHALL scroll sideways.
 
@@ -765,15 +778,15 @@ When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked 
 - **WHEN** `mail-sweep` runs
 - **THEN** the todo SHALL keep the other values, and SHALL NOT keep `2026-99-0000`
 
-### Requirement: MTR-058 Answering a mail
-An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer in <web mail>`, which finds the mail there, when the API gives that address, and otherwise `Answer in your mail app`, which starts a new message to its sender.
+### Requirement: MTR-055 The time zone a mail names
+`mail.extract_actions` SHALL be able to return for each event (MTR-031) the time zone its times are in, when the mail names one or, for a flight or train, that of the place of departure. The event SHALL be at that moment, on the clock of the instance's time zone (EVT-010). When the clock time differs, the event's note SHALL start with the time as the mail wrote it. A time zone that does not exist SHALL be left out. The same holds for events from papers (ARC-031).
 
-#### Scenario: MTR-058.a Answering at the web mail
-- **GIVEN** a mail whose address at `Proton Mail` the API gives, and a todo that follows it up
-- **WHEN** a user opens each
-- **THEN** each SHALL offer `Answer in Proton Mail` with that address, and no `Answer in your mail app`
+#### Scenario: MTR-055.a Another time zone than the instance's
+- **GIVEN** the instance's time zone `Europe/London` and a fake model that extracts the event `Garden plan` on `2027-01-04` from `17:15` to `17:45` in `Europe/Amsterdam`
+- **WHEN** `mail-sweep` runs
+- **THEN** the event SHALL start at `2027-01-04T16:15+00:00`, end at `2027-01-04T16:45+00:00`, and have the note `17:15 Amsterdam`
 
-#### Scenario: MTR-058.b Answering without a web mail
-- **GIVEN** a mail without a web mail address, and a todo that follows it up
-- **WHEN** a user opens each
-- **THEN** each SHALL offer `Answer in your mail app`, a new message to the sender with the subject after `Re:`
+#### Scenario: MTR-055.b No such time zone
+- **GIVEN** the instance's time zone `Europe/Amsterdam` and the same event in the time zone `Mars/Base`
+- **WHEN** `mail-sweep` runs
+- **THEN** the event SHALL start at `2027-01-04T17:15+01:00` and have no note

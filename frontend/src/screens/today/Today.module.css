@@ -354,26 +354,6 @@
   margin-top: 0;
 }
 
-.tell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.field {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: var(--control);
-  padding: 0 12px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-}
-
 /* Today's events (BRF-020): after the cards on a phone, at the top of the side column on a wide screen. */
 .events {
   display: flex;

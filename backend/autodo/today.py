@@ -165,16 +165,15 @@ class Opened:
 
 @dataclass(frozen=True, slots=True)
 class Choices:
-    """What ``Improve this`` offers on a todo's card (BRF-027)."""
+    """What ``Improve this`` offers on the card of a todo made from mail (BRF-029)."""
 
-    from_mail: bool
-    sender: str | None
+    sender: str
     """The address of the mail it was made from."""
 
 
-MUTE, HOW, FORGET = "mute", "how", "forget"
-CHANGES = (MUTE, HOW, FORGET)
-"""The choices of BRF-027, and ``forget`` to take back a line it added."""
+MUTE, FORGET = "mute", "forget"
+CHANGES = (MUTE, FORGET)
+"""The choice of BRF-029, and ``forget`` to take back the line it added."""
 
 
 Health = Callable[[bool], HealthReport | None]
@@ -679,8 +678,7 @@ class TodayService:
 
     def _events(self, view: View, first: date, last: date) -> list[Coming]:
         """Planned events in the outlook (BRF-013.c); a stay under way is not coming (EVT-013)."""
-        with self.instance.store.session() as session:
-            found = session.calendar_events(first, last, states=[EventState.PLANNED])
+        found = self.instance.events.between(first, last, [EventState.PLANNED])
         return [
             Coming(
                 e.when.day,
@@ -699,8 +697,7 @@ class TodayService:
         view = view or Everywhere()
         today = self.instance.clock().date()
         shown = [EventState.PLANNED, EventState.PROPOSED]
-        with self.instance.store.session() as session:
-            found = session.calendar_events(today, today, states=shown)
+        found = self.instance.events.between(today, today, shown)
         return [e for e in found if view.keeps(e.scope_id)]
 
     def _link_of_event(self, event_id: int) -> tuple[Place, int, str] | None:
@@ -887,17 +884,18 @@ class TodayService:
         return True
 
     def choices(self, card: Card) -> Choices | None:
-        """What ``Improve this`` offers on a todo's card (BRF-027)."""
+        """What ``Improve this`` offers on a todo's card; else ``None`` (BRF-029)."""
         todo_id = card.details.get("todo")
         if not isinstance(todo_id, int):
             return None
         view = self.instance.todos.view(todo_id)
         sender = next((f.sender for f in view.followed if f.item.kind == "mail" and f.sender), None)
-        from_mail = view.todo.source == MAIL_EXTRACT_ACTIONS.name and sender is not None
-        return Choices(from_mail, address(sender) if from_mail and sender else None)
+        if view.todo.source != MAIL_EXTRACT_ACTIONS.name or sender is None:
+            return None
+        return Choices(address(sender))
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
-        """One choice of ``Improve this`` (BRF-027); answers the change that undoes it."""
+        """One choice of ``Improve this`` (BRF-029); answers the change that undoes it."""
         if what not in CHANGES:
             raise PressRefused("there is no such choice")
         card = self.card(card_id)
@@ -915,11 +913,6 @@ class TodayService:
                 raise PressRefused("that line is not of this area")
             instance.scopes.delete(user, line_id)
             return FORGET, ""
-        if what == HOW:
-            line = f"How I do things like “{todo.title}”: {value.strip()}"
-            return FORGET, str(instance.scopes.add_rule(user, scope, line))
-        if not found.from_mail:
-            raise PressRefused("this todo was not made from mail")
         line = f"Mail from {found.sender} needs no todo: return no todos for it."
         return FORGET, str(instance.tuning.add_line(user, scope, workload, line))
 

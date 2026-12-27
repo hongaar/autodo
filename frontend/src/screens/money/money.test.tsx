@@ -371,21 +371,22 @@ spec(["LED-023.c", "CAT-004.a"], "A payment's category changes, for every paymen
   render(<TestApp at="/money/groen" />);
   const opened = await screen.findByRole("region", { name: "Supermarkt Groen" });
   const part = opened.querySelector("[data-payment-category]") as HTMLElement;
-  expect(part).toHaveTextContent("Every payment to Supermarkt Groen goes here.");
-  const pill = within(part).getByRole("button", { name: "Groceries" });
-  expect(pill).toHaveAttribute("aria-expanded", "false");
-  await user.click(pill);
-  expect(pill).toHaveAttribute("aria-expanded", "true");
-  expect(await within(part).findByRole("button", { name: "Groceries", pressed: true })).toBeInTheDocument();
-  expect(within(part).getByText("Not spending").closest("div")).toHaveTextContent("Between your accounts");
-  await user.click(await within(part).findByRole("button", { name: "Shopping" }));
+  expect(part).toHaveTextContent("GroceriesEvery payment to Supermarkt Groen goes here.");
+  expect(within(part).queryByRole("button")).toBeNull();
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
+  await user.click(within(opened).getByRole("button", { name: "Move to another category" }));
+  const picks = within(opened).getByRole("group", { name: "Move to another category" });
+  expect(await within(picks).findByRole("button", { name: "Groceries", pressed: true })).toBeInTheDocument();
+  expect(within(picks).getByText("Not spending").closest("div")).toHaveTextContent("Between your accounts");
+  await user.click(within(picks).getByRole("button", { name: "Shopping" }));
   expect(
-    await within(part).findByText(
+    await within(opened).findByText(
       "Shopping. Every payment to Supermarkt Groen goes here now, the earlier ones too.",
     ),
   ).toBeInTheDocument();
-  await user.click(within(part).getByRole("button", { name: "Undo" }));
-  expect(await within(part).findByRole("button", { name: "Groceries" })).toBeInTheDocument();
+  await within(part).findByText("Shopping");
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(part).findByText("Groceries")).toBeInTheDocument();
 });
 
 spec(["LED-023.d"], "A payment not sorted yet says so once, and takes a new category", async () => {
@@ -396,13 +397,16 @@ spec(["LED-023.d"], "A payment not sorted yet says so once, and takes a new cate
   const part = opened.querySelector("[data-payment-category]") as HTMLElement;
   expect(within(part).getAllByText(/sort/)).toHaveLength(1);
   expect(part).toHaveTextContent("I couldn't sort this one.");
-  await user.click(within(part).getByRole("button", { name: "Pick a category" }));
-  await user.click(await within(part).findByRole("button", { name: "New category" }));
-  await user.type(within(part).getByRole("textbox", { name: "New category" }), "Hobby");
-  await user.click(within(part).getByRole("button", { name: "Add" }));
-  expect(await within(part).findByText(/^Hobby\. Every payment to Bakker Dakwerken/)).toBeInTheDocument();
-  await user.click(within(part).getByRole("button", { name: "Undo" }));
-  expect(await within(part).findByRole("button", { name: "Pick a category" })).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
+  await user.click(within(opened).getByRole("button", { name: "Pick a category" }));
+  const picks = within(opened).getByRole("group", { name: "Pick a category" });
+  await user.click(await within(picks).findByRole("button", { name: "New category" }));
+  await user.type(within(picks).getByRole("textbox", { name: "New category" }), "Hobby");
+  await user.click(within(picks).getByRole("button", { name: "Add" }));
+  expect(await within(opened).findByText(/^Hobby\. Every payment to Bakker Dakwerken/)).toBeInTheDocument();
+  await within(part).findByText("Hobby");
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(part).findByText("I couldn't sort this one.")).toBeInTheDocument();
 });
 
 spec(["LED-022.e"], "The filter is there while nothing is sorted, and shows what is not sorted", async () => {

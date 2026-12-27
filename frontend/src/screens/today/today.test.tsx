@@ -341,7 +341,7 @@ spec(["BRF-019.a", "MTR-058.a"], "the mail it came from, inside the todo", async
   expect(within(mail).getByText(/Kind regards/)).toBeInTheDocument();
 });
 
-spec(["BRF-011.d"], "this isn't for me sits beside improve this", async () => {
+spec(["BRF-011.d"], "this isn't for me is there without improve this", async () => {
   const plants: WorldCard = {
     ...fog,
     id: "plants",
@@ -358,13 +358,13 @@ spec(["BRF-011.d"], "this isn't for me sits beside improve this", async () => {
   const user = userEvent.setup();
   const opened = await screen.findByRole("region", { name: "Water the plants" });
   const improve = opened.querySelector("[data-sheet-foot]") as HTMLElement;
-  expect(within(improve).getByRole("button", { name: "Improve this" })).toBeInTheDocument();
+  expect(within(improve).queryByRole("button", { name: "Improve this" })).toBeNull();
   expect(within(opened).queryByRole("button", { name: /^Don't make todos like this/ })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "This isn't for me" }));
   expect(await screen.findByText("Removed. I won't bring this one up again.")).toBeInTheDocument();
 });
 
-spec(["BRF-011.e", "BRF-027.c"], "don't make todos like this, inside improve this", async () => {
+spec(["BRF-011.e", "BRF-029.b"], "don't make todos like this, inside improve this", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();
@@ -378,7 +378,7 @@ spec(["BRF-011.e", "BRF-027.c"], "don't make todos like this, inside improve thi
   expect(await screen.findByText("Removed. Mail like this gets no todo next time.")).toBeInTheDocument();
 });
 
-spec(["BRF-027.a"], "improve this: no more todos from the sender, and back", async () => {
+spec(["BRF-029.a"], "improve this: no more todos from the sender, and back", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();

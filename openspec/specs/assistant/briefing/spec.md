@@ -375,24 +375,6 @@ An opened card SHALL show each step's actions (TDO-013) as buttons under its wor
 - **WHEN** a user opens its card
 - **THEN** the link and `48-2210` SHALL each be offered once, on their step
 
-### Requirement: BRF-027 Improve this, for this todo only
-`Improve this` on an opened todo SHALL show only corrections about that todo: `Do it like this from now on`, a rule of the area (MEM-002), and for a todo from mail `Don't make todos like this` (BRF-011) and `No more todos from this sender` with its address (TUN-010). The rule and the sender's line SHALL go through the Today API, be audited, and leave a line with Undo. Any other card SHALL show dropping beside `Improve this`, or alone when it has no choices.
-
-#### Scenario: BRF-027.a No more todos from a sender
-- **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`
-- **WHEN** `alex` opens its card, opens `Improve this` and presses `No more todos from this sender`, which names `news@example.com`
-- **THEN** `Household` SHALL have a guidance line for `mail.extract_actions` that names `news@example.com`, the next `mail.extract_actions` request in `Household` SHALL carry it, and Undo SHALL remove it
-
-#### Scenario: BRF-027.b The user's own how-to
-- **GIVEN** the same todo
-- **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `Do it like this from now on` and saves it
-- **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
-
-#### Scenario: BRF-027.c Dropping a todo from a mail, in Improve this
-- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
-- **WHEN** a user opens its card, and then `Improve this`
-- **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened
-
 ### Requirement: BRF-028 A choice on a todo's card
 The card of a todo that asks for a choice (TDO-016) SHALL show its two answers as buttons that act right there, and a link to what it is about, except on that item's own sheet. It SHALL NOT show `Show me how` or a done button, and no steps SHALL be written for it. After the answer that leaves something to do, the card SHALL come back as that todo. Both answers SHALL leave a line with Undo, which SHALL restore the todo and its question.
 
@@ -410,3 +392,16 @@ The card of a todo that asks for a choice (TDO-016) SHALL show its two answers a
 - **GIVEN** the card of BRF-028.a
 - **WHEN** a user presses `I'll cancel it`, and then Undo
 - **THEN** the card SHALL first be `Cancel Example Streaming` with `How to cancel` and `I've cancelled it`, and then ask again with the same two answers
+
+### Requirement: BRF-029 Improve this, on a todo from mail
+The card of a todo made from mail SHALL have `Improve this`, with only corrections about that todo: `Don't make todos like this` (BRF-011) and `No more todos from this sender` with its address (TUN-010). The sender's line SHALL go through the Today API, be audited, and leave a line with Undo. Any other card SHALL have no `Improve this`, and show dropping there instead.
+
+#### Scenario: BRF-029.a No more todos from a sender
+- **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`
+- **WHEN** `alex` opens its card, opens `Improve this` and presses `No more todos from this sender`, which names `news@example.com`
+- **THEN** `Household` SHALL have a guidance line for `mail.extract_actions` that names `news@example.com`, the next `mail.extract_actions` request in `Household` SHALL carry it, and Undo SHALL remove it
+
+#### Scenario: BRF-029.b Dropping a todo from a mail, in Improve this
+- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
+- **WHEN** a user opens its card, and then `Improve this`
+- **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened
