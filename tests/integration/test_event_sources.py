@@ -161,6 +161,16 @@ def test_a_time_zone_with_the_same_clock_adds_no_note(t: Triaged) -> None:
     assert found.at_hand.note is None
 
 
+def test_a_reminder_in_another_time_zone_adds_no_second_event(t: Triaged) -> None:
+    found = _garden_plan(t, "")
+    again = _event("Garden plan", "2027-01-04", "16:15", time_zone="Europe/London")
+    _info(t, "Reminder", "Your appointment is on 4 January", again)
+    _sweep(t)
+    (only,) = _events(t)
+    assert only.item_id == found.item_id
+    assert len(t.instance.events.sources(only.item_id)) == 2
+
+
 @pytest.mark.spec("MTR-055.b")
 def test_no_such_time_zone(t: Triaged) -> None:
     found = _garden_plan(t, "Mars/Base")

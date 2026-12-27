@@ -64,14 +64,15 @@ EVENTS_SCHEMA: dict[str, Any] = {
 
 INSTRUCTIONS = (
     "Also list the `events` it names, zero to three: appointments, meetings, deliveries, "
-    "trips and other things that happen at a set date. Each has a short title, its `day` "
-    "(YYYY-MM-DD), its `start` and `end` as HH:MM, just as the {source} writes them, or both "
-    "empty for an event that lasts all day, the `time_zone` of those times as an IANA name like "
+    "trips and other things that happen at a set date, also when the {source} only reminds of one. "
+    "Each has a short title, its `day` (YYYY-MM-DD), its `start` and `end` as HH:MM, just as the "
+    "{source} writes them, or both empty for an event that lasts all day; when only the start is "
+    "given, leave `end` empty. Give the `time_zone` of those times as an IANA name like "
     "`Europe/Amsterdam` when the {source} names one ('CET', 'London time') or, for a flight or "
-    "train, that of the place of departure, else empty, its `place` when given, "
-    "and a `confidence` from 0 to 1. Read relative dates like 'next Tuesday' "
-    "against the date of the {source}. Set `change` to `new`, or to `moved` or `cancelled` when "
-    "it moves or cancels an event named earlier, with "
+    "train, that of the place of departure, else leave it empty. Give its `place` when given, and "
+    "a `confidence` from 0 to 1. Read "
+    "relative dates like 'next Tuesday' against the date of the {source}. Set `change` to "
+    "`new`, or to `moved` or `cancelled` when it moves or cancels an event named earlier, with "
     "that event's title. A due date is not an event. When a todo prepares for an event, give "
     "the todo's position in `todos` (from 0) as the event's `todo`. A stay, holiday or car hire "
     "lasts all day from its `day` to its `last_day`. Give each event what to have at hand on the "
@@ -112,6 +113,11 @@ def _time_zone(raw: object) -> str | None:
         return None
 
 
+def _per_mille(confidence: float) -> int:
+    """A confidence from 0 to 1; one above 1 is a percentage (LLM-015)."""
+    return round(confidence * (10 if confidence > 1 else 1000))
+
+
 def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
     """The events of an answer that are well formed, in order, at most three. One without its
     own confidence has the answer's."""
@@ -131,7 +137,7 @@ def found_events(output: Mapping[str, Any], answer_pm: int) -> list[Found]:
         except EventRejected:
             continue
         own = e.get("confidence")
-        pm = round(float(own) * 1000) if isinstance(own, int | float) else answer_pm
+        pm = _per_mille(own) if isinstance(own, int | float) else answer_pm
         change = str(e.get("change") or NEW)
         todo = e.get("todo")
         kept.append(

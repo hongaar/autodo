@@ -71,6 +71,11 @@ class Attachment(Model):
     """The paper it became in Papers."""
 
 
+NoTodo = Literal["nothing", "not_found", "unread", "off"]
+"""It asks nothing; it seems to need the user but no todo was found; what it asks is not read
+(yet); or todos from mail are off in its area."""
+
+
 class MailDetail(Model):
     row: MailRow
     folder: Folder
@@ -98,6 +103,8 @@ class MailDetail(Model):
     """``False`` while the mail has a card: that happens on the card."""
     can_make_todo: bool
     """No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
+    no_todo: NoTodo
+    """Why it has no todo, told where one can be made (MTR-053)."""
     waits: Waits | None = None
     """It waits for an answer: They answered and No answer needed are offered (MTR-039)."""
 
@@ -119,6 +126,8 @@ class MadeTodo(Model):
     """The ``todo.create`` action in the action log."""
     was: str | None
     """The mail's category before."""
+    events: list[int]
+    """The actions that put its events on the Calendar."""
 
 
 class AlwaysAway(Model):

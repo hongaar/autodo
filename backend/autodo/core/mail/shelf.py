@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from autodo.core.mail.triage import DOCUMENT, FYI, NOISE
+from autodo.core.mail.triage import ACTION, DOCUMENT, FYI, NOISE
 
 Folder = Literal["needs_you", "waiting", "for_reading", "put_away"]
 NEEDS_YOU: Folder = "needs_you"
@@ -24,6 +24,7 @@ def folder(
     review: bool,
     open_todo: bool,
     todo_done: bool,
+    no_todo: bool,
     put_away: bool,
     waiting: bool = False,
 ) -> Folder | None:
@@ -31,8 +32,9 @@ def folder(
 
     A card on Today (an open todo that follows it up, or a review) puts it in Needs you. Mail to
     read (fyi, a document, waiting for triage, needing review) is For reading until the user puts
-    it away or completes its todos. A sent mail that waits for an answer is Waiting (MTR-036). The
-    rest is Put away.
+    it away or completes its todos, and so is an action mail that never got a todo (MTR-051):
+    the two readings of it differ, so the user sees it. A sent mail that waits for an answer is
+    Waiting (MTR-036). The rest is Put away.
     """
     if category == NOISE:
         return None
@@ -40,7 +42,9 @@ def folder(
         return NEEDS_YOU
     if waiting:
         return WAITING
-    readable = category in (FYI, DOCUMENT) or not triaged or review
+    readable = (
+        category in (FYI, DOCUMENT) or (category == ACTION and no_todo) or not triaged or review
+    )
     if readable and not (put_away or todo_done):
         return FOR_READING
     return PUT_AWAY
