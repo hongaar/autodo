@@ -148,13 +148,8 @@ def test_steps_and_choices_through_the_api(site: Site, app: Any) -> None:
     card = f"todo:{found}"
     detail = CardDetail.model_validate(app.get(f"/api/today/cards/{card}").json())
     assert detail.writes_how and detail.steps == []
-    assert detail.choices is not None and not detail.choices.from_mail
+    assert detail.choices is None
     wrote = post(app, f"/api/today/cards/{card}/how")
     assert wrote.status_code == 200 and wrote.json()["written"] is False
-    changed = post(app, f"/api/today/cards/{card}/change", {"what": "how", "value": "Do it now"})
-    assert changed.status_code == 200, changed.text
-    undo = changed.json()["undo"]
-    assert undo["what"] == "forget"
-    assert post(app, f"/api/today/cards/{card}/change", undo).status_code == 200
     refused = post(app, f"/api/today/cards/{card}/change", {"what": "mute"})
     assert refused.status_code == 422

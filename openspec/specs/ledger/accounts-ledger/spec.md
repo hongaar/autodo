@@ -184,7 +184,7 @@ The app SHALL have a Money place: the figures as sentences, each with a highligh
 - **THEN** the list SHALL hold `Every category` and `Not sorted yet` with its amount, and In and out SHALL show only the payments that are not sorted yet
 
 ### Requirement: LED-023 A payment's sheet
-An opened payment SHALL show, in this order: its amount and state; In short, why (LED-032); the question cards on Today about it, answered right there through Today, except a proposed `pays` link; `Could it be?`, its proposed papers (LED-025); what the bank says; Related, the papers it pays; `Match a paper` when it pays none (LED-026); its category as a button that opens every category, with why it is there (CAT-004); and where it was put.
+An opened payment SHALL show, in this order: its amount and state; In short, why (LED-032); the question cards on Today about it, answered right there through Today, except a proposed `pays` link; `Could it be?`, its proposed papers (LED-025); what the bank says; Related, the papers it pays; `Match a paper` when it pays none (LED-026); its category with why it is there; and where it was put. `Improve this` (UIX-036) SHALL offer another category (CAT-004).
 
 #### Scenario: LED-023.a A payment's question comes with it
 - **GIVEN** the synthetic world, with a payment that a question on Today asks about
@@ -198,12 +198,12 @@ An opened payment SHALL show, in this order: its amount and state; In short, why
 
 #### Scenario: LED-023.c A payment's category
 - **GIVEN** the synthetic world, with a payment to `Supermarkt Groen` in `Groceries` because of the user's earlier choice
-- **WHEN** a user opens it in Money, presses `Groceries` and picks `Eating out`
+- **WHEN** a user opens it in Money, and under `Improve this` presses `Move to another category` and `Eating out`
 - **THEN** the sheet SHALL first show `Groceries` with why it is there, and then `Eating out` with a way to undo it
 
 #### Scenario: LED-023.d A payment not sorted yet
 - **GIVEN** a payment without a category
-- **WHEN** a user opens it in Money, presses `Pick a category`, presses `New category`, enters `Hobby` and presses `Add`
+- **WHEN** a user opens it in Money, and under `Improve this` presses `Pick a category`, presses `New category`, enters `Hobby` and presses `Add`
 - **THEN** the sheet SHALL first say once that it couldn't be sorted, and then `Hobby` with a way to undo it
 
 ### Requirement: LED-024 Money never pays

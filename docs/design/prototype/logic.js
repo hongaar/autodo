@@ -241,8 +241,6 @@ class Component extends DCLogic {
       openHasSources: !!(open && open.sources.length), sourcesHead: open && open.mail ? 'Also with it' : 'Where this came from',
       canMute: open ? !!open.sender && !s.lines.some((l) => l.key === 'mute') : false, openSender: open ? (open.sender || '') : '', openArea: open ? (open.area || '') : '',
       muteSender: () => open && this.note('mute', 'No more todos from ' + open.sender + '.', {}, {}),
-      rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleTyped: !!(s.rule || '').trim(),
-      saveRule: () => { const r = (s.rule || '').trim(); if (r) this.note('rule', 'Remembered: ' + r, { rule: '' }, {}); },
       changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
       changeMore: open ? !!open.sender : false, dropIn: open ? !!open.sender : false, dropRow: open ? !open.sender : false,
       dropOpen: () => open && this.remove(open.id, 'Removed', open.sender ? 'Removed. Mail like this gets no todo next time.' : "Removed. I won't bring this one up again.")

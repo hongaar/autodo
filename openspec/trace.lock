@@ -854,10 +854,10 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "f86a38bb606d3e50",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "fef048140ec9dd40",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
-      "text": "8baddcf147ba6c1f"
+      "text": "7385b76efeda9134"
     },
     "ARC-025.b": {
       "tests": {
@@ -894,9 +894,9 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "7f289f934d648e6e"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "bd5f620260fc958b"
       },
-      "text": "66bc1012792cd8b9"
+      "text": "9ce85bc19ea1ae3a"
     },
     "ARC-028.a": {
       "tests": {
@@ -1387,15 +1387,15 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "85e5755f1b65f6ef",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "06687f3706a03b9e",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me is there without improve this": "be96d5863ad93d2f",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "96aa515aea79472d",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "344aca4c4289e7a1"
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
       },
       "text": "9395123c558934b3"
@@ -1646,27 +1646,6 @@
       },
       "text": "b92f394cced91245"
     },
-    "BRF-027.a": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "283dfd6f2027e524",
-        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
-        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "63204e1aa0061661"
-      },
-      "text": "361fc7f378ac354b"
-    },
-    "BRF-027.b": {
-      "tests": {
-        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
-      },
-      "text": "c8733a874888dfd8"
-    },
-    "BRF-027.c": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
-      },
-      "text": "4a362ed0afd9a5cf"
-    },
     "BRF-028.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "8b78fc8fcec614d2",
@@ -1688,6 +1667,21 @@
         "tests/integration/test_todo_buttons.py::test_i_will_cancel_it_and_undo": "ed078e719e6253b2"
       },
       "text": "39f1c2ee29fb981d"
+    },
+    "BRF-029.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "f161c164ce506ea0",
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "9a2df6e0c944aad9"
+      },
+      "text": "6cb7707c7c30a5a3"
+    },
+    "BRF-029.b": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
+      },
+      "text": "302ce8ef253ab9f3"
     },
     "BUD-001.a": {
       "tests": {
@@ -2026,8 +2020,8 @@
     },
     "CAT-004.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "36cabda56187ec29",
-        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "428ec08c7e31eb41",
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "729937f60733c944",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "d818f9d9a79817d7",
         "tests/integration/test_categories.py::test_every_payment_to_the_same_name": "1f4d70c4542b7640"
       },
       "text": "10b2ab7b4df92428"
@@ -5432,16 +5426,16 @@
     },
     "LED-023.c": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "36cabda56187ec29",
-        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "428ec08c7e31eb41"
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "729937f60733c944",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "d818f9d9a79817d7"
       },
-      "text": "d8de79fda1ccc7fa"
+      "text": "a9b40f49dfb34af2"
     },
     "LED-023.d": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::A payment not sorted yet says so once, and takes a new category": "07b597da8cf5c6e9"
+        "frontend/src/screens/money/money.test.tsx::A payment not sorted yet says so once, and takes a new category": "517df68f217be427"
       },
-      "text": "dcc2a1f9cdd88a9b"
+      "text": "2a2cfff5a318888e"
     },
     "LED-024.a": {
       "tests": {
@@ -7060,7 +7054,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "266bdc19f8ae5b59"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "4e283b236cdfcd08"
       },
       "text": "334358b734066a6f"
     },
@@ -10229,7 +10223,7 @@
     },
     "SUB-009.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "e3a1db524f89671d",
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "c8e9b09d945f8341",
         "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
@@ -10949,9 +10943,9 @@
     },
     "UIX-032.b": {
       "tests": {
-        "tests/e2e/whole/test_live.py::test_an_open_sheet_stays": "944597b56c38a0bc"
+        "tests/e2e/whole/test_live.py::test_an_open_sheet_stays": "206a181ca7f7639f"
       },
-      "text": "e12599e50ccc12d0"
+      "text": "46b1337fbd24d135"
     },
     "UIX-032.c": {
       "tests": {
@@ -11010,7 +11004,7 @@
     },
     "UIX-036.a": {
       "tests": {
-        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "09ca2dbef1377743"
+        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "9f7959beee2707ce"
       },
       "text": "3d6469a2014b287e"
     },

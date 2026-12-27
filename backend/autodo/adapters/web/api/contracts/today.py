@@ -121,30 +121,27 @@ class GoThere(Model):
     label: str | None
 
 
-ChangeWhat = Literal["mute", "how", "forget"]
+ChangeWhat = Literal["mute", "forget"]
 
 
 class Choices(Model):
-    """``Improve this`` on a todo's card (BRF-027)."""
+    """``Improve this`` on the card of a todo made from mail (BRF-029)."""
 
-    from_mail: bool
-    sender: str | None
+    sender: str
     """The address of the mail it was made from, for ``No more todos from this sender``."""
 
 
 class Change(Model):
-    """One choice: ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id
-    of a line a choice added."""
+    """One choice: ``mute`` (no value), or ``forget`` with the id of the line it added."""
 
     what: ChangeWhat
     value: str = ""
 
 
 class Changed(Model):
-    """A choice made: the change that undoes it, and the choices as they are now."""
+    """A choice made: the change that undoes it."""
 
     undo: Change
-    choices: Choices
 
 
 class StepAction(Model):
@@ -182,7 +179,7 @@ class CardDetail(Model):
     writes_how: bool
     """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
     choices: Choices | None
-    """What ``Improve this`` offers on the card (BRF-027); ``None`` for other cards."""
+    """What ``Improve this`` offers on the card (BRF-029); ``None`` for other cards."""
 
 
 class Wrote(Model):

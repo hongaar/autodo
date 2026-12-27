@@ -28,7 +28,6 @@
   "mail.put_all.line.other": "{count} mails om te lezen opgeborgen.",
   "error.has_card": "Bij deze mail hoort een todo op Vandaag. Hij verdwijnt als de todo gedaan is.",
   "mail.move": "Naar een ander gebied",
-  "mail.move.to": "Verplaats het naar",
   "mail.move.its_paper": "het papier",
   "mail.move.its_papers": "de papieren",
   "mail.move.its_todo": "de todo",
