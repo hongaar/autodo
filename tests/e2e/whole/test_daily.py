@@ -335,7 +335,7 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
     opened = page.get_by_role("region", name="Your bill for November")
     opened.get_by_role("button", name="Improve this").click()
     opened.get_by_role("button", name="Move to another area").click()
-    group = opened.get_by_role("group", name="Move it to")
+    group = opened.get_by_role("group", name="Move to another area")
     expect(group).to_contain_text("With it: its paper, to the same folder.")
     group.get_by_role("button", name="Business").click()
     line = opened.get_by_role("status").filter(has_text="Moved to Business, with its paper.")

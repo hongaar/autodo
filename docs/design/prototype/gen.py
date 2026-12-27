@@ -906,14 +906,13 @@ def mailfix():
         </sc-if>
         <sc-if value="{{{{mailMoving}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="fold a-unfold"><div>
-            <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
-              <div style="{M}">Move it to</div>
-              <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{mailCarry}}}}</p>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 2px">
+            <div role="group" aria-label="Move to another area" style="padding: 4px 0; display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Move to another area</span><span style="font-size: 14px; line-height: 1.35; color: color-mix(in srgb, {{{{ink}}}} 80%, transparent)">{{{{mailCarry}}}}</span></div>
+              <div style="display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center">
                 <sc-for list="{{{{mailAreas}}}}" as="a" hint-placeholder-count="1">
-                  <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                  <button class="h-pill" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 0 16px; min-height: 44px; font-family: inherit; font-size: 16px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
                 </sc-for>
-                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 14px; text-decoration: underline">Cancel</button>
+                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 0; min-height: 44px; font-family: inherit; font-size: 16px; text-decoration: underline; text-underline-offset: 3px">Cancel</button>
               </div>
             </div>
           </div></div>
@@ -936,7 +935,8 @@ def paperfix():
         </sc-if>
         <sc-if value="{{{{isMoving}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="fold a-unfold"><div>
-            <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+            <div role="group" aria-label="Move it to" style="padding: 4px 0; display: flex; flex-direction: column; gap: 10px">
+              <div style="font-weight: 600">Move</div>
               <sc-if value="{{{{hasAreas}}}}" hint-placeholder-val="{{{{true}}}}">
                 <div style="{M}">Area</div>
                 {areaswitch("moveAreas", "Area")}

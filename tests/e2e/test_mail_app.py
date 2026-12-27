@@ -90,7 +90,10 @@ def test_putting_a_mail_right_is_in_improve_this(app: App, browser: Browser) -> 
     expect(move).to_have_count(0)
     improve = opened.get_by_role("region", name="Improve this")
     improve.get_by_role("button", name="Improve this").click()
-    expect(improve.get_by_role("button", name="Move to another area")).to_be_visible()
+    link = improve.get_by_role("button", name="Move to another area")
+    expect(link).to_have_css("cursor", "pointer")
+    link.hover()
+    expect(link).to_have_css("opacity", "0.8")
     expect(story.get_by_role("button", name="Move to another area")).to_have_count(0)
 
 

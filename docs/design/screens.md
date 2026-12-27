@@ -130,8 +130,9 @@ It is a child of Today, not a place.
   web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
-- With more than one area, an opened mail has "Move to another area" in "Improve this": a box that says what goes along (its
-  papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
+- With more than one area, an opened mail has "Move to another area" in "Improve this". Pressed, its words stay where they are, the line
+  under them says what goes along (its papers, to the same folder, and its todo), and one edged pill per other area
+  comes under that, with Cancel. No box around it. Pressing an area moves the mail
   at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart

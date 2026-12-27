@@ -30,7 +30,6 @@
   "mail.where.labelled": "labelled {labels}",
   "mail.where.moved": "moved to {folder}",
   "mail.move": "Move to another area",
-  "mail.move.to": "Move it to",
   "mail.move.its_paper": "its paper",
   "mail.move.its_papers": "its papers",
   "mail.move.its_todo": "its todo",
