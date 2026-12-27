@@ -22,7 +22,7 @@ The `disk-space` check SHALL measure the free space of the filesystem holding `/
 - **THEN** the check SHALL be `OK` and name `/state` with its free space
 
 ### Requirement: HLT-008 Storage backend
-The `storage` check SHALL be `OK` when the local store exists, an object can be put, read back and deleted, and its vault header matches the unlocked vault, and, when cloud storage is connected, the cloud folder can be listed and its `vault.json` matches the vault. It SHALL name the local store, the cloud driver if any, and the lease state (STO-003). Anything else SHALL be `FAIL` naming the cause.
+The `storage` check SHALL be `OK` when the local store exists, an object can be put, read back and deleted, its header matches the unlocked vault, and, with cloud storage connected, the cloud folder can be listed and its `vault.json` holds the same key slots and passkeys, apart from when a passkey was last used. It SHALL name the local store, the cloud driver if any, and the lease state (STO-003). Anything else SHALL be `FAIL` naming the cause.
 
 #### Scenario: HLT-008.a Healthy backend
 - **WHEN** the checks run on an instance whose local store is writable and holds its vault header, with a reachable fake Google Drive holding the same header
@@ -31,6 +31,11 @@ The `storage` check SHALL be `OK` when the local store exists, an object can be 
 #### Scenario: HLT-008.b Broken backend
 - **WHEN** the local store has become read-only, its vault header is missing or belongs to another vault, or the cloud driver cannot list its folder or reports that its sign-in has expired
 - **THEN** the `storage` check SHALL be `FAIL` naming which, and an expired sign-in SHALL point to Connections to sign in again
+
+#### Scenario: HLT-008.c A login being noted
+- **GIVEN** cloud storage is connected, and a login with a passkey has just been noted in the local vault header
+- **WHEN** the checks run before the cloud `vault.json` holds that note
+- **THEN** the `storage` check SHALL be `OK`
 
 ### Requirement: HLT-010 Mail connections in the health checks
 The `mail` check SHALL cover each mail connection tied to this instance with its state (`reachable`, `not
