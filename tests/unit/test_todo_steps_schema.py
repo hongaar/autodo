@@ -18,12 +18,17 @@ def test_steps_are_asked_for_every_todo() -> None:
     steps = todo["properties"]["details"]["properties"]["steps"]
     assert todo["properties"]["details"]["required"] == ["steps"]
     assert (steps["minItems"], steps["maxItems"]) == (1, 5)
-    without = {"todos": [{"title": "Sign it", "due": "", "details": {}}], "reason": "r"}
+    without = {
+        "todos": [{"title": "Sign it", "due": "", "details": {}}],
+        "reason": "r",
+        "events": [],
+    }
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate({**without, "confidence": 0.9}, schema)
     jsonschema.validate(
         {
             "todos": [{"title": "Sign it", "due": "", "details": {"steps": ["Open the portal."]}}],
+            "events": [],
             "reason": "r",
             "confidence": 0.9,
         },

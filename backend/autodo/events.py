@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.events import rules
-from autodo.core.events.extract import CANCELLED, MOVED, Found
+from autodo.core.events.extract import CANCELLED, MOVED, NEW, Found
 from autodo.core.events.rules import CHANGE, CREATE, EVENT_KIND, REMOVE, EventRejected
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import FOLLOWS_UP
@@ -284,11 +284,10 @@ class EventService:
         return actions
 
     def _one(self, source: Source, entry: Found) -> Requested | None:
-        zone = self.zone()
-        try:
-            when = rules.check_when(entry.day, entry.start, entry.end, zone, entry.last_day)
-        except EventRejected:
+        timed = self._when(entry)
+        if timed is None:
             return None
+        entry, when = timed
         unsure = entry.confidence_pm < source.threshold_pm
         assistant = self.instance.assistant
         call_ids: Sequence[str] = source.call_ids
@@ -322,9 +321,7 @@ class EventService:
                 return None
         if self._seen(rules.fingerprint(source.item_id, entry.title, when)):
             return None
-        with self._session() as session:
-            near = session.calendar_events(when.day, when.day, scope_ids=[source.scope_id])
-        known = rules.already_there(near, entry.title, entry.place, when)
+        known = self._known(source.scope_id, entry, when)
         if known is not None:
             return self._again(source, known)
         inputs = {
@@ -354,6 +351,40 @@ class EventService:
             call_ids=call_ids,
             context_items=context_items,
         )
+
+    def _when(self, entry: Found) -> tuple[Found, When] | None:
+        """When an event of an answer is; an end that does not fit, such as one equal to the
+        start, is left out (EVT-016). ``None``: its day or start is not usable."""
+        for found in (entry, replace(entry, end=None)):
+            try:
+                when = rules.check_when(
+                    found.day, found.start, found.end, self.zone(), found.last_day
+                )
+            except EventRejected:
+                continue
+            return found, when
+        return None
+
+    def _known(self, scope_id: int, entry: Found, when: When) -> Event | None:
+        """The event an answer names that its area already holds (EVT-015)."""
+        with self._session() as session:
+            near = session.calendar_events(when.day, when.day, scope_ids=[scope_id])
+        return rules.already_there(near, entry.title, entry.place, when)
+
+    def prepared(self, scope_id: int, item_id: int, found: Sequence[Found]) -> set[int]:
+        """The todos of an answer, by position, that prepare for an event which an earlier source
+        already gave a todo: a reminder asks for nothing twice (MTR-050.b)."""
+        done: set[int] = set()
+        for entry in found:
+            timed = self._when(entry)
+            if entry.todo is None or entry.change != NEW or timed is None:
+                continue
+            known = self._known(scope_id, *timed)
+            if known is None or item_id in self.sources(known.item_id):
+                continue
+            if self.todos(known.item_id):
+                done.add(entry.todo)
+        return done
 
     def _again(self, source: Source, known: Event) -> Requested | None:
         """A source that names an event already on the Calendar, a reminder or a second
