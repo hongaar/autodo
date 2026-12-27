@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useT } from "../../app/i18n";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
-import { Correction, Improve } from "../../ui/Side";
+import { Asking, Correction, Improve } from "../../ui/Side";
 import { useBusy } from "../../ui/useBusy";
 import { api } from "./api";
 import type { Change, Choices } from "./contract";
@@ -34,6 +34,7 @@ export function ChangeHow({
   const [choices, setChoices] = useState<Choices>(start);
   const [lines, setLines] = useState<Line[]>([]);
   const [how, setHow] = useState("");
+  const [telling, setTelling] = useState(false);
   const [failed, setFailed] = useState(false);
   const sender = choices.sender ?? "";
 
@@ -65,6 +66,7 @@ export function ChangeHow({
     if (!said) return;
     if (await make("how", { what: "how", value: said }, t("today.change.line.how", { text: said }))) {
       setHow("");
+      setTelling(false);
     }
   };
 
@@ -87,27 +89,38 @@ export function ChangeHow({
           }
         />
       )}
-      <form
-        className={styles.tell}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void whileSaving(() => remember());
-        }}
-      >
-        <label htmlFor={`how-${card}`}>{t("today.change.how")}</label>
-        <input
-          id={`how-${card}`}
-          className={styles.field}
-          value={how}
-          placeholder={t("today.change.how.placeholder")}
-          onChange={(event) => setHow(event.target.value)}
+      {telling ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void whileSaving(() => remember());
+          }}
+        >
+          <Asking
+            label={t("today.change.how")}
+            line={t("today.change.how.line")}
+            onCancel={() => setTelling(false)}
+          >
+            <textarea
+              className={styles.field}
+              rows={3}
+              aria-label={t("today.change.how")}
+              value={how}
+              placeholder={t("today.change.how.placeholder")}
+              onChange={(event) => setHow(event.target.value)}
+            />
+            <Button type="submit" kind="act" busy={saving} disabled={!how.trim()}>
+              {t("today.change.remember")}
+            </Button>
+          </Asking>
+        </form>
+      ) : (
+        <Correction
+          label={t("today.change.how")}
+          line={t("today.change.how.line")}
+          onClick={() => setTelling(true)}
         />
-        {how.trim() && (
-          <Button type="submit" kind="act" busy={saving}>
-            {t("today.change.remember")}
-          </Button>
-        )}
-      </form>
+      )}
       {failed && <p role="alert">{t("today.change.failed")}</p>}
       {lines.map((line) => (
         <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => void undo(line)} />

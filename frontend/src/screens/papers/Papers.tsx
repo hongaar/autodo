@@ -706,6 +706,9 @@ function MovePicker({
   const areas = shell.shell?.areas ?? [];
   return (
     <div role="group" aria-label={t("papers.move_to")} className={styles.move} data-move>
+      <p className={styles.moveName}>
+        <strong>{t("papers.move")}</strong>
+      </p>
       {shell.several && (
         <>
           <p className={styles.moveHead}>{t("papers.area")}</p>
