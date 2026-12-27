@@ -39,6 +39,12 @@ body {
   min-height: var(--screen);
 }
 
+/* What sticks out at the side for a moment, such as a stamp that lands from twice its size, never makes the page
+   scroll sideways. Clip, not hidden: hidden would make it a scroll box, and what sticks to the window lets go. */
+#root {
+  overflow-x: clip;
+}
+
 /* Large text makes everything a step bigger (look.text_size, UIX-030). Zoom scales viewport units too, so a
    screen's height is --screen: the window's height, whatever the zoom. */
 :root {
