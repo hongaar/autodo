@@ -2,6 +2,34 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.6.0 (2026-12-27)
+
+### New
+- You can give a subscription another name, and its payments show it too. An opened payment is calmer: its category is one button, and In short tells you when it comes back or what you paid them before. You can always filter In and out by category, also for payments that aren't sorted yet.
+- Each mail under For reading has "Put it away" on its card, so you can put it away without opening it.
+- You can now update me from the web interface: a new version shows on Today, with an Update button on the computer I run on. On a Synology NAS you press Update tonight, after adding one task to DSM.
+
+### Better
+- A todo's buttons fit what it asks. "New subscription: … Keep it?" now has "Keep it" and "I'll cancel it", and the second one turns it into a todo to cancel. Renewing a passport, comparing offers and following up a mail have their own words too, in place of "Show me how" and "It's done".
+- "Improve this" is tidier. A paper moves to another folder or to another area with its own link, and you change a payment's category there too. On a todo, "Do it like this from now on" is gone: it did nothing for the todo you were looking at.
+- Buttons such as "It's done", "Later" and "Undo" now show the moment you press them that they are working on it, and stay that way until it is done.
+- "What happened" is easier to read. Steps are grouped by day, and they name the folder, label and area. When autodo asked you something about a mail, it now shows your answer as yours.
+- A todo from a mail now says when and where to do it, and has the values you need to copy, such as an amount or a payment reference. autodo only shows values that are really in the mail.
+
+### Fixed
+- Choosing an account in Money no longer ends in an error page when one of your accounts comes from a bank connection.
+- The one-time setup for a bank no longer scrolls sideways when autodo's own web address is long. The address breaks onto the next line.
+- On a slow computer such as a NAS, making your mail and papers searchable by meaning now gets done instead of starting over every five minutes. It works in short turns, so the processor gets a rest.
+- After a restart, logging in with a passkey no longer makes Today say that autodo can't reach the place your data is stored while nothing is wrong.
+- Some mails, such as calendar bookings, opened without their text; they now show it, also the ones you already have. An appointment in a mail that names a time zone lands at the right time, and the Calendar shows every event in the time zone you have set.
+- An appointment in a mail no longer goes missing without a word. A mail that seems to need you but got no todo now stays under For reading until you put it away, also older ones. "Make a todo from this" puts the appointment in your calendar too.
+- Open in Proton Mail finds the mail again: it lists just that mail, and one more click opens it in its conversation. Answering now goes to the mail in Proton Mail or Gmail too, where a reply keeps the quote and the conversation.
+- Choosing your picture on Your profile no longer ends in an error page.
+- Payments now show who you really paid, read from the bank's description: the shop for a card payment, and the company behind a payment service such as Buckaroo. Card payments no longer end up in Between your accounts by mistake. Payments and subscriptions you already have are corrected by the next day.
+- When autodo is in Dutch, todos and questions about subscriptions, contracts, ID papers and bank connections are in Dutch too. Ones you already have keep their English text.
+- Connecting a bank now finishes when your bank sends you back to autodo. It used to show a login error, even when you were logged in. Signing in with OpenRouter is fixed in the same way.
+- Adding a bank account no longer makes a todo for every subscription that was already running. You only get one when a subscription starts later.
+
 ## 1.5.3 (2026-12-26)
 
 ### Better
