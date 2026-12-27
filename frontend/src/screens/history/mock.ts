@@ -36,7 +36,7 @@ function story(item: string): Step[] {
       "2026-12-09T08:15:00Z",
       "autodo",
       "action",
-      { name: "mail_move" },
+      { name: "mail_move", folder: "Archive" },
       {
         reason: "You put the last 3 mails from this sender away.",
         how: "own",

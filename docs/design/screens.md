@@ -24,11 +24,12 @@ These came out of the owner's feedback and apply everywhere.
   (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **What happened.** Every opened mail, paper, todo, calendar event, payment and subscription ends with "What
   happened": the last row of the tinted block at the sheet's end, closed until you open it. Opened, it is fine print,
-  smaller words in the ink at 80%. It starts with where the item is and why. Below a fainter rule comes its whole story,
-  newest first. Each step has its day and time, who did it in bold (autodo,
-  or You) and what, autodo's reason under it unless the place line already gives it, "Learned from you" when your
-  earlier corrections taught it, and "Put it back" on a step autodo can undo, which strikes it through with a
-  stamp and an Undo. Days in a step read as days ("put it off until 17 December 2026").
+  smaller words in the ink at 80%. It is the item's whole story, newest first, each
+  day a heading ("Thursday 24 December") with a fainter rule above the next one. Each step has its time, shown once when
+  steps in a row share it, who did it in bold (autodo, or You) and what, naming the folder, label or area. "Put it back"
+  follows the sentence of a step autodo can undo; it strikes the step through, with a stamp and an Undo. Under it come
+  autodo's reason, once in the story, and "Learned from you" when your earlier corrections taught it. A question
+  autodo asked and your answer are a step each. On a payment and a subscription a line above the steps says where it is. Days in a step read as days ("put it off until 17 December 2026").
 - **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo, a mail, a paper and a
   subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
   another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Not a subscription" and "It has
@@ -127,7 +128,7 @@ It is a child of Today, not a place.
   the events it made, each with its day, time and place, a Maybe with Keep and Not right, a past one dimmed, a
   cancelled one struck through, each opening in Calendar in its week; "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
-  web mail, and "Answer in your mail app"); and What happened, which says where it is and why. Its bar says "I put it away when its
+  web mail, and "Answer in your mail app"); and What happened. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
 - With more than one area, an opened mail has "Move to another area" in "Improve this": a box that says what goes along (its
@@ -176,7 +177,7 @@ It is a child of Today, not a place.
 - A receipt or invoice for something that lasts (from € 50) says under In short how long it is covered ("Under
   warranty until 2 November 2028, 2 years by law."), and Related lists the thing "in What I know". A manual
   joins the thing it is about the same way. There is no list of warranties of its own.
-- What happened starts with where the paper is and why. "Improve this" has "Move" and "Remove". With more than one area, "Move" starts with the areas
+- "Improve this" has "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",

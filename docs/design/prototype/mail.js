@@ -87,22 +87,22 @@ class Component extends DCLogic {
   history(m, s, tabOf) {
     const at = (t) => m.date + ', ' + t;
     const learn = { gemeente: 'You moved the last 3 newsletters from Gemeente out of Needs you.', smit: 'You put the last 4 mails from Garage Smit away without a todo.', eneco: 'You put the last 5 Eneco bills away once they were paid.' };
-    const lines = [m.sent ? { when: at('09:12'), who: 'You', what: 'sent it from alex@example.com.' } : { when: at('08:14'), who: 'autodo', what: 'took it in from your mailbox, in ' + m.area + '.' }];
+    const lines = [m.sent ? { when: at('09:12'), who: 'You', what: 'sent it from alex@example.com.' } : { when: at('08:14'), who: 'autodo', what: 'found it in your mailbox and put it in the area ' + m.area + '.' }];
     if (m.whichArea) lines.push({ when: at('08:14'), who: 'autodo', what: 'kept it in ' + m.area + '.', why: m.whichArea.why });
-    if (m.review) lines.push({ when: at('08:15'), who: 'autodo', what: 'asked you which kind of mail it is.', why: m.review });
+    if (m.review) lines.push({ when: at('08:15'), who: 'autodo', what: 'wasn\'t sure what kind of mail this is, and asked you.', why: m.review });
     else if (m.todos) m.todos.forEach((td) => lines.push({ when: at('08:15'), who: 'autodo', what: 'made the todo "' + td.title + '".', why: td.why }));
     else if (m.wait) lines.push({ when: at('09:12'), who: 'autodo', what: 'is waiting for their answer, until ' + m.by + '.', why: 'Your mail asks a question.' });
-    else if (m.tab === 'For reading') lines.push({ when: at('08:15'), who: 'autodo', what: 'put it in For reading.', why: m.filed, learned: !!learn[m.id], ...(learn[m.id] ? { why: learn[m.id] } : {}) });
+    else if (m.tab === 'For reading') lines.push({ when: at('08:15'), who: 'autodo', what: 'put it on the Mail page under For reading.', why: m.filed, learned: !!learn[m.id], ...(learn[m.id] ? { why: learn[m.id] } : {}) });
     else if (m.tab === 'Put away') {
       if (learn[m.id]) lines.push({ when: at('08:15'), who: 'autodo', what: 'put it away on its own.', why: learn[m.id], learned: true, back: true });
-      else lines.push({ when: at('08:15'), who: 'autodo', what: 'put it away.', why: m.filed, back: true });
+      else lines.push({ when: at('08:15'), who: 'autodo', what: 'moved it to the folder “Archive” in your mailbox.', why: m.filed, back: true });
     }
     (m.events || []).forEach((e) => lines.push({ when: at('08:15'), who: 'autodo', what: (e.maybe ? 'put "' + e.title + '" in your calendar as a Maybe.' : 'put "' + e.title + '" in your calendar.') }));
     (m.todos || []).forEach((td, i) => { const d = s.tdone[m.id + ':' + i]; if (d) lines.push({ when: 'Just now', who: 'You', what: d.stamp === 'Later' ? 'put "' + td.title + '" off.' : 'marked "' + td.title + '" done.' }); });
     if (s.reviewed[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'answered: ' + s.reviewed[m.id].tab + '.' });
     if (s.made[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'asked for a todo from it.' });
     if ((s.mailMoved || {})[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'moved it to ' + s.mailMoved[m.id] + '.' });
-    if (s.away[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'put it away.' });
+    if (s.away[m.id]) lines.push({ when: 'Just now', who: 'You', what: 'put it away in autodo. It is no longer under For reading.' });
     return lines;
   }
   eventVals(open, s) {
@@ -252,8 +252,8 @@ class Component extends DCLogic {
       withRows: open ? this.withRows(open, webmail) : [], hasWith: !!open,
       ...this.todoVals(open, s),
       ...this.eventVals(open, s),
-      ...this.histVals(open ? 'mail:' + open.id : 'none', open ? this.history(open, s, tabOf) : [], open ? open.filed : ''),
-      openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
+      ...this.histVals(open ? 'mail:' + open.id : 'none', open ? this.history(open, s, tabOf) : []),
+      openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' && !(open.ask && !(s.asked || {})['mail:' + open.id]) : false,
       openPutAway: () => open && this.putAway(open),
       // Always put mail like this away (#444): the mail becomes noise, its example is kept, Undo takes both back.
