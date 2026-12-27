@@ -3924,6 +3924,12 @@
       },
       "text": "c2d70086cf7aa906"
     },
+    "EVT-010.b": {
+      "tests": {
+        "tests/integration/web_api/test_calendar_api.py::test_shown_in_the_time_zone_set_now": "62f093d068a824b5"
+      },
+      "text": "2fec38c5b74e28e4"
+    },
     "EVT-011.a": {
       "tests": {
         "tests/integration/web_api/test_calendar_api.py::test_what_is_due_in_the_week": "3cb72fa54f8bb89c"
@@ -6680,6 +6686,18 @@
       },
       "text": "25097bc14fde7efb"
     },
+    "MIN-016.a": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_a_box_with_font_size_0_keeps_the_words_that_have_a_size": "37a96a913dddb5c2"
+      },
+      "text": "3333967da4efa67d"
+    },
+    "MIN-016.b": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_a_mail_with_text_is_never_empty": "4670cf23c92e96d5"
+      },
+      "text": "9f24f8541466080d"
+    },
     "MSC-005.a": {
       "tests": {
         "tests/devtools/test_llm_eval_harness.py::test_harness_against_a_test_server": "d1039a821c6dd21d",
@@ -7447,6 +7465,18 @@
         "tests/integration/test_mail_values.py::test_a_value_the_mail_does_not_hold": "8c57b916f143a67e"
       },
       "text": "e413267513b86fc5"
+    },
+    "MTR-055.a": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_another_time_zone_than_the_instances": "44984392eb44ea46"
+      },
+      "text": "839ba680c60cc853"
+    },
+    "MTR-055.b": {
+      "tests": {
+        "tests/integration/test_event_sources.py::test_no_such_time_zone": "fc218fddabec9d89"
+      },
+      "text": "a8f43ca8adcea082"
     },
     "NW-001.a": {
       "tests": {

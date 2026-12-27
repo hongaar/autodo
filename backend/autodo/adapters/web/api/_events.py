@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from autodo.adapters.web.api._deps import Areas
 from autodo.adapters.web.api.contracts._common import EventLine, Link
+from autodo.core.events.rules import in_zone
 from autodo.today import PLACES
 
 if TYPE_CHECKING:
@@ -31,7 +32,7 @@ def sources(instance: Instance, event_id: int) -> list[Link]:
 
 
 def event_line(instance: Instance, e: Event, areas: Areas) -> EventLine:
-    w = e.when
+    w = in_zone(e.when, instance.events.zone())
     ends = w.ends_at.date() if w.ends_at is not None else None
     links = sources(instance, e.item_id)
     return EventLine.model_validate(

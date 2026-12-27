@@ -764,3 +764,16 @@ When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked 
 - **GIVEN** the same mail, and a fake model that also gives the value `Reference` `2026-99-0000`, which the mail does not hold
 - **WHEN** `mail-sweep` runs
 - **THEN** the todo SHALL keep the other values, and SHALL NOT keep `2026-99-0000`
+
+### Requirement: MTR-055 The time zone a mail names
+`mail.extract_actions` SHALL be able to return for each event (MTR-031) the time zone its times are in, when the mail names one or, for a flight or train, that of the place of departure. The event SHALL be at that moment, on the clock of the instance's time zone (EVT-010). When the clock time differs, the event's note SHALL start with the time as the mail wrote it. A time zone that does not exist SHALL be left out. The same holds for events from papers (ARC-031).
+
+#### Scenario: MTR-055.a Another time zone than the instance's
+- **GIVEN** the instance's time zone `Europe/London` and a fake model that extracts the event `Garden plan` on `2027-01-04` from `17:15` to `17:45` in `Europe/Amsterdam`
+- **WHEN** `mail-sweep` runs
+- **THEN** the event SHALL start at `2027-01-04T16:15+00:00`, end at `2027-01-04T16:45+00:00`, and have the note `17:15 Amsterdam`
+
+#### Scenario: MTR-055.b No such time zone
+- **GIVEN** the instance's time zone `Europe/Amsterdam` and the same event in the time zone `Mars/Base`
+- **WHEN** `mail-sweep` runs
+- **THEN** the event SHALL start at `2027-01-04T17:15+01:00` and have no note

@@ -1,4 +1,4 @@
-"""A mail for reading (MIN-014, MIN-015). Synthetic only: example.com addresses."""
+"""A mail for reading (MIN-014, MIN-015, MIN-016). Synthetic only: example.com addresses."""
 
 from __future__ import annotations
 
@@ -109,3 +109,38 @@ def test_only_web_and_mail_links() -> None:
     assert blocks == [
         Block("paragraph", (Run("click here or "), Run("mail us", "mailto:help@example.com")))
     ]
+
+
+@pytest.mark.spec("MIN-016.a")
+def test_a_box_with_font_size_0_keeps_the_words_that_have_a_size() -> None:
+    html = (
+        "<table><tr><td style='padding: 24px; font-size: 0; text-align: left'>unseen"
+        "<div style='font-size: 13px'><p>Hi Alex, your visit is booked.</p>"
+        "<a href='https://meet.example.com/abc'>Join the call</a></div></td></tr></table>"
+    )
+    assert _html(html, "Visit booked") == [
+        Block("paragraph", (Run("Hi Alex, your visit is booked."),)),
+        Block("paragraph", (Run("Join the call", "https://meet.example.com/abc"),)),
+    ]
+
+
+@pytest.mark.parametrize("size", ["0", "0px", "0.0em", "0%", "0 !important"])
+@pytest.mark.parametrize("inner", ["", "font-size: 100%", "font-size: 1.2em", "font-size: inherit"])
+def test_words_without_a_size_of_their_own_stay_hidden(size: str, inner: str) -> None:
+    html = f"<div style='font-size: {size}'>a<span style='{inner}'>b</span></div><p>Hi Alex</p>"
+    assert _html(html) == [Block("paragraph", (Run("Hi Alex"),))]
+
+
+def test_a_small_size_is_not_no_size() -> None:
+    assert _html("<p style='font-size: 0.8em'>Hi Alex</p>") == [
+        Block("paragraph", (Run("Hi Alex"),))
+    ]
+
+
+@pytest.mark.spec("MIN-016.b")
+def test_a_mail_with_text_is_never_empty() -> None:
+    hidden = "<div style='max-height: 0'><p>Hi Alex, your visit is booked.</p></div>"
+    booked = [Block("paragraph", (Run("Hi Alex, your visit is booked."),))]
+    assert _html(hidden, "Visit booked") == booked
+    raw = message("Visit booked", text="See you on Monday.", html="<h1>Visit booked</h1>")
+    assert for_reading(raw) == [Block("paragraph", (Run("See you on Monday."),))]
