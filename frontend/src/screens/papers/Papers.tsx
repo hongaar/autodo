@@ -260,7 +260,7 @@ interface Answered {
  * Files from the Inbox folder that need a look (ARC-026, ARC-029): not added, waiting, or Check, which asks
  * whether its area is right; another area is picked as an opened mail moves (MTR-029), at once.
  */
-function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () => void }) {
+function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () => unknown }) {
   const t = useT();
   const shell = useShell();
   const [, setSearch] = useSearchParams();
@@ -269,17 +269,17 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
   if (looks.length === 0 && !answered) return null;
   const answer = async (file: InboxLook, to: number) => {
     const done = await api.call("papers.inbox_area", { params: { file: file.id }, body: { area: to } });
+    await onChanged();
     setAsking(undefined);
     setAnswered({ file, from: done.came_from, mark: done.mark, to });
-    onChanged();
   };
   const undo = async (was: Answered) => {
     await api.call("papers.inbox_area", {
       params: { file: was.file.id },
       body: { area: was.from, undo: was.mark },
     });
+    await onChanged();
     setAnswered(undefined);
-    onChanged();
   };
   const areaName = (id: number | null) => (id === null ? "" : (shell.areaById(id)?.name ?? ""));
   return (
@@ -299,7 +299,7 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                     .join(", "),
                 })
           }
-          onUndo={() => void undo(answered)}
+          onUndo={() => undo(answered)}
         />
       )}
       <ul className={styles.rows}>
@@ -330,7 +330,7 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                           <Button
                             key={a.id}
                             kind="act"
-                            onClick={() => void answer(look, a.id)}
+                            onClick={() => answer(look, a.id)}
                             data-move-to={a.name}
                           >
                             <Swatch stock={a.stock} />
@@ -345,11 +345,7 @@ function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () =>
                   ) : (
                     <div className={styles.lookActions}>
                       {look.area !== null && (
-                        <Button
-                          kind="act"
-                          onClick={() => void answer(look, look.area as number)}
-                          data-look-yes
-                        >
+                        <Button kind="act" onClick={() => answer(look, look.area as number)} data-look-yes>
                           {t("papers.inbox.yes", { area })}
                         </Button>
                       )}
@@ -404,8 +400,7 @@ function Home({ changes }: { changes: Changes }) {
     first.data.just_in.length === 0 &&
     first.data.inbox.length === 0;
   const reload = () => {
-    first.reload();
-    home.reload();
+    return Promise.all([first.reload(), home.reload()]);
   };
   return (
     <div className={styles.papers} ref={dealt}>
@@ -789,7 +784,7 @@ function FolderPicker({
         </p>
       )}
       {ready && (
-        <Button kind="act" onClick={() => void move()}>
+        <Button kind="act" onClick={() => move()}>
           {t("papers.move_here", { where: said(t, target) })}
         </Button>
       )}
@@ -821,7 +816,7 @@ function AreaPicker({
   return (
     <Asking label={t("papers.move_area")} line={t("papers.move_area.line")} onCancel={onCancel}>
       {others.map((a) => (
-        <Goal key={a.id} onClick={() => void move(a.id)} data-move-to={a.name}>
+        <Goal key={a.id} onClick={() => move(a.id)} data-move-to={a.name}>
           <AreaMark stock={a.stock} />
           {a.name}
         </Goal>
@@ -853,8 +848,8 @@ function Paper({
   const [moving, setMoving] = useState<"folder" | "area">();
   const [moved, setMoved] = useState<Moved>();
   const pressed = () => {
-    found.reload();
     onChanged();
+    return found.reload();
   };
   const questions = useSheetCards(pressed);
   const todos = useSheetCards(pressed);

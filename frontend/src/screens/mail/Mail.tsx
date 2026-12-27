@@ -12,11 +12,10 @@ import { useAnswer } from "../../app/useAnswer";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
 import { FilterRow, Tag } from "../../ui/Pill";
+import { Press } from "../../ui/Press";
 import { Card } from "../../ui/Sheet";
 import { Title } from "../../ui/Type";
-import { useBusy } from "../../ui/useBusy";
 import { useDeal } from "../../ui/useDeal";
-import { BusyMark } from "../../ui/Waiting";
 import { api } from "./api";
 import type { AlwaysAway, MailRow } from "./contract";
 import styles from "./Mail.module.css";
@@ -77,7 +76,6 @@ function Row({
   const language = useContext(LanguageContext);
   const shell = useShell();
   const area = shell.several ? shell.areaById(row.area)?.name : undefined;
-  const [putting, busy] = useBusy();
   const waits = folder === "waiting" ? daysSince(row.at) : undefined;
   return (
     <li>
@@ -116,19 +114,15 @@ function Row({
         </Link>
       </Card>
       {onPutAway && (
-        <button
-          type="button"
+        <Press
           className={`${styles.awayButton} ${styles.rowAway}`}
-          disabled={putting}
-          aria-busy={putting || undefined}
           aria-label={`${t("mail.put_away")}: ${row.sender}, ${row.subject}`}
-          onClick={() => void busy(onPutAway)}
+          onClick={onPutAway}
           data-row-away
         >
           <Icon name="check-circle" size={17} />
           {t("mail.put_away")}
-          {putting && <BusyMark />}
-        </button>
+        </Press>
       )}
     </li>
   );
@@ -158,16 +152,16 @@ export function Mail() {
     setNotes((found) => [{ id: row.id, text, always }, ...found.filter((n) => n.id !== row.id)]);
     // Another mail that is open beside the list stays open.
     if (opened === undefined || opened === row.id) navigate(here);
-    list.reload();
+    return list.reload();
   };
   /** Put it away from its card (MTR-048). A mail that got a todo meanwhile is refused; the list then shows it so. */
   const putAway = async (row: MailRow) => {
     try {
       await api.call("mail.put_away", { params: { mail: row.id } });
-      left(row, row.subject.replace(/^Re: /, ""));
+      await left(row, row.subject.replace(/^Re: /, ""));
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      list.reload();
+      await list.reload();
     }
   };
   const undo = async (note: Note) => {
@@ -178,27 +172,22 @@ export function Mail() {
         body: note.always,
       });
     else await api.call("mail.undo", { params: { mail: note.id } });
+    await list.reload();
     setNotes((found) => found.filter((n) => n.id !== note.id));
-    list.reload();
   };
-  const [putting, busy] = useBusy();
   /** Put all away (MTR-042): every mail the list shows, with one Undo for all of them. */
-  const putAllAway = (rows: MailRow[]) =>
-    busy(async () => {
-      const done = await api.call("mail.put_all_away", {
-        body: { mails: rows.map((r) => r.id) },
-      });
-      if (done.put_away.length > 0) {
-        const id = `all:${done.put_away.join(",")}`;
-        const count = done.put_away.length;
-        setNotes((found) => [
-          { id, text: t("mail.put_all.line", { count }), mails: done.put_away },
-          ...found,
-        ]);
-      }
-      navigate(here);
-      list.reload();
+  const putAllAway = async (rows: MailRow[]) => {
+    const done = await api.call("mail.put_all_away", {
+      body: { mails: rows.map((r) => r.id) },
     });
+    if (done.put_away.length > 0) {
+      const id = `all:${done.put_away.join(",")}`;
+      const count = done.put_away.length;
+      setNotes((found) => [{ id, text: t("mail.put_all.line", { count }), mails: done.put_away }, ...found]);
+    }
+    navigate(here);
+    await list.reload();
+  };
   const data = list.data;
   const counts = data?.counts;
   return (
@@ -221,24 +210,16 @@ export function Mail() {
       {notes.length > 0 && (
         <div className={styles.notes}>
           {notes.map((n) => (
-            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => void undo(n)} />
+            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => undo(n)} />
           ))}
         </div>
       )}
       {data && folder === "for_reading" && data.rows.length > 1 && (
         <div className={styles.putAll}>
-          <button
-            type="button"
-            className={styles.awayButton}
-            disabled={putting}
-            aria-busy={putting || undefined}
-            onClick={() => void putAllAway(data.rows)}
-            data-put-all
-          >
+          <Press className={styles.awayButton} onClick={() => putAllAway(data.rows)} data-put-all>
             <Icon name="check-circle" size={17} />
             {t("mail.put_all", { count: data.rows.length })}
-            {putting && <BusyMark />}
-          </button>
+          </Press>
         </div>
       )}
       {list.error && <p role="alert">{t(`error.${list.error.code}`)}</p>}

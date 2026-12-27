@@ -2649,7 +2649,7 @@
     "CFG-037.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Regional settings: the language and the time format for everyone": "ae1e95c5d3d1ce9b",
-        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "ae2e77ba4043567d",
         "tests/integration/web_api/test_regional.py::test_the_language_is_for_everyone": "9a5f4c09726fb5b9"
       },
       "text": "2f017b8b89b359e6"
@@ -2657,7 +2657,7 @@
     "CFG-037.b": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Regional settings: the language and the time format for everyone": "ae1e95c5d3d1ce9b",
-        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "ae2e77ba4043567d",
         "tests/integration/web_api/test_regional.py::test_the_time_format_is_for_everyone": "8f6813483c104416"
       },
       "text": "5f36c8165ba3b8de"
@@ -2673,7 +2673,7 @@
     "CFG-039.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Your profile: your look, applied at once": "492342ebcb50e120",
-        "tests/e2e/whole/test_office.py::test_your_look_in_your_profile": "42ef1fc068a55f94"
+        "tests/e2e/whole/test_office.py::test_your_look_in_your_profile": "84ae81b57036307e"
       },
       "text": "631713c31e495bbf"
     },
@@ -6061,7 +6061,7 @@
     "LNG-012.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::times follow the instance's time format": "f0ec16ff65bee6e1",
-        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "ae2e77ba4043567d",
         "tests/integration/web_api/test_regional.py::test_the_time_format_is_for_everyone": "8f6813483c104416"
       },
       "text": "f98de034ff4005cd"
@@ -11037,6 +11037,30 @@
         "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "9f7959beee2707ce"
       },
       "text": "3d6469a2014b287e"
+    },
+    "UIX-037.a": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_done_later_and_undo_show_at_once": "04e0dec8d776c69a"
+      },
+      "text": "9be505e556754473"
+    },
+    "UIX-037.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_todo_in_a_sheet_stays_until_its_press_is_done": "dc92df25a83700ee"
+      },
+      "text": "f25b0ae2d7b1ae26"
+    },
+    "UIX-037.c": {
+      "tests": {
+        "frontend/src/ui/Waiting.test.tsx::a press that fails takes a press again": "c404e68878cd847f"
+      },
+      "text": "9b6df38520ff0a59"
+    },
+    "UIX-037.d": {
+      "tests": {
+        "frontend/src/ui/Waiting.test.tsx::a pressed pill shows as chosen before the answer, and goes back when refused": "fb58ef06dd58e8c9"
+      },
+      "text": "628fc36c55732ee6"
     },
     "USR-001.a": {
       "tests": {

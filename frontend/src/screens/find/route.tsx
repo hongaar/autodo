@@ -10,10 +10,12 @@ import { useAnswer } from "../../app/useAnswer";
 import { Button, OpenLink } from "../../ui/Button";
 import { useFindField } from "../../ui/FindField";
 import { Opened } from "../../ui/Opened";
+import { Press } from "../../ui/Press";
 import { Card, Sheet } from "../../ui/Sheet";
 import { InShort, PLACE_ICON, Related, Section } from "../../ui/Side";
 import { type StepLine, Steps } from "../../ui/Steps";
 import { Label, Prose } from "../../ui/Type";
+import type { OnPress } from "../../ui/usePress";
 import { useWide } from "../../ui/useWide";
 import { SheetQuestions, useSheetCards } from "../today/SheetCards";
 import {
@@ -238,7 +240,7 @@ function TurnView({
   turn: Turn;
   live: Live | undefined;
   open: string | null;
-  onAgain: () => void;
+  onAgain: OnPress;
   onOpen: (id: string) => void;
 }) {
   const t = useT();
@@ -264,9 +266,9 @@ function TurnView({
       {turn.state === "stopped" && (
         <div className={styles.stopped} data-stopped>
           <span>{t("find.stopped")}</span>
-          <button type="button" className={styles.plain} onClick={onAgain}>
+          <Press className={styles.plain} onClick={onAgain}>
             {t("find.ask_again")}
-          </button>
+          </Press>
         </div>
       )}
       {turn.state === "waiting" && (
@@ -311,7 +313,7 @@ function AskOn({
 }: {
   running: boolean;
   onAsk: (question: string) => Promise<void>;
-  onStop: () => void;
+  onStop: OnPress;
 }) {
   const t = useT();
   const [text, setText] = useState("");
@@ -336,10 +338,10 @@ function AskOn({
         onChange={(event) => setText(event.target.value)}
       />
       {running ? (
-        <button type="button" className={styles.stop} onClick={onStop}>
+        <Press className={styles.stop} onClick={onStop}>
           <span aria-hidden="true" className={styles.stopMark} />
           {t("find.stop")}
-        </button>
+        </Press>
       ) : (
         <Button kind="act" type="submit">
           {t("find.ask")}
@@ -362,7 +364,7 @@ function Conversation({
   live: Live | undefined;
   open: string | null;
   onAsk: (question: string) => Promise<void>;
-  onStop: () => void;
+  onStop: OnPress;
   onOpen: (id: string) => void;
 }) {
   const running = answer.turns.some((turn) => turn.state === "running");
@@ -374,7 +376,7 @@ function Conversation({
           turn={turn}
           live={turn.state === "running" ? live : undefined}
           open={open}
-          onAgain={() => void onAsk(turn.question)}
+          onAgain={() => onAsk(turn.question)}
           onOpen={onOpen}
         />
       ))}
@@ -606,7 +608,7 @@ function Find() {
 
   const stop = () => {
     if (!answer) return;
-    void api.call("find.stop", { params: { conversation: answer.id } }).then(setAnswer);
+    return api.call("find.stop", { params: { conversation: answer.id } }).then(setAnswer);
   };
 
   const typing = q.trim().length > 0 && !asked && !thinking;
@@ -648,7 +650,7 @@ function Find() {
           {canAsk && (
             <Sheet className={styles.offer} data-ask-offer>
               <span>{t("find.ask_offer")}</span>
-              <Button kind="act" onClick={() => void ask(q)}>
+              <Button kind="act" onClick={() => ask(q)}>
                 {t("find.ask")}
               </Button>
             </Sheet>

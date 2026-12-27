@@ -5,8 +5,8 @@ import { useClock } from "../../app/shell-state";
 import type { Answer } from "../../app/useAnswer";
 import { DRAWN_PICTURE } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
+import { Press, type PressProps } from "../../ui/Press";
 import { Stamp, type StampWord } from "../../ui/Stamp";
-import { BusyMark } from "../../ui/Waiting";
 import { type Endpoints, endpoints, type Money } from "./contract";
 import styles from "./Office.module.css";
 
@@ -91,25 +91,9 @@ export function Group({ name, children }: { name?: string; children: ReactNode }
   );
 }
 
-/** Plain underlined text: a secondary action inside a row. Busy, it takes no second press and shows the small scribble. */
-export function TextButton({
-  children,
-  busy,
-  disabled,
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { busy?: boolean }) {
-  return (
-    <button
-      type="button"
-      className={styles.link}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-      {...rest}
-    >
-      {children}
-      {busy && <BusyMark />}
-    </button>
-  );
+/** Plain underlined text: a secondary action inside a row. */
+export function TextButton(props: PressProps) {
+  return <Press className={styles.link} {...props} />;
 }
 
 /** A section's title and intro; when its answer could not be loaded, a plain line and Try again instead of a blank page. */

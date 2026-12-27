@@ -42,9 +42,9 @@ export function Areas({ onChange }: { onChange: () => void }) {
   const [stamp, setStamp] = useState<{ id: number; word: "saved" | "made" }>();
   const changed = (id?: number, word: "saved" | "made" = "saved") => {
     if (id !== undefined) setStamp({ id, word });
-    answer.reload();
     refresh();
     onChange();
+    return answer.reload();
   };
   const areas = answer.data?.areas ?? [];
   const opened = typeof open === "number" ? areas.find((a) => a.id === open) : undefined;
@@ -197,11 +197,11 @@ function AreaSheet({
   const [name, setName] = useState(area.name);
   const [charter, setCharter] = useState(area.charter);
   const [refused, setRefused] = useState<string>();
-  const attempt = async (call: () => Promise<unknown>, after: () => void) => {
+  const attempt = async (call: () => Promise<unknown>, after: () => unknown) => {
     try {
       await call();
       setRefused(undefined);
-      after();
+      await after();
     } catch (error) {
       setRefused(refusal(t, error, area, f.count));
     }
@@ -243,10 +243,7 @@ function AreaSheet({
                     kind="act"
                     aria-label={t("areas.use_paper", { paper: t(`areas.paper.${p}`) })}
                     onClick={() =>
-                      void attempt(
-                        () => api.call("office.area_paper", { params, body: { stock: p } }),
-                        onPicked,
-                      )
+                      attempt(() => api.call("office.area_paper", { params, body: { stock: p } }), onPicked)
                     }
                   >
                     {t("areas.use")}
@@ -262,7 +259,7 @@ function AreaSheet({
             look="small"
             value={area.todos}
             onChange={(mode) =>
-              void attempt(() => api.call("office.area_todos", { params, body: { mode } }), onPicked)
+              attempt(() => api.call("office.area_todos", { params, body: { mode } }), onPicked)
             }
             choices={TODOS.map((value) => ({ value, label: t(`areas.todos.${value}`) }))}
           />
@@ -286,7 +283,7 @@ function AreaSheet({
           {!area.default && (
             <TextButton
               onClick={() =>
-                void attempt(
+                attempt(
                   () => api.call("office.default_area", { params }),
                   () => onDone(area.id),
                 )
@@ -297,7 +294,7 @@ function AreaSheet({
           )}
           <TextButton
             onClick={() =>
-              void attempt(
+              attempt(
                 () => api.call("office.remove_area", { params }),
                 () => onDone(),
               )

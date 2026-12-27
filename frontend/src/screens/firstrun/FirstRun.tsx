@@ -143,7 +143,7 @@ function You({ state, number, total, onBack, onDone }: QuestionProps) {
           {t("firstrun.you.hello")} <mark className={styles.word}>{name.trim()}</mark>.
         </p>
       )}
-      <Nav onBack={onBack} onNext={() => void next()} canNext={filled} />
+      <Nav onBack={onBack} onNext={() => next()} canNext={filled} />
     </section>
   );
 }
@@ -214,11 +214,11 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
             </p>
           )}
           <div className={styles.row}>
-            <Button kind="act" busy={busy} onClick={() => void trust()}>
+            <Button kind="act" busy={busy} onClick={() => trust()}>
               {t("firstrun.mail.trust")}
             </Button>
           </div>
-          <Nav onBack={onBack} onSkip={() => void skip()} />
+          <Nav onBack={onBack} onSkip={() => skip()} />
         </div>
       ) : state.mailbox ? (
         <>
@@ -265,12 +265,12 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
             <Field name="host" label={t("firstrun.mail.host")} value={host} onChange={setHost} />
           )}
           <div className={styles.row}>
-            <Button kind="act" busy={busy} onClick={() => void connect()}>
+            <Button kind="act" busy={busy} onClick={() => connect()}>
               {t("firstrun.mail.connect")}
             </Button>
             {busy && <span role="status">{t("firstrun.mail.connecting")}</span>}
           </div>
-          <Nav onBack={onBack} onSkip={() => void skip()} />
+          <Nav onBack={onBack} onSkip={() => skip()} />
         </>
       )}
     </section>
@@ -402,11 +402,11 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           {service.work.length === 0 && <p className={styles.small}>{t("firstrun.ai.no_models")}</p>}
           {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button kind="act" busy={busy} disabled={!model} onClick={() => void use()}>
+            <Button kind="act" busy={busy} disabled={!model} onClick={() => use()}>
               {t("firstrun.ai.use")}
             </Button>
           </div>
-          <Nav onBack={() => setService(undefined)} onSkip={() => void skip()} />
+          <Nav onBack={() => setService(undefined)} onSkip={() => skip()} />
         </>
       ) : waiting ? (
         <>
@@ -415,11 +415,11 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           <Field name="code" label={t("firstrun.ai.code")} value={code} onChange={setCode} />
           {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button kind="plain" busy={busy} disabled={!code.trim()} onClick={() => void paste()}>
+            <Button kind="plain" busy={busy} disabled={!code.trim()} onClick={() => paste()}>
               {t("firstrun.ai.use_code")}
             </Button>
           </div>
-          <Nav onBack={() => setWaiting(false)} onSkip={() => void skip()} />
+          <Nav onBack={() => setWaiting(false)} onSkip={() => skip()} />
         </>
       ) : (
         <>
@@ -482,16 +482,11 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           )}
           {failed && way !== "key" && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button
-              kind="act"
-              busy={busy}
-              disabled={way === "key" && !key.trim()}
-              onClick={() => void connect()}
-            >
+            <Button kind="act" busy={busy} disabled={way === "key" && !key.trim()} onClick={() => connect()}>
               {t(way === "openrouter" ? "firstrun.ai.sign_in" : "firstrun.ai.connect")}
             </Button>
           </div>
-          <Nav onBack={onBack} onSkip={() => void skip()} />
+          <Nav onBack={onBack} onSkip={() => skip()} />
         </>
       )}
     </section>
@@ -555,14 +550,14 @@ function Backup({ state, number, total, onBack, onDone, reload }: QuestionProps)
           ) : (
             <>
               <div className={styles.row}>
-                <Button kind="act" onClick={() => void signIn()}>
+                <Button kind="act" onClick={() => signIn()}>
                   {t("firstrun.backup.sign_in", { label })}
                 </Button>
               </div>
               <p className={styles.small}>{t("firstrun.backup.sign_in_line")}</p>
             </>
           )}
-          <Nav onBack={onBack} onSkip={() => void skip()} />
+          <Nav onBack={onBack} onSkip={() => skip()} />
         </>
       )}
     </section>
@@ -649,7 +644,7 @@ function Papers({
           <>
             <p className={`${styles.small} ${styles.warning}`}>{t("firstrun.papers.not_locked")}</p>
             <div className={styles.row}>
-              <Button kind="act" onClick={() => void keep()}>
+              <Button kind="act" onClick={() => keep()}>
                 {t("firstrun.papers.confirm")}
               </Button>
             </div>
@@ -663,7 +658,7 @@ function Papers({
       )}
       <Nav
         onBack={onBack}
-        onSkip={() => void skip()}
+        onSkip={() => skip()}
         onNext={state.answered.includes("papers") ? onDone : undefined}
       />
     </section>
@@ -695,7 +690,7 @@ function Trust({ state, number, total, onBack, onDone }: QuestionProps) {
           />
         ))}
       </div>
-      <Nav onBack={onBack} onNext={() => void next()} />
+      <Nav onBack={onBack} onNext={() => next()} />
     </section>
   );
 }
@@ -720,7 +715,7 @@ function Updates({ state, number, total, onBack, onDone }: QuestionProps) {
         value={on}
         onChange={setOn}
       />
-      <Nav onBack={onBack} onNext={() => void next()} />
+      <Nav onBack={onBack} onNext={() => next()} />
     </section>
   );
 }

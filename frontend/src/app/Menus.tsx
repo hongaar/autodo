@@ -2,6 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 import { Link } from "react-router";
 import { pictureOf } from "../screens/office/parts";
 import { Avatar } from "../ui/Avatar";
+import { Press } from "../ui/Press";
 import { client } from "./api";
 import { type Endpoints, endpoints } from "./contract";
 import { useT } from "./i18n";
@@ -189,9 +190,9 @@ export function YourMenu({ wide }: { wide: boolean }) {
           <Link to="/office" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.back_office")}
           </Link>
-          <button type="button" role="menuitem" className={styles.item} onClick={() => void logOut()}>
+          <Press role="menuitem" className={styles.item} onClick={() => logOut()}>
             {t("menu.log_out")}
-          </button>
+          </Press>
         </Popup>
       )}
     </div>

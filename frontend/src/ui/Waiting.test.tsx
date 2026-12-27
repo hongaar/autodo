@@ -1,6 +1,9 @@
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { TextButton } from "../screens/office/parts";
+import { spec } from "../test/spec";
 import { Button } from "./Button";
+import { DoneLine } from "./Done";
+import { FilterRow } from "./Pill";
 import { useBusy } from "./useBusy";
 import { WAITING_MS, Waiting } from "./Waiting";
 
@@ -89,3 +92,73 @@ test("busy lasts while the work is on its way, failed or not", async () => {
   });
   expect(result.current[0]).toBe(false);
 });
+
+/** Work that waits until the test says how it ends. */
+function held() {
+  let done: () => void = () => {};
+  let fail: (error: Error) => void = () => {};
+  const work = new Promise<void>((resolve, reject) => {
+    done = resolve;
+    fail = reject;
+  });
+  return { work, done: () => done(), fail: () => fail(new Error("no")) };
+}
+
+test("a press that returns its work is busy at once and until the work is done", async () => {
+  const { work, done } = held();
+  const undo = vi.fn(() => work);
+  render(<DoneLine stamp="done" text="Dentist bill paid." onUndo={undo} />);
+  const button = screen.getByRole("button", { name: "Undo" });
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-busy", "true");
+  fireEvent.click(button);
+  expect(undo).toHaveBeenCalledTimes(1);
+  await act(async () => done());
+  expect(button).toBeEnabled();
+  expect(button).not.toHaveAttribute("aria-busy");
+});
+
+spec(["UIX-037.c"], "a press that fails takes a press again", async () => {
+  const { work, fail } = held();
+  // The screen says what went wrong; the button only lets go.
+  const failed = work.catch(() => undefined);
+  render(<Button onClick={() => failed}>Put it away</Button>);
+  const button = screen.getByRole("button", { name: "Put it away" });
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  await act(async () => fail());
+  expect(button).toBeEnabled();
+});
+
+test("a press that only opens something is never busy", () => {
+  render(<Button onClick={() => undefined}>Show me how</Button>);
+  const button = screen.getByRole("button", { name: "Show me how" });
+  fireEvent.click(button);
+  expect(button).toBeEnabled();
+});
+
+spec(
+  ["UIX-037.d"],
+  "a pressed pill shows as chosen before the answer, and goes back when refused",
+  async () => {
+    const { work, done } = held();
+    render(
+      <FilterRow
+        label="Motion"
+        value="on"
+        onChange={() => work}
+        choices={[
+          { value: "on", label: "On" },
+          { value: "off", label: "Off" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    expect(screen.getByRole("radio", { name: "Off" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "On" })).not.toBeChecked();
+    // Refused: the work ends and the value is still the earlier one.
+    await act(async () => done());
+    expect(screen.getByRole("radio", { name: "On" })).toBeChecked();
+  },
+);

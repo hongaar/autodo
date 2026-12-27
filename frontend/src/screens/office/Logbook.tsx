@@ -71,7 +71,7 @@ export function Logbook() {
       ))}
       {next && (
         <p className={styles.foot}>
-          <TextButton busy={loading} onClick={() => void showOlder()}>
+          <TextButton busy={loading} onClick={() => showOlder()}>
             {t("logbook.older")}
           </TextButton>
         </p>

@@ -9,7 +9,9 @@ import { Link } from "react-router";
 import { useT } from "../app/i18n";
 import { Button, Out } from "./Button";
 import { Icon, type IconName } from "./Icon";
+import { Press } from "./Press";
 import styles from "./Side.module.css";
+import type { OnPress } from "./usePress";
 
 /** One section of a side sheet: its label, an icon and the words, above its box. */
 export function Section({
@@ -42,12 +44,12 @@ export function SheetFoot({ children }: { children: ReactNode }) {
 }
 
 /** A row in a sheet's foot that does something at once. */
-export function FootAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+export function FootAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: OnPress }) {
   return (
-    <button type="button" className={styles.footRow} onClick={onClick}>
+    <Press className={styles.footRow} onClick={onClick}>
       <Icon name={icon} />
       <span className={styles.footLabel}>{label}</span>
-    </button>
+    </Press>
   );
 }
 
@@ -94,11 +96,10 @@ export function Correction({
   line,
   onClick,
   ...rest
-}: { label: string; line?: string; onClick: () => void } & Record<`data-${string}`, unknown>) {
+}: { label: string; line?: string; onClick: OnPress } & Record<`data-${string}`, unknown>) {
   const id = useId();
   return (
-    <button
-      type="button"
+    <Press
       className={styles.correction}
       aria-labelledby={id}
       aria-describedby={line ? `${id}-line` : undefined}
@@ -107,7 +108,7 @@ export function Correction({
     >
       <span id={id}>{label}</span>
       {line && <small id={`${id}-line`}>{line}</small>}
-    </button>
+    </Press>
   );
 }
 
@@ -146,11 +147,11 @@ export function Goal({
   onClick,
   children,
   ...rest
-}: { onClick: () => void; children: ReactNode } & Record<`data-${string}`, unknown>) {
+}: { onClick: OnPress; children: ReactNode } & Record<`data-${string}`, unknown>) {
   return (
-    <button type="button" className={styles.goal} onClick={onClick} {...rest}>
+    <Press className={styles.goal} onClick={onClick} {...rest}>
       {children}
-    </button>
+    </Press>
   );
 }
 

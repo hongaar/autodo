@@ -33,7 +33,7 @@ function time(at: string): string {
   return at.slice(11, 16);
 }
 
-function ReceiptLine({ line, onChange }: { line: Line; onChange: () => void }) {
+function ReceiptLine({ line, onChange }: { line: Line; onChange: () => unknown }) {
   const t = useT();
   const shell = useShell();
   const [open, setOpen] = useState(false);
@@ -47,13 +47,13 @@ function ReceiptLine({ line, onChange }: { line: Line; onChange: () => void }) {
   const meta = [time(line.at), place, area?.name, t(`receipt.how.${line.how}`)].filter(Boolean).join(" · ");
   const press = (name: "receipt.put_back" | "receipt.undo") => {
     setBusy(true);
-    api
+    return api
       .call(name, { params: { line: line.id } })
       .catch(() => undefined)
-      .finally(() => {
-        setBusy(false);
+      .finally(async () => {
         setLanding(name === "receipt.put_back");
-        onChange();
+        await onChange();
+        setBusy(false);
       });
   };
   const toggle = () => {

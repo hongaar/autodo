@@ -142,7 +142,7 @@ type LoginSheet = { kind: "new" } | { kind: "password"; name: string } | null;
 
 /** Who can log in (CFG-013.d): each with their picture or initial and their passkeys; you open your own profile,
  * the others get Set a new password and Remove (USR-001 to USR-003). */
-function Logins({ logins, changed }: { logins: Login[]; changed: () => void }) {
+function Logins({ logins, changed }: { logins: Login[]; changed: () => unknown }) {
   const t = useT();
   const go = useNavigate();
   const [sheet, setSheet] = useState<LoginSheet>(null);
@@ -150,7 +150,7 @@ function Logins({ logins, changed }: { logins: Login[]; changed: () => void }) {
   const remove = async (name: string) => {
     await api.call("office.remove_login", { params: { name } });
     setSure(undefined);
-    changed();
+    await changed();
   };
   return (
     <Group name={t("installation.logins")}>
@@ -170,7 +170,7 @@ function Logins({ logins, changed }: { logins: Login[]; changed: () => void }) {
             l.you ? (
               <TextButton onClick={() => go("/profile")}>{t("installation.logins.profile")}</TextButton>
             ) : sure === l.name ? (
-              <TextButton onClick={() => void remove(l.name)}>
+              <TextButton onClick={() => remove(l.name)}>
                 {t("installation.logins.remove_sure", { name: l.called })}
               </TextButton>
             ) : (

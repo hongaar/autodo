@@ -129,7 +129,7 @@ export function AsText({ store }: { store: Store }) {
               : ""}
       </p>
       <div className={styles.actions}>
-        <Button disabled={!ready} aria-disabled={!ready} onClick={() => void save()}>
+        <Button disabled={!ready} aria-disabled={!ready} onClick={() => save()}>
           {t("action.save")}
         </Button>
         {text !== base.text && (

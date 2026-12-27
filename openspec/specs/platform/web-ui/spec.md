@@ -315,3 +315,29 @@ something SHALL ask it in its own place. What happened SHALL NOT offer them.
 - **GIVEN** the areas `Household` and `Business`, and an opened mail in `Household`
 - **WHEN** a user opens What happened, and then `Improve this`
 - **THEN** What happened SHALL say where the mail is without offering to move it, and `Improve this` SHALL offer `Move to another area`
+
+### Requirement: UIX-037 A press shows at once
+A button whose press waits on the instance SHALL look pressed from the press on, without a delay, and SHALL take no second
+press until the result shows or the press failed. After `Later`, whose choices close on the press, `Later` itself SHALL
+look pressed. A choice shown as pills SHALL show the pressed one as chosen at once, and go back when the instance
+refuses it.
+
+#### Scenario: UIX-037.a Done, Later and Undo
+- **GIVEN** Today with a todo, and an instance that does not answer yet
+- **WHEN** the user presses the todo's done button, or picks `Tomorrow` under `Later`, or presses `Undo` on the line it left
+- **THEN** the pressed button (`Later` for `Tomorrow`) SHALL at once be faded and marked busy, and SHALL take no second
+  press; and once the instance answers, the card or line SHALL change as it does now
+
+#### Scenario: UIX-037.b In an opened todo
+- **GIVEN** a todo opened inside its mail's side sheet, and an instance that does not answer yet
+- **WHEN** the user presses its done button
+- **THEN** the button SHALL be marked busy and the todo SHALL stay open until the instance answers
+
+#### Scenario: UIX-037.c A press that fails
+- **WHEN** a press fails
+- **THEN** its button SHALL no longer be busy and SHALL take a press again
+
+#### Scenario: UIX-037.d A pressed choice
+- **GIVEN** a choice shown as pills that the instance stores
+- **WHEN** the user presses another one
+- **THEN** it SHALL show as chosen before the instance answers, and the earlier one SHALL again when the instance refuses it

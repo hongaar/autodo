@@ -1,6 +1,7 @@
 import { useT } from "../../app/i18n";
 import { Button, OpenLink } from "../../ui/Button";
 import { Sheet } from "../../ui/Sheet";
+import type { OnPress } from "../../ui/usePress";
 import { useLauncher } from "../office/update";
 import type { Update } from "./contract";
 import styles from "./Today.module.css";
@@ -12,8 +13,8 @@ export function UpdateNotice({
   onNotNow,
 }: {
   update: Update;
-  onTonight: () => void;
-  onNotNow: () => void;
+  onTonight: OnPress;
+  onNotNow: OnPress;
 }) {
   const t = useT();
   const launcher = useLauncher();

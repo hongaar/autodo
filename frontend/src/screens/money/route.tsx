@@ -23,10 +23,12 @@ import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
+import { Press } from "../../ui/Press";
 import { Card, Sheet } from "../../ui/Sheet";
 import { Asking, Correction, Improve, InShort, Related, Section, SheetFoot } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose, Title } from "../../ui/Type";
+import type { OnPress } from "../../ui/usePress";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
@@ -472,7 +474,7 @@ function CategoryView({
   category: CategoryRef;
   line: SpentLine | undefined;
   area: number | null;
-  onChanged: () => void;
+  onChanged: () => unknown;
 }) {
   const t = useT();
   const f = useFormat();
@@ -503,7 +505,7 @@ function CategoryView({
         undo: done.undo,
       });
       setEditing(false);
-      onChanged();
+      await onChanged();
     } finally {
       setBusy(false);
     }
@@ -511,8 +513,8 @@ function CategoryView({
   const undo = async () => {
     if (!said) return;
     await api.call("money.undo", { body: { undo: said.undo } });
+    await onChanged();
     setSaid(undefined);
-    onChanged();
   };
   return (
     <div className={styles.catSum} data-category-sum>
@@ -532,7 +534,7 @@ function CategoryView({
           </mark>
         </p>
       )}
-      {said && <DoneLine stamp="saved" text={said.text} onUndo={() => void undo()} />}
+      {said && <DoneLine stamp="saved" text={said.text} onUndo={() => undo()} />}
       {!editing && limitArea !== null && (
         <Button kind="plain" className={styles.cancel} onClick={() => setEditing(true)}>
           {left ? t("money.limit.change") : t("money.limit.set")}
@@ -571,7 +573,7 @@ function CategoryView({
               {t("money.limit.save")}
             </Button>
             {left && (
-              <Button kind="plain" onClick={() => void save(null)}>
+              <Button kind="plain" onClick={() => save(null)}>
                 {t("money.limit.none")}
               </Button>
             )}
@@ -691,7 +693,7 @@ function MaybeButtons({ payment, maybe, matches }: { payment: string; maybe: May
     <div className={styles.decide}>
       <Button
         busy={matches.busy === `confirm:${maybe.link}`}
-        onClick={() => void matches.confirm(payment, maybe)}
+        onClick={() => matches.confirm(payment, maybe)}
         aria-label={t("money.confirm.named", { title: maybe.paper.title })}
       >
         {t("money.confirm")}
@@ -699,7 +701,7 @@ function MaybeButtons({ payment, maybe, matches }: { payment: string; maybe: May
       <Button
         kind="plain"
         busy={matches.busy === `dismiss:${maybe.link}`}
-        onClick={() => void matches.dismiss(payment, maybe)}
+        onClick={() => matches.dismiss(payment, maybe)}
         aria-label={t("money.not_this.named", { title: maybe.paper.title })}
       >
         {t("money.not_this")}
@@ -751,7 +753,7 @@ function Row({
         )}
         {line && (
           <div className={styles.rowEnd}>
-            <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void matches.undo(row.id)} />
+            <DoneLine stamp={line.stamp} text={line.text} onUndo={() => matches.undo(row.id)} />
           </div>
         )}
         {matches.failed === row.id && (
@@ -787,7 +789,7 @@ function InAndOut({
   onOpen: (id: string) => void;
   onChoose: (id: string | null) => void;
   onCategory: (id: number | null) => void;
-  onChanged: () => void;
+  onChanged: () => unknown;
   place: RefObject<HTMLElement | null>;
   matches: Matches;
 }) {
@@ -856,7 +858,7 @@ function InAndOut({
         ))}
       </ul>
       {last && last.more > 0 && (
-        <Button kind="plain" onClick={() => void more()}>
+        <Button kind="plain" onClick={() => more()}>
           {t("money.more", { count: Math.min(last.more, 50) })}
         </Button>
       )}
@@ -938,18 +940,13 @@ function LinkPaper({ payment, first, matches }: { payment: string; first: Choice
       <ul className={styles.maybe}>
         {choices.map((c) => (
           <li key={c.paper.id}>
-            <button
-              type="button"
-              className={`${styles.box} ${styles.pick}`}
-              onClick={() => void matches.link(payment, c)}
-              aria-busy={matches.busy === `link:${c.paper.id}` || undefined}
-            >
+            <Press className={`${styles.box} ${styles.pick}`} onClick={() => matches.link(payment, c)}>
               <span className={styles.who}>{c.paper.title}</span>
               <span className={styles.small}>
                 {paperMeta(c, f, shell.areaById(c.area)?.name)}
                 {c.same_amount && <Tag>{t("money.link.same")}</Tag>}
               </span>
-            </button>
+            </Press>
           </li>
         ))}
       </ul>
@@ -1309,7 +1306,15 @@ function Rename({
 
 /** A subscription, opened (SUB-009): what it costs, in short, its question or todo, Contract or Dates, For, Payments,
  * Related, It has stopped and Not a subscription, and where I put it. */
-function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+function PlanSheet({
+  id,
+  onClose,
+  onChanged,
+}: {
+  id: string;
+  onClose: () => void;
+  onChanged: () => unknown;
+}) {
   const t = useT();
   const f = useFormat();
   const shell = useShell();
@@ -1325,7 +1330,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
       const done = await call();
       setLine({ ...said, undo: done.undo });
       setRound((n) => n + 1);
-      onChanged();
+      await onChanged();
     } catch {
       setFailed(true);
     }
@@ -1336,7 +1341,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
       await api.call("money.undo", { body: { undo: line.undo } });
       setLine(undefined);
       setRound((n) => n + 1);
-      onChanged();
+      await onChanged();
     } catch {
       setFailed(true);
     }
@@ -1457,7 +1462,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
           to: placePath("papers", paper.id),
         }))}
       />
-      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void undo()} />}
+      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => undo()} />}
       {failed && <p className={styles.failed}>{t("money.press_failed")}</p>}
       <SheetFoot>
         {!line && (
@@ -1467,7 +1472,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
               label={t("money.plan.not_one")}
               line={t("money.plan.not_one.line")}
               onClick={() =>
-                void press(() => api.call("money.not_a_plan", { params: { plan: id } }), {
+                press(() => api.call("money.not_a_plan", { params: { plan: id } }), {
                   stamp: "noted",
                   text: t("money.plan.line.not_one", { who: row.who }),
                 })
@@ -1477,7 +1482,7 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
               label={t("money.plan.stopped")}
               line={t("money.plan.cannot_cancel")}
               onClick={() =>
-                void press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
+                press(() => api.call("money.plan_stopped", { params: { plan: id } }), {
                   stamp: "noted",
                   text: t("money.plan.line.stopped", { who: row.who }),
                 })
@@ -1530,7 +1535,7 @@ function Payment({
   id: string;
   onClose: () => void;
   matches: Matches;
-  onChanged: () => void;
+  onChanged: () => unknown;
 }) {
   const t = useT();
   const f = useFormat();
@@ -1585,7 +1590,7 @@ function Payment({
       {why && <InShort>{why}</InShort>}
       <SheetQuestions cards={p.asks} sheet={asks} />
       <CouldItBe row={row} matches={matches} />
-      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => void matches.undo(row.id)} />}
+      {line && <DoneLine stamp={line.stamp} text={line.text} onUndo={() => matches.undo(row.id)} />}
       {matches.failed === row.id && <p className={styles.failed}>{t("money.press_failed")}</p>}
       <Section icon="eye" label={t("money.bank_says")}>
         <dl className={styles.facts}>
@@ -1624,10 +1629,7 @@ function Payment({
             payment={row.id}
             who={row.who}
             category={row.category}
-            onChanged={() => {
-              void matches.refresh(row.id);
-              onChanged();
-            }}
+            onChanged={() => Promise.all([matches.refresh(row.id), onChanged()])}
           />
         </Improve>
         <WhatHappened
@@ -1661,8 +1663,8 @@ export function CategoryPicks({
   categories: CategoryRef[];
   chosen: number | null;
   busy?: string;
-  onChoose: (category: CategoryRef) => void;
-  onAdd: (name: string) => void;
+  onChoose: OnPress<[CategoryRef]>;
+  onAdd: OnPress<[string]>;
 }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
@@ -1672,15 +1674,14 @@ export function CategoryPicks({
       .filter((c) => c.spending === spending)
       .map((c) => (
         <li key={c.id}>
-          <button
-            type="button"
+          <Press
             className={styles.catChoice}
-            aria-pressed={c.id === chosen}
-            aria-busy={busy === `c${c.id}` || undefined}
+            aria-pressed={(busy ?? `c${chosen}`) === `c${c.id}`}
+            busy={busy === `c${c.id}`}
             onClick={() => onChoose(c)}
           >
             {categoryName(c, t)}
-          </button>
+          </Press>
         </li>
       ));
   return (
@@ -1742,7 +1743,7 @@ function ChangeCategory({
   payment: string;
   who: string | null;
   category: CategoryRef | null;
-  onChanged: () => void;
+  onChanged: () => unknown;
 }) {
   const t = useT();
   const [picking, setPicking] = useState(false);
@@ -1763,7 +1764,7 @@ function ChangeCategory({
         undo: done.undo,
       });
       setPicking(false);
-      onChanged();
+      await onChanged();
     } catch {
       setFailed(true);
     } finally {
@@ -1775,7 +1776,7 @@ function ChangeCategory({
     try {
       await api.call("money.undo", { body: { undo: said.undo } });
       setSaid(undefined);
-      onChanged();
+      await onChanged();
     } catch {
       setFailed(true);
     }
@@ -1784,7 +1785,7 @@ function ChangeCategory({
   const line = t("money.category.goes", { who: who ?? t("money.unknown") });
   return (
     <div data-change-category>
-      {said && <DoneLine stamp="moved" text={said.text} onUndo={() => void undo()} />}
+      {said && <DoneLine stamp="moved" text={said.text} onUndo={() => undo()} />}
       {picking ? (
         <Asking label={label} line={line} onCancel={() => setPicking(false)}>
           <div className={styles.catPicker} data-category-picker>
@@ -1793,8 +1794,8 @@ function ChangeCategory({
                 categories={all.data.categories}
                 chosen={category?.id ?? null}
                 busy={busy}
-                onChoose={(c) => void choose({ category: c.id }, `c${c.id}`, categoryName(c, t))}
-                onAdd={(name) => void choose({ new: name }, "new", name)}
+                onChoose={(c) => choose({ category: c.id }, `c${c.id}`, categoryName(c, t))}
+                onAdd={(name) => choose({ new: name }, "new", name)}
               />
             ) : (
               <Waiting />

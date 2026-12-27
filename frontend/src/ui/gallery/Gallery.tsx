@@ -198,7 +198,9 @@ function Pieces({ theme }: { theme: string }) {
           {t("action.later")}
         </Button>
       </div>
-      <Label as="h3">Busy: after 0.4s a small scribble, until the press is done</Label>
+      <Label as="h3">
+        Busy: pressed in and faded at once, after 0.4s a small scribble, until the press is done
+      </Label>
       <div className={styles.line}>
         <Button kind="act" busy>
           Add a passkey
@@ -211,6 +213,9 @@ function Pieces({ theme }: { theme: string }) {
         </Button>
         <Button kind="plain" busy>
           {t("today.checking")}
+        </Button>
+        <Button kind="act" onClick={() => new Promise((done) => window.setTimeout(done, 3000))}>
+          Press me, I take three seconds
         </Button>
       </div>
       <Label as="h3">With an icon: yellow-lined on a solid button by day, ink-lined on a light one</Label>

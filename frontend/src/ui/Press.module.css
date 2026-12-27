@@ -1,0 +1,8 @@
+/* Busy: from the press until its work is done the button stays pressed in and faded, in its own colour. The fade
+   comes at once; only letting go is eased, by the button's own transition. */
+.press[aria-busy="true"]:disabled {
+  cursor: progress;
+  opacity: 0.6;
+  transform: scale(0.96);
+  transition: none;
+}

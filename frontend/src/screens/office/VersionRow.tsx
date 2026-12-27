@@ -16,7 +16,7 @@ export function NewerVersion({
 }: {
   running: string;
   update: Update;
-  changed: () => void;
+  changed: () => unknown;
 }) {
   const t = useT();
   const [search] = useSearchParams();
@@ -34,7 +34,7 @@ export function NewerVersion({
     setFailed(false);
     try {
       await updateTonight(on);
-      changed();
+      await changed();
     } catch {
       setFailed(true);
     }
@@ -50,7 +50,7 @@ export function NewerVersion({
         stateText={t("update.state.tonight")}
         links={
           <>
-            <TextButton onClick={() => void tonight(false)}>{t("update.dont")}</TextButton>
+            <TextButton onClick={() => tonight(false)}>{t("update.dont")}</TextButton>
             {news}
           </>
         }
@@ -87,7 +87,7 @@ export function NewerVersion({
             {t("update.now")}
           </Button>
         ) : way === "tonight" ? (
-          <Button kind="act" onClick={() => void tonight(true)}>
+          <Button kind="act" onClick={() => tonight(true)}>
             {t(back ? "update.tonight_again" : "update.tonight")}
           </Button>
         ) : undefined

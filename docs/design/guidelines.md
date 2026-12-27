@@ -78,10 +78,12 @@ A todo whose title asks something never has "Show me how" and "It's done": it sh
 what it is about ("Look at the payments →"). "It's done" is for todos the person wrote themselves, or that say nothing
 better.
 
-A press that waits on the server or the browser makes its button busy: it keeps its colour and words (or says what
-is happening, "Checking…"), takes no second press, and after 0.4s a small scribble follows its words, the first
-three loops of the waiting mark in the button's own ink. On an edged button it takes the arrow's place. A quick press
-never shows it. No spinner.
+A press that waits on the server or the browser shows at once: its button stays pressed in and faded (60%), keeps its
+colour and words (or says what is happening, "Checking…") and takes no second press until the result is on the page.
+After 0.4s a small scribble follows its words, the first three loops of the waiting mark in the button's own ink; on an
+edged button it takes the arrow's place, and a quick press never shows it. This holds for every button, plain ones and
+Undo too. After "Later", whose choices close, "Later" itself is busy. A pressed pill shows as chosen at once. No
+spinner.
 
 Solid ink always acts, an ink edge always opens, and an arrow always means a page. A step forward in a flow
 (Log in, Go on, Next) is solid ink with an arrow. The same holds inside a sheet or a full screen: the done

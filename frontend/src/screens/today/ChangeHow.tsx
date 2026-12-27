@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useT } from "../../app/i18n";
 import { DoneLine } from "../../ui/Done";
 import { Correction, Improve } from "../../ui/Side";
+import type { OnPress } from "../../ui/usePress";
 import { api } from "./api";
 import type { Change } from "./contract";
 
@@ -18,7 +19,7 @@ export function ChangeHow({
   /** The address of the mail the todo was made from. */
   sender: string;
   /** Drops the todo, and learns from it (BRF-011.e). */
-  onDrop?: () => void;
+  onDrop?: OnPress;
 }) {
   const t = useT();
   const [undo, setUndo] = useState<Change>();
@@ -44,16 +45,12 @@ export function ChangeHow({
         />
       )}
       {undo ? (
-        <DoneLine
-          stamp="noted"
-          text={t("today.change.line.mute", { sender })}
-          onUndo={() => void change(undo)}
-        />
+        <DoneLine stamp="noted" text={t("today.change.line.mute", { sender })} onUndo={() => change(undo)} />
       ) : (
         <Correction
           label={t("today.change.mute")}
           line={sender}
-          onClick={() => void change({ what: "mute", value: "" })}
+          onClick={() => change({ what: "mute", value: "" })}
         />
       )}
       {failed && <p role="alert">{t("today.change.failed")}</p>}

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { LanguageContext, useT } from "../../app/i18n";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
+import { Press } from "../../ui/Press";
 import { Section } from "../../ui/Side";
 import { api } from "./api";
 import type { EventLine } from "./contract";
@@ -31,7 +32,7 @@ function useWhen(): (event: EventLine) => [string, string] {
 
 /** The events that follow up an opened mail or paper (MTR-043.a, ARC-040.a): when, title and place, a Maybe's
  * Keep and Not right, a past one dimmed and a cancelled one struck through. Pressing one opens it in Calendar. */
-export function SheetEvents({ events, onChange }: { events: EventLine[]; onChange: () => void }) {
+export function SheetEvents({ events, onChange }: { events: EventLine[]; onChange: () => unknown }) {
   const t = useT();
   const when = useWhen();
   const [gone, setGone] = useState<Gone[]>([]);
@@ -43,7 +44,7 @@ export function SheetEvents({ events, onChange }: { events: EventLine[]; onChang
     try {
       const changed = await api.call(call, { params: { event: event.id }, query: {} });
       if (call === "calendar.not_right") setGone((now) => [...now, { event, action: changed.action }]);
-      onChange();
+      await onChange();
     } catch {
       setFailed(true);
     }
@@ -53,7 +54,7 @@ export function SheetEvents({ events, onChange }: { events: EventLine[]; onChang
     try {
       if (line.action) await api.call("calendar.undo", { params: { action: line.action }, query: {} });
       setGone((now) => now.filter((g) => g.event.id !== line.event.id));
-      onChange();
+      await onChange();
     } catch {
       setFailed(true);
     }
@@ -87,20 +88,12 @@ export function SheetEvents({ events, onChange }: { events: EventLine[]; onChang
               {event.state === "proposed" && (
                 <div className={styles.keep}>
                   <span className={styles.maybe}>{t("calendar.maybe")}</span>
-                  <button
-                    type="button"
-                    className={styles.keepButton}
-                    onClick={() => void press("calendar.keep", event)}
-                  >
+                  <Press className={styles.keepButton} onClick={() => press("calendar.keep", event)}>
                     {t("calendar.keep")}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.wrongButton}
-                    onClick={() => void press("calendar.not_right", event)}
-                  >
+                  </Press>
+                  <Press className={styles.wrongButton} onClick={() => press("calendar.not_right", event)}>
                     {t("calendar.not_right")}
-                  </button>
+                  </Press>
                 </div>
               )}
             </li>
@@ -111,7 +104,7 @@ export function SheetEvents({ events, onChange }: { events: EventLine[]; onChang
             <DoneLine
               stamp="removed"
               text={t("calendar.line.not_right", { title: line.event.title })}
-              onUndo={line.action ? () => void undo(line) : undefined}
+              onUndo={line.action ? () => undo(line) : undefined}
             />
           </li>
         ))}

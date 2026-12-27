@@ -43,16 +43,16 @@ export function May({ onChange }: { onChange: () => void }) {
   const t = useT();
   const answer = useAnswer(() => api.call("office.may"), []);
   const changed = () => {
-    answer.reload();
     onChange();
+    return answer.reload();
   };
   const setTrust = async (trust: Trust) => {
     await api.call("office.trust", { body: { trust } });
-    changed();
+    await changed();
   };
   const setLevel = async (kind: Kind, level: "ask" | "do" | null) => {
     await api.call("office.level", { params: { kind: kind.id }, body: { level } });
-    changed();
+    await changed();
   };
   if (answer.error) return <p>{t("may.unavailable")}</p>;
   const may = answer.data;

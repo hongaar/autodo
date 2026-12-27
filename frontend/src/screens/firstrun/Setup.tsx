@@ -107,7 +107,7 @@ export function Setup() {
   const back = state.step !== "token" && state.step !== "start" && (
     <Back
       onClick={() =>
-        void run(
+        run(
           () => api.call("firstrun.setup_back"),
           () => "",
           leaveTo,
@@ -166,7 +166,7 @@ export function Setup() {
               line={t("setup.start.fresh_line")}
               chosen={false}
               onPick={() =>
-                void run(
+                run(
                   () => api.call("firstrun.setup_start", { body: { existing: false } }),
                   () => "",
                 )
@@ -178,7 +178,7 @@ export function Setup() {
               line={t("setup.start.existing_line")}
               chosen={false}
               onPick={() =>
-                void run(
+                run(
                   () => api.call("firstrun.setup_start", { body: { existing: true } }),
                   () => "",
                 )
@@ -343,7 +343,7 @@ export function Setup() {
                   key={d.id}
                   kind="act"
                   onClick={() =>
-                    void run(
+                    run(
                       () => api.call("firstrun.setup_cloud", { body: { driver: d.id } }),
                       () => "",
                       leaveTo,
@@ -376,7 +376,7 @@ export function Setup() {
                 line=""
                 chosen={false}
                 onPick={() =>
-                  void run(
+                  run(
                     () => api.call("firstrun.setup_vault", { body: { vault: v } }),
                     () => "",
                   )

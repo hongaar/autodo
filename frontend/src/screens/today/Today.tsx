@@ -270,7 +270,7 @@ export function Today() {
   const presses: Presses = {
     open: (card) => navigate(`/card/${encodeURIComponent(card.id)}`),
     done: (card) =>
-      void press(card, () => api.call("today.done", { params: { card: card.id }, query }), {
+      press(card, () => api.call("today.done", { params: { card: card.id }, query }), {
         stamp: card.problem ? "fixed" : card.stamp,
         text: card.problem
           ? t("today.line.fixed", { title: titleOf(card).replace(/\.$/, "") })
@@ -279,25 +279,21 @@ export function Today() {
       }),
     answer: (card, answer) => {
       const label = card.answers.find((a) => a.id === answer);
-      void press(
-        card,
-        () => api.call("today.answer", { params: { card: card.id }, query, body: { answer } }),
-        {
-          stamp: "noted",
-          text: t("today.line.answered", { answer: label?.label ?? t(`answer.${answer}`) }),
-          undo: true,
-        },
-      );
+      press(card, () => api.call("today.answer", { params: { card: card.id }, query, body: { answer } }), {
+        stamp: "noted",
+        text: t("today.line.answered", { answer: label?.label ?? t(`answer.${answer}`) }),
+        undo: true,
+      });
     },
     later: (card, until: Until) =>
-      void press(card, () => api.call("today.later", { params: { card: card.id }, query, body: { until } }), {
+      press(card, () => api.call("today.later", { params: { card: card.id }, query, body: { until } }), {
         stamp: "later",
         text: t(`later.${until}`, { title: lower(titleOf(card)) }),
         undo: true,
       }),
   };
   const drop = (card: Card, fromMail: boolean) =>
-    void press(card, () => api.call("today.not_for_me", { params: { card: card.id }, query }), {
+    press(card, () => api.call("today.not_for_me", { params: { card: card.id }, query }), {
       stamp: "removed",
       text: t(fromMail ? "today.line.dropped.mail" : "today.line.dropped"),
       undo: true,
@@ -315,7 +311,7 @@ export function Today() {
         update: answer,
       };
       setLines((now) => [line, ...now.filter((l) => l.id !== line.id)]);
-      loaded.reload();
+      await loaded.reload();
     } catch {
       setError(t("error.failed"));
     }
@@ -326,11 +322,11 @@ export function Today() {
       if (line.update) {
         if (line.update === "not_now") await api.call("today.update", { body: { show: true } });
         else await updateTonight(false);
-        loaded.reload();
+        await loaded.reload();
       } else if (line.away) {
         const { mail, always } = line.away;
         await mailApi.call("mail.always_away_undo", { params: { mail }, body: always });
-        loaded.reload();
+        await loaded.reload();
       } else take(await api.call("today.undo", { params: { card: line.id }, query }), [line.id]);
       setLines((now) => now.map((l) => (l === line ? { ...l, folding: true } : l)));
       after(UNDO_MS, () => setLines((now) => now.filter((l) => l.id !== line.id || !l.folding)));
@@ -410,8 +406,8 @@ export function Today() {
           {data.update && (
             <UpdateNotice
               update={data.update}
-              onTonight={() => void answerUpdate("tonight")}
-              onNotNow={() => void answerUpdate("not_now")}
+              onTonight={() => answerUpdate("tonight")}
+              onNotNow={() => answerUpdate("not_now")}
             />
           )}
           {error && (
@@ -425,7 +421,7 @@ export function Today() {
                 stamp={line.stamp}
                 text={line.text}
                 late={line.fresh}
-                onUndo={line.undo && !line.folding ? () => void undo(line) : undefined}
+                onUndo={line.undo && !line.folding ? () => undo(line) : undefined}
               />
             </Fold>
           ))}

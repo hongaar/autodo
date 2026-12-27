@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Asked } from "./api";
 import { useScreenTopic, useStale } from "./live";
 
@@ -8,7 +8,8 @@ export interface Answer<T> {
   loading: boolean;
   /** The `deps` that `data` answers: they lag behind the screen's own until the next answer is in. */
   of: readonly unknown[] | undefined;
-  reload: () => void;
+  /** Ask again; resolves when the new answer is in, so a press can wait until it shows. */
+  reload: () => Promise<void>;
 }
 
 /**
@@ -23,6 +24,11 @@ export function useAnswer<T>(load: () => Asked<T>, deps: readonly unknown[]): An
   const [loading, setLoading] = useState(true);
   const [round, setRound] = useState(0);
   const quiet = useRef(false);
+  const waiting = useRef<(() => void)[]>([]);
+  const settle = useCallback(() => {
+    for (const done of waiting.current.splice(0)) done();
+  }, []);
+  useEffect(() => settle, [settle]);
   useLayoutEffect(() => {
     let live = true;
     const answer = load();
@@ -43,13 +49,22 @@ export function useAnswer<T>(load: () => Asked<T>, deps: readonly unknown[]): An
         if (live && !still) setError(found instanceof ApiError ? found : new ApiError(0, "unreachable"));
       })
       .finally(() => {
-        if (live) setLoading(false);
+        if (!live) return;
+        setLoading(false);
+        settle();
       });
     return () => {
       live = false;
     };
   }, [...deps, round]);
-  const reload = useCallback(() => setRound((n) => n + 1), []);
+  const reload = useCallback(
+    () =>
+      new Promise<void>((done) => {
+        waiting.current.push(done);
+        setRound((n) => n + 1);
+      }),
+    [],
+  );
   useStale(useScreenTopic(), () => {
     quiet.current = true;
     setRound((n) => n + 1);

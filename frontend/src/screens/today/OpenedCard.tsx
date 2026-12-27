@@ -8,6 +8,7 @@ import { CopyRow, GoLink } from "../../ui/Copy";
 import { HowSteps } from "../../ui/HowSteps";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
+import { Press } from "../../ui/Press";
 import {
   FootAction,
   InShort,
@@ -18,6 +19,7 @@ import {
   Section,
   SheetFoot,
 } from "../../ui/Side";
+import type { OnPress } from "../../ui/usePress";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { api } from "./api";
@@ -110,7 +112,7 @@ export function OpenedCard({
   onClose: () => void;
   presses: Presses;
   /** Drops the card (BRF-011); ``fromMail`` names it `Don't make todos like this`. */
-  onDrop: (card: Card, fromMail: boolean) => void;
+  onDrop: OnPress<[Card, boolean]>;
   /** The way back to where it was opened from ("Back to the mail"). */
   back?: { label: string; onBack: () => void };
 }) {
@@ -143,10 +145,10 @@ export function OpenedCard({
           </button>
         ))
       ) : (
-        <button type="button" className={styles.barButton} onClick={() => presses.done(card)}>
+        <Press className={styles.barButton} onClick={() => presses.done(card)}>
           <Icon name="check-circle" />
           {card.done_label ?? t("today.done")}
-        </button>
+        </Press>
       )}
       {card.can_later && <Later title={title} inBar onLater={(until) => presses.later(card, until)} />}
     </>

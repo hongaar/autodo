@@ -4,6 +4,8 @@ import { LanguageContext, useT } from "../../app/i18n";
 import { useClock } from "../../app/shell-state";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { Press } from "../../ui/Press";
+import type { OnPress } from "../../ui/usePress";
 import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import styles from "./Calendar.module.css";
@@ -45,12 +47,11 @@ export function Switch({
   on: boolean;
   busy: boolean;
   label: string;
-  onChange: (on: boolean) => void;
+  onChange: OnPress<[boolean]>;
   testId: string;
 }) {
   return (
-    <button
-      type="button"
+    <Press
       role="switch"
       aria-checked={on}
       disabled={busy}
@@ -62,7 +63,7 @@ export function Switch({
         <span className={styles.knob} />
       </span>
       <span>{label}</span>
-    </button>
+    </Press>
   );
 }
 
@@ -141,7 +142,7 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
     });
   const flip = (on: boolean) => {
     if (on && feed && !feed.has_key) setAskKey(!askKey);
-    else void setPublic(on, feed?.plain_titles ?? false);
+    else return setPublic(on, feed?.plain_titles ?? false);
   };
   const publicUrl = feed?.public_host && publicPath ? `https://${feed.public_host}${publicPath}` : undefined;
   const fetched = (at: string) => {
@@ -248,7 +249,7 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
                   on={feed.plain_titles}
                   busy={busy}
                   label={t("calendar.feed.plain")}
-                  onChange={(plain) => void setPublic(true, plain)}
+                  onChange={(plain) => setPublic(true, plain)}
                 />
               </>
             )}
@@ -261,11 +262,11 @@ export function FeedSheet({ onClose }: { onClose: () => void }) {
         )}
         {feed && (
           <div className={styles.formButtons}>
-            <Button busy={busy} onClick={() => void make()}>
+            <Button busy={busy} onClick={() => make()}>
               {feed.on ? t("calendar.feed.new") : t("calendar.feed.make")}
             </Button>
             {feed.on && (
-              <Button kind="plain" disabled={busy} onClick={() => void off()}>
+              <Button kind="plain" disabled={busy} onClick={() => off()}>
                 {t("calendar.feed.off")}
               </Button>
             )}

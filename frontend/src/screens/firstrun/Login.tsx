@@ -137,7 +137,7 @@ export function Login() {
             </p>
           )}
           <div className={styles.row}>
-            <Button kind="go" onClick={() => void withPasskey()} busy={busy}>
+            <Button kind="go" onClick={() => withPasskey()} busy={busy}>
               {t("login.passkey.submit")}
             </Button>
           </div>

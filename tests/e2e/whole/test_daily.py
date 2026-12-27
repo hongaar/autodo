@@ -106,6 +106,24 @@ def test_from_a_mail_to_its_todo(world: World) -> None:
     expect(mail.get_by_role("status").filter(has_text="Sign the daycare renewal")).to_be_visible()
 
 
+@pytest.mark.spec("UIX-037.b")
+def test_a_todo_in_a_sheet_stays_until_its_press_is_done(world: World) -> None:
+    page = world.open("/mail")
+    held: list[Route] = []
+    page.route("**/api/today/cards/*/done", lambda route: held.append(route))
+    page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
+    mail = page.get_by_role("region", name="Renewal 2027")
+    mail.get_by_role("region", name="To do").get_by_role("button", name="How to sign").click()
+    opened = page.get_by_role("region", name="Sign the daycare renewal")
+    done = opened.get_by_role("button", name="I've signed it")
+    done.click()
+    expect(done).to_be_disabled()
+    expect(done).to_have_attribute("aria-busy", "true")
+    expect(opened).to_be_visible()
+    held.pop().continue_()
+    expect(mail.get_by_role("status").filter(has_text="Sign the daycare renewal")).to_be_visible()
+
+
 @pytest.mark.spec("MTR-023.a")
 def test_put_away_and_back(world: World) -> None:
     page = world.open("/mail")

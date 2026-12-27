@@ -63,7 +63,7 @@ export function AiGroups({
   ai: AiState;
   services: AiService[];
   open: (sheet: AiSheet) => void;
-  onChange: () => void;
+  onChange: () => unknown;
   /** A service connected in this visit: its row gets the Connected stamp. */
   fresh: string | null;
 }) {
@@ -76,16 +76,16 @@ export function AiGroups({
     here ? t("ai.where.here", { service }) : t("ai.where.online", { service });
   const switchNames = async (on: boolean) => {
     await api.call("office.hide_names", { body: { on } });
+    await onChange();
     setAsking(false);
-    onChange();
   };
   const searchOff = async () => {
     await api.call("office.choose_search", { body: { service: null } });
-    onChange();
+    await onChange();
   };
   const remove = async (id: string) => {
     await api.call("office.remove_service", { params: { service: id } });
-    onChange();
+    await onChange();
   };
   const modelLine = model
     ? model.here
@@ -134,7 +134,7 @@ export function AiGroups({
             links={
               <>
                 <TextButton onClick={() => open({ ai: "search" })}>{t("ai.choose_another")}</TextButton>
-                <TextButton onClick={() => void searchOff()}>{t("ai.turn_off")}</TextButton>
+                <TextButton onClick={() => searchOff()}>{t("ai.turn_off")}</TextButton>
               </>
             }
           />
@@ -155,7 +155,7 @@ export function AiGroups({
             state="fine"
             stateText={t("privacy.on")}
             act={
-              <Button kind="act" onClick={() => void switchNames(false)}>
+              <Button kind="act" onClick={() => switchNames(false)}>
                 {t("ai.hide.stop")}
               </Button>
             }
@@ -178,7 +178,7 @@ export function AiGroups({
               <TextButton
                 role="switch"
                 aria-checked={ai.hide_names}
-                onClick={() => (ai.hide_names ? setAsking(true) : void switchNames(true))}
+                onClick={() => (ai.hide_names ? setAsking(true) : switchNames(true))}
               >
                 {t(ai.hide_names ? "ai.turn_off" : "ai.turn_on")}
               </TextButton>
@@ -240,7 +240,7 @@ export function AiGroups({
                     {t("ai.change_key")}
                   </TextButton>
                 )}
-                <TextButton onClick={() => void remove(s.id)}>{t("connections.remove")}</TextButton>
+                <TextButton onClick={() => remove(s.id)}>{t("connections.remove")}</TextButton>
               </>
             }
           />
@@ -441,7 +441,7 @@ function ChoiceRow({
       state="fine"
       act={
         !model.in_use && (
-          <Button kind="act" onClick={() => void use()}>
+          <Button kind="act" onClick={() => use()}>
             {t("ai.use_this")}
           </Button>
         )
@@ -561,7 +561,7 @@ function ServiceSheet({
                   <>
                     {priceLink(m)}
                     {markable && !m.in_use && (
-                      <TextButton onClick={() => void mark(m.id)}>{t("ai.mark_search")}</TextButton>
+                      <TextButton onClick={() => mark(m.id)}>{t("ai.mark_search")}</TextButton>
                     )}
                   </>
                 }
@@ -590,7 +590,7 @@ function ServiceSheet({
                 {t("ai.change_key")}
               </Button>
             )}
-            <Button kind="plain" onClick={() => void remove()}>
+            <Button kind="plain" onClick={() => remove()}>
               {t("ai.remove", { name: s.name })}
             </Button>
           </div>
@@ -956,7 +956,7 @@ function AddOpenRouter({
             <p>{t("ai.add.openrouter.why")}</p>
             <p>{t("ai.add.openrouter.line")}</p>
             <div className={styles.links}>
-              <Button kind="act" onClick={() => void start()}>
+              <Button kind="act" onClick={() => start()}>
                 {t("ai.add.openrouter.sign_in")}
               </Button>
               <Button kind="plain" onClick={() => open({ ai: "add" })}>
@@ -1012,7 +1012,7 @@ function AddHere({
             <p>{t("ai.add.here.why")}</p>
             <p>{t("ai.add.here.line")}</p>
             <div className={styles.links}>
-              <Button kind="act" onClick={() => void look()}>
+              <Button kind="act" onClick={() => look()}>
                 {t("ai.add.look")}
               </Button>
               <Button kind="plain" onClick={() => open({ ai: "add" })}>
