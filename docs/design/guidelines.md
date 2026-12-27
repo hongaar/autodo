@@ -50,7 +50,7 @@ the edges go.
    - a **question** autodo could not answer itself ("Home or business?"), with the answers as buttons. An
      answer is remembered, so the same question is not asked twice.
      Its title makes sense to someone who has seen nothing else: what I would do, in everyday words. Where
-     "Yes" alone leaves doubt, the answers say what they do ("Yes, from now on", "No, keep it as it is").
+     "Yes" or "No" alone leaves doubt, the answers say what they do ("Yes, from now on", "No, keep it as it is").
      Mail goes by the names on the Mail page (Needs you, For reading, put away), never by a sort's code.
 3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
    €1,284 set aside"). The named things are links.
@@ -72,6 +72,11 @@ edge come first on a card and the plain ones without a border last, so "Look at 
 "Later". "Later" in an opened
 card's bar works the same way, its choices opening upwards. The choices follow "Later" in the page, so the
 keyboard and a screen reader reach them.
+
+The words fit what the todo is: "How to renew it" with "I've renewed it", "What you asked" with "I've followed up".
+A todo whose title asks something never has "Show me how" and "It's done": it shows its answers, and an edged link to
+what it is about ("Look at the payments →"). "It's done" is for todos the person wrote themselves, or that say nothing
+better.
 
 A press that waits on the server or the browser makes its button busy: it keeps its colour and words (or says what
 is happening, "Checking…"), takes no second press, and after 0.4s a small scribble follows its words, the first

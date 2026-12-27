@@ -57,7 +57,10 @@ These came out of the owner's feedback and apply everywhere.
 - A card has a title, one line of why, and one next step:
   - a question is answered on the card with solid ink buttons ("Home", "Business");
   - anything else has one ink-edged button that opens the card ("How to sign →", "Read the draft →", "Show me how →");
-    a todo card has its done words next to it as plain text with a tick ("✓ It's done").
+    a todo card has its done words next to it as plain text with a tick ("✓ It's done");
+  - a todo that asks for a choice ("New subscription: … Keep it?") is a question: "Keep it", "I'll cancel it" and
+    "Look at the payments →". "I'll cancel it" turns the card into the todo "Cancel …", with "How to cancel →" and
+    "✓ I've cancelled it". Undo asks again.
 - A question that came from a mail has "Look at the mail →" beside its answers. It opens the mail in a side sheet
   over Today, so Today stays where it was.
 - Buttons with a fill or an edge come first on a card, plain ones without a border last.

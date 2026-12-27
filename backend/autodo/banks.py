@@ -28,6 +28,7 @@ from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
 from autodo.core.todos.rules import CREATE, DONE
+from autodo.core.todos.words import FROM_BANK
 from autodo.ledger import IMPORT
 from autodo.ports.banks import (
     BankConnection,
@@ -69,7 +70,7 @@ SIGN_IN_MAX_AGE = timedelta(minutes=30)
 CONSENT_DAYS = 180
 FIRST_FETCH_DAYS = 730
 RENEW_LEAD = timedelta(days=14)
-RENEW_SOURCE = "bank"
+RENEW_SOURCE = FROM_BANK
 BANK_LIST_AGE = timedelta(hours=24)
 APP_ID = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"

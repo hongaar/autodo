@@ -877,6 +877,7 @@ function Paper({
       <SheetQuestions cards={paper.questions} sheet={questions} />
       <SheetCards
         cards={paper.todos}
+        here={{ place: "papers", id: id }}
         sheet={todos}
         icon="check-circle"
         label={paper.todos.length > 1 ? t("side.todos", { count: paper.todos.length }) : t("side.todo")}

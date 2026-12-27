@@ -260,7 +260,11 @@ ACTION_INSTRUCTIONS = (
 )
 WRITTEN_DETAILS_SCHEMA: dict[str, Any] = {
     "type": "object",
-    "properties": {"steps": STEPS_SCHEMA, "actions": WRITTEN_ACTIONS_SCHEMA},
+    "properties": {
+        "steps": STEPS_SCHEMA,
+        "actions": WRITTEN_ACTIONS_SCHEMA,
+        "done_words": DETAILS_SCHEMA["done_words"],
+    },
     "required": ["steps"],
 }
 """The details of a todo a model writes: steps are required; the other details are checked one

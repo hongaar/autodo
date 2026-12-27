@@ -277,8 +277,11 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
         "using what the mail says (where to go, what to fill in, by when) and the area's facts "
         "and rules in scope_context. A todo may also carry a why line that says when and where "
-        "to do it, values to copy (an amount, an account, a reference), and the words of its "
-        "done button. " + ACTION_INSTRUCTIONS + "Follow the guidance and "
+        "to do it and values to copy (an amount, an account, a reference). Give each todo "
+        "done_words, the words of its done button: at most five, what this person says once it "
+        "is done, such as I've paid it, I've signed it or I've booked it. "
+        + ACTION_INSTRUCTIONS
+        + "Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
         "reason; with no todos, say why none is needed. " + EVENT_INSTRUCTIONS.format(source="mail")
     ),

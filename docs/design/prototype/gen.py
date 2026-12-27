@@ -154,7 +154,7 @@ def cards(title_px, why_px, hover=False):
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
             <sc-if value="{{{{card.isTask}}}}" hint-placeholder-val="{{{{true}}}}">
-              {btn("ink","card.open","Show me how"+ico(I_GO, 17))}
+              {btn("ink","card.open","{{card.openLabel}}"+ico(I_GO, 17))}
               <span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">
                 <button class="h-pill" onClick="{{{{card.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{card.doneLabel}}}}</button>
               <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -169,6 +169,7 @@ def cards(title_px, why_px, hover=False):
               <sc-if value="{{{{ans.main}}}}" hint-placeholder-val="{{{{true}}}}">{btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}</sc-if>
               <sc-if value="{{{{ans.quiet}}}}" hint-placeholder-val="{{{{false}}}}">{btn("ink","ans.pick","{{ans.label}}")}</sc-if>
             </sc-for>
+            <sc-if value="{{{{card.look}}}}" hint-placeholder-val="{{{{false}}}}">{btn("ink","card.go","{{card.look}}"+ico(I_GO, 17))}</sc-if>
           </div>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
             <span class="a-thump" style="position: absolute; right: 14px; top: 12px; rotate: -8deg; background: {{{{sheet}}}}; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2.5px solid {{{{stamp}}}}; border-radius: 8px; padding: 6px 12px">{{{{card.stampWord}}}}</span>
@@ -366,7 +367,7 @@ def page(title, body, w, h, js=None, props=None, views=None):
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + ASKJS, 1)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
-    js = (js or logic).replace('__COMP__', 'BackOffice.dc.html' if w < 600 else 'BackOfficeCompWide.dc.html')
+    js = (js or logic).replace('__COMP__', 'BackOffice.dc.html' if w < 600 else 'BackOfficeCompWide.dc.html').replace('__MONEY__', 'Money.dc.html' if w < 600 else 'MoneyWide.dc.html')
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
     if views:
         props += ',"view":{"editor":"enum","options":%s,"default":%s}' % (json.dumps([v[0] for v in views]), json.dumps(views[0][0]))
@@ -576,7 +577,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
 qwide=qwide.replace(card,strip)
 TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}), ("Steps with buttons", {"sit": "Rain today", "open": "vote"}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
-         ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A new subscription opened", {"sit": "Clouding over", "more": True, "open": "spotify"}),
+         ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A subscription to cancel, opened", {"sit": "Clouding over", "more": True, "turned": {"spotify": True}, "open": "spotify"}),
          ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"}),
          ("A new version", {"news": "launcher"}), ("A new version, waiting for the window", {"news": "launcher", "upd": True}),
          ("A new version on a NAS", {"news": "nas"}), ("A new version, from another device", {"news": "steps"})]
@@ -803,7 +804,7 @@ def doneline(word, text, undo):
             <button onClick="{{{{{undo}}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
           </div>"""
 TODOBTNS='<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">' \
-    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">Show me how{ico(I_GO, 17)}</button><span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">' \
+    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{td.openLabel}}}}{ico(I_GO, 17)}</button><span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">' \
     f'<button class="h-pill" onClick="{{{{td.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{td.done}}}}</button>' \
     f'<sc-if value="{{{{td.canLater}}}}" hint-placeholder-val="{{{{true}}}}"><span class="later" style="position: relative; display: flex"><button tabindex="0" aria-haspopup="true" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Later</button><span class="pop" style="position: absolute; left: 0; top: 100%; padding-top: 4px; z-index: 5"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button tabindex="0" onClick="{{{{td.tomorrow}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Tomorrow</button><button tabindex="0" onClick="{{{{td.threeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button tabindex="0" onClick="{{{{td.nextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span></sc-if></span></div>'
 def todopart(panel):

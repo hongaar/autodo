@@ -90,7 +90,7 @@ Cards SHALL be ordered fog first, then by due date with overdue first, then the 
 - **THEN** one line SHALL take the place of the cards, and no card SHALL be shown
 
 ### Requirement: BRF-010 One next step per card
-A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.
+A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card that asks for no choice (BRF-028) SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.
 
 #### Scenario: BRF-010.a A question is answered on the card
 - **GIVEN** the open question `€240 to Bakker Dakwerken. Home or business?` with the answers `Home` and `Business`
@@ -263,6 +263,11 @@ also the area it is for, and its answers SHALL say what each does. When it rests
 - **WHEN** a user opens Today
 - **THEN** its card SHALL link to that mail
 
+#### Scenario: BRF-018.e Answers in place of Yes and No
+- **GIVEN** the language `en` and a proposal to leave out the subscription `Example Charity`
+- **WHEN** a user opens Today
+- **THEN** its card SHALL have the answers `Leave it out` and `It is a subscription`, and no `Yes` or `No`
+
 ### Requirement: BRF-019 The mail inside its todo
 An opened todo that follows up a mail SHALL show that mail under `The mail it came from`: its sender, date and subject, and the first two blocks of its text with `Show the whole mail`. `Related` SHALL offer the mail on the web, where its mailbox names a web mail, and `Answer in your mail app`. It SHALL NOT link to the mail in Mail, and SHALL NOT list what autodo read in it.
 
@@ -387,3 +392,21 @@ An opened card SHALL show each step's actions (TDO-013) as buttons under its wor
 - **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
 - **WHEN** a user opens its card, and then `Improve this`
 - **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened
+
+### Requirement: BRF-028 A choice on a todo's card
+The card of a todo that asks for a choice (TDO-016) SHALL show its two answers as buttons that act right there, and a link to what it is about, except on that item's own sheet. It SHALL NOT show `Show me how` or a done button, and no steps SHALL be written for it. After the answer that leaves something to do, the card SHALL come back as that todo. Both answers SHALL leave a line with Undo, which SHALL restore the todo and its question.
+
+#### Scenario: BRF-028.a Two answers
+- **GIVEN** the open todo `New subscription: Example Streaming. Keep it?` made by rule
+- **WHEN** a user opens Today
+- **THEN** its card SHALL show `Keep it`, `I'll cancel it` and `Look at the payments`, and no `Show me how` or `It's done`
+
+#### Scenario: BRF-028.b Keep it, and Undo
+- **GIVEN** the card of BRF-028.a
+- **WHEN** a user presses `Keep it`, and then Undo
+- **THEN** the todo SHALL first be `done` with no card, and then be open with the same two answers
+
+#### Scenario: BRF-028.c I'll cancel it, and Undo
+- **GIVEN** the card of BRF-028.a
+- **WHEN** a user presses `I'll cancel it`, and then Undo
+- **THEN** the card SHALL first be `Cancel Example Streaming` with `How to cancel` and `I've cancelled it`, and then ask again with the same two answers
