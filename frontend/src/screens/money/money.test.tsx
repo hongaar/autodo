@@ -81,6 +81,16 @@ test("amounts stay whole numbers until they are shown", () => {
   expect(decimal(1200, 0)).toBe("1200");
 });
 
+test("the account picker says when the bank was last read, or the statement's day", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: /Accounts: All accounts/ }));
+  const menu = screen.getByRole("menu", { name: "Accounts" });
+  const line = (name: RegExp) => within(menu).getByRole("menuitemradio", { name });
+  expect(line(/Account ending in 4821/)).toHaveTextContent(/Example Bank, fetched (9 Dec|Dec 9)/);
+  expect(line(/Account ending in 0937/)).toHaveTextContent(/on (9 Dec|Dec 9)/);
+});
+
 test("before any bank statement, Money says how to give me one", async () => {
   const lists = [world.accounts, world.payments] as unknown[][];
   const saved = lists.map((list) => list.splice(0));
