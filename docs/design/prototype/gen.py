@@ -769,7 +769,7 @@ def maillist(px, receipt):
       </sc-if>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
         <sc-for list="{{{{rows}}}}" as="row" hint-placeholder-count="3">
-          <div class="{{{{row.cls}}}}"><div>
+          <div class="{{{{row.cls}}}}"><div style="position: relative">
             <button class="h-row" onClick="{{{{row.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
             <span style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1; min-width: 0">
               <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
@@ -777,7 +777,7 @@ def maillist(px, receipt):
                 <span style="{M}; flex: none">{{{{row.date}}}}</span>
               </span>
               <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.short}}}}</span>
-              <span style="display: flex; gap: 8px; align-items: center; padding-top: 2px">
+              <span style="display: flex; gap: 8px; align-items: center; padding-top: 2px; min-height: {{{{row.metaHeight}}}}">
                 <sc-if value="{{{{row.hasCard}}}}" hint-placeholder-val="{{{{false}}}}">
                   <span style="{M}; font-size: 11px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{{{{row.todayTag}}}}</span>
                 </sc-if>
@@ -785,6 +785,9 @@ def maillist(px, receipt):
               </span>
             </span>{ico(I_NEXT, 20)}
           </button>
+          <sc-if value="{{{{row.canAway}}}}" hint-placeholder-val="{{{{false}}}}">
+            <button class="h-pill" data-row-away onClick="{{{{row.putAway}}}}" style="position: absolute; right: 38px; bottom: 17px; background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 0 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}Put it away</button>
+          </sc-if>
           </div></div>
         </sc-for>
         <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">

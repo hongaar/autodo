@@ -145,7 +145,9 @@ It is a child of Today, not a place.
   that happens on the card.
 - On the phone's ink action bar a solid button is the opposite surface: light, with the bar's colour for its
   words and the page's icon look (a line in the words' colour over the highlighter fill by day).
-- For reading has "Put all 5 away" above its list at the right, drawn like a todo card's done (a check and bold words, no edge): it puts away every mail the list
+- A card for reading has "Put it away" at its bottom right, a check and bold words: the same as on the opened mail,
+  without opening it.
+- For reading has, from two mails on, "Put all 5 away" above its list at the right, drawn like a todo card's done (a check and bold words, no edge): it puts away every mail the list
   shows (in the area picked) and leaves one "Put away" line, "5 mails for reading put away.", whose Undo brings
   them all back.
 - Newsletters and other noise are not listed. One sentence gives the count and links to Put away.
