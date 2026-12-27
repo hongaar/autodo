@@ -80,6 +80,36 @@ spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async
   expect(await screen.findByRole("status")).toHaveTextContent("Done");
 });
 
+spec(["BRF-028.a"], "a choice on a todo's card has its answers and a link, and no done words", async () => {
+  resetTodayMock([
+    {
+      ...fog,
+      id: "streaming",
+      area: "household",
+      kind: "question",
+      title: "New subscription: Example Streaming. Keep it?",
+      why: "€13.99 every month since October.",
+      detailLabel: "Look at the payments",
+      answers: ["Keep it", "I'll cancel it"],
+      stamp: "noted",
+      goesTo: { place: "money", id: "plan-spotify" },
+    },
+  ]);
+  render(<TestApp at="/" />);
+  await screen.findByRole("heading", { name: /Example Streaming/ });
+  const card = cardOf("New subscription: Example Streaming. Keep it?");
+  const buttons = within(card)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(buttons.slice(0, 2)).toEqual(["Keep it", "I'll cancel it"]);
+  expect(buttons).not.toContain("Show me how");
+  expect(buttons).not.toContain("It's done");
+  expect(within(card).getByRole("link", { name: /Look at the payments/ })).toHaveAttribute(
+    "href",
+    "/money/plan-spotify",
+  );
+});
+
 spec(["BRF-010.c"], "in three days and next week are reachable from the keyboard and named", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/" />);

@@ -178,4 +178,5 @@ def back_at(now: datetime, until: Until) -> datetime:
 
 def stamp_for(done_words: str | None) -> str:
     """The stamp a done card gets: ``paid`` when its words say so, else ``done``."""
-    return "paid" if done_words and " paid" in f" {done_words.lower()}" else "done"
+    said = f" {(done_words or '').lower()}"
+    return "paid" if " paid" in said or " betaald" in said else "done"

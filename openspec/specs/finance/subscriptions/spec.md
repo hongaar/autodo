@@ -222,3 +222,16 @@ A user SHALL be able to set a subscription's contract terms: the end of its fixe
 - **GIVEN** the synthetic world, with the todo `Compare offers: Eneco, energy`
 - **WHEN** a user opens `Eneco` in Money and marks that todo done
 - **THEN** the todo SHALL be done with a way to undo it, and the sheet SHALL still show the Contract part
+
+### Requirement: SUB-017 Cancelling after a price rise leaves a todo
+Answering `I'll cancel it` on the question of SUB-006 SHALL leave one open todo `Cancel <counterparty>` that follows up the subscription, with the user as actor, due on its Cancel by or else its Renews on when that is ahead. An open todo that asks whether to keep the same subscription SHALL become that todo in place of a second one. Undo SHALL ask the question again and take the todo back.
+
+#### Scenario: SUB-017.a A todo to cancel, and Undo
+- **GIVEN** the open question about the rise of `Example Streaming` from SUB-006.b
+- **WHEN** a user answers `I'll cancel it`, and then presses Undo
+- **THEN** the open todo `Cancel Example Streaming` SHALL first follow up the subscription, and then be gone with the question open again
+
+#### Scenario: SUB-017.b One todo, not two
+- **GIVEN** the open todo `New subscription: Example Streaming. Keep it?` and the open question about its rise
+- **WHEN** a user answers `I'll cancel it` on the question
+- **THEN** the only open todo about it SHALL be `Cancel Example Streaming`

@@ -1289,7 +1289,14 @@ function PlanSheet({ id, onClose, onChanged }: { id: string; onClose: () => void
         </p>
       )}
       <InShort>{why}</InShort>
-      <SheetCards cards={p.asks} sheet={asks} icon="question" label={t("side.question")} data-plan-asks />
+      <SheetCards
+        cards={p.asks}
+        here={{ place: "money", id: `plan-${id}` }}
+        sheet={asks}
+        icon="question"
+        label={t("side.question")}
+        data-plan-asks
+      />
       {p.contract ? (
         <Contract
           key={`${p.contract.fixed_until}-${p.contract.notice}-${p.contract.device_paid_off}`}

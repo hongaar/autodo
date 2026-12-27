@@ -221,3 +221,29 @@ A step that names a site SHALL open that site when the mail's text, one of its l
 - **GIVEN** a stored todo without actions whose step names `example.com`, following up a mail from that site
 - **WHEN** its card is opened
 - **THEN** that step SHALL offer to open `https://example.com`
+
+### Requirement: TDO-016 A todo that asks for a choice
+A todo about a new subscription (SUB-005), a last day to cancel or a renewal SHALL offer `Keep it` and `I'll cancel it`; one about a phone that is paid off SHALL offer `Keep my plan` and `I'll switch`. Keeping SHALL mark it done. The other answer SHALL turn the same todo into the thing to do, titled `Cancel <name>` or `Switch to SIM-only: <name>`, with its own open and done words, keeping its due date and what it follows up. autodo itself SHALL cancel nothing.
+
+#### Scenario: TDO-016.a A last day to cancel
+- **GIVEN** the open todo `Last day to cancel: Example Insurance` due `2027-01-10`
+- **WHEN** a user answers `I'll cancel it`
+- **THEN** the same todo SHALL be open as `Cancel Example Insurance`, due `2027-01-10`, and follow up the same date
+
+#### Scenario: TDO-016.b In Dutch
+- **GIVEN** the instance language `nl` and a todo for the new subscription `Example Streaming`
+- **WHEN** a user opens its card and gives the second answer
+- **THEN** the answers SHALL have been `Houden` and `Ik zeg het op`, and the todo SHALL be `Example Streaming opzeggen`
+
+### Requirement: TDO-017 Own words for one thing to do
+A todo autodo made by rule with one thing to do SHALL have open and done words of its kind, in the instance language: comparing offers, renewing a passport, ID card or driving licence, renewing a bank connection, and following up a mail. Words a todo carries itself (TDO-011) SHALL go first.
+
+#### Scenario: TDO-017.a Renewing a passport
+- **GIVEN** a todo from the deadline `id_document.passport.expiry`
+- **WHEN** its card is read
+- **THEN** it SHALL have the open words `How to renew it` and the done words `I've renewed it`
+
+#### Scenario: TDO-017.b Comparing offers
+- **GIVEN** a todo from the deadline `contract.fixed_until`
+- **WHEN** its card is read
+- **THEN** it SHALL have the open words `How to compare` and the done words `I've compared them`

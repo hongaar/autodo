@@ -22,6 +22,7 @@ from autodo.core.events.rules import EVENT_KIND
 from autodo.core.mail.offers import vouched
 from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
+from autodo.core.todos import words as wd
 from autodo.core.todos.rules import (
     CREATE,
     DISMISS_REASONS,
@@ -66,6 +67,7 @@ def card_id(item_id: int) -> str:
 
 DESCRIPTION = "Todos: what needs doing, with a due date, from mail or added by hand."
 USER = "user"
+SUBSCRIPTION = "subscription"
 Listener = Callable[[int, bool], None]
 """``listener(todo_id, closed)`` after a todo is closed (``True``) or reopened (``False``)."""
 
@@ -132,6 +134,19 @@ class TodoView:
     followed: list[Followed]
     overdue: bool
     comes_up: date | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """What a todo asks its user to choose (TDO-016)."""
+
+    kind: str
+    name: str
+    """What it is about: the subscription's or the contract's name."""
+    look: str
+    """Which words the link to that has: ``payments``, ``subscription`` or ``contract``."""
+    item: tuple[str, int] | None
+    """The kind and id of the item it is about."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,6 +291,100 @@ class TodoService:
                 for link in session.links_of(todo_id)
                 if link.type == FOLLOWS_UP and link.from_item == todo_id
             ]
+
+    # ── the buttons that fit it (TDO-016, TDO-017) ──────────────────────────
+    def choice(self, todo: Todo) -> Choice | None:
+        """What an open todo asks its user to choose, until they chose to do something."""
+        by_rule = (wd.FROM_SUBSCRIPTIONS, wd.FROM_DEADLINE)
+        if todo.source not in by_rule or todo.details.done_words:
+            return None
+        with self._session() as session:
+            key, items = self._about(session, todo.item_id)
+            kind = wd.choice(todo.source, key)
+            if kind is None:
+                return None
+            sub = next((s for i in items if (s := session.subscription(i.id))), None)
+            paper = next((i for i in items if i.kind == "document"), None)
+        if sub is not None and kind == wd.SWITCH:
+            contracts = self.instance.subscriptions.contracts(sub)
+            if contracts:
+                return Choice(kind, sub.name, "contract", ("document", contracts[0]))
+        if sub is not None:
+            look = "payments" if todo.source == wd.FROM_SUBSCRIPTIONS else "subscription"
+            return Choice(kind, sub.name, look, (SUBSCRIPTION, sub.item_id))
+        name = paper.title if paper is not None else todo.title.partition(": ")[2]
+        return Choice(kind, name or todo.title, "contract", paper and ("document", paper.id))
+
+    def words(self, todo: Todo) -> wd.Words | None:
+        """The words of a todo with one thing to do, when its kind has its own."""
+        if todo.source not in (wd.FROM_BANK, wd.FROM_DEADLINE):
+            return None
+        with self._session() as session:
+            key, _ = self._about(session, todo.item_id)
+        kind = wd.one_thing(todo.source, key)
+        return None if kind is None else wd.words(kind, self.instance.language())
+
+    @staticmethod
+    def _about(session: SqliteSession, todo_id: int) -> tuple[str | None, list[Item]]:
+        """The key of the fact a todo follows up, and the items it is about: those it follows
+        up, and the subscription that keeps the fact."""
+        key: str | None = None
+        items: list[Item] = []
+        for link in session.links_of(todo_id):
+            if link.type != FOLLOWS_UP or link.from_item != todo_id:
+                continue
+            item = session.get_item(link.to_item)
+            if item is None or item.deleted_at is not None:
+                continue
+            items.append(item)
+            fact = session.get_fact(item.id) if item.kind == "fact" else None
+            if fact is None:
+                continue
+            key = key or fact.fact_key
+            kind, _, owner = item.source.partition(":")
+            kept_by = session.get_item(int(owner)) if kind == SUBSCRIPTION else None
+            if kept_by is not None:
+                items.append(kept_by)
+        return key, items
+
+    def turn(self, by: str, item_id: int) -> str:
+        """The user chose to do something: the todo becomes that, with its date and what it
+        follows up. Answers the title it had, for :meth:`turn_back`."""
+        found = self.todo(item_id)
+        choice = self.choice(found)
+        if choice is None or found.closed:
+            raise ActionRefused("this todo asks for no choice")
+        new = wd.turned(choice.kind, choice.name, self.instance.language())
+        words = replace(
+            found.details,
+            steps=(),
+            actions=(),
+            open_words=new.words.open,
+            done_words=new.words.done,
+        )
+        self._reword(by, found, new.title, words)
+        return found.title
+
+    def turn_back(self, by: str, item_id: int, title: str) -> None:
+        """Undo :meth:`turn`: the todo asks again."""
+        found = self.todo(item_id)
+        asks = replace(found.details, steps=(), actions=(), open_words=None, done_words=None)
+        self._reword(by, found, title, asks)
+
+    def _reword(self, by: str, found: Todo, title: str, details: CardDetails) -> None:
+        at = self._at(f"user:{by}")
+        due = found.due
+        with self._session() as session:
+            session.edit_todo(
+                found.item_id, title, found.notes, due, at, found.lead_days, found.repeat
+            )
+            session.set_todo_details(found.item_id, details, at)
+            facts = {
+                "old": found.title,
+                "title": title,
+                "due": due.isoformat() if due else None,
+            }
+            session.add_event(at, "todo", "todo.changed", facts, str(found.item_id))
 
     # ── users' changes (TDO-001, TDO-002, TDO-005) ──────────────────────────
     def add(

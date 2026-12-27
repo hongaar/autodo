@@ -219,6 +219,16 @@ function Pieces({ theme }: { theme: string }) {
       <Label as="h3">A picker on a heading line: an outlined pill, never a card</Label>
       <GalleryPicker areaId={areaId} />
 
+      <Label>A todo that asks for a choice: its answers in place of Show me how and the done words</Label>
+      <CardView
+        card={CHOICE}
+        today="2026-12-09"
+        current={false}
+        leaving={undefined}
+        stillFails={false}
+        presses={NO_PRESSES}
+      />
+
       <Label>Side sheet parts</Label>
       <div className={styles.side}>
         <InShort>De Kleine Beer renews for 2027. Two days a week, same hours.</InShort>
@@ -637,6 +647,20 @@ const SHEET_QUESTION: TodayCard = {
   proposal: { code: "make_card", facts: { title: "Book the car inspection" } },
   asks: null,
   later: null,
+};
+/** A todo that asks for a choice: two answers and a link to what it is about (BRF-028). */
+const CHOICE: TodayCard = {
+  ...SHEET_QUESTION,
+  id: "gallery-choice",
+  title: "New subscription: Example Streaming. Keep it?",
+  why: "€13.99 every month since October.",
+  open_label: "Look at the payments",
+  answers: [
+    { id: "keep", label: "Keep it" },
+    { id: "turn", label: "I'll cancel it" },
+  ],
+  goes_to: { place: "money", id: "plan-spotify" },
+  proposal: null,
 };
 const SHEET_EVENTS: EventLine[] = [
   {
