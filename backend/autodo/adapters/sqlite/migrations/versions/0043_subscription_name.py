@@ -1,4 +1,4 @@
-"""The name a user gave a subscription (``clearer-money-sheets``, SUB-018).
+"""The name a user gave a subscription (``clearer-money-sheets``, SUB-019).
 
 Revision ID: 0043
 Revises: 0042

@@ -321,8 +321,8 @@ def test_only_internal_effects(subs: Subs) -> None:
     assert {t.effect for t in tools} == {Effect.INTERNAL}
 
 
-# ── SUB-018 ─────────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SUB-018.a")
+# ── SUB-019 ─────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SUB-019.a")
 def test_renamed_found_again_and_undone(subs: Subs) -> None:
     subs.statement("Example Payments", ("7.00", "2024-12-10"), ("7.00", "2025-12-10"))
     sub = subs.named("Example Payments")
@@ -345,7 +345,7 @@ def test_renamed_found_again_and_undone(subs: Subs) -> None:
     assert subs.named("Example Payments").called == "Example Payments"
 
 
-@pytest.mark.spec("SUB-018.c")
+@pytest.mark.spec("SUB-019.c")
 def test_its_todos_follow_the_name(subs: Subs) -> None:
     subs.statement("Example Payments", ("7.00", "2024-12-10"), ("7.00", "2025-12-10"))
     sub = subs.named("Example Payments")

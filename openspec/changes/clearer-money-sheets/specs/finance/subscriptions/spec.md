@@ -1,19 +1,19 @@
 ## ADDED Requirements
 
-### Requirement: SUB-018 A name of your own
+### Requirement: SUB-019 A name of your own
 A user SHALL be able to give an active subscription another name, logged and with Undo. It SHALL stand for it everywhere: Comes back, `How so?`, its sheet, new todos and questions, and its payments in In and out. The name its payments give SHALL stay what finding and contracts match by, and SHALL stay visible on its sheet and in what the bank says. Finding it again SHALL keep the given name; an empty one SHALL take it away.
 
-#### Scenario: SUB-018.a Renamed, found again, and undone
+#### Scenario: SUB-019.a Renamed, found again, and undone
 - **GIVEN** the active subscription `Example Payments` of `7.00` `EUR` every year
 - **WHEN** a user calls it `Room Register`, a statement with its next payment is imported, and the user presses `Undo`
 - **THEN** it SHALL be called `Room Register`, also after the import, with `Example Payments` kept as what its payments say, and `Example Payments` after `Undo`, and the action log SHALL hold the change by the user
 
-#### Scenario: SUB-018.b One name everywhere
+#### Scenario: SUB-019.b One name everywhere
 - **GIVEN** the synthetic world, with `Eneco` every month and its payment in In and out
 - **WHEN** a user opens it in Money, presses `Give it another name` under `Improve this`, enters `Power at home` and presses `Save`
 - **THEN** its sheet, Comes back and its payment in In and out SHALL say `Power at home`, its sheet SHALL say `Paid to Eneco.`, and the payment SHALL still show `Eneco` under what the bank says
 
-#### Scenario: SUB-018.c Its todos follow
+#### Scenario: SUB-019.c Its todos follow
 - **GIVEN** the yearly subscription `Example Payments`, called `Room Register`, with no dates
 - **WHEN** a user sets Cancel by a day three weeks ahead
 - **THEN** a todo `Last day to cancel: Room Register` SHALL exist

@@ -62,7 +62,7 @@ An opened payment SHALL show, in this order: its amount and state; In short, why
 - **THEN** the sheet SHALL first say once that it couldn't be sorted, and then `Hobby` with a way to undo it
 
 ### Requirement: LED-024 Money never pays
-No call made from the Money screen SHALL reach a bank or an account. The Money API SHALL change nothing but which documents a transaction pays (LED-025, LED-026) and what a user says about a subscription (SUB-007, SUB-016, SUB-018). The screen SHALL say under its title that autodo can only look and cannot pay or move money.
+No call made from the Money screen SHALL reach a bank or an account. The Money API SHALL change nothing but which documents a transaction pays (LED-025, LED-026) and what a user says about a subscription (SUB-007, SUB-016, SUB-019). The screen SHALL say under its title that autodo can only look and cannot pay or move money.
 
 #### Scenario: LED-024.a Only links change
 - **WHEN** the contract of the Money screen is checked

@@ -301,7 +301,7 @@ class PlanDetail(Model):
 
     row: Plan
     name: str
-    """What its payments say; ``row.who`` is the name a user gave it, if any (SUB-018)."""
+    """What its payments say; ``row.who`` is the name a user gave it, if any (SUB-019)."""
     since: date | None
     """Its first payment; ``None`` before any (SUB-012)."""
     account: str
@@ -321,7 +321,7 @@ class PlanDetail(Model):
 
 
 class SetName(Model):
-    """The name a user calls a subscription by; an empty one takes it away (SUB-018)."""
+    """The name a user calls a subscription by; an empty one takes it away (SUB-019)."""
 
     name: str = Field(max_length=60)
 

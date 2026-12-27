@@ -405,7 +405,7 @@ def plan_stopped(plan: int, user: _deps.User, instance: Inst) -> Pressed:
 
 @router.post("/money/plans/{plan}/name", response_model=Pressed)
 def plan_name(plan: int, body: SetName, user: _deps.User, instance: Inst) -> Pressed:
-    """Give it another name; an empty one takes it away (SUB-018)."""
+    """Give it another name; an empty one takes it away (SUB-019)."""
     return _answer(user, instance, RENAME, plan, name=body.name)
 
 

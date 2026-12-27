@@ -11,7 +11,7 @@ household payment, and the category filter is gone while nothing is sorted yet.
 - In short says something about this payment, or is not there. "No paper needed" is no longer shown.
 - The category filter is always there, and can show the payments that are not sorted yet.
 
-Scenarios added: SUB-018.a, SUB-018.b, SUB-018.c, LED-022.e, LED-023.d, LED-032.a. Modified: SUB-008, SUB-009, SUB-010.a,
+Scenarios added: SUB-019.a, SUB-019.b, SUB-019.c, LED-022.e, LED-023.d, LED-032.a. Modified: SUB-008, SUB-009, SUB-010.a,
 LED-022, LED-023, LED-023.c, LED-024.a. Removed: none.
 
 ## Constitution

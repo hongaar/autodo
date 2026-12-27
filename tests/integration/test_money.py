@@ -492,7 +492,7 @@ def test_a_plan_answered_and_undone(client: TestClient) -> None:
     assert client.get("/api/money/plans/999999").status_code == 404
 
 
-@pytest.mark.spec("SUB-018.b")
+@pytest.mark.spec("SUB-019.b")
 def test_one_name_everywhere(client: TestClient) -> None:
     eneco = next(p for p in household_home(client).plans if p.who == "Eneco")
     origin = {"Origin": ORIGIN}

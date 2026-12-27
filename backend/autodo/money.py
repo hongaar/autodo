@@ -117,7 +117,7 @@ class Row:
     every: str | None = None
     """How often it comes back, when it is a payment of an active subscription (SUB-008)."""
     called: str | None = None
-    """The name a user gave that subscription (SUB-018)."""
+    """The name a user gave that subscription (SUB-019)."""
     category: Category | None = None
     placed: Placed | None = None
     """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""

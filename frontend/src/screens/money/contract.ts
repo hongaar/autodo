@@ -313,7 +313,7 @@ export interface PlanDates {
 /** A subscription, opened (SUB-009). */
 export interface PlanDetail {
   row: Plan;
-  /** What its payments say; ``row.who`` is the name a user gave it, if any (SUB-018). */
+  /** What its payments say; ``row.who`` is the name a user gave it, if any (SUB-019). */
   name: string;
   /** Its first payment; ``None`` before any (SUB-012). */
   since: string | null;
@@ -385,7 +385,7 @@ export interface SetLimit {
   amount: Money | null;
 }
 
-/** The name a user calls a subscription by; an empty one takes it away (SUB-018). */
+/** The name a user calls a subscription by; an empty one takes it away (SUB-019). */
 export interface SetName {
   name: string;
 }

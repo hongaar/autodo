@@ -523,8 +523,9 @@ export const mock: Mocks<Endpoints> = {
         number: a.last4,
         balance: eur(a.balance),
         on: world.today,
-        fetched_from: null,
-        fetched_at: null,
+        // One account comes from a bank connection, the others from statement files (LED-030).
+        fetched_from: a.last4 === "4821" ? "Example Bank" : null,
+        fetched_at: a.last4 === "4821" ? `${world.today}T11:12:00.123456Z` : null,
       })),
       payments: payments(area, null),
       plans: plansIn(area).map(planRow),

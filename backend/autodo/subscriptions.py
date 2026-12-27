@@ -69,7 +69,7 @@ ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS, RENAME)
 FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "internet": "house"}
 """The kind of a subject a contract names when there is none yet (SUB-015)."""
 NAME_LENGTH = 60
-"""The longest name a user can give one (SUB-018)."""
+"""The longest name a user can give one (SUB-019)."""
 SOURCE = "subscriptions"
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
@@ -511,7 +511,7 @@ class SubscriptionService:
 
     def _run_rename(self, call: Call) -> dict[str, Any]:
         """Call it by the user's own name; an empty one, or the name its payments say, takes that
-        away again (SUB-018)."""
+        away again (SUB-019)."""
         session: SqliteSession = call.session
         old = self._live(session, call)
         if old.state != ACTIVE:

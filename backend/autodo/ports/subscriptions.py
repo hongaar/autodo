@@ -49,7 +49,7 @@ class Subscription:
     device_fact: int | None = None
     """The fact ``contract.device_paid_off`` it keeps (SUB-014)."""
     given: str | None = None
-    """The name a user gave it (SUB-018); ``name`` stays what its payments say."""
+    """The name a user gave it (SUB-019); ``name`` stays what its payments say."""
 
     @property
     def called(self) -> str:

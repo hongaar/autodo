@@ -546,7 +546,7 @@ def test_a_payments_category_changed(world: World) -> None:
     expect(part.get_by_role("button", name="Groceries")).to_be_visible()
 
 
-@pytest.mark.spec("SUB-018.b")
+@pytest.mark.spec("SUB-019.b")
 def test_a_subscription_gets_another_name(world: World) -> None:
     page = world.open("/money", viewport=WIDE)
     page.locator("[data-comes-back]").get_by_role("button", name=re.compile("^Eneco")).click()
