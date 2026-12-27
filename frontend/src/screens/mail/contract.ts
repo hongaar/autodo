@@ -219,6 +219,7 @@ export interface MailRow {
   area: number | null;
   sender: string;
   at: string;
+  subject: string;
   summary: string;
   /** It has a card on Today now. */
   on_today: boolean;
