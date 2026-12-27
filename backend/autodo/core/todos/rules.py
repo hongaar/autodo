@@ -264,6 +264,15 @@ WRITTEN_DETAILS_SCHEMA: dict[str, Any] = {
         "steps": STEPS_SCHEMA,
         "actions": WRITTEN_ACTIONS_SCHEMA,
         "done_words": DETAILS_SCHEMA["done_words"],
+        "why": {"type": "string"},
+        "copy": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"label": {"type": "string"}, "value": {"type": "string"}},
+                "required": ["label", "value"],
+            },
+        },
     },
     "required": ["steps"],
 }
