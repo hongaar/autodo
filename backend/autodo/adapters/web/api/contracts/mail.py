@@ -22,6 +22,7 @@ class MailRow(Model):
     area: int | None
     sender: str
     at: datetime
+    subject: str
     summary: str
     on_today: bool
     """It has a card on Today now."""
@@ -103,7 +104,7 @@ class MailDetail(Model):
     can_make_todo: bool
     """No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033)."""
     no_todo: NoTodo
-    """Why it has no todo, told where one can be made (MTR-048)."""
+    """Why it has no todo, told where one can be made (MTR-053)."""
     waits: Waits | None = None
     """It waits for an answer: They answered and No answer needed are offered (MTR-039)."""
 

@@ -605,7 +605,7 @@ A `mail.triage` answer SHALL say whether the mail's own text is a record to keep
 - **THEN** no document SHALL be filed
 
 ### Requirement: MTR-042 Put all away
-A user SHALL be able to put away a list of mails at once, as with putting one away (MTR-023): each mail of the list that is in `for_reading` SHALL move to `put_away`, the others SHALL be skipped, and the answer SHALL name the mails put away. Taking the list back SHALL undo each of them. Under `For reading`, the Mail screen SHALL offer `Put all away` for every mail listed there, with one Undo for all of them.
+A user SHALL be able to put away a list of mails at once, as with putting one away (MTR-023): each mail of the list that is in `for_reading` SHALL move to `put_away`, the others SHALL be skipped, and the answer SHALL name the mails put away. Taking the list back SHALL undo each of them. Under `For reading`, the Mail screen SHALL offer `Put all away` for every mail listed there when there are two or more, with one Undo for all of them.
 
 #### Scenario: MTR-042.a All at once and back
 - **GIVEN** the `fyi` mails `Weekly letter, group 5` and `Your parcel is on its way`, and the `action` mail `Renewal 2027` with an open todo
@@ -682,23 +682,13 @@ After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the 
 - **WHEN** a user presses `Nothing, put it away`, and then Undo
 - **THEN** the opened mail SHALL close without an error, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, and after Undo the line SHALL be gone and the mail SHALL ask its question again
 
-### Requirement: MTR-048 A mail that could not be read for todos
-When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked once more in the same run. When that answer is not usable either, the mail SHALL keep that it could not be read. Where `Make a todo from this` is offered, the opened mail SHALL say why it has no todo: it asks nothing, it seems to need the user but no todo was found, what it asks could not be read, or todos from mail are off in its area.
+### Requirement: MTR-048 Put it away from the card
+Each mail listed under `For reading` SHALL have `Put it away` on its card, which puts it away as on the opened mail (MTR-023), with the same stamped line and Undo, and without opening the mail. A mail that is open beside the list SHALL stay open when another one is put away. No other folder SHALL have the button.
 
-#### Scenario: MTR-048.a Asked again
-- **GIVEN** an `action` mail and a fake model whose first answer about its todos is not usable and whose second names a todo and an event
-- **WHEN** `mail-sweep` runs
-- **THEN** the todo and the event SHALL exist
-
-#### Scenario: MTR-048.b Not read, and it says so
-- **GIVEN** an `action` mail and a fake model whose first two answers about its todos are not usable
-- **WHEN** `mail-sweep` runs twice, and the Mail API opens the mail
-- **THEN** the model SHALL have been asked twice in all, and the mail SHALL be in `for_reading`, say that what it asks could not be read, and offer `Make a todo from this`
-
-#### Scenario: MTR-048.c Why an action mail has no todo
-- **GIVEN** an `action` mail for which a fake model extracts no todos, and one in an area with `Todos from mail` at `Never`
-- **WHEN** the Mail API opens them
-- **THEN** the first SHALL say that it seems to need the user but no todo was found, and the second that todos from mail are off
+#### Scenario: MTR-048.a Put away without opening it
+- **GIVEN** the synthetic world
+- **WHEN** a user opens Mail, picks `For reading` and presses `Put it away` on the card of `Weekly letter, group 5`
+- **THEN** that mail SHALL leave the list without having been opened, with a stamped line and Undo, the other mail SHALL still be listed, and pressing Undo SHALL list the mail under `For reading` again
 
 ### Requirement: MTR-049 A wrong part costs only itself
 A wrong part of a `mail.extract_actions` answer, such as an event without an end or done words that are too long, SHALL be left out on its own; the todos and events around it SHALL still be requested. The answer SHALL have room for 2048 output tokens, and the model SHALL be asked to always list the events, none included.
@@ -739,3 +729,21 @@ When a user presses `Make a todo from this` (MTR-033) on a mail without an event
 - **GIVEN** the `action` mail `Reminder: your appointment on Monday 8 March` without a todo or an event, and a fake model that now extracts the todo `Bring the intake form` and an event on `2027-03-08` at `10:00`
 - **WHEN** a user presses `Make a todo from this`, and then Undo
 - **THEN** the todo and the event, linked to each other, SHALL first follow up the mail, and then neither SHALL
+
+### Requirement: MTR-053 A mail that could not be read for todos
+When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked once more in the same run. When that answer is not usable either, the mail SHALL keep that it could not be read. Where `Make a todo from this` is offered, the opened mail SHALL say why it has no todo: it asks nothing, it seems to need the user but no todo was found, what it asks could not be read, or todos from mail are off in its area.
+
+#### Scenario: MTR-053.a Asked again
+- **GIVEN** an `action` mail and a fake model whose first answer about its todos is not usable and whose second names a todo and an event
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo and the event SHALL exist
+
+#### Scenario: MTR-053.b Not read, and it says so
+- **GIVEN** an `action` mail and a fake model whose first two answers about its todos are not usable
+- **WHEN** `mail-sweep` runs twice, and the Mail API opens the mail
+- **THEN** the model SHALL have been asked twice in all, and the mail SHALL be in `for_reading`, say that what it asks could not be read, and offer `Make a todo from this`
+
+#### Scenario: MTR-053.c Why an action mail has no todo
+- **GIVEN** an `action` mail for which a fake model extracts no todos, and one in an area with `Todos from mail` at `Never`
+- **WHEN** the Mail API opens them
+- **THEN** the first SHALL say that it seems to need the user but no todo was found, and the second that todos from mail are off

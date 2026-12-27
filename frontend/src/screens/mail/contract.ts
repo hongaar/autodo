@@ -190,7 +190,7 @@ export interface MailDetail {
   can_put_away: boolean;
   /** No open or done todo and no question: ``Make a todo from this`` is offered (MTR-033). */
   can_make_todo: boolean;
-  /** Why it has no todo, told where one can be made (MTR-048). */
+  /** Why it has no todo, told where one can be made (MTR-053). */
   no_todo: "nothing" | "not_found" | "unread" | "off";
   /** It waits for an answer: They answered and No answer needed are offered (MTR-039). */
   waits: Waits | null;
@@ -223,6 +223,7 @@ export interface MailRow {
   area: number | null;
   sender: string;
   at: string;
+  subject: string;
   summary: string;
   /** It has a card on Today now. */
   on_today: boolean;

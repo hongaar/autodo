@@ -218,6 +218,7 @@ class Component extends DCLogic {
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
       strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.wait ? m.area + ' · ' + m.wait : m.area, hasCard: (!!m.card || !!m.review) && s.tab === 'Needs you', todayTag: m.later ? 'On Today from ' + m.later : 'On Today',
       cls: s.leaving === m.id || (s.leavingAll && s.tab === 'For reading') ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
+      canAway: s.tab === 'For reading', metaHeight: s.tab === 'For reading' ? '34px' : 'auto', putAway: () => this.putAway(m),
       open: () => this.put({ open: m.id, closing: false, fresh: null, mailMoving: false, mailMovedNote: null, madeNote: null, td: null, whole: false })
     }));
     const tab = (label, count) => ({ label, count, on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
@@ -228,7 +229,7 @@ class Component extends DCLogic {
       paper, sheet, ink, stamp, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       summary, rows, isEmpty: rows.length === 0, emptyText: empty[s.tab], listCls: s.flip % 2 ? 'a-in' : 'a-in2',
       showNoise: s.tab === 'Put away',
-      canPutAll: s.tab === 'For reading' && rows.length > 0, putAllLabel: reading === 1 ? 'Put it away' : 'Put all ' + reading + ' away',
+      canPutAll: s.tab === 'For reading' && rows.length > 1, putAllLabel: 'Put all ' + reading + ' away',
       putAll: () => this.putAllAway(inArea.filter((m) => tabOf(m) === 'For reading')),
       tabs: [tab('Needs you', String(needs)), tab('For reading', String(reading)), tab('Waiting', String(waiting)), tab('Put away', '')],
       notes: s.notes.map((x) => ({ text: x.text, cls: s.fresh === x.id ? 'fold a-unfold' : 'fold', stampCls: s.fresh === x.id ? 'a-thump' : '', undo: () => this.undo(x.id) })),

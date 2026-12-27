@@ -151,9 +151,9 @@ CLEAR, EVERY, NEVER = "clear", "every", "never"
 TODOS_OFF = "todos from mail are off"
 """Why a mail got no todo when ``Todos from mail`` is ``Never`` (MTR-016)."""
 UNREAD = "the answer could not be read"
-"""Why a mail got no todo when no answer about it was usable (MTR-048)."""
+"""Why a mail got no todo when no answer about it was usable (MTR-053)."""
 READINGS = 2
-"""How often a mail is read for todos and events in one run before that counts (MTR-048)."""
+"""How often a mail is read for todos and events in one run before that counts (MTR-053)."""
 REASONS: dict[str, dict[str, str]] = {
     "en": {
         "none": "No reason given.",

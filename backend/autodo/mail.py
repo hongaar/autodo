@@ -1749,7 +1749,7 @@ class MailService:
 
     def _read_for_todos(self, data: dict[str, Any]) -> Reply | None:
         """The model's answer about a mail's todos and events, asked again when it is not usable;
-        ``None`` when none was (MTR-048)."""
+        ``None`` when none was (MTR-053)."""
         for _ in range(tr.READINGS):
             try:
                 return self.instance.llm.gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)

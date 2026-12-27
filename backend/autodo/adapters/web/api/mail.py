@@ -54,6 +54,7 @@ def _row(found: Shelved, areas: _deps.Areas) -> MailRow:
         area=areas.area_of(found.mail.scope_id),
         sender=sender(who)[0],
         at=found.at,
+        subject=found.mail.subject,
         summary=found.line,
         on_today=found.card is not None and found.later is None,
         on_today_from=found.later,
@@ -145,7 +146,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
 
 
 def _no_todo(triage: Triage | None) -> NoTodo:
-    """Why a mail has no todo (MTR-048)."""
+    """Why a mail has no todo (MTR-053)."""
     if triage is None or triage.category != tr.ACTION:
         return "nothing"
     if triage.no_todo == tr.TODOS_OFF:

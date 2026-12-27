@@ -341,7 +341,7 @@ class Triage:
     triaged_at: datetime | None = None
     extract: str | None = None
     """Todos from an action mail (MTR-010): ``None``, ``due``, ``waiting``, ``done`` or
-    ``failed`` when no answer was usable (MTR-048)."""
+    ``failed`` when no answer was usable (MTR-053)."""
     file: str | None = None
     """Filing its files (MTR-011): the same states as ``extract``, without ``failed``."""
     corrected: bool = False

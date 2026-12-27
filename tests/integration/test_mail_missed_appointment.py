@@ -1,6 +1,6 @@
 """An appointment in a mail is not lost when an answer has a wrong part or can't be read.
 
-MTR-048.a/b/c, MTR-049.a/b, MTR-050.a/b, MTR-051.a, MTR-052.a, EVT-016.a.
+MTR-053.a/b/c, MTR-049.a/b, MTR-050.a/b, MTR-051.a, MTR-052.a, EVT-016.a.
 """
 
 from __future__ import annotations
@@ -129,8 +129,8 @@ def test_an_end_that_does_not_fit_is_left_out(t: Triaged, end: str) -> None:
     assert (event.when.ends_at - event.when.starts_at).total_seconds() == 3600
 
 
-# ── a reading that fails (MTR-048) ──────────────────────────────────────────
-@pytest.mark.spec("MTR-048.a")
+# ── a reading that fails (MTR-053) ──────────────────────────────────────────
+@pytest.mark.spec("MTR-053.a")
 def test_an_unusable_answer_is_asked_again(t: Triaged, monkeypatch: pytest.MonkeyPatch) -> None:
     calls = _garbles(t, monkeypatch, 1)
     _reminder(t, _appointment())
@@ -139,7 +139,7 @@ def test_an_unusable_answer_is_asked_again(t: Triaged, monkeypatch: pytest.Monke
     assert _titles(t) == [BRING] and _starts(t) == ["2027-03-08T10:00+01:00"]
 
 
-@pytest.mark.spec("MTR-048.b")
+@pytest.mark.spec("MTR-053.b")
 def test_a_mail_that_could_not_be_read_says_so(
     t: Triaged, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -156,8 +156,8 @@ def test_a_mail_that_could_not_be_read_says_so(
     )
 
 
-# ── an action mail without a todo (MTR-051, MTR-048) ────────────────────────
-@pytest.mark.spec("MTR-051.a", "MTR-048.c")
+# ── an action mail without a todo (MTR-051, MTR-053) ────────────────────────
+@pytest.mark.spec("MTR-051.a", "MTR-053.c")
 def test_an_action_mail_without_a_todo_is_for_reading(t: Triaged, client: TestClient) -> None:
     _reminder(t, todo=False)
     _sweep(t)
@@ -169,7 +169,7 @@ def test_an_action_mail_without_a_todo_is_for_reading(t: Triaged, client: TestCl
     assert client.get(f"/api/mail/{mail}").json()["folder"] == "put_away"
 
 
-@pytest.mark.spec("MTR-048.c")
+@pytest.mark.spec("MTR-053.c")
 def test_todos_that_are_off_are_named(t: Triaged, client: TestClient) -> None:
     t.instance.tuning.set_option("alex", t.household, EXTRACT, tr.TODO_MODE, tr.NEVER)
     _reminder(t)
