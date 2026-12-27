@@ -984,6 +984,7 @@ subscription = Table(
     Column("device_from", Text),
     Column("compare_fact", Integer),
     Column("device_fact", Integer),
+    Column("given_name", Text),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),
     sqlite_strict=True,

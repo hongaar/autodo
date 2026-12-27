@@ -18,7 +18,7 @@ with warnings.catch_warnings():
 from autodo.adapters.web.api.contracts import money as contract
 from autodo.adapters.web.app import create_web_app
 from autodo.core.vat import Length, period_of
-from autodo.money import MoneyView, due_day
+from autodo.money import UNSORTED, MoneyView, due_day
 from autodo.reconciliation import Status
 from tests.fixtures.folders import make_folders
 from tests.fixtures.instance import PASSWORD
@@ -232,6 +232,60 @@ def test_opened(vat: Vat) -> None:
     assert opened.folder == "Bills / Energy"
 
 
+@pytest.mark.spec("LED-032.a")
+def test_in_short_says_something_or_is_not_there(vat: Vat) -> None:
+    rec = vat.rec
+    rec.claimed.clock.now = datetime(2026, 12, 8, 9, tzinfo=UTC)
+    iban = fake_iban()
+
+    def paid(amount: str, booked: str, who: str) -> Entry:
+        return Entry(f"-{amount}", booked=booked, counterparty=who)
+
+    added = statement(
+        rec,
+        rec.household,
+        iban,
+        paid("9.99", "2026-10-03", "Example Streaming"),
+        paid("9.99", "2026-11-03", "Example Streaming"),
+        paid("41.00", "2026-11-14", "Example Pizzeria"),
+        paid("58.12", "2026-12-02", "Supermarkt Groen"),
+        paid("9.99", "2026-12-03", "Example Streaming"),
+        paid("31.40", "2026-12-04", "Supermarkt Groen"),
+        paid("64.50", "2026-12-04", "Example Vet"),
+        paid("48.50", "2026-12-06", "Example Pizzeria"),
+        paid("12.00", "2026-12-07", "Supermarkt Groen"),
+        n="s",
+    )
+    view = MoneyView(rec.instance)
+    streaming, vet, pizzeria, grocer = (view.opened(added[i]) for i in (4, 6, 7, 8))
+
+    assert grocer and grocer.before and (grocer.before.count, grocer.before.minor) == (3, -10152)
+    assert pizzeria and pizzeria.before and pizzeria.before.last
+    last = pizzeria.before.last
+    assert (pizzeria.before.count, str(last.booked), last.amount_minor) == (1, "2026-11-14", -4100)
+    assert vet and vet.before and (vet.before.count, vet.before.last) == (1, None)
+    assert vet.next is None
+    assert streaming and (streaming.row.every, str(streaming.next)) == ("month", "2027-01-03")
+
+
+@pytest.mark.spec("LED-022.e")
+def test_only_the_payments_not_sorted_yet(vat: Vat) -> None:
+    rec = vat.rec
+    grocer, shop = statement(
+        rec,
+        rec.household,
+        fake_iban(),
+        Entry("-7.00", booked="2026-12-03", counterparty="Example Grocer"),
+        Entry("-9.00", booked="2026-12-04", counterparty="Example Shop"),
+        n="u",
+    )
+    rec.instance.categories.set("alex", grocer, None, "Hobby")
+
+    page = MoneyView(rec.instance).payments(None, category=UNSORTED)
+
+    assert [r.transaction.item_id for r in page.rows] == [shop]
+
+
 # ── the API on the synthetic world (LED-016 to LED-024) ──────────────────────────
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
@@ -303,6 +357,7 @@ def test_money_never_pays(client: TestClient) -> None:
         "money.link",
         "money.not_a_plan",
         "money.plan_stopped",
+        "money.plan_name",
         "money.plan_dates",
         "money.plan_terms",
         "money.category",
@@ -435,6 +490,30 @@ def test_a_plan_answered_and_undone(client: TestClient) -> None:
     assert (str(opened.dates.renews_on), opened.dates.renews_from) == ("2027-06-01", "user")
     assert opened.dates.todo is False
     assert client.get("/api/money/plans/999999").status_code == 404
+
+
+@pytest.mark.spec("SUB-018.b")
+def test_one_name_everywhere(client: TestClient) -> None:
+    eneco = next(p for p in household_home(client).plans if p.who == "Eneco")
+    origin = {"Origin": ORIGIN}
+    renamed = client.post(
+        f"/api/money/plans/{eneco.id}/name", json={"name": "Power at home"}, headers=origin
+    )
+    assert renamed.status_code == 200, renamed.text
+
+    home = household_home(client)
+    opened = contract.PlanDetail.model_validate(client.get(f"/api/money/plans/{eneco.id}").json())
+    assert (opened.row.who, opened.name) == ("Power at home", "Eneco")
+    assert "Power at home" in {p.who for p in home.plans}
+    (sentence,) = [s for s in home.sentences if s.kind == "comes_back"]
+    assert "Power at home" in {b.text for b in sentence.behind}
+    row = next(r for r in home.payments.rows if r.who == "Power at home")
+    paid = contract.PaymentDetail.model_validate(client.get(f"/api/money/payments/{row.id}").json())
+    assert paid.bank.counterparty == "Eneco"
+
+
+def test_a_plan_that_is_not_there(client: TestClient) -> None:
+    origin = {"Origin": ORIGIN}
     assert client.post("/api/money/plans/999999/stopped", headers=origin).status_code == 409
 
 

@@ -333,7 +333,7 @@ class Component extends DCLogic {
     add('subs', eur(monthly), 'goes out every month on ' + subs.length + ' things that come back.', [...subs].sort((a, b) => permonth(b) - permonth(a)).map((x) => [x.who + (x.what ? ', ' + x.what.toLowerCase() : '') + (x.per === 'month' ? '' : ', ' + eur(x.amt) + ' a ' + x.per), eur(permonth(x))]));
     add('worth', eur(worth), 'is what you have all together, ' + round(change) + ' more than a month ago.', accs.map((a) => [a.name, eur(a.bal)]));
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
-    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || this.catOf(m, s) === s.cat));
+    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || String(this.catOf(m, s)) === s.cat));
     const found = s.open ? this.moves().find((m) => m.id === s.open) : null;
     const open = found ? this.whoOf(found, s) : null;
     const sub = s.sub ? this.named(s).find((x) => x.id === s.sub) : null;

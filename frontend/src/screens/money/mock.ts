@@ -4,6 +4,7 @@ import { areaId, eur, inArea } from "../../world/answers";
 import type { Card } from "../today/contract";
 import { worldCard } from "../today/mock";
 import type {
+  Before,
   Behind,
   CategoryRef,
   Choice,
@@ -199,20 +200,21 @@ function state(p: WorldPayment): PaymentRow["state"] {
 }
 
 function row(p: WorldPayment): PaymentRow {
+  const plan = planFor(p);
   const linked = pressed.linked.get(p.id);
   const maybe = maybeOf(p);
   return {
     id: p.id,
     account: p.account,
     area: areaId(p.area),
-    who: p.who,
+    who: (plan && plans.names.get(plan.id)) ?? p.who,
     day: p.day,
     matched: linked ? paperTitle(linked) : p.matched,
     amount: eur(p.amount),
     state: linked ? "matched" : p.id === ZIENS.id && maybe.length === 0 ? "no_paper_needed" : state(p),
     on_today: p.card !== null || maybe.length > 0,
     maybe,
-    every: null,
+    every: plan?.every ?? null,
     category: categoryOf(p),
   };
 }
@@ -225,11 +227,34 @@ const plans: {
   gone: Map<string, string>;
   dates: Map<string, { renews: string | null; cancel: string | null }>;
   terms: Map<string, { fixed: string | null; notice: string | null; device: string | null }>;
+  names: Map<string, string>;
 } = {
   gone: new Map(),
   dates: new Map(),
   terms: new Map(),
+  names: new Map(),
 };
+
+/** The subscription a payment is one of, by the name it is paid to (SUB-008). */
+function planFor(p: WorldPayment): WorldPlan | undefined {
+  return p.amount < 0
+    ? world.subscriptions.find((x) => x.who === p.who && x.account === p.account && !plans.gone.has(x.id))
+    : undefined;
+}
+
+/** The payments of its area with the same other side, going the same way (LED-032). */
+function beforeOf(p: WorldPayment): Before | null {
+  if (p.category === "own") return null;
+  const same = all().filter((x) => x.who === p.who && x.area === p.area && x.amount < 0 === p.amount < 0);
+  const month = same.filter((x) => x.day.slice(0, 7) === p.day.slice(0, 7));
+  const [last] = same.filter((x) => x.day < p.day).sort((a, b) => b.day.localeCompare(a.day));
+  return {
+    count: month.length,
+    amount: eur(month.reduce((sum, x) => sum + x.amount, 0)),
+    day: last?.day ?? null,
+    last: last ? eur(last.amount) : null,
+  };
+}
 
 /** A plan's contract with what was changed here, or `null` without one (SUB-011, SUB-016). */
 function termsOf(p: WorldPlan) {
@@ -289,7 +314,7 @@ function planRow(p: WorldPlan): Plan {
   return {
     id: p.id,
     area: areaId(areaOfPlan(p)),
-    who: p.who,
+    who: plans.names.get(p.id) ?? p.who,
     what: p.about.join(", ") || null,
     kind: terms?.kind ?? null,
     every: p.every,
@@ -299,6 +324,11 @@ function planRow(p: WorldPlan): Plan {
     cancel_by: dates.cancel,
     fixed_until: terms?.fixed ?? null,
   };
+}
+
+function planNext(p: WorldPayment): string | null {
+  const plan = planFor(p);
+  return plan ? planRow(plan).next : null;
 }
 
 function perMonth(p: WorldPlan): number {
@@ -354,6 +384,7 @@ function planDetail(p: WorldPlan): PlanDetail {
   const terms = termsOf(p);
   return {
     row: planRow(p),
+    name: p.who,
     since: p.paid[0]?.[0] ?? world.today,
     account: account?.last4 ?? "",
     previous: before === null ? null : eur(before),
@@ -406,7 +437,7 @@ function payments(
   const found = all()
     .filter((p) => p.area === null || inArea(p.area, area))
     .filter((p) => !account || p.account === account)
-    .filter((p) => category === null || categoryOf(p)?.id === category)
+    .filter((p) => category === null || (categoryOf(p)?.id ?? 0) === category)
     .sort((a, b) => b.day.localeCompare(a.day));
   const more = Math.max(found.length - offset - PAGE, 0);
   return { rows: found.slice(offset, offset + PAGE).map(row), more, next: more ? offset + PAGE : null };
@@ -466,7 +497,12 @@ export const mock: Mocks<Endpoints> = {
         amount: eur(comes.reduce((sum, p) => sum + perMonth(p), 0)),
         due: null,
         change: null,
-        behind: comes.map((p) => ({ text: p.who, amount: eur(perMonth(p)), link: null, account: null })),
+        behind: comes.map((p) => ({
+          text: plans.names.get(p.id) ?? p.who,
+          amount: eur(perMonth(p)),
+          link: null,
+          account: null,
+        })),
       });
     }
     sentences.push({
@@ -502,6 +538,14 @@ export const mock: Mocks<Endpoints> = {
   "money.plan_stopped": ({ params }) => {
     plans.gone.set(String(params.plan), "stopped");
     return { undo: `plan:gone:${params.plan}` };
+  },
+  "money.plan_name": ({ params, body }) => {
+    const id = String(params.plan);
+    const before = plans.names.get(id) ?? "";
+    const name = body.name.trim();
+    if (name && name !== planOf(id).who) plans.names.set(id, name);
+    else plans.names.delete(id);
+    return { undo: `plan:name:${id}:${before}` };
   },
   "money.plan_dates": ({ params, body }) => {
     const id = String(params.plan);
@@ -546,6 +590,8 @@ export const mock: Mocks<Endpoints> = {
             ? "rule"
             : null,
       plan: null,
+      next: planNext(p),
+      before: beforeOf(p),
     };
   },
   "money.choices": ({ params, query }) => {
@@ -618,9 +664,12 @@ export const mock: Mocks<Endpoints> = {
     }
     if (kind === "link") pressed.linked.delete(key);
     if (kind === "plan") {
-      const [what = "", id = ""] = body.undo.split(":").slice(1);
+      const [what = "", id = "", before = ""] = body.undo.split(":").slice(1);
       if (what === "gone") plans.gone.delete(id);
-      else if (what === "terms") plans.terms.delete(id);
+      else if (what === "name") {
+        if (before) plans.names.set(id, before);
+        else plans.names.delete(id);
+      } else if (what === "terms") plans.terms.delete(id);
       else plans.dates.delete(id);
     }
     return { ok: true as const };

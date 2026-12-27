@@ -64,9 +64,12 @@ DISMISS = "subscription.dismiss"
 STOP = "subscription.stop"
 DATES = "subscription.set_dates"
 TERMS = "subscription.set_terms"
-ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS)
+RENAME = "subscription.rename"
+ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS, RENAME)
 FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "internet": "house"}
 """The kind of a subject a contract names when there is none yet (SUB-015)."""
+NAME_LENGTH = 60
+"""The longest name a user can give one (SUB-018)."""
 SOURCE = "subscriptions"
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
@@ -133,7 +136,7 @@ class SubscriptionService:
         """The active subscriptions in view, the dearest per month first."""
         with self._session() as session:
             found = [s for s in session.subscriptions(scope_ids) if s.state == ACTIVE]
-        return sorted(found, key=lambda s: (-per_month(s.minor, s.cadence), s.name, s.item_id))
+        return sorted(found, key=lambda s: (-per_month(s.minor, s.cadence), s.called, s.item_id))
 
     def get(self, item_id: int) -> Subscription:
         with self._session() as session:
@@ -264,7 +267,7 @@ class SubscriptionService:
                 TERMS,
                 sub.scope_id,
                 {"subscription_id": sub.item_id},
-                rs.reason("subs.rolled", self.instance.language(), name=sub.name),
+                rs.reason("subs.rolled", self.instance.language(), name=sub.called),
             )
             rolled += done.error is None
         return rolled
@@ -369,11 +372,11 @@ class SubscriptionService:
                         CREATE,
                         sub.scope_id,
                         {
-                            "title": rs.reason("subs.new", language, name=sub.name),
+                            "title": rs.reason("subs.new", language, name=sub.called),
                             "follows_up": [sub.item_id],
                             "source": SOURCE,
                         },
-                        rs.reason("subs.found", language, name=sub.name),
+                        rs.reason("subs.found", language, name=sub.called),
                         context_items=(sub.item_id,),
                     )
                     asked += 1
@@ -383,7 +386,7 @@ class SubscriptionService:
                 text = rs.reason(
                     f"subs.up.{sub.cadence}",
                     language,
-                    name=sub.name,
+                    name=sub.called,
                     old=amount_text(sub.previous, sub.currency),
                     new=amount_text(sub.minor, sub.currency),
                 )
@@ -470,7 +473,7 @@ class SubscriptionService:
 
     # ── a user's answers (SUB-007) ──────────────────────────────────────────
     def answer(self, by: str, tool: str, sub_id: int, **inputs: Any) -> int:
-        """Not a subscription, It has stopped, or the dates; the action's id, for Undo."""
+        """What a user says of a subscription (ANSWER_TOOLS); the action's id, for Undo."""
         sub = self.get(sub_id)
         done = self.instance.assistant.request(
             tool, sub.scope_id, {"subscription_id": sub_id, **inputs}, actor=f"user:{by}"
@@ -505,6 +508,20 @@ class SubscriptionService:
 
     def _run_stop(self, call: Call) -> dict[str, Any]:
         return self._run_state(call, STOPPED)
+
+    def _run_rename(self, call: Call) -> dict[str, Any]:
+        """Call it by the user's own name; an empty one, or the name its payments say, takes that
+        away again (SUB-018)."""
+        session: SqliteSession = call.session
+        old = self._live(session, call)
+        if old.state != ACTIVE:
+            raise ActionRefused("that subscription is no longer in the list")
+        name = " ".join(str(call.inputs["name"]).split())
+        new = old.changed(given=name if name and name != old.name else None)
+        if new == old:
+            raise ActionRefused("that is its name already")
+        self._store(session, new, call.at)
+        return {"item_id": old.item_id, "before": _dump(old), "facts": _empty_facts()}
 
     def _run_dates(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
@@ -716,11 +733,11 @@ class SubscriptionService:
         self._store(session, sub, at)
 
     def _title(self, sub: Subscription) -> str:
-        """The item's title: ``<counterparty>, <kind>`` for an energy, phone or internet plan, so
+        """The item's title: ``<name>, <kind>`` for an energy, phone or internet plan, so
         its deadline todos say what it is (SUB-013, TSK-004)."""
         if sub.kind not in UTILITY_KINDS:
-            return sub.name
-        return rs.reason(f"subs.titled.{sub.kind}", self.instance.language(), name=sub.name)
+            return sub.called
+        return rs.reason(f"subs.titled.{sub.kind}", self.instance.language(), name=sub.called)
 
     def _store(self, session: SqliteSession, sub: Subscription, at: Attribution) -> None:
         session.put_subscription(sub, self._title(sub), at)
@@ -748,7 +765,7 @@ class SubscriptionService:
             )
             session.add_fact(
                 fact_item,
-                rs.reason(f"subs.fact.{key}", language, name=sub.name, date=when.isoformat()),
+                rs.reason(f"subs.fact.{key}", language, name=sub.called, date=when.isoformat()),
                 1000,
                 False,
                 None,
@@ -782,7 +799,7 @@ class SubscriptionService:
         if isinstance(sub_id, int):
             with self._session() as session:
                 found = session.subscription(sub_id)
-            name = found.name if found else None
+            name = found.called if found else None
         return {"name": name or ""}
 
     def _describe_find(self, call: Call) -> dict[str, str | None]:
@@ -833,6 +850,15 @@ class SubscriptionService:
             "required": ["subscription_id"],
             "additionalProperties": False,
         }
+        named = {
+            "type": "object",
+            "properties": {
+                "subscription_id": {"type": "integer", "minimum": 1},
+                "name": {"type": "string", "maxLength": NAME_LENGTH},
+            },
+            "required": ["subscription_id", "name"],
+            "additionalProperties": False,
+        }
         terms = {
             "type": "object",
             "properties": {
@@ -863,6 +889,12 @@ class SubscriptionService:
                 "Sets when a subscription renews and the last day to cancel it.",
                 dates,
                 self._run_dates,
+            ),
+            (
+                RENAME,
+                "Gives a subscription the name a user calls it by; an empty one takes it away.",
+                named,
+                self._run_rename,
             ),
         ]
         tools = [

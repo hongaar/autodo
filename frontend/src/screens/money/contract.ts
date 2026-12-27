@@ -40,6 +40,17 @@ export interface BankSays {
   account: string;
 }
 
+/** The payments of its area with the same other side, going the same way (LED-032). */
+export interface Before {
+  /** How many in the payment's calendar month, itself too. */
+  count: number;
+  /** What they add up to. */
+  amount: Money;
+  /** The day of the one before it, whatever its month. */
+  day: string | null;
+  last: Money | null;
+}
+
 /** One item behind a figure: a bill, an invoice, a VAT box, an account. */
 export interface Behind {
   /** As autodo has it: a document's title, a VAT box, a holding's name, or the last four characters of a bank account's IBAN. */
@@ -209,8 +220,12 @@ export interface PaymentDetail {
   choices: Choice[];
   /** Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet. */
   placed_by: "own" | "rule" | "plan" | "income" | "model" | "user" | null;
-  /** For ``plan``: the counterparty of the plan whose kind placed it. */
+  /** For ``plan``: the name of the plan whose kind placed it. */
   plan: string | null;
+  /** When its subscription is paid next; ``None`` when it isn't one's, or that day is gone. */
+  next: string | null;
+  /** ``None`` between the user's own accounts, or when the bank gave no name. */
+  before: Before | null;
 }
 
 export interface PaymentRow {
@@ -245,7 +260,7 @@ export interface PaymentsQuery {
   area?: number | null;
   /** An account's ``id`` from the home answer: only its payments. */
   account?: string | null;
-  /** A category's ``id``: only its payments (LED-019.c). */
+  /** A category's ``id``: only its payments (LED-019.c); ``0`` for the ones not sorted yet. */
   category?: number | null;
   /** Where the page starts: ``next`` of the page before. */
   offset?: number;
@@ -298,6 +313,8 @@ export interface PlanDates {
 /** A subscription, opened (SUB-009). */
 export interface PlanDetail {
   row: Plan;
+  /** What its payments say; ``row.who`` is the name a user gave it, if any (SUB-018). */
+  name: string;
   /** Its first payment; ``None`` before any (SUB-012). */
   since: string | null;
   /** The last four characters of the account it is paid from. */
@@ -366,6 +383,11 @@ export interface SetLimit {
   area: number;
   category: number;
   amount: Money | null;
+}
+
+/** The name a user calls a subscription by; an empty one takes it away (SUB-018). */
+export interface SetName {
+  name: string;
 }
 
 /** Change the contract (SUB-016): an empty value clears it. */
@@ -466,6 +488,12 @@ export interface Endpoints {
     body: undefined;
     answer: Pressed;
   };
+  "money.plan_name": {
+    params: { plan: string | number };
+    query: undefined;
+    body: SetName;
+    answer: Pressed;
+  };
   "money.plan_dates": {
     params: { plan: string | number };
     query: undefined;
@@ -515,6 +543,7 @@ export const endpoints = {
   "money.plan": { method: "GET", path: "/money/plans/{plan}" },
   "money.not_a_plan": { method: "POST", path: "/money/plans/{plan}/not-one" },
   "money.plan_stopped": { method: "POST", path: "/money/plans/{plan}/stopped" },
+  "money.plan_name": { method: "POST", path: "/money/plans/{plan}/name" },
   "money.plan_dates": { method: "POST", path: "/money/plans/{plan}/dates" },
   "money.plan_terms": { method: "POST", path: "/money/plans/{plan}/terms" },
   "money.categories": { method: "GET", path: "/money/categories" },

@@ -15,6 +15,7 @@ from autodo.adapters.web.api.contracts._common import Link
 from autodo.adapters.web.api.contracts.money import (
     Account,
     BankSays,
+    Before,
     Behind,
     Categories,
     CategoryRef,
@@ -38,6 +39,7 @@ from autodo.adapters.web.api.contracts.money import (
     SetCategory,
     SetDates,
     SetLimit,
+    SetName,
     SetTerms,
     Spent,
     SpentLine,
@@ -48,13 +50,14 @@ from autodo.adapters.web.api.today import asking_about, todos_following
 from autodo.categories import Spending
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
+from autodo.money import Before as Earlier
 from autodo.money import Figure, Holder, MoneyView, Page, Row
 from autodo.money import Plan as Found
 from autodo.ports.archive import Document
 from autodo.ports.categories import Category
 from autodo.reconciliation import ActionRefused
 from autodo.scopes import ActionRefused as LinkRefused
-from autodo.subscriptions import DATES, DISMISS, STOP, TERMS
+from autodo.subscriptions import DATES, DISMISS, RENAME, STOP, TERMS
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -149,7 +152,7 @@ def _row(row: Row, areas: _deps.Areas, instance: Instance) -> PaymentRow:
         id=str(t.item_id),
         account=f"bank:{t.account_id}",
         area=areas.area_of(t.scope_id),
-        who=t.counterparty,
+        who=row.called or t.counterparty,
         day=t.booked,
         matched=None if row.matched is None else row.matched.title,
         amount=_money(t.amount_minor, t.currency),
@@ -174,7 +177,7 @@ def _plan(found: Found, areas: _deps.Areas) -> Plan:
     return Plan(
         id=str(sub.item_id),
         area=areas.area_of(sub.scope_id),
-        who=sub.name,
+        who=sub.called,
         what=found.what,
         kind=sub.kind,  # type: ignore[arg-type]
         every=sub.cadence,  # type: ignore[arg-type]
@@ -237,6 +240,16 @@ def payments(
     return _page(found, areas, instance)
 
 
+def _before(found: Earlier, currency: str) -> Before:
+    last = found.last
+    return Before(
+        count=found.count,
+        amount=_money(found.minor, currency),
+        day=None if last is None else last.booked,
+        last=None if last is None else _money(last.amount_minor, last.currency),
+    )
+
+
 @router.get("/money/payments/{payment}", response_model=PaymentDetail)
 def payment(
     payment: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
@@ -249,6 +262,8 @@ def payment(
         row=_row(opened.row, areas, instance),
         placed_by=None if opened.row.placed is None else opened.row.placed.source,  # type: ignore[arg-type]
         plan=opened.plan,
+        next=opened.next,
+        before=None if opened.before is None else _before(opened.before, t.currency),
         bank=BankSays(
             description=t.description,
             counterparty=t.counterparty,
@@ -330,6 +345,7 @@ def plan(plan: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) 
     sub = opened.plan.subscription
     return PlanDetail(
         row=_plan(opened.plan, areas),
+        name=sub.name,
         since=sub.first_paid,
         account=opened.number,
         previous=None if sub.previous is None else _money(sub.previous, sub.currency),
@@ -385,6 +401,12 @@ def not_a_plan(plan: int, user: _deps.User, instance: Inst) -> Pressed:
 def plan_stopped(plan: int, user: _deps.User, instance: Inst) -> Pressed:
     """It has stopped: out of the list until it is paid again (SUB-007.b)."""
     return _answer(user, instance, STOP, plan)
+
+
+@router.post("/money/plans/{plan}/name", response_model=Pressed)
+def plan_name(plan: int, body: SetName, user: _deps.User, instance: Inst) -> Pressed:
+    """Give it another name; an empty one takes it away (SUB-018)."""
+    return _answer(user, instance, RENAME, plan, name=body.name)
 
 
 @router.post("/money/plans/{plan}/dates", response_model=Pressed)

@@ -12,7 +12,7 @@ class Subscription:
     item_id: int
     scope_id: int
     name: str
-    """The counterparty, as its latest payment names it; the item's title."""
+    """The counterparty, as its latest payment names it."""
     account_id: int | None
     """The account it is paid from; ``None`` for a plan made from a paper before any payment
     (SUB-012)."""
@@ -48,6 +48,13 @@ class Subscription:
     """The fact ``contract.fixed_until`` it keeps for Compare offers (SUB-013)."""
     device_fact: int | None = None
     """The fact ``contract.device_paid_off`` it keeps (SUB-014)."""
+    given: str | None = None
+    """The name a user gave it (SUB-018); ``name`` stays what its payments say."""
+
+    @property
+    def called(self) -> str:
+        """What it is called on screen: the name a user gave it, else ``name``."""
+        return self.given or self.name
 
     def changed(self, **values: Any) -> Subscription:
         return replace(self, **values)
