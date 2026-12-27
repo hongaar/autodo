@@ -14,7 +14,13 @@ from email.utils import parseaddr
 from typing import Any, cast
 
 from autodo.core.mail.reading import Block, Run, site
-from autodo.core.todos.rules import ACTIONS_MAX, TodoRejected, check_action
+from autodo.core.todos.rules import (
+    ACTIONS_MAX,
+    COPY_MAX,
+    TodoRejected,
+    check_action,
+    clean_details,
+)
 from autodo.ports.todos import ActionKind, StepAction
 
 LINKS_MAX = 40
@@ -167,6 +173,25 @@ def _holds(text: str, value: str) -> bool:
     if not letters:
         return False
     return re.search(rf"(?<!\w){r'\s*'.join(letters)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def copyable(raw: object, mail: Offers | None) -> list[dict[str, str]]:
+    """The values to copy of a written todo that the mail holds, each with its label; any other is
+    left out on its own (MTR-054)."""
+    if mail is None or not isinstance(raw, list):
+        return []
+    found: list[dict[str, str]] = []
+    for entry in cast("list[object]", raw):
+        if not isinstance(entry, Mapping):
+            continue
+        pair = cast("Mapping[str, object]", entry)
+        label, value = pair.get("label"), pair.get("value")
+        if not isinstance(label, str) or not isinstance(value, str) or not _holds(mail.held, value):
+            continue
+        kept = {"label": " ".join(label.split()), "value": " ".join(value.split())}
+        if kept not in found and clean_details({"copy": [kept]}):
+            found.append(kept)
+    return found[:COPY_MAX]
 
 
 def _named(step: str, mail: Offers, chosen: str | None = None) -> tuple[bool, str | None]:
