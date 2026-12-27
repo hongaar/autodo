@@ -15,7 +15,7 @@ A subscription SHALL be an item of kind `subscription` in exactly one area: a co
 - **THEN** it SHALL show `Vodafone`, `month`, `€ 25,00`, `Household` and `Sam`, and `Sam` SHALL list the subscription among the items about it
 
 ### Requirement: SUB-002 Found in payments, without a model
-After each statement import and daily, an account's outgoing transactions SHALL be grouped by counterparty: its IBAN, else its name ignoring case, digits and punctuation. A group SHALL be a subscription when it has 3 payments, or 2 yearly, each gap within 20% of 30, 91 or 365 days (the median gap picks the cadence) and each amount within 20% of the latest. No model SHALL be called. Finding it again SHALL only update its latest payment; a `dismissed` group SHALL never return.
+After each statement import and daily, an account's outgoing transactions SHALL be grouped by payee (LED-031): its IBAN, else its name ignoring case, digits and punctuation. A group SHALL be a subscription when it has 3 payments, or 2 yearly, each gap within 20% of 30, 91 or 365 days (the median gap picks the cadence) and each amount within 20% of the latest. No model SHALL be called. Finding it again SHALL only update its latest payment; a `dismissed` group SHALL never return.
 
 #### Scenario: SUB-002.a Three monthly payments
 - **GIVEN** payments of `-13.99` `EUR` to `Example Streaming` with a generated `FAKE` IBAN on `2026-09-18`, `2026-10-18` and `2026-11-18`
@@ -113,7 +113,7 @@ A user SHALL be able to say of a subscription `Not a subscription`, which makes 
 - **THEN** it SHALL hold Cancel by `2027-01-10` from `user`, and a todo `Last day to cancel: Example Insurance` due `2027-01-10` SHALL exist
 
 ### Requirement: SUB-008 Comes back, on Money
-Money SHALL show for the areas in view what goes out every month on active subscriptions (others per month) and how many, with `How so?` listing each monthly share, largest first. `Comes back` SHALL give each one's counterparty, what it is, how often, next date, amount and the first tag that applies: `New`, `Went up`, `Cancel by <date>` when not monthly, `Fixed until <date>` for a contract's term ahead, else `Runs on monthly`. Its payments SHALL say how often. Currencies SHALL never be added up.
+Money SHALL show for the areas in view what goes out every month on active subscriptions (others per month) and how many, with `How so?` listing each monthly share, largest first. `Comes back` SHALL give each one's name, what it is, how often, next date, amount and the first tag that applies: `New`, `Went up`, `Cancel by <date>` when not monthly, `Fixed until <date>` for a contract's term ahead, else `Runs on monthly`. Its payments SHALL say how often. Currencies SHALL never be added up.
 
 #### Scenario: SUB-008.a The sentence and the list
 - **GIVEN** the synthetic world, with active subscriptions of `412.00`, `142.10`, `61.50`, `25.00`, `17.99` (new) and `13.99` (went up) `EUR` every month and `612.00` `EUR` every year in `Household`
@@ -126,7 +126,7 @@ Money SHALL show for the areas in view what goes out every month on active subsc
 - **THEN** `Eneco` SHALL carry the tag `Fixed until 1 Feb` and `Ziggo` the tag `Runs on monthly`
 
 ### Requirement: SUB-009 A subscription, opened
-An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (kind, fixed until, notice, after that, phone paid off, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; under `Improve this`, `Not a subscription` and `It has stopped`, saying autodo cancels nothing; and where it was put.
+An opened subscription SHALL show, in order: name, amount, how often; In short; its question or todo, answered there; with a contract, Contract (its terms, their source, which todos come, `Change the contract`), else Dates (source, whether a todo comes, `Set the dates`); For; the latest four Payments, a rise marked; Related; under `Improve this`, `Give it another name`, `Not a subscription` and `It has stopped`, saying autodo cancels nothing; and where it was put.
 
 #### Scenario: SUB-009.a A rise answered in the sheet
 - **GIVEN** the synthetic world, with the rise of `Netflix` from `€ 11,99` to `€ 13,99` asked on Today
@@ -143,7 +143,7 @@ No call made for subscriptions SHALL reach a bank, an account, a counterparty or
 
 #### Scenario: SUB-010.a Only internal effects
 - **WHEN** the tools of the subscriptions module are listed and the contract of the Money screen is checked
-- **THEN** every subscription tool SHALL have the effect class `internal`, and every subscription endpoint that is not a `GET` SHALL be one of not a subscription, it has stopped, set the dates, change the contract and undo
+- **THEN** every subscription tool SHALL have the effect class `internal`, and every subscription endpoint that is not a `GET` SHALL be one of not a subscription, it has stopped, give it another name, set the dates, change the contract and undo
 
 ### Requirement: SUB-011 The terms of a contract
 For a `contract` or `policy` paper, `document.extract_fields` (ARC-003) SHALL also return what the paper states of: its kind (`energy`, `phone`, `internet`, `insurance`, `other`), the notice, what follows the term (`monthly` or `renews`), the monthly amount, a phone's handset paid-off date, and the names it is for. Its end date is the end of the fixed term. A value that does not parse SHALL be dropped alone. A `policy` SHALL count as a contract of kind `insurance` (ARC-004, SUB-003, SUB-012).
@@ -235,3 +235,34 @@ Answering `I'll cancel it` on the question of SUB-006 SHALL leave one open todo 
 - **GIVEN** the open todo `New subscription: Example Streaming. Keep it?` and the open question about its rise
 - **WHEN** a user answers `I'll cancel it` on the question
 - **THEN** the only open todo about it SHALL be `Cancel Example Streaming`
+
+### Requirement: SUB-018 Known by its payee
+Payments through one payment service SHALL be separate groups by payee (LED-031). A subscription found under what the bank called the other side SHALL move to the payee once that is known, with its state and dates; an active one that mixed payees and fits none SHALL be stopped.
+
+#### Scenario: SUB-018.a Two shops through one payment service
+- **GIVEN** three monthly payments of `-7.00` `EUR` and three of `-12.50` `EUR` to `STICHTING DERDENGELDEN BUCKAROO` with one IBAN, the first described `Huurhulp regio Oost: Kosten`, the second `Example Sports: Lidmaatschap`
+- **WHEN** the statement is imported
+- **THEN** two active subscriptions SHALL exist, `Huurhulp regio Oost` and `Example Sports`
+
+#### Scenario: SUB-018.b One that was known by the payment service
+- **GIVEN** an active and a dismissed subscription kept under a payment service's name and IBAN, each with payments that name their payee
+- **WHEN** the daily check runs
+- **THEN** each SHALL have its payee's name, the first SHALL be active and the second dismissed, and no other subscription SHALL exist
+
+### Requirement: SUB-019 A name of your own
+A user SHALL be able to give an active subscription another name, logged and with Undo. It SHALL stand for it everywhere: Comes back, `How so?`, its sheet, new todos and questions, and its payments in In and out. The name its payments give SHALL stay what finding and contracts match by, and SHALL stay visible on its sheet and in what the bank says. Finding it again SHALL keep the given name; an empty one SHALL take it away.
+
+#### Scenario: SUB-019.a Renamed, found again, and undone
+- **GIVEN** the active subscription `Example Payments` of `7.00` `EUR` every year
+- **WHEN** a user calls it `Room Register`, a statement with its next payment is imported, and the user presses `Undo`
+- **THEN** it SHALL be called `Room Register`, also after the import, with `Example Payments` kept as what its payments say, and `Example Payments` after `Undo`, and the action log SHALL hold the change by the user
+
+#### Scenario: SUB-019.b One name everywhere
+- **GIVEN** the synthetic world, with `Eneco` every month and its payment in In and out
+- **WHEN** a user opens it in Money, presses `Give it another name` under `Improve this`, enters `Power at home` and presses `Save`
+- **THEN** its sheet, Comes back and its payment in In and out SHALL say `Power at home`, its sheet SHALL say `Paid to Eneco.`, and the payment SHALL still show `Eneco` under what the bank says
+
+#### Scenario: SUB-019.c Its todos follow
+- **GIVEN** the yearly subscription `Example Payments`, called `Room Register`, with no dates
+- **WHEN** a user sets Cancel by a day three weeks ahead
+- **THEN** a todo `Last day to cancel: Room Register` SHALL exist

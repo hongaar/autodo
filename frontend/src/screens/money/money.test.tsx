@@ -334,7 +334,14 @@ spec(["LED-022.c"], "The filter button beside In and out lists this month's cate
   const names = within(menu)
     .getAllByRole("menuitemradio")
     .map((b) => b.querySelector("span")?.textContent);
-  expect(names).toEqual(["Every category", "Energy and water", "Office and supplies", "Health", "Groceries"]);
+  expect(names).toEqual([
+    "Every category",
+    "Energy and water",
+    "Office and supplies",
+    "Health",
+    "Groceries",
+    "Not sorted yet",
+  ]);
   await user.click(within(menu).getByRole("menuitemradio", { name: /Office and supplies/ }));
   expect(await screen.findByText("€64.90 on office and supplies this month.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Show one category" })).toHaveAttribute("aria-expanded", "false");
@@ -364,17 +371,92 @@ spec(["LED-023.c", "CAT-004.a"], "A payment's category changes, for every paymen
   render(<TestApp at="/money/groen" />);
   const opened = await screen.findByRole("region", { name: "Supermarkt Groen" });
   const part = opened.querySelector("[data-payment-category]") as HTMLElement;
-  expect(part).toHaveTextContent("Groceries. Every payment to Supermarkt Groen goes here.");
-  await user.click(within(part).getByRole("button", { name: "Change" }));
-  await user.click(await within(part).findByRole("button", { name: "Shopping" }));
+  expect(part).toHaveTextContent("GroceriesEvery payment to Supermarkt Groen goes here.");
+  expect(within(part).queryByRole("button")).toBeNull();
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
+  await user.click(within(opened).getByRole("button", { name: "Move to another category" }));
+  const picks = within(opened).getByRole("group", { name: "Move to another category" });
+  expect(await within(picks).findByRole("button", { name: "Groceries", pressed: true })).toBeInTheDocument();
+  expect(within(picks).getByText("Not spending").closest("div")).toHaveTextContent("Between your accounts");
+  await user.click(within(picks).getByRole("button", { name: "Shopping" }));
   expect(
-    await within(part).findByText(
+    await within(opened).findByText(
       "Shopping. Every payment to Supermarkt Groen goes here now, the earlier ones too.",
     ),
   ).toBeInTheDocument();
-  await user.click(within(part).getByRole("button", { name: "Undo" }));
-  expect(await within(part).findByText(/Groceries\./)).toBeInTheDocument();
+  await within(part).findByText("Shopping");
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(part).findByText("Groceries")).toBeInTheDocument();
 });
+
+spec(["LED-023.d"], "A payment not sorted yet says so once, and takes a new category", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/bakker" />);
+  const opened = await screen.findByRole("region", { name: "Bakker Dakwerken" });
+  const part = opened.querySelector("[data-payment-category]") as HTMLElement;
+  expect(within(part).getAllByText(/sort/)).toHaveLength(1);
+  expect(part).toHaveTextContent("I couldn't sort this one.");
+  await user.click(within(opened).getByRole("button", { name: "Improve this" }));
+  await user.click(within(opened).getByRole("button", { name: "Pick a category" }));
+  const picks = within(opened).getByRole("group", { name: "Pick a category" });
+  await user.click(await within(picks).findByRole("button", { name: "New category" }));
+  await user.type(within(picks).getByRole("textbox", { name: "New category" }), "Hobby");
+  await user.click(within(picks).getByRole("button", { name: "Add" }));
+  expect(await within(opened).findByText(/^Hobby\. Every payment to Bakker Dakwerken/)).toBeInTheDocument();
+  await within(part).findByText("Hobby");
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(part).findByText("I couldn't sort this one.")).toBeInTheDocument();
+});
+
+spec(["LED-022.e"], "The filter is there while nothing is sorted, and shows what is not sorted", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  const groen = world.payments.find((p) => p.id === "groen");
+  const saved = world.payments.splice(0);
+  if (groen) world.payments.push({ ...groen, category: null });
+  try {
+    render(<TestApp at="/money" />);
+    await user.click(await screen.findByRole("button", { name: "Show one category" }));
+    const menu = screen.getByRole("menu", { name: "Categories" });
+    await user.click(within(menu).getByRole("menuitemradio", { name: /Not sorted yet/ }));
+    expect(
+      await screen.findByRole("button", { name: "Not sorted yet: show every category" }),
+    ).toBeInTheDocument();
+    const moves = document.querySelector("[data-moves]") as HTMLElement;
+    await within(moves).findByText("Supermarkt Groen");
+    expect(within(moves).queryByText("Optiek Ziens")).toBeNull();
+  } finally {
+    world.payments.splice(0, world.payments.length, ...saved);
+  }
+});
+
+spec(
+  ["SUB-019.b"],
+  "A subscription's other name, on its sheet, in Comes back and on its payment",
+  async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    render(<TestApp at="/money/plan-eneco" />);
+    const opened = await screen.findByRole("region", { name: "Eneco" });
+    await user.click(within(opened).getByRole("button", { name: "Improve this" }));
+    await user.click(within(opened).getByRole("button", { name: "Give it another name" }));
+    const field = within(opened).getByLabelText("What do you call it?");
+    expect(field).toHaveValue("Eneco");
+    await user.clear(field);
+    await user.type(field, "Power at home");
+    await user.click(within(opened).getByRole("button", { name: "Save" }));
+    const renamed = await screen.findByRole("region", { name: "Power at home" });
+    expect(within(renamed).getByText("Paid to Eneco.")).toBeInTheDocument();
+    expect(within(renamed).getByText("You call it Power at home now.")).toBeInTheDocument();
+    const list = document.querySelector("[data-comes-back]") as HTMLElement;
+    expect(await within(list).findByText("Power at home")).toBeInTheDocument();
+    const moves = document.querySelector("[data-moves]") as HTMLElement;
+    expect(await within(moves).findByText("Power at home")).toBeInTheDocument();
+    await user.click(within(renamed).getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("region", { name: "Eneco" })).toBeInTheDocument();
+  },
+);
 
 spec(["LED-022.d"], "On a phone, what comes back starts folded", async () => {
   setWide(false);

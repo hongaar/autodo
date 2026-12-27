@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-INDEX_VERSION = "3"
+INDEX_VERSION = "4"
 """3: payments (redesign-find-or-ask)."""
 VERSION_SETTING = "search.index_version"
 EMBED_JOB = "search-embed"

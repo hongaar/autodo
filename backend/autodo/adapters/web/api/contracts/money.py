@@ -29,7 +29,7 @@ class PaymentsQuery(Model):
     account: str | None = None
     """An account's ``id`` from the home answer: only its payments."""
     category: int | None = None
-    """A category's ``id``: only its payments (LED-019.c)."""
+    """A category's ``id``: only its payments (LED-019.c); ``0`` for the ones not sorted yet."""
     offset: int = 0
     """Where the page starts: ``next`` of the page before."""
 
@@ -229,6 +229,18 @@ class BankSays(Model):
     """The account's number: the last four characters of its IBAN."""
 
 
+class Before(Model):
+    """The payments of its area with the same other side, going the same way (LED-032)."""
+
+    count: int
+    """How many in the payment's calendar month, itself too."""
+    amount: Money
+    """What they add up to."""
+    day: date | None
+    """The day of the one before it, whatever its month."""
+    last: Money | None
+
+
 class PaymentDetail(Model):
     row: PaymentRow
     bank: BankSays
@@ -243,7 +255,11 @@ class PaymentDetail(Model):
     placed_by: Literal["own", "rule", "plan", "income", "model", "user"] | None = None
     """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""
     plan: str | None = None
-    """For ``plan``: the counterparty of the plan whose kind placed it."""
+    """For ``plan``: the name of the plan whose kind placed it."""
+    next: date | None = None
+    """When its subscription is paid next; ``None`` when it isn't one's, or that day is gone."""
+    before: Before | None = None
+    """``None`` between the user's own accounts, or when the bank gave no name."""
 
 
 class PlanPayment(Model):
@@ -284,6 +300,8 @@ class PlanDetail(Model):
     """A subscription, opened (SUB-009)."""
 
     row: Plan
+    name: str
+    """What its payments say; ``row.who`` is the name a user gave it, if any (SUB-019)."""
     since: date | None
     """Its first payment; ``None`` before any (SUB-012)."""
     account: str
@@ -300,6 +318,12 @@ class PlanDetail(Model):
     payments: list[PlanPayment]
     """The latest four, newest first."""
     papers: list[Link]
+
+
+class SetName(Model):
+    """The name a user calls a subscription by; an empty one takes it away (SUB-019)."""
+
+    name: str = Field(max_length=60)
 
 
 class SetDates(Model):
@@ -374,6 +398,7 @@ ENDPOINTS = [
     Endpoint("money.plan", "GET", "/money/plans/{plan}", PlanDetail),
     Endpoint("money.not_a_plan", "POST", "/money/plans/{plan}/not-one", Pressed),
     Endpoint("money.plan_stopped", "POST", "/money/plans/{plan}/stopped", Pressed),
+    Endpoint("money.plan_name", "POST", "/money/plans/{plan}/name", Pressed, body=SetName),
     Endpoint("money.plan_dates", "POST", "/money/plans/{plan}/dates", Pressed, body=SetDates),
     Endpoint("money.plan_terms", "POST", "/money/plans/{plan}/terms", Pressed, body=SetTerms),
     Endpoint("money.categories", "GET", "/money/categories", Categories),

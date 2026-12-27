@@ -92,6 +92,8 @@
   "receipt.line.subscription_stop.other": "Genoteerd dat {count} abonnementen zijn gestopt.",
   "receipt.line.subscription_set_dates.one": "Genoteerd wanneer {title} verlengt.",
   "receipt.line.subscription_set_dates.other": "Van {count} abonnementen genoteerd wanneer ze verlengen.",
+  "receipt.line.subscription_rename.one": "{title} een andere naam gegeven.",
+  "receipt.line.subscription_rename.other": "{count} abonnementen een andere naam gegeven.",
   "receipt.line.subscription_set_terms.one": "De voorwaarden van het contract {title} gewijzigd.",
   "receipt.line.subscription_set_terms.other": "De voorwaarden van {count} contracten gewijzigd.",
   "receipt.line.category_place.one": "Nieuwe betalingen in categorieën gezet.",

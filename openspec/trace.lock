@@ -829,10 +829,10 @@
     },
     "ARC-025.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "6feff4b63c8ca0bb",
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "b87b19f3d6c0f86c",
         "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
       },
-      "text": "8baddcf147ba6c1f"
+      "text": "7385b76efeda9134"
     },
     "ARC-025.b": {
       "tests": {
@@ -869,9 +869,9 @@
     },
     "ARC-027.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "a08ef2020a5d9d05"
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "adcc4a4b35d2e82b"
       },
-      "text": "66bc1012792cd8b9"
+      "text": "9ce85bc19ea1ae3a"
     },
     "ARC-028.a": {
       "tests": {
@@ -1362,15 +1362,15 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me sits beside improve this": "85e5755f1b65f6ef",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "06687f3706a03b9e",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me is there without improve this": "be96d5863ad93d2f",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "96aa515aea79472d",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "344aca4c4289e7a1"
     },
     "BRF-011.e": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
       },
       "text": "9395123c558934b3"
@@ -1621,27 +1621,6 @@
       },
       "text": "b92f394cced91245"
     },
-    "BRF-027.a": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "283dfd6f2027e524",
-        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
-        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "63204e1aa0061661"
-      },
-      "text": "361fc7f378ac354b"
-    },
-    "BRF-027.b": {
-      "tests": {
-        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
-      },
-      "text": "c8733a874888dfd8"
-    },
-    "BRF-027.c": {
-      "tests": {
-        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "6385d8615b79b960",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
-      },
-      "text": "4a362ed0afd9a5cf"
-    },
     "BRF-028.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "8b78fc8fcec614d2",
@@ -1663,6 +1642,21 @@
         "tests/integration/test_todo_buttons.py::test_i_will_cancel_it_and_undo": "ed078e719e6253b2"
       },
       "text": "39f1c2ee29fb981d"
+    },
+    "BRF-029.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "f161c164ce506ea0",
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "9a2df6e0c944aad9"
+      },
+      "text": "6cb7707c7c30a5a3"
+    },
+    "BRF-029.b": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
+      },
+      "text": "302ce8ef253ab9f3"
     },
     "BUD-001.a": {
       "tests": {
@@ -1975,6 +1969,12 @@
       },
       "text": "71dfd6f47b9df3c8"
     },
+    "CAT-002.e": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_card_payment_is_not_between_own_accounts": "273f871493c3d06b"
+      },
+      "text": "01fa92ad302ca6c5"
+    },
     "CAT-003.a": {
       "tests": {
         "tests/integration/test_categories.py::test_one_batch_redacted": "aba2d25737c87be4"
@@ -1995,8 +1995,8 @@
     },
     "CAT-004.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "ce935ce9e2ec5936",
-        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "440426adb9e60f86",
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "729937f60733c944",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "d818f9d9a79817d7",
         "tests/integration/test_categories.py::test_every_payment_to_the_same_name": "1f4d70c4542b7640"
       },
       "text": "10b2ab7b4df92428"
@@ -2006,6 +2006,13 @@
         "tests/integration/test_categories.py::test_undo": "21c239c58ac6fc44"
       },
       "text": "d6263de4f3e5b0fc"
+    },
+    "CAT-005.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_placed_again": "b71555eb02373028",
+        "tests/integration/test_payees.py::test_placed_again_without_a_model": "8e560d4bd8edc269"
+      },
+      "text": "168e1939789dd490"
     },
     "CFG-007.a": {
       "tests": {
@@ -5295,21 +5302,21 @@
     },
     "LED-016.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
         "tests/integration/test_money.py::test_business_in_view": "e4bdfd44c4628e30"
       },
       "text": "91cfcbd8aece1b9c"
     },
     "LED-017.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
         "tests/integration/test_money.py::test_an_account_and_its_payments": "0d521797dd6e4b1e"
       },
       "text": "82f6d2c1adeb0cdf"
     },
     "LED-018.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
         "tests/integration/test_money.py::test_four_states": "4d4df42f1bc8feaf"
       },
       "text": "0c99ecb743b30b11"
@@ -5334,7 +5341,7 @@
     },
     "LED-020.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "b87c74f46ba160e6",
+        "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
         "tests/integration/test_money.py::test_opened": "070e337c2174a1c8"
       },
       "text": "06020ccd31b71e26"
@@ -5355,7 +5362,7 @@
     },
     "LED-022.c": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::The filter button beside In and out lists this month's categories": "747dddce8697256e",
+        "frontend/src/screens/money/money.test.tsx::The filter button beside In and out lists this month's categories": "a41d49ed79e619b7",
         "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
       },
       "text": "b4a08c5409d43b5b"
@@ -5366,6 +5373,13 @@
         "tests/e2e/whole/test_daily.py::test_what_comes_back_folded_on_a_phone": "d4362f82c8b9706e"
       },
       "text": "dc509c90ae337863"
+    },
+    "LED-022.e": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::The filter is there while nothing is sorted, and shows what is not sorted": "2f31462a8bba7a65",
+        "tests/integration/test_money.py::test_only_the_payments_not_sorted_yet": "e997a4de8bfc5506"
+      },
+      "text": "b68c2a0efdd992b1"
     },
     "LED-023.a": {
       "tests": {
@@ -5381,18 +5395,24 @@
     },
     "LED-023.c": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "ce935ce9e2ec5936",
-        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "440426adb9e60f86"
+        "frontend/src/screens/money/money.test.tsx::A payment's category changes, for every payment to that name": "729937f60733c944",
+        "tests/e2e/whole/test_daily.py::test_a_payments_category_changed": "d818f9d9a79817d7"
       },
-      "text": "6813106a67dd9680"
+      "text": "a9b40f49dfb34af2"
+    },
+    "LED-023.d": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A payment not sorted yet says so once, and takes a new category": "517df68f217be427"
+      },
+      "text": "2a2cfff5a318888e"
     },
     "LED-024.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "6206eb9e4e91fa44"
+        "tests/integration/test_money.py::test_money_never_pays": "05f927cd31dfde93"
       },
-      "text": "21278fba7287202d"
+      "text": "59abc6b540a0f0ff"
     },
     "LED-025.a": {
       "tests": {
@@ -5489,6 +5509,36 @@
         "tests/integration/web_api/test_bank_api.py::test_where_an_accounts_payments_come_from": "619c69e6b82afca8"
       },
       "text": "e3f6ed35937c0594"
+    },
+    "LED-031.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_card_payment": "731b884fd5fd0332"
+      },
+      "text": "c8d49fc7cadc9216"
+    },
+    "LED-031.b": {
+      "tests": {
+        "tests/integration/test_payees.py::test_through_a_payment_service": "72e8a6cfdee8392a"
+      },
+      "text": "065af268718eb2eb"
+    },
+    "LED-031.c": {
+      "tests": {
+        "tests/integration/test_payees.py::test_a_service_that_does_not_say": "59fca7d6ffeb639e"
+      },
+      "text": "2dc73f842ef5f65b"
+    },
+    "LED-031.d": {
+      "tests": {
+        "tests/integration/test_payees.py::test_found_by_the_shops_name": "5b1b2ca4482042bf"
+      },
+      "text": "62d360e906a56259"
+    },
+    "LED-032.a": {
+      "tests": {
+        "tests/integration/test_money.py::test_in_short_says_something_or_is_not_there": "843fe13603ed3317"
+      },
+      "text": "8dd83916ef3b8307"
     },
     "LLM-001.a": {
       "tests": {
@@ -6973,7 +7023,7 @@
     },
     "MTR-029.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "5d0067d4f5160930"
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "6bc7b7fc1bc436fd"
       },
       "text": "334358b734066a6f"
     },
@@ -10057,7 +10107,7 @@
     },
     "SUB-009.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "30b7c550063d5ce9",
+        "frontend/src/screens/money/money.test.tsx::a subscription opened: its question, dates, payments with the rise marked": "c8e9b09d945f8341",
         "tests/e2e/whole/test_daily.py::test_what_comes_back": "cf7134b7bb374ab9",
         "tests/integration/test_money.py::test_a_rise_answered_in_the_sheet": "5b9f8ff74bf085e6"
       },
@@ -10072,10 +10122,10 @@
     },
     "SUB-010.a": {
       "tests": {
-        "tests/integration/test_money.py::test_money_never_pays": "6206eb9e4e91fa44",
-        "tests/integration/test_subscriptions.py::test_only_internal_effects": "6b8cbe365142f1c6"
+        "tests/integration/test_money.py::test_money_never_pays": "05f927cd31dfde93",
+        "tests/integration/test_subscriptions.py::test_only_internal_effects": "108fa37c90d4e08b"
       },
-      "text": "8ec36be6000c4598"
+      "text": "76b58bcb9a7dce46"
     },
     "SUB-011.a": {
       "tests": {
@@ -10161,6 +10211,39 @@
         "tests/integration/test_todo_buttons.py::test_one_todo_not_two": "d958c928430a71ac"
       },
       "text": "0d876eb5b4e1e304"
+    },
+    "SUB-018.a": {
+      "tests": {
+        "tests/integration/test_payees.py::test_two_shops_through_one_service": "941dc9c91346772b"
+      },
+      "text": "b67e2f04e518c9ef"
+    },
+    "SUB-018.b": {
+      "tests": {
+        "tests/integration/test_payees.py::test_one_that_mixed_payees_is_stopped": "79eed658cee42a83",
+        "tests/integration/test_payees.py::test_one_that_was_known_by_the_service": "50d1a30261e31a6b"
+      },
+      "text": "07af5895d49435b1"
+    },
+    "SUB-019.a": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_renamed_found_again_and_undone": "335207c0069c6298"
+      },
+      "text": "99fb8420eefdeef7"
+    },
+    "SUB-019.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::A subscription's other name, on its sheet, in Comes back and on its payment": "0600298d751d5ebb",
+        "tests/e2e/whole/test_daily.py::test_a_subscription_gets_another_name": "71dc880158a84444",
+        "tests/integration/test_money.py::test_one_name_everywhere": "0405b6867488f30a"
+      },
+      "text": "6b64012e5726d737"
+    },
+    "SUB-019.c": {
+      "tests": {
+        "tests/integration/test_subscriptions.py::test_its_todos_follow_the_name": "8c60c2b36d77d597"
+      },
+      "text": "02c71d7dcd21e1cb"
     },
     "TDO-001.a": {
       "tests": {
@@ -10805,7 +10888,7 @@
     },
     "UIX-036.a": {
       "tests": {
-        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "87e165e1ae92107d"
+        "tests/e2e/test_mail_app.py::test_putting_a_mail_right_is_in_improve_this": "5dae994308f98f3e"
       },
       "text": "3d6469a2014b287e"
     },

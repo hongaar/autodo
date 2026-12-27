@@ -20,11 +20,12 @@ class Component extends DCLogic {
       { id: 'linde', cat: 'health', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Tandartspraktijk Linde', date: '7 Dec', amt: -86.4, state: 'maybe', what: '', why: 'One bill has the same amount and a date close by, but the bank only says "Linde". Is it this one?', says: 'Payment 3391', filed: 'Household. It goes with its bill once you say so.', maybe: ['p3391'] },
       { id: 'parkeren', cat: 'transport', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Gemeente Utrecht', date: '6 Dec', amt: -45, state: 'maybe', what: '', why: 'Two papers have this amount and a date close by. Which one did this pay?', says: 'Parking permit', filed: 'Household. It goes with its paper once you say which.', maybe: ['p-permit', 'p-fine'] },
       { id: 'coolblue', cat: 'office', catFrom: 'ai', area: 'Business', acc: 'biz', who: 'Coolblue', date: '5 Dec', amt: -349, state: 'nopaper', what: 'No paper yet', why: 'No paper yet. Your business books need one for this payment. If you have it, link it.', says: 'Order 7718823', filed: 'Business. No folder yet.' },
-      { id: 'spotify', cat: 'leisure', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Spotify', date: '3 Dec', amt: -17.99, state: 'none', what: 'Family plan, every month · New', why: 'No paper needed. It comes back every month: Spotify, family plan, in Comes back.', says: 'Spotify P2F8C1', filed: 'Household.' },
-      { id: 'groen', cat: 'groceries', catFrom: 'rule', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: 'Groceries', why: 'No paper needed. Groceries do not need a receipt.', says: 'Card payment', filed: 'Household.' },
-      { id: 'pizza', cat: 'eatout', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Pizzeria Napoli', date: '6 Dec', amt: -48.5, state: 'none', what: 'No paper needed', why: 'No paper needed. A meal out.', says: 'Card payment', filed: 'Household.' },
-      { id: 'dier', cat: 'pets', catFrom: 'new', area: 'Household', acc: 'cur', who: 'Dierenkliniek Oost', date: '4 Dec', amt: -64.5, state: 'none', what: 'No paper needed', why: 'No paper needed. A vet bill paid at the desk.', says: 'Card payment, consult and vaccination', filed: 'Household.' },
-      { id: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'cur', who: 'Savings', date: '1 Dec', amt: -300, state: 'none', what: 'To your savings', why: 'No paper needed. It went to your own savings account.', says: 'Transfer to account ending in 0937', filed: 'Household.' },
+      { id: 'spotify', cat: 'leisure', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Spotify', date: '3 Dec', amt: -17.99, state: 'none', what: 'Every month', why: 'It comes back every month. The next one is around 3 January.', says: 'Spotify P2F8C1', filed: 'Household.' },
+      { id: 'groen', cat: 'groceries', catFrom: 'rule', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: '', why: 'Your 7th payment to Supermarkt Groen this month, € 412,30 in all.', says: 'Card payment', filed: 'Household.' },
+      { id: 'pizza', cat: 'eatout', catFrom: 'ai', area: 'Household', acc: 'cur', who: 'Pizzeria Napoli', date: '6 Dec', amt: -48.5, state: 'none', what: '', why: 'The last time was 14 November, € 41,00.', says: 'Card payment', filed: 'Household.' },
+      { id: 'dier', cat: 'pets', catFrom: 'new', area: 'Household', acc: 'cur', who: 'Dierenkliniek Oost', date: '4 Dec', amt: -64.5, state: 'none', what: '', why: '', says: 'Card payment, consult and vaccination', filed: 'Household.' },
+      { id: 'unsorted', cat: null, catFrom: 'none', area: 'Household', acc: 'cur', who: 'QX Services 2231', date: '2 Dec', amt: -12.5, state: 'none', what: '', why: '', says: 'Card payment, terminal QX2231', filed: 'Household.' },
+      { id: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'cur', who: 'Savings', date: '1 Dec', amt: -300, state: 'none', what: 'To your savings', why: '', says: 'Transfer to account ending in 0937', filed: 'Household.' },
       { id: 'salary', cat: 'income', catFrom: 'income', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
@@ -38,14 +39,28 @@ class Component extends DCLogic {
       { id: 'ziggo', area: 'Household', who: 'Ziggo', what: 'Internet and TV', per: 'month', amt: 61.5, next: '28 Dec', since: 'March 2023', times: 45, about: 'Home', paper: 'Ziggo, contract 2023', renews: '', cancel: '', from: '', contract: { kind: 'Internet and TV', fixed: '', ended: '1 Mar 2024', notice: '1 month', after: 'Runs on monthly' }, pays: [['28 Nov', 61.5], ['28 Oct', 61.5], ['28 Sep', 61.5], ['28 Aug', 61.5]] },
       { id: 'spotify', area: 'Household', who: 'Spotify', what: 'Family plan', per: 'month', amt: 17.99, next: '3 Jan', since: 'October 2026', times: 3, isNew: true, about: '', paper: null, renews: '', cancel: '', from: '', todo: 'New subscription: Spotify. Keep it?', todoWhy: 'I saw it for the first time: € 17,99 every month since October.', pays: [['3 Dec', 17.99], ['3 Nov', 17.99], ['3 Oct', 17.99]] },
       { id: 'netflix', area: 'Household', who: 'Netflix', what: 'Streaming', per: 'month', amt: 13.99, was: 11.99, next: '18 Dec', since: 'October 2025', times: 14, about: '', paper: null, renews: '', cancel: '', from: '', card: 'Netflix went up from € 11,99 to € 13,99 a month', pays: [['18 Nov', 13.99], ['18 Oct', 11.99], ['18 Sep', 11.99], ['18 Aug', 11.99]] },
+      { id: 'hub', area: 'Household', who: 'Stichting Betaalhub', what: '', per: 'year', amt: 7, next: '6 Mar', since: 'March 2025', times: 2, about: '', paper: null, renews: '', cancel: '', from: '', pays: [['6 Mar 2026', 7], ['6 Mar 2025', 7]] },
       { id: 'adobe', area: 'Business', who: 'Adobe', what: 'Creative Cloud', per: 'month', amt: 72.6, next: '1 Jan', since: 'February 2024', times: 34, about: '', paper: 'Adobe, invoice December', renews: '', cancel: '', from: '', pays: [['1 Dec', 72.6], ['1 Nov', 72.6], ['1 Oct', 72.6], ['1 Sep', 72.6]] },
       { id: 'transip', area: 'Business', who: 'Transip', what: 'Hosting', per: 'month', amt: 9.68, next: '8 Jan', since: 'June 2024', times: 19, about: '', paper: 'Transip, invoice December', renews: '', cancel: '', from: '', pays: [['8 Dec', 9.68], ['8 Nov', 9.68], ['8 Oct', 9.68], ['8 Sep', 9.68]] }
     ];
   }
+  /** The subscriptions under the name you gave them; `bank` keeps the name the bank says. */
+  named(s) { return this.subs().map((x) => ({ ...x, bank: x.who, who: s.names[x.id] || x.who, what: s.names[x.id] ? '' : x.what })); }
+  /** A payment under the name you gave its subscription (#571). */
+  whoOf(m, s) { const x = this.named(s).find((y) => y.bank === m.who && y.bank !== y.who); return x ? { ...m, who: x.who, bank: m.who } : m; }
+  nameVals(o, s) {
+    const done = (text, names) => this.put({ naming: false, names, said2: { text, prev: s.names } });
+    return {
+      subRenamed: !!s.names[o.id], subBank: o.bank, naming: !!s.naming, notNaming: !s.naming, newName: s.newName ?? o.who,
+      setName: (e) => this.put({ newName: e.target.value }), startName: () => this.put({ naming: true, newName: o.who, said2: null }), stopName: () => this.put({ naming: false }),
+      saveName: () => { const n = (s.newName || '').trim(); const names = { ...s.names }; if (n && n !== o.bank) names[o.id] = n; else delete names[o.id]; done(names[o.id] ? 'You call it ' + n + ' now.' : 'It is called ' + o.bank + ' again.', names); },
+      nameDone: !!s.said2, nameSaid: s.said2 ? s.said2.text : '', undoName: () => this.put({ names: s.said2.prev, said2: null })
+    };
+  }
   /** A subscription opened: In short, its card or todo, Dates, For, Payments, Related, and what you can say. */
   subVals(s, eur) {
-    const o = s.sub ? this.subs().find((x) => x.id === s.sub) : null;
-    if (!o) return { isSub: false };
+    const o = s.sub ? this.named(s).find((x) => x.id === s.sub) : null;
+    if (!o) return { isSub: false, naming: false, notNaming: true, subRenamed: false, nameDone: false };
     const said = s.said[o.id];
     const every = { month: 'Every month', quarter: 'Every quarter', year: 'Every year' }[o.per];
     const why = said && said.kind === 'not' ? 'Not a subscription, because you said so. I won’t suggest ' + o.who + ' again.'
@@ -60,7 +75,7 @@ class Component extends DCLogic {
     const ask = !said && (o.card || o.todo);
     const answered = s.answeredSub[o.id];
     return {
-      isSub: true, subWho: o.who + ', ' + o.what.toLowerCase(), subAmt: eur(o.amt), subPer: { month: 'a month', quarter: 'a quarter', year: 'a year' }[o.per],
+      isSub: true, ...this.nameVals(o, s), subWho: o.who + (o.what ? ', ' + o.what.toLowerCase() : ''), subAmt: eur(o.amt), subPer: { month: 'a month', quarter: 'a quarter', year: 'a year' }[o.per],
       subMeta: every + ' · ' + o.area + (o.isNew ? ' · New' : ''), subWhy: why,
       subAsk: !!ask && !answered, subAskDone: !!answered, subAskSaid: answered || '', undoSubAsk: () => { const a = { ...s.answeredSub }; delete a[o.id]; this.put({ answeredSub: a }); },
       subAskHead: o.card ? 'On Today' : 'A todo for you', subQ: o.card || o.todo || '', subQWhy: o.card ? 'It costs € 24,00 more a year. Keep it, or cancel it with them?' : (o.todoWhy || ''),
@@ -163,28 +178,32 @@ class Component extends DCLogic {
   }
   /** An opened payment's category: why it is there, and changing it for every payment to the same name. */
   catVals(open, s) {
-    if (!open) return { catName: '', catWhy: '', catPicking: false, catIdle: false, catPicks: [], catDone: false };
+    if (!open) return { moveOpen: false, hasCat: false, catAsk: '', catApart: [], catGoes: '', addingCat: false, notAdding: true, catName: '', catWhy: '', catPicking: false, catIdle: false, catPicks: [], catDone: false };
     const id = this.catOf(open, s);
     const why = s.recat[open.id] ? 'You put it here.' : ({
       plan: 'From your ' + open.who + ' plan in Comes back: energy.',
       rule: 'You put ' + open.who + ' in ' + this.catName(id, s).toLowerCase() + ' before, so I do that every time.',
       ai: 'I guessed this from the name and what the bank says.',
       new: 'None of the categories fit, so I made a new one.',
-      own: 'Between your own accounts. It doesn’t count as going out.',
+      none: 'I couldn’t sort this one.',
+      own: 'It moved between your own accounts, so it is not spending.',
       income: 'Money in. It doesn’t count as going out.'
     })[open.catFrom];
     const done = s.catSaid[open.id];
     const pick = (cid, name, extra) => {
-      const same = this.moves().filter((m) => m.who === open.who);
+      const same = this.moves().filter((m) => m.who === (open.bank || open.who));
       const recat = { ...s.recat }; same.forEach((m) => { recat[m.id] = cid; });
       const earlier = open.who === 'Supermarkt Groen' ? 6 : 2;
       this.put({ ...(extra || {}), recat, catPicking: false, newCat: '', catSaid: { ...s.catSaid, [open.id]: { text: name + '. Every payment to ' + open.who + ' goes here now, and the ' + earlier + ' earlier ones too.', prev: { ...s.recat } } } });
     };
+    const night = this.props.nightShift, ink = night ? '#FFDDE4' : '#1F2DBA';
+    const chip = (c) => { const on = c.id === id; return { name: c.name, on, weight: on ? 700 : 500, bg: on ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', fg: on && night ? '#FFF04D' : ink, edge: on ? 'transparent' : 'color-mix(in srgb, ' + ink + ' 45%, transparent)', isNew: !!c.isNew, pick: () => pick(c.id, c.name) }; };
     return {
-      catName: this.catName(id, s), catIsNew: id === 'pets' || id.startsWith('my-'), catWhy: why,
-      catIdle: !s.catPicking && !done, catPicking: !!s.catPicking,
-      startCat: () => this.put({ catPicking: true, newCat: '' }), stopCat: () => this.put({ catPicking: false, newCat: '' }),
-      catPicks: this.catList(s).map((c) => ({ name: c.name, on: c.id === id, weight: c.id === id ? 700 : 500, bg: c.id === id ? (this.props.nightShift ? '#121750' : '#FFF04D') : 'transparent', isNew: !!c.isNew, pick: () => pick(c.id, c.name) })),
+      moveOpen: true, hasCat: !!id, catName: id ? this.catName(id, s) : '', catAsk: id ? 'Move to another category' : 'Pick a category', catWhy: why,
+      catIdle: !s.catPicking, catPicking: !!s.catPicking,
+      toggleCat: () => this.put({ catPicking: !s.catPicking, addingCat: false, newCat: '' }), catGoes: 'Every payment to ' + open.who + ' goes along, the earlier ones too.',
+      addingCat: !!s.addingCat, notAdding: !s.addingCat, startNewCat: () => this.put({ addingCat: true, newCat: '' }),
+      catPicks: this.catList(s).filter((c) => !c.apart).map(chip), catApart: this.catList(s).filter((c) => c.apart).map(chip),
       newCat: s.newCat || '', setNewCat: (e) => this.put({ newCat: e.target.value }),
       addCat: () => { const n = (s.newCat || '').trim() || 'Garden'; pick('my-' + n.toLowerCase(), n, { added: [...(s.added || []), n] }); },
       catDone: !!done, catDoneSaid: done ? done.text : '', undoCat: () => { const x = { ...s.catSaid }; delete x[open.id]; this.put({ recat: done.prev, catSaid: x }); }
@@ -224,7 +243,7 @@ class Component extends DCLogic {
     if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
     this.put({ decided });
   }
-  cur() { return { area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, subsOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, subsOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, addingCat: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, names: {}, naming: false, newName: '', said2: null, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   /** Brings In and out into view once a category is picked in Where it went: only its own scroll area moves. */
@@ -238,7 +257,7 @@ class Component extends DCLogic {
       root.scrollTo({ top, behavior: 'smooth' });
     });
   }
-  close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, catPicking: false, closing: false })); }
+  close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, naming: false, said2: null, catPicking: false, closing: false })); }
   /** The opened payment's matches: Could it be? with Confirm and Not this, and Match a paper with its picker (#246). */
   // What happened to a payment (#450): how it came in, where autodo put it and why, what it matched, what you
   // did since. A step autodo learned from you says so; one it can undo has Put it back.
@@ -269,7 +288,7 @@ class Component extends DCLogic {
     return lines;
   }
   sheetVals(open, s, eur) {
-    if (!open) return { openWhy: '', hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
+    if (!open) return { openWhy: '', hasWhy: false, hasMaybe: false, maybeRows: [], canLink: false, linking: false, pickRows: [], pickEmpty: false, sheetDone: false };
     const f = this.fate(open, s);
     const d = s.decided[open.id];
     const meta = (p) => p.date + ' · ' + eur(p.amt) + ' · ' + p.area;
@@ -279,7 +298,7 @@ class Component extends DCLogic {
     picks.sort((a, b) => (b.amt === amt) - (a.amt === amt));
     const why = f.state === 'matched' && d ? 'Matched with ' + this.papers().find((x) => x.id === d.paper).title + ', because you said so.' : f.state === 'nopaper' && open.state === 'maybe' ? 'No paper yet. None of the papers I thought of was it. If you have it, link it.' : open.why;
     return {
-      openWhy: why,
+      openWhy: why, hasWhy: !!why,
       hasMaybe: maybeRows.length > 0, maybeRows,
       sheetDone: !!d, sheetWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', sheetSaid: d ? d.said : '', undoSheet: () => this.undo(open),
       canLink: f.state !== 'matched' && f.state !== 'needs' && !s.linking, linking: !!s.linking && f.state !== 'matched',
@@ -309,14 +328,15 @@ class Component extends DCLogic {
     const sp = this.spendVals(s, eur, round);
     add('spent', sp.spent.figure, sp.spent.text, []);
     const permonth = (x) => x.per === 'month' ? x.amt : x.per === 'quarter' ? x.amt / 3 : x.amt / 12;
-    const subs = this.subs().filter((x) => (s.area === 'Everything' || x.area === s.area) && !s.said[x.id]);
+    const subs = this.named(s).filter((x) => (s.area === 'Everything' || x.area === s.area) && !s.said[x.id]);
     const monthly = subs.reduce((t, x) => t + permonth(x), 0);
-    add('subs', eur(monthly), 'goes out every month on ' + subs.length + ' things that come back.', [...subs].sort((a, b) => permonth(b) - permonth(a)).map((x) => [x.who + ', ' + x.what.toLowerCase() + (x.per === 'month' ? '' : ', ' + eur(x.amt) + ' a ' + x.per), eur(permonth(x))]));
+    add('subs', eur(monthly), 'goes out every month on ' + subs.length + ' things that come back.', [...subs].sort((a, b) => permonth(b) - permonth(a)).map((x) => [x.who + (x.what ? ', ' + x.what.toLowerCase() : '') + (x.per === 'month' ? '' : ', ' + eur(x.amt) + ' a ' + x.per), eur(permonth(x))]));
     add('worth', eur(worth), 'is what you have all together, ' + round(change) + ' more than a month ago.', accs.map((a) => [a.name, eur(a.bal)]));
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
-    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || this.catOf(m, s) === s.cat));
-    const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
-    const sub = s.sub ? this.subs().find((x) => x.id === s.sub) : null;
+    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || String(this.catOf(m, s)) === s.cat));
+    const found = s.open ? this.moves().find((m) => m.id === s.open) : null;
+    const open = found ? this.whoOf(found, s) : null;
+    const sub = s.sub ? this.named(s).find((x) => x.id === s.sub) : null;
     return {
       isEmpty: !!s.empty, hasMoney: !s.empty,
       paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', catFilterBg: s.cat ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', catFilterInk: s.cat ? (night ? '#FFF04D' : '#1F2DBA') : ink, act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
@@ -326,10 +346,10 @@ class Component extends DCLogic {
       accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen, catListOpen: false }),
       accName: s.acc ? accName(s.acc) : 'All accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
       accDot: s.acc ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : '#FF6F91',
-      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; return { cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: m.who, date: m.date, what: f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
+      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; const what = f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what; return { hasWhat: !!what, cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: this.whoOf(m, s).who, date: m.date, what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
         hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
         hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
-      subRows: subs.map((x) => ({ strip: (s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[x.area] : 'transparent'), who: x.who, what: x.what, when: ({ month: 'every month', quarter: 'every quarter', year: 'every year' })[x.per] + ' · next ' + x.next, amt: eur(x.amt), tag: x.isNew ? 'New' : x.was ? 'Went up' : (x.cancel && x.per !== 'month') ? 'Cancel by ' + x.cancel.replace(/ \d{4}$/, '') : x.contract ? (x.contract.fixed ? 'Fixed until ' + x.contract.fixed.replace(/ \d{4}$/, '') : 'Runs on monthly') : '', hasTag: !!(x.isNew || x.was || (x.cancel && x.per !== 'month') || x.contract), ring: s.sub === x.id ? ink : 'transparent', open: () => this.put({ sub: x.id, open: null, closing: false, dating: false, terming: false }) })),
+      subRows: subs.map((x) => ({ strip: (s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[x.area] : 'transparent'), who: x.who, what: x.what, when: ({ month: 'every month', quarter: 'every quarter', year: 'every year' })[x.per] + ' · next ' + x.next, amt: eur(x.amt), tag: x.isNew ? 'New' : x.was ? 'Went up' : (x.cancel && x.per !== 'month') ? 'Cancel by ' + x.cancel.replace(/ \d{4}$/, '') : x.contract ? (x.contract.fixed ? 'Fixed until ' + x.contract.fixed.replace(/ \d{4}$/, '') : 'Runs on monthly') : '', hasTag: !!(x.isNew || x.was || (x.cancel && x.per !== 'month') || x.contract), ring: s.sub === x.id ? ink : 'transparent', open: () => this.put({ sub: x.id, open: null, closing: false, dating: false, terming: false, naming: false, said2: null }) })),
       subsEmpty: subs.length === 0,
       subsShown: !!s.subsOpen, subsCount: subs.length + (subs.length === 1 ? ' thing comes back' : ' things come back') + ((n) => n === 1 ? ', 1 is new or went up' : n ? ', ' + n + ' are new or went up' : '')(subs.filter((x) => x.isNew || x.was).length), subsTurn: s.subsOpen ? 'rotate(180deg)' : 'none',
       subsToggle: subs.length ? (s.subsOpen ? 'Hide what comes back' : 'Show what comes back') : '', hasSubs: subs.length > 0, toggleSubs: () => this.put({ subsOpen: !s.subsOpen }),
@@ -349,7 +369,7 @@ class Component extends DCLogic {
       ...this.catVals(open, s),
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
-      openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
+      openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.bank || open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
       openFiled: open ? open.filed : ''
     };
   }

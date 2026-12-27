@@ -23,6 +23,7 @@ from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
+from autodo.core.ledger.payees import payee
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.ports.ledger import Account, Trace, Transaction
@@ -296,7 +297,13 @@ class LedgerService:
                     session.relink_bank_transaction(found.item_id, row, entry.position)
                     item_id = found.item_id
                 else:
-                    title = entry.counterparty or entry.description or statement.iban
+                    who = payee(
+                        entry.counterparty,
+                        entry.counterparty_iban,
+                        entry.description,
+                        statement.iban,
+                    )
+                    title = who.name or entry.description or statement.iban
                     item_id = session.add_item(
                         scope_id,
                         TRANSACTION_KIND,

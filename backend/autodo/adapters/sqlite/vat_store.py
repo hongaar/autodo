@@ -10,6 +10,7 @@ from sqlalchemy import delete, insert, select, update
 from autodo.adapters.sqlite import tables as t
 from autodo.adapters.sqlite.ledger_store import (
     _transaction,  # pyright: ignore[reportPrivateUsage]
+    own_account,
 )
 from autodo.adapters.sqlite.reconcile_store import (
     _paying,  # pyright: ignore[reportPrivateUsage]
@@ -135,7 +136,7 @@ class VatStoreMixin:
     ) -> list[Transaction]:
         x = t.bank_transaction.c
         rows = self.c.execute(
-            select(t.bank_transaction, t.item.c.scope_id)
+            select(t.bank_transaction, t.item.c.scope_id, *own_account())
             .join(t.item, t.item.c.id == x.item_id)
             .where(
                 t.item.c.deleted_at.is_(None),

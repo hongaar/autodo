@@ -34,6 +34,7 @@ from autodo.core.subscriptions import (
     STOPPED,
     USER,
     UTILITY_KINDS,
+    Found,
     Payment,
     clean_name,
     compare_on,
@@ -65,9 +66,12 @@ DISMISS = "subscription.dismiss"
 STOP = "subscription.stop"
 DATES = "subscription.set_dates"
 TERMS = "subscription.set_terms"
-ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS)
+RENAME = "subscription.rename"
+ANSWER_TOOLS = (DISMISS, STOP, DATES, TERMS, RENAME)
 FOR_KINDS = {"phone": "person", "insurance": "person", "energy": "house", "internet": "house"}
 """The kind of a subject a contract names when there is none yet (SUB-015)."""
+NAME_LENGTH = 60
+"""The longest name a user can give one (SUB-019)."""
 SOURCE = wd.FROM_SUBSCRIPTIONS
 FACT_KIND = "fact"
 CONTRACT_OF = "contract_of"
@@ -134,7 +138,7 @@ class SubscriptionService:
         """The active subscriptions in view, the dearest per month first."""
         with self._session() as session:
             found = [s for s in session.subscriptions(scope_ids) if s.state == ACTIVE]
-        return sorted(found, key=lambda s: (-per_month(s.minor, s.cadence), s.name, s.item_id))
+        return sorted(found, key=lambda s: (-per_month(s.minor, s.cadence), s.called, s.item_id))
 
     def get(self, item_id: int) -> Subscription:
         with self._session() as session:
@@ -154,14 +158,14 @@ class SubscriptionService:
             for t in txs
             if t.amount_minor < 0
             and t.currency == sub.currency
-            and group_key(t.counterparty, t.counterparty_iban) == sub.key
+            and group_key(t.payee, t.payee_iban) == sub.key
         ]
 
     def cadence_of(self, transaction: Transaction) -> str | None:
         """How often a payment comes back, when it is one of an active subscription's (SUB-008)."""
         if transaction.amount_minor >= 0:
             return None
-        key = group_key(transaction.counterparty, transaction.counterparty_iban)
+        key = group_key(transaction.payee, transaction.payee_iban)
         if key is None:
             return None
         with self._session() as session:
@@ -188,8 +192,9 @@ class SubscriptionService:
                 t.booked,
                 -t.amount_minor,
                 t.currency,
-                t.counterparty or "",
-                t.counterparty_iban,
+                t.payee or "",
+                t.payee_iban,
+                group_key(t.counterparty, t.counterparty_iban),
             )
             for t in session.bank_transactions(account_id)
             if t.amount_minor < 0
@@ -201,12 +206,14 @@ class SubscriptionService:
         if account is None:
             return []
         changes: list[Subscription | None] = []
-        for found in find(self._outgoing(session, account_id)):
-            old = session.subscription_by_key(account_id, found.key)
+        payments = self._outgoing(session, account_id)
+        changes.extend(self._emptied(session, account_id, payments))
+        for found in find(payments):
+            old = self._known(session, account_id, found)
             if old is None:
                 changes.append(None)
                 continue
-            if old.state == DISMISSED:
+            if old.state == DISMISSED and old.key == found.key:
                 continue
             new = self._found_again(old, found)
             if new != old:
@@ -214,18 +221,52 @@ class SubscriptionService:
         return changes
 
     @staticmethod
-    def _found_again(old: Subscription, found: Any) -> Subscription:
+    def _found_again(old: Subscription, found: Found) -> Subscription:
         """A group found again: its latest payment, and active again after a new one (SUB-007)."""
+        if old.state == DISMISSED:  # only its payee is read differently now
+            return old.changed(name=found.name, key=found.key)
         newer = old.last_paid is None or found.last > old.last_paid
         state = ACTIVE if old.state == ACTIVE or newer else old.state
         return old.changed(
             name=old.name if old.kind else found.name,
+            key=found.key,
             cadence=found.cadence,
             minor=found.minor,
             previous=found.previous,
             last_paid=found.last,
             state=state,
         )
+
+    @staticmethod
+    def _known(session: SqliteSession, account_id: int, found: Found) -> Subscription | None:
+        """The subscription of a group: by its key, else the one that held its payments while they
+        were known by what the bank called the other side (LED-031)."""
+        known = session.subscription_by_key(account_id, found.key)
+        bank_key = found.payments[0].bank_key
+        if known is not None or bank_key is None:
+            return known
+        old = session.subscription_by_key(account_id, bank_key)
+        if old is None or (old.last_paid, old.minor) not in {
+            (p.booked, p.minor) for p in found.payments
+        }:
+            return None
+        return old
+
+    def _emptied(
+        self, session: SqliteSession, account_id: int, payments: Sequence[Payment]
+    ) -> list[Subscription]:
+        """Active subscriptions that mixed several payees under one name of the bank's, stopped:
+        none of their payments is known by it any more, and no group takes them over (LED-031)."""
+        keys = {group_key(p.name, p.iban) for p in payments}
+        gone = {p.bank_key for p in payments} - keys
+        taken = {
+            old.item_id for f in find(payments) if (old := self._known(session, account_id, f))
+        }
+        return [
+            sub.changed(state=STOPPED)
+            for sub in session.subscriptions(account_ids=[account_id])
+            if sub.state == ACTIVE and sub.key in gone and sub.item_id not in taken
+        ]
 
     @staticmethod
     def _paper_plan(session: SqliteSession, call: Call, name: str) -> Subscription | None:
@@ -265,7 +306,7 @@ class SubscriptionService:
                 TERMS,
                 sub.scope_id,
                 {"subscription_id": sub.item_id},
-                rs.reason("subs.rolled", self.instance.language(), name=sub.name),
+                rs.reason("subs.rolled", self.instance.language(), name=sub.called),
             )
             rolled += done.error is None
         return rolled
@@ -290,8 +331,14 @@ class SubscriptionService:
             account = session.bank_account(account_id)
             if account is None or account.scope_id != call.scope_id:
                 continue
-            for found in find(self._outgoing(session, account_id)):
-                old = session.subscription_by_key(account_id, found.key)
+            payments = self._outgoing(session, account_id)
+            for new in self._emptied(session, account_id, payments):
+                old = session.subscription(new.item_id)
+                assert old is not None  # noqa: S101 - it was just listed
+                self._put(session, new, call.at, facts)
+                changed.append(_dump(old))
+            for found in find(payments):
+                old = self._known(session, account_id, found)
                 paper = None if old is not None else self._paper_plan(session, call, found.name)
                 if paper is not None:
                     self._put(
@@ -332,7 +379,7 @@ class SubscriptionService:
                     session.add_subscription(new, call.at)
                     made.append(item)
                     continue
-                if old.state == DISMISSED:
+                if old.state == DISMISSED and old.key == found.key:
                     continue
                 new = self._found_again(old, found)
                 if new == old:
@@ -370,11 +417,11 @@ class SubscriptionService:
                         CREATE,
                         sub.scope_id,
                         {
-                            "title": rs.reason("subs.new", language, name=sub.name),
+                            "title": rs.reason("subs.new", language, name=sub.called),
                             "follows_up": [sub.item_id],
                             "source": SOURCE,
                         },
-                        rs.reason("subs.found", language, name=sub.name),
+                        rs.reason("subs.found", language, name=sub.called),
                         context_items=(sub.item_id,),
                     )
                     asked += 1
@@ -384,7 +431,7 @@ class SubscriptionService:
                 text = rs.reason(
                     f"subs.up.{sub.cadence}",
                     language,
-                    name=sub.name,
+                    name=sub.called,
                     old=amount_text(sub.previous, sub.currency),
                     new=amount_text(sub.minor, sub.currency),
                 )
@@ -403,7 +450,7 @@ class SubscriptionService:
         todos = self.instance.todos
         sub = self.get(item_id)
         language = self.instance.language()
-        new = wd.turned(wd.CANCEL, sub.name, language)
+        new = wd.turned(wd.CANCEL, sub.called, language)
         about = [item_id, *([sub.fact_item] if sub.fact_item is not None else [])]
         for todo in (t for i in about for t in todos.following(i) if not t.closed):
             choice = todos.choice(todo)
@@ -503,7 +550,7 @@ class SubscriptionService:
 
     # ── a user's answers (SUB-007) ──────────────────────────────────────────
     def answer(self, by: str, tool: str, sub_id: int, **inputs: Any) -> int:
-        """Not a subscription, It has stopped, or the dates; the action's id, for Undo."""
+        """What a user says of a subscription (ANSWER_TOOLS); the action's id, for Undo."""
         sub = self.get(sub_id)
         done = self.instance.assistant.request(
             tool, sub.scope_id, {"subscription_id": sub_id, **inputs}, actor=f"user:{by}"
@@ -538,6 +585,20 @@ class SubscriptionService:
 
     def _run_stop(self, call: Call) -> dict[str, Any]:
         return self._run_state(call, STOPPED)
+
+    def _run_rename(self, call: Call) -> dict[str, Any]:
+        """Call it by the user's own name; an empty one, or the name its payments say, takes that
+        away again (SUB-019)."""
+        session: SqliteSession = call.session
+        old = self._live(session, call)
+        if old.state != ACTIVE:
+            raise ActionRefused("that subscription is no longer in the list")
+        name = " ".join(str(call.inputs["name"]).split())
+        new = old.changed(given=name if name and name != old.name else None)
+        if new == old:
+            raise ActionRefused("that is its name already")
+        self._store(session, new, call.at)
+        return {"item_id": old.item_id, "before": _dump(old), "facts": _empty_facts()}
 
     def _run_dates(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
@@ -749,11 +810,11 @@ class SubscriptionService:
         self._store(session, sub, at)
 
     def _title(self, sub: Subscription) -> str:
-        """The item's title: ``<counterparty>, <kind>`` for an energy, phone or internet plan, so
+        """The item's title: ``<name>, <kind>`` for an energy, phone or internet plan, so
         its deadline todos say what it is (SUB-013, TSK-004)."""
         if sub.kind not in UTILITY_KINDS:
-            return sub.name
-        return rs.reason(f"subs.titled.{sub.kind}", self.instance.language(), name=sub.name)
+            return sub.called
+        return rs.reason(f"subs.titled.{sub.kind}", self.instance.language(), name=sub.called)
 
     def _store(self, session: SqliteSession, sub: Subscription, at: Attribution) -> None:
         session.put_subscription(sub, self._title(sub), at)
@@ -781,7 +842,7 @@ class SubscriptionService:
             )
             session.add_fact(
                 fact_item,
-                rs.reason(f"subs.fact.{key}", language, name=sub.name, date=when.isoformat()),
+                rs.reason(f"subs.fact.{key}", language, name=sub.called, date=when.isoformat()),
                 1000,
                 False,
                 None,
@@ -815,7 +876,7 @@ class SubscriptionService:
         if isinstance(sub_id, int):
             with self._session() as session:
                 found = session.subscription(sub_id)
-            name = found.name if found else None
+            name = found.called if found else None
         return {"name": name or ""}
 
     def _describe_find(self, call: Call) -> dict[str, str | None]:
@@ -866,6 +927,15 @@ class SubscriptionService:
             "required": ["subscription_id"],
             "additionalProperties": False,
         }
+        named = {
+            "type": "object",
+            "properties": {
+                "subscription_id": {"type": "integer", "minimum": 1},
+                "name": {"type": "string", "maxLength": NAME_LENGTH},
+            },
+            "required": ["subscription_id", "name"],
+            "additionalProperties": False,
+        }
         terms = {
             "type": "object",
             "properties": {
@@ -896,6 +966,12 @@ class SubscriptionService:
                 "Sets when a subscription renews and the last day to cancel it.",
                 dates,
                 self._run_dates,
+            ),
+            (
+                RENAME,
+                "Gives a subscription the name a user calls it by; an empty one takes it away.",
+                named,
+                self._run_rename,
             ),
         ]
         tools = [
