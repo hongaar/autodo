@@ -79,6 +79,9 @@ function useFormat() {
         year: long ? "numeric" : undefined,
         timeZone: "UTC",
       }).format(new Date(`${iso}T00:00:00Z`));
+    /** The day of a moment, such as the last fetch, in the reader's own time zone. */
+    const dayOf = (moment: string) =>
+      new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(moment));
     /** A rounded figure without cents, for what is usual and for limits. */
     const whole = (m: Amount) => {
       const format = new Intl.NumberFormat(language, {
@@ -93,7 +96,7 @@ function useFormat() {
       const unit = 10 ** digits;
       return format.format(Math.round(m.minor / unit));
     };
-    return { amount, day, whole };
+    return { amount, day, dayOf, whole };
   }, [language]);
 }
 
@@ -357,7 +360,7 @@ export function AccountPicker({
                       ? a.fetched_from
                         ? t("money.fetched", {
                             bank: a.fetched_from,
-                            when: a.fetched_at ? f.day(a.fetched_at) : t("money.not_yet"),
+                            when: a.fetched_at ? f.dayOf(a.fetched_at) : t("money.not_yet"),
                           })
                         : a.on
                           ? t("money.on_day", { day: f.day(a.on) })
