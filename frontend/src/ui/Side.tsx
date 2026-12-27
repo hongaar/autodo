@@ -144,7 +144,7 @@ export interface RelatedItem {
 
 /**
  * The Related rows that lead a mail out of the app: finding it at its web mail, and answering it. An answer starts
- * at the web mail too, since a new message from a `mailto:` link holds no quote and no thread (MTR-053).
+ * at the web mail too, since a new message from a `mailto:` link holds no quote and no thread (MTR-058).
  */
 export function mailRows(
   t: (key: string, vars?: Record<string, string>) => string,

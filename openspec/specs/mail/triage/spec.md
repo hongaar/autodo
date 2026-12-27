@@ -312,7 +312,7 @@ A user SHALL be able to put away a mail in `for_reading`, which SHALL move it to
 - **THEN** it SHALL be refused as `has_card`, and the mail SHALL stay in `needs_you`
 
 ### Requirement: MTR-024 The Mail screen
-The app SHALL have a Mail place: one sentence with the counts, the four folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt. An opened mail SHALL offer `Put it away` (MTR-023) only in `for_reading`, and a way to answer it (MTR-053), and SHALL show its todos and question (MTR-030). Its find field SHALL search in mail (SRH-014).
+The app SHALL have a Mail place: one sentence with the counts, the four folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt. An opened mail SHALL offer `Put it away` (MTR-023) only in `for_reading`, and a way to answer it (MTR-058), and SHALL show its todos and question (MTR-030). Its find field SHALL search in mail (SRH-014).
 
 #### Scenario: MTR-024.a Reading and putting away
 - **GIVEN** the synthetic world
@@ -690,18 +690,63 @@ Each mail listed under `For reading` SHALL have `Put it away` on its card, which
 - **WHEN** a user opens Mail, picks `For reading` and presses `Put it away` on the card of `Weekly letter, group 5`
 - **THEN** that mail SHALL leave the list without having been opened, with a stamped line and Undo, the other mail SHALL still be listed, and pressing Undo SHALL list the mail under `For reading` again
 
-### Requirement: MTR-053 Answering a mail
-An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer in <web mail>`, which finds the mail there, when the API gives that address, and otherwise `Answer in your mail app`, which starts a new message to its sender.
+### Requirement: MTR-049 A wrong part costs only itself
+A wrong part of a `mail.extract_actions` answer, such as an event without an end or done words that are too long, SHALL be left out on its own; the todos and events around it SHALL still be requested. The answer SHALL have room for 2048 output tokens, and the model SHALL be asked to always list the events, none included.
 
-#### Scenario: MTR-053.a Answering at the web mail
-- **GIVEN** a mail whose address at `Proton Mail` the API gives, and a todo that follows it up
-- **WHEN** a user opens each
-- **THEN** each SHALL offer `Answer in Proton Mail` with that address, and no `Answer in your mail app`
+#### Scenario: MTR-049.a An event without an end, and done words that are too long
+- **GIVEN** a fake model that extracts a todo with done words of more than 40 characters, and an event on `2027-03-08` at `10:00` whose end, last day or todo is `null`
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo SHALL exist with its steps and without done words, and the event SHALL be on `2027-03-08` at `10:00`
 
-#### Scenario: MTR-053.b Answering without a web mail
-- **GIVEN** a mail without a web mail address, and a todo that follows it up
-- **WHEN** a user opens each
-- **THEN** each SHALL offer `Answer in your mail app`, a new message to the sender with the subject after `Re:`
+#### Scenario: MTR-049.b Room for the answer
+- **WHEN** `mail-sweep` asks `mail.extract_actions` about a mail with thinking off
+- **THEN** the request SHALL allow 2048 output tokens, and its output schema SHALL require `events`
+
+### Requirement: MTR-050 A reminder of an appointment
+`mail.extract_actions` SHALL be asked to list an appointment also when the mail only reminds of it, and, at `Only clear requests`, to make a todo of a reminder that asks the reader to bring, fill in or prepare something. A todo that prepares for an event the calendar already holds with a todo, from an earlier mail or paper, SHALL NOT be made again; the reminder is linked to that event (EVT-015).
+
+#### Scenario: MTR-050.a The eval set covers reminders
+- **WHEN** a developer runs the harness for `mail.extract_actions`
+- **THEN** its eval set SHALL hold, in Dutch and in English, a synthetic reminder with something to bring that needs both a todo and an event
+
+#### Scenario: MTR-050.b A reminder asks for nothing twice
+- **GIVEN** the mail `Booked`, which gave the event `Appointment at Example Physio` and its todo `Bring the intake form`
+- **WHEN** the reminder of it, for which a fake model extracts the same event and a todo that prepares for it, is swept
+- **THEN** there SHALL be one event, following up both mails, and one todo
+
+### Requirement: MTR-051 An action mail that got no todo
+An `action` mail that never got a todo SHALL be mail for reading (MTR-021): in `for_reading` until a user puts it away, and never put away unseen.
+
+#### Scenario: MTR-051.a For reading, then put away
+- **GIVEN** a mail triaged `action` for which a fake model extracts no todos
+- **WHEN** the Mail API opens it, a user puts it away, and it is opened again
+- **THEN** it SHALL first be in `for_reading`, and then in `put_away`
+
+### Requirement: MTR-052 A todo made from a mail brings its events
+When a user presses `Make a todo from this` (MTR-033) on a mail without an event, the events of the answer SHALL be requested too (MTR-031). Undo SHALL remove them with the todo.
+
+#### Scenario: MTR-052.a With its event, and undone
+- **GIVEN** the `action` mail `Reminder: your appointment on Monday 8 March` without a todo or an event, and a fake model that now extracts the todo `Bring the intake form` and an event on `2027-03-08` at `10:00`
+- **WHEN** a user presses `Make a todo from this`, and then Undo
+- **THEN** the todo and the event, linked to each other, SHALL first follow up the mail, and then neither SHALL
+
+### Requirement: MTR-053 A mail that could not be read for todos
+When `mail.extract_actions` gives no usable answer (LLM-015), it SHALL be asked once more in the same run. When that answer is not usable either, the mail SHALL keep that it could not be read. Where `Make a todo from this` is offered, the opened mail SHALL say why it has no todo: it asks nothing, it seems to need the user but no todo was found, what it asks could not be read, or todos from mail are off in its area.
+
+#### Scenario: MTR-053.a Asked again
+- **GIVEN** an `action` mail and a fake model whose first answer about its todos is not usable and whose second names a todo and an event
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo and the event SHALL exist
+
+#### Scenario: MTR-053.b Not read, and it says so
+- **GIVEN** an `action` mail and a fake model whose first two answers about its todos are not usable
+- **WHEN** `mail-sweep` runs twice, and the Mail API opens the mail
+- **THEN** the model SHALL have been asked twice in all, and the mail SHALL be in `for_reading`, say that what it asks could not be read, and offer `Make a todo from this`
+
+#### Scenario: MTR-053.c Why an action mail has no todo
+- **GIVEN** an `action` mail for which a fake model extracts no todos, and one in an area with `Todos from mail` at `Never`
+- **WHEN** the Mail API opens them
+- **THEN** the first SHALL say that it seems to need the user but no todo was found, and the second that todos from mail are off
 
 ### Requirement: MTR-054 When, where and what to copy
 `mail.extract_actions` SHALL be asked, for each todo, for a why line that says when and where to do it, and for up to 5 values to copy, each with a label. A value SHALL be kept only when the mail holds it, white space aside; any other SHALL be left out on its own.
@@ -719,3 +764,16 @@ An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer i
 - **GIVEN** the same mail, and a fake model that also gives the value `Reference` `2026-99-0000`, which the mail does not hold
 - **WHEN** `mail-sweep` runs
 - **THEN** the todo SHALL keep the other values, and SHALL NOT keep `2026-99-0000`
+
+### Requirement: MTR-058 Answering a mail
+An opened mail, and an opened todo that follows up a mail, SHALL offer `Answer in <web mail>`, which finds the mail there, when the API gives that address, and otherwise `Answer in your mail app`, which starts a new message to its sender.
+
+#### Scenario: MTR-058.a Answering at the web mail
+- **GIVEN** a mail whose address at `Proton Mail` the API gives, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in Proton Mail` with that address, and no `Answer in your mail app`
+
+#### Scenario: MTR-058.b Answering without a web mail
+- **GIVEN** a mail without a web mail address, and a todo that follows it up
+- **WHEN** a user opens each
+- **THEN** each SHALL offer `Answer in your mail app`, a new message to the sender with the subject after `Re:`

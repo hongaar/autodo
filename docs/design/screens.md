@@ -32,8 +32,9 @@ These came out of the owner's feedback and apply everywhere.
   autodo asked and your answer are a step each. On a payment and a subscription a line above the steps says where it is. Days in a step read as days ("put it off until 17 December 2026").
 - **Improve this.** The row above What happened, closed too, on whatever can be put right: a todo, a mail, a paper and a
   subscription. Each correction is an underlined line with a smaller line under it that says what comes of it: "Move to
-  another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Not a subscription" and "It has
-  stopped" on a subscription. A payment has none: its area is its account's, and its category has its own "Change".
+  another area" on a mail; "Move" and "Remove" on a paper, or until when it is kept; "Give it another name", "Not a
+  subscription" and "It has stopped" on a subscription. A payment has none: its area is its account's, and its category
+  opens from its own button.
 - **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
   words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
   all as words, the find field on top of the page.
@@ -209,22 +210,28 @@ It is a child of Today, not a place.
   right there, such as "Compare offers"), then Contract when a contract set its terms (Kind, Fixed until,
   Notice, After that, Phone paid off, where they came from, which todos come, "Change the contract"), else
   Dates (Renews on, Cancel by, where they came from, whether a todo comes, "Set the dates"), For,
-  the latest four Payments with a rise marked Up, Related (its contract), "Improve this" with "Not a
-  subscription" and "It has stopped" ("I can't cancel anything for you"), and What happened (its area, when it was found). Each answer leaves a line with Undo.
+  the latest four Payments with a rise marked Up, Related (its contract), "Improve this" with "Give it another
+  name", "Not a subscription" and "It has stopped" ("I can't cancel anything for you"), and What happened (its area, when it was found). Each answer leaves a line with Undo.
+  Another name shows everywhere, also on its payments; its sheet then says "Paid to <the bank's name>".
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
-- Beside "In and out" a round filter button (funnel icon) lists "Every category" and this month's categories
-  with their amounts. A chosen category shows as a highlighted chip with × under the heading, with what went out
+- Beside "In and out" a round filter button (funnel icon) lists "Every category", this month's categories
+  with their amounts and last "Not sorted yet". It is always there, also before anything went out. A chosen category shows as a highlighted chip with × under the heading, with what went out
   on it this month, what is usual, its limit, and "Set a monthly limit" or "Change the limit" (an amount per
   calendar month for one area; "No limit" removes it). A category in more than one area asks to pick an area
   first. On a phone the account picker moves to its own line when the heading line is full.
-- "In and out": rows with who, date, category, what it was matched to, amount. "On Today" when it has a card. A payment
+- "In and out": rows with who, date, category, what it was matched to, how often it comes back, amount. A row that needs no
+  paper says nothing about papers. "On Today" when it has a card. A payment
   that could pay one paper says "Could be: <paper>" with Confirm (solid ink) and Not this on its row; with more,
   "2 papers could fit". A press leaves a stamped line with Undo on the row.
-- An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
+- An opened payment shows the amount, its state (Matched, Needs you, No paper yet; nothing when it needs no
+  paper), In short why, the
   question about it, answered right there, "Could it be?" (each possible paper with Confirm and Not this),
-  "What the bank says", Related (the papers it pays), "Match a paper" while it pays none, Category (its
-  category, why it is there, and "Change": a list of every category and "Or a new category"; a pick moves every
-  payment to that name, with Undo), and What happened (its area and folder first).
+  "What the bank says", Related (the papers it pays), "Match a paper" while it pays none, Category (a pill
+  with its category, or "Pick a category", and why it is there under it; the pill opens a card with every category
+  as small pills, a dashed "New category" among them, and "Not spending" apart; a pick moves every payment to that
+  name, with Undo), and What happened (its area and folder first).
+- In short on a payment that needs no paper says the first that applies: that it comes back and when next, how many
+  payments went to that name that month and their total, or when the last one was. With nothing to say it is not there.
 - "Match a paper" lists open bills and receipts in the payment's currency from every area, the same amount
   first (marked "Same amount") and then the closest date, with "Narrow by name". One press links it, with Undo.
   Not this means the paper is never suggested for that payment again.

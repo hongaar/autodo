@@ -12,7 +12,7 @@ function state() {
   return document.querySelector("[data-mail-state]");
 }
 
-spec(["MTR-024.a", "MTR-053.a"], "reading a mail and putting it away", async () => {
+spec(["MTR-024.a", "MTR-058.a"], "reading a mail and putting it away", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail" />);
   await waitFor(() => expect(state()).toHaveTextContent("4 mails need you. 2 are for reading"));

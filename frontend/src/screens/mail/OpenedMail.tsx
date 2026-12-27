@@ -326,7 +326,7 @@ export function OpenedMail({
             </p>
           ) : (
             <p className={styles.make}>
-              <span>{t(data.folder === "needs_you" ? "mail.make.why.needs_you" : "mail.make.why")}</span>
+              <span>{t(`mail.make.why.${data.no_todo}`)}</span>
               <button type="button" className={styles.makeLink} onClick={() => void makeTodo()}>
                 {t("mail.make")}
               </button>

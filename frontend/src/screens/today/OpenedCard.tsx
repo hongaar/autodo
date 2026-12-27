@@ -64,7 +64,7 @@ function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefi
   return [written ?? found, writing];
 }
 
-/** Related (#323): the items it came from, and opening and answering its mail (MTR-026, MTR-053). */
+/** Related (#323): the items it came from, and opening and answering its mail (MTR-026, MTR-058). */
 function related(
   t: (key: string, vars?: Record<string, string>) => string,
   sources: Link[],

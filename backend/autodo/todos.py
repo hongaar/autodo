@@ -308,10 +308,10 @@ class TodoService:
         if sub is not None and kind == wd.SWITCH:
             contracts = self.instance.subscriptions.contracts(sub)
             if contracts:
-                return Choice(kind, sub.name, "contract", ("document", contracts[0]))
+                return Choice(kind, sub.called, "contract", ("document", contracts[0]))
         if sub is not None:
             look = "payments" if todo.source == wd.FROM_SUBSCRIPTIONS else "subscription"
-            return Choice(kind, sub.name, look, (SUBSCRIPTION, sub.item_id))
+            return Choice(kind, sub.called, look, (SUBSCRIPTION, sub.item_id))
         name = paper.title if paper is not None else todo.title.partition(": ")[2]
         return Choice(kind, name or todo.title, "contract", paper and ("document", paper.id))
 

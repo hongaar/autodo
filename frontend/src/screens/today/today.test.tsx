@@ -321,7 +321,7 @@ spec(["BRF-025.e"], "the mail opened from its card and from Mail shows the same 
   }
 });
 
-spec(["BRF-019.a", "MTR-053.a"], "the mail it came from, inside the todo", async () => {
+spec(["BRF-019.a", "MTR-058.a"], "the mail it came from, inside the todo", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();

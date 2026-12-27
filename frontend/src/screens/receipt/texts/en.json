@@ -92,6 +92,8 @@
   "receipt.line.subscription_stop.other": "Noted that {count} subscriptions stopped.",
   "receipt.line.subscription_set_dates.one": "Noted when {title} renews.",
   "receipt.line.subscription_set_dates.other": "Noted when {count} subscriptions renew.",
+  "receipt.line.subscription_rename.one": "Gave {title} another name.",
+  "receipt.line.subscription_rename.other": "Gave {count} subscriptions another name.",
   "receipt.line.subscription_set_terms.one": "Changed the terms of the contract {title}.",
   "receipt.line.subscription_set_terms.other": "Changed the terms of {count} contracts.",
   "receipt.line.category_place.one": "Put new payments in categories.",
