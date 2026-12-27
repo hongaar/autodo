@@ -447,7 +447,7 @@ class MoneyView:
                 for link in mine
                 if link.state == PROPOSED and (found := documents.get(link.document)) is not None
             )
-            key = group_key(t.counterparty, t.counterparty_iban) if t.amount_minor < 0 else None
+            key = group_key(t.payee, t.payee_iban) if t.amount_minor < 0 else None
             every = plans.get((t.account_id, key or "", t.currency))
             cat, why = placed.get(t.item_id, (None, None))
             rows.append(Row(t, state, document, on_today, maybe, every, cat, why))
@@ -533,7 +533,7 @@ class MoneyView:
         choices = () if papers else self.choices(transaction)
         plan = None
         if row.placed is not None and row.placed.source == "plan":
-            key = group_key(transaction.counterparty, transaction.counterparty_iban)
+            key = group_key(transaction.payee, transaction.payee_iban)
             plan = next(
                 (
                     s.name

@@ -950,7 +950,12 @@ class Instance:
 
             def work() -> str:
                 if self.options.builtin_modules:
-                    found = (self.subscriptions.check(), self.banks.check(), self.deadlines.check())
+                    found = (
+                        self.subscriptions.check(),
+                        self.categories.check(),
+                        self.banks.check(),
+                        self.deadlines.check(),
+                    )
                     return "; ".join(found)
                 return self.deadlines.check()
 

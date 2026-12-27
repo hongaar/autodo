@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, and_, func, insert, or_, select, update
+from sqlalchemy import Row, and_, exists, func, insert, or_, select, update
 
 from autodo.adapters.sqlite import tables as t
+from autodo.core.ledger.payees import payee
 from autodo.ports.ledger import Account, Trace, Transaction
 from autodo.ports.statements import Entry, Statement
 from autodo.ports.store import Attribution
@@ -43,6 +44,13 @@ class KnownEntry:
 def _transaction(m: Any) -> Transaction:
     booked = _day(m["booked"])
     assert booked is not None  # noqa: S101 - the column is NOT NULL
+    who = payee(
+        m["counterparty"],
+        m["counterparty_iban"],
+        str(m["description"]),
+        str(m["own_iban"]),
+        bool(m["own_iban_shared"]),
+    )
     return Transaction(
         int(m["item_id"]),
         int(m["account_id"]),
@@ -55,7 +63,32 @@ def _transaction(m: Any) -> Transaction:
         m["counterparty_iban"],
         str(m["description"]),
         m["bank_ref"],
+        who.name,
+        who.iban,
     )
+
+
+def own_account() -> tuple[Any, Any]:
+    """The columns the payee is read with: the IBAN of the account a transaction is on, and
+    whether another account has it too, in another currency (LED-031)."""
+    mine, other = t.bank_account.alias("own_account"), t.bank_account.alias("other_account")
+    iban = (
+        select(mine.c.iban)
+        .where(mine.c.id == t.bank_transaction.c.account_id)
+        .correlate(t.bank_transaction)
+        .scalar_subquery()
+    )
+    shared = (
+        exists()
+        .where(
+            mine.c.id == t.bank_transaction.c.account_id,
+            other.c.iban == mine.c.iban,
+            other.c.id != mine.c.id,
+            other.c.deleted_at.is_(None),
+        )
+        .correlate(t.bank_transaction)
+    )
+    return iban.label("own_iban"), shared.label("own_iban_shared")
 
 
 class LedgerStoreMixin:
@@ -103,7 +136,7 @@ class LedgerStoreMixin:
 
     def _live_transactions(self) -> Any:
         return (
-            select(t.bank_transaction, t.item.c.scope_id)
+            select(t.bank_transaction, t.item.c.scope_id, *own_account())
             .join(t.item, t.item.c.id == t.bank_transaction.c.item_id)
             .where(t.item.c.deleted_at.is_(None))
         )
@@ -294,6 +327,7 @@ class LedgerStoreMixin:
             select(
                 t.bank_transaction,
                 t.item.c.scope_id,
+                *own_account(),
                 s.c.statement_id,
                 s.c.filename,
                 s.c.object_sha,
