@@ -167,7 +167,7 @@ class Component extends DCLogic {
     const row = (label, kind, where, out) => ({ label, where, paper: kind === 'paper', mail: kind === 'mail', reply: kind === 'reply', plain: false, out: !!out, inside: !out });
     const rows = m.attach.map((l) => row(l.replace(/, in Papers$/, ''), 'paper', 'Papers'));
     if (webmail !== 'None') rows.push(row('Open in ' + webmail, 'mail', '', true));
-    rows.push(row('Answer in your mail app', 'reply', '', true));
+    rows.push(row('Answer in ' + (webmail !== 'None' ? webmail : 'your mail app'), 'reply', '', true));
     return rows;
   }
   block(b) {

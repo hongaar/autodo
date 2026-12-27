@@ -13,6 +13,7 @@ import {
   FootAction,
   InShort,
   MailText,
+  mailRows,
   PLACE_ICON,
   Related,
   type RelatedItem,
@@ -65,7 +66,7 @@ function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefi
   return [written ?? found, writing];
 }
 
-/** Related (#323): the items it came from, the mail on the web, and answering in the mail app. */
+/** Related (#323): the items it came from, and opening and answering its mail (MTR-026, MTR-058). */
 function related(
   t: (key: string, vars?: Record<string, string>) => string,
   sources: Link[],
@@ -78,22 +79,9 @@ function related(
     where: t(`place.${s.place}`),
     to: placePath(s.place, s.id),
   }));
-  if (mail?.webmail) {
-    items.push({
-      key: "webmail",
-      icon: "envelope-simple",
-      label: t("side.webmail", { name: mail.webmail.name }),
-      href: mail.webmail.url,
-    });
-  }
   if (mail) {
     const subject = /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`;
-    items.push({
-      key: "answer",
-      icon: "arrow-bend-up-left",
-      label: t("side.answer"),
-      href: `mailto:${mail.address}?subject=${encodeURIComponent(subject)}`,
-    });
+    items.push(...mailRows(t, mail.webmail, `mailto:${mail.address}?subject=${encodeURIComponent(subject)}`));
   }
   return items;
 }

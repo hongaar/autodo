@@ -186,6 +186,24 @@ export interface RelatedItem {
   current?: boolean;
 }
 
+/**
+ * The Related rows that lead a mail out of the app: finding it at its web mail, and answering it. An answer starts
+ * at the web mail too, since a new message from a `mailto:` link holds no quote and no thread (MTR-058).
+ */
+export function mailRows(
+  t: (key: string, vars?: Record<string, string>) => string,
+  webmail: { name: string; url: string } | null,
+  newMessage: string,
+): RelatedItem[] {
+  if (!webmail)
+    return [{ key: "answer", icon: "arrow-bend-up-left", label: t("side.answer"), href: newMessage }];
+  const { name, url } = webmail;
+  return [
+    { key: "webmail", icon: "envelope-simple", label: t("side.webmail", { name }), href: url },
+    { key: "answer", icon: "arrow-bend-up-left", label: t("side.answer.web", { name }), href: url },
+  ];
+}
+
 /** The items that go with this one, one row each with its icon; `label` names them otherwise ("Where I got this"). */
 export function Related({ items, label }: { items: RelatedItem[]; label?: string }) {
   const t = useT();

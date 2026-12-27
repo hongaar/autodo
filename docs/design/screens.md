@@ -84,7 +84,7 @@ These came out of the owner's feedback and apply everywhere.
 - Top to bottom: what kind of thing it is and its area and the title (beside the close button on a wide
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
-  "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in your mail app"), and
+  "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in Proton Mail" (or "in your mail app")), and
   the tinted block at the end: "Improve this", or "This isn't for me" on a todo that isn't from a mail, and What happened.
 - Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
   ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
@@ -129,7 +129,7 @@ It is a child of Today, not a place.
   the events it made, each with its day, time and place, a Maybe with Keep and Not right, a past one dimmed, a
   cancelled one struck through, each opening in Calendar in its week; "The
   mail"; "Related" (attachments that link to Papers, "Open in Proton Mail" or Gmail when the mailbox names its
-  web mail, and "Answer in your mail app"); and What happened. Its bar says "I put it away when its
+  web mail, and "Answer in Proton Mail" (or "in your mail app")); and What happened. Its bar says "I put it away when its
   todos are done." while it has todos, and that is what happens, also to a mail for reading; a todo turned down
   leaves the mail in For reading.
 - With more than one area, an opened mail has "Move to another area" in "Improve this". Pressed, its words stay where they are, the line

@@ -141,7 +141,10 @@ export const mock: Mocks<Endpoints> = {
       questions: worldQuestions("mail", m.id),
       asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
-      webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
+      webmail: {
+        name: "Proton Mail" as const,
+        url: `https://mail.proton.me/u/0/all-mail#begin=${Date.parse(m.at) / 1000 - 1}&end=${Date.parse(m.at) / 1000 + 1}`,
+      },
       attachments: m.attachments,
       where: { where: m.where, why: m.why, labels: [], moved_to: null },
       can_put_away: folder === "for_reading",

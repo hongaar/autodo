@@ -267,6 +267,7 @@
   "side.question": "Een vraag voor jou",
   "side.webmail": "Open in {name}",
   "side.answer": "Beantwoord in je mailapp",
+  "side.answer.web": "Beantwoord in {name}",
   "action.three_days": "Over drie dagen",
   "side.change": "Verbeter dit",
   "sort.noise": "Opgeborgen",

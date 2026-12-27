@@ -1538,7 +1538,7 @@
     },
     "BRF-019.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::the mail it came from, inside the todo": "ada91445a7de1711",
+        "frontend/src/screens/today/today.test.tsx::the mail it came from, inside the todo": "753348fdff6b35b7",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_shows_the_mail_it_came_from": "deef0958c9fb7697"
       },
       "text": "c828e70311f99f44"
@@ -7015,7 +7015,7 @@
     },
     "MTR-024.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "b2977db0f092fd34",
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "245bbf2ca4214d45",
         "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9bda7c1ea32e4eec",
         "tests/integration/test_mail_waiting.py::test_waiting_mail_over_the_api": "9002840f691516d9"
       },
@@ -7042,9 +7042,9 @@
     },
     "MTR-026.a": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_opened_in_proton_mail": "2bfa2ad9813ff513"
+        "tests/integration/web_api/test_mail_api.py::test_opened_in_proton_mail": "3d69b1e5b03acf98"
       },
-      "text": "429f91d34e549084"
+      "text": "40b1f070f91f492d"
     },
     "MTR-026.b": {
       "tests": {
@@ -7054,13 +7054,13 @@
     },
     "MTR-026.c": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_no_web_mail_no_address": "14b08f6d8578e5a1"
+        "tests/integration/web_api/test_mail_api.py::test_no_web_mail_no_address": "6d89069b1189ea13"
       },
-      "text": "32e01ce17a11e61a"
+      "text": "e66bda598d6f1e98"
     },
     "MTR-027.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_shops_mail_reads_well": "c9d1feb8671328a2"
+        "tests/e2e/whole/test_daily.py::test_a_shops_mail_reads_well": "3dd3c8ac82c51e87"
       },
       "text": "95077567f74a201d"
     },
@@ -7477,6 +7477,19 @@
         "tests/integration/test_event_sources.py::test_no_such_time_zone": "fc218fddabec9d89"
       },
       "text": "a8f43ca8adcea082"
+    },
+    "MTR-058.a": {
+      "tests": {
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "245bbf2ca4214d45",
+        "frontend/src/screens/today/today.test.tsx::the mail it came from, inside the todo": "753348fdff6b35b7"
+      },
+      "text": "1835b0f728d29648"
+    },
+    "MTR-058.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "adc97dcc2dccaadf"
+      },
+      "text": "f543fac4ee7b619c"
     },
     "NW-001.a": {
       "tests": {

@@ -12,7 +12,7 @@ function state() {
   return document.querySelector("[data-mail-state]");
 }
 
-spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
+spec(["MTR-024.a", "MTR-058.a"], "reading a mail and putting it away", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/mail" />);
   await waitFor(() => expect(state()).toHaveTextContent("4 mails need you. 2 are for reading"));
@@ -21,10 +21,12 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   const letter = await screen.findByText(/The museum trip is on 17 December/);
   await user.click(letter);
   const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
-  expect(within(opened).getByRole("link", { name: /Answer in your mail app/ })).toHaveAttribute(
-    "href",
-    expect.stringMatching(/^mailto:.*\?subject=Re%3A%20Weekly%20letter/),
-  );
+  for (const name of [/Open in Proton Mail/, /Answer in Proton Mail/])
+    expect(within(opened).getByRole("link", { name })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^https:\/\/mail\.proton\.me\/u\/0\/all-mail#begin=\d+&end=\d+$/),
+    );
+  expect(within(opened).queryByRole("link", { name: /Answer in your mail app/ })).toBeNull();
   await user.click(within(opened).getByRole("button", { name: "Put it away" }));
   const line = await screen.findByRole("status");
   expect(line).toHaveTextContent("De Regenboog: Weekly letter, group 5.");

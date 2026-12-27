@@ -148,7 +148,7 @@ class Component extends DCLogic {
     const row = (label, kind, where, out) => ({ label, where, paper: kind === 'paper', mail: kind === 'mail', reply: kind === 'reply', plain: kind === 'plain', out: !!out, inside: !out });
     const paper = (l) => l.replace(/, in Papers$/, '');
     const rows = [...(c.mail ? c.mail.attach : []), ...c.sources].map((l) => (/in Papers$/.test(l) ? row(paper(l), 'paper', 'Papers') : row(l, 'plain', '')));
-    if (c.mail) rows.push(row('Open in Proton Mail', 'mail', '', true), row('Answer in your mail app', 'reply', '', true));
+    if (c.mail) rows.push(row('Open in Proton Mail', 'mail', '', true), row('Answer in Proton Mail', 'reply', '', true));
     return rows;
   }
   block(b) {

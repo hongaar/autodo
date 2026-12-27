@@ -321,7 +321,7 @@ spec(["BRF-025.e"], "the mail opened from its card and from Mail shows the same 
   }
 });
 
-spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {
+spec(["BRF-019.a", "MTR-058.a"], "the mail it came from, inside the todo", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();
@@ -332,10 +332,11 @@ spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {
   expect(within(mail).getByText("Dear parents,")).toBeInTheDocument();
   expect(within(mail).queryByText(/Kind regards/)).toBeNull();
   expect(opened.querySelector('a[href="/mail/beer"]')).toBeNull();
-  expect(within(opened).getByRole("link", { name: /Answer in your mail app/ })).toHaveAttribute(
+  expect(within(opened).getByRole("link", { name: /Answer in Proton Mail/ })).toHaveAttribute(
     "href",
-    expect.stringMatching(/^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027/),
+    expect.stringMatching(/^https:\/\/mail\.proton\.me\/u\/0\/all-mail#begin=\d+&end=\d+$/),
   );
+  expect(within(opened).queryByRole("link", { name: /Answer in your mail app/ })).toBeNull();
   await user.click(within(mail).getByRole("button", { name: "Show the whole mail" }));
   expect(within(mail).getByText(/Kind regards/)).toBeInTheDocument();
 });

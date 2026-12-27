@@ -16,6 +16,7 @@ import {
   Improve,
   InShort,
   MailText,
+  mailRows,
   Related,
   type RelatedItem,
   Section,
@@ -255,17 +256,7 @@ export function OpenedMail({
       where: a.paper ? t("place.papers") : undefined,
       to: a.paper ? placePath("papers", a.paper) : undefined,
     })),
-    ...(data.webmail
-      ? [
-          {
-            key: "webmail",
-            icon: "envelope-simple" as const,
-            label: t("side.webmail", { name: data.webmail.name }),
-            href: data.webmail.url,
-          },
-        ]
-      : []),
-    { key: "answer", icon: "arrow-bend-up-left", label: t("side.answer"), href: reply },
+    ...mailRows(t, data.webmail, reply),
   ];
   return (
     <Opened

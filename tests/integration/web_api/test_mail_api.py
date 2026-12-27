@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -476,12 +476,12 @@ def _webmail(m: Mail, webmail: str) -> None:
 @pytest.mark.spec("MTR-026.a")
 def test_opened_in_proton_mail(m: Mail) -> None:
     _webmail(m, "proton")
-    m.t.deliver("Proton", headers={"X-Pm-Internal-Id": "m1-proton=="})
+    m.t.deliver("Proton", internal_date=datetime(2026, 12, 9, 7, 30, 15, tzinfo=UTC))
     m.t.sweep()
     found = m.client.get(f"/api/mail/{m.id('Proton')}").json()
     assert found["webmail"] == {
         "name": "Proton Mail",
-        "url": "https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D",
+        "url": "https://mail.proton.me/u/0/all-mail#begin=1796801414&end=1796801416",
     }
 
 
@@ -505,10 +505,10 @@ def test_no_web_mail_no_address(m: Mail) -> None:
     m.t.deliver("Plain")
     m.t.sweep()
     assert m.client.get(f"/api/mail/{m.id('Plain')}").json()["webmail"] is None
-    _webmail(m, "proton")
-    m.t.deliver("No Proton id")
+    _webmail(m, "gmail")
+    m.t.deliver("No Message-ID", message_id=None)
     m.t.sweep()
-    assert m.client.get(f"/api/mail/{m.id('No Proton id')}").json()["webmail"] is None
+    assert m.client.get(f"/api/mail/{m.id('No Message-ID')}").json()["webmail"] is None
 
 
 def test_labels_and_folder_are_in_where(m: Mail) -> None:

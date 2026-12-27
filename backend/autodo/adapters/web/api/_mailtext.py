@@ -6,13 +6,15 @@ from email.utils import parseaddr
 from urllib.parse import quote
 
 from autodo.adapters.web.api.contracts._common import Block, FromMail, Run, Webmail
-from autodo.core.mail import parse
 from autodo.find import sender_name
 from autodo.instance import Instance
 from autodo.mail import MailView
 
-PROTON = "https://mail.proton.me/u/0/all-mail/"
-"""A message in Proton Mail on the web, by its Proton id (``X-Pm-Internal-Id``, MTR-026.a)."""
+PROTON = "https://mail.proton.me/u/0/all-mail"
+"""Proton Mail on the web; a mail is found by the second it arrived (MTR-026.a).
+
+No address opens the mail itself: with conversations grouped, Proton Mail wants a conversation's
+id, and Bridge gives only the mail's (``X-Pm-Internal-Id``)."""
 GMAIL = "https://mail.google.com/mail/"
 """Gmail on the web; a message is found by its Message-ID (MTR-026.b)."""
 
@@ -24,11 +26,10 @@ def sender(raw: str) -> tuple[str, str]:
 
 def webmail(view: MailView, instance: Instance) -> Webmail | None:
     """The address that opens the mail in its mailbox's web mail (MTR-026)."""
-    if view.webmail == "proton":
-        found = parse.header(instance.mail.raw(view.mail.item_id), "X-Pm-Internal-Id")
-        if found:
-            return Webmail(name="Proton Mail", url=PROTON + quote(found, safe=""))
-    elif view.webmail == "gmail" and view.mail.message_id:
+    if view.webmail == "proton" and view.mail.internal_date:
+        at = int(view.mail.internal_date.timestamp())
+        return Webmail(name="Proton Mail", url=f"{PROTON}#begin={at - 1}&end={at + 1}")
+    if view.webmail == "gmail" and view.mail.message_id:
         message_id = view.mail.message_id.strip().removeprefix("<").removesuffix(">")
         return Webmail(
             name="Gmail",
