@@ -682,7 +682,14 @@ After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the 
 - **WHEN** a user presses `Nothing, put it away`, and then Undo
 - **THEN** the opened mail SHALL close without an error, one stamped line SHALL say `Put away. I'll put mail like it away too.` with Undo, and after Undo the line SHALL be gone and the mail SHALL ask its question again
 
-<<<<<<< HEAD
+### Requirement: MTR-048 Put it away from the card
+Each mail listed under `For reading` SHALL have `Put it away` on its card, which puts it away as on the opened mail (MTR-023), with the same stamped line and Undo, and without opening the mail. A mail that is open beside the list SHALL stay open when another one is put away. No other folder SHALL have the button.
+
+#### Scenario: MTR-048.a Put away without opening it
+- **GIVEN** the synthetic world
+- **WHEN** a user opens Mail, picks `For reading` and presses `Put it away` on the card of `Weekly letter, group 5`
+- **THEN** that mail SHALL leave the list without having been opened, with a stamped line and Undo, the other mail SHALL still be listed, and pressing Undo SHALL list the mail under `For reading` again
+
 ### Requirement: MTR-054 When, where and what to copy
 `mail.extract_actions` SHALL be asked, for each todo, for a why line that says when and where to do it, and for up to 5 values to copy, each with a label. A value SHALL be kept only when the mail holds it, white space aside; any other SHALL be left out on its own.
 
@@ -699,12 +706,3 @@ After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the 
 - **GIVEN** the same mail, and a fake model that also gives the value `Reference` `2026-99-0000`, which the mail does not hold
 - **WHEN** `mail-sweep` runs
 - **THEN** the todo SHALL keep the other values, and SHALL NOT keep `2026-99-0000`
-=======
-### Requirement: MTR-048 Put it away from the card
-Each mail listed under `For reading` SHALL have `Put it away` on its card, which puts it away as on the opened mail (MTR-023), with the same stamped line and Undo, and without opening the mail. A mail that is open beside the list SHALL stay open when another one is put away. No other folder SHALL have the button.
-
-#### Scenario: MTR-048.a Put away without opening it
-- **GIVEN** the synthetic world
-- **WHEN** a user opens Mail, picks `For reading` and presses `Put it away` on the card of `Weekly letter, group 5`
-- **THEN** that mail SHALL leave the list without having been opened, with a stamped line and Undo, the other mail SHALL still be listed, and pressing Undo SHALL list the mail under `For reading` again
->>>>>>> 4c9f7fc344937bbaf52e7bc5676054259f625b9b
