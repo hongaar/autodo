@@ -18,7 +18,7 @@ from autodo.core import generations, health
 from autodo.core.health import CheckResult, HealthReport, SpaceReading, StorageObservation
 from autodo.core.jobs import JobFailed
 from autodo.core.redaction import redact
-from autodo.core.vault import VaultError
+from autodo.core.vault import Header, VaultError
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -151,12 +151,9 @@ class HealthService:
             try:
                 remote = cloud.backend()
                 names = remote.list(generations.VAULT_HEADER)
-                if (
-                    generations.VAULT_HEADER in names
-                    and remote.get(generations.VAULT_HEADER) != instance.vault.header_bytes()
-                ):
-                    header = generations.VAULT_HEADER
-                    problem = f"the {header} in {cloud.label()} differs from this vault's"
+                name = generations.VAULT_HEADER
+                if name in names and not self._unlocks_this_vault(remote.get(name)):
+                    problem = f"the {name} in {cloud.label()} differs from this vault's"
             except JobFailed as exc:
                 problem = str(exc)
                 expired = "sign in again" in problem
@@ -174,6 +171,12 @@ class HealthService:
                 mirror,
             )
         )
+
+    def _unlocks_this_vault(self, header: bytes) -> bool:
+        try:
+            return Header.from_bytes(header).unlocks_like(self.instance.vault.header())
+        except VaultError:
+            return False
 
     def _same_as_sync(self, problem: str | None) -> bool:
         """Whether ``problem`` is the error the latest ``sync`` run failed with (HLT-013)."""
