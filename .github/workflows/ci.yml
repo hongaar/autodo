@@ -136,7 +136,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Everything the tests download, in a cache of this job's own. setup-java's `cache: gradle` has one key per
+      # set of Gradle files, shared with android-test-build.yml, whose build has none of the test libraries.
+      # Robolectric fetches the Android it runs on into ~/.m2 itself.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: android-tests-${{ runner.os }}-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/**', 'android/gradle.properties') }}
+          restore-keys: android-tests-${{ runner.os }}-
 
       - run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 

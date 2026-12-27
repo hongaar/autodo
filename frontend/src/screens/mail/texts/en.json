@@ -27,8 +27,6 @@
   "mail.put_all.line.one": "{count} mail for reading put away.",
   "mail.put_all.line.other": "{count} mails for reading put away.",
   "error.has_card": "This mail has a todo on Today. It goes away when the todo is done.",
-  "mail.where.labelled": "labelled {labels}",
-  "mail.where.moved": "moved to {folder}",
   "mail.move": "Move to another area",
   "mail.move.its_paper": "its paper",
   "mail.move.its_papers": "its papers",

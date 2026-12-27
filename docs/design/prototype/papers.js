@@ -81,14 +81,14 @@ class Component extends DCLogic {
     const learn = { eneco: 'You moved the last Eneco bill here from Unsorted.', ns: 'You moved 2 NS summaries from Bills to Receipts.' };
     const lines = [viaMail ? { when: at('08:14'), who: 'autodo', what: 'took it from the ' + viaMail.replace(/^Mail from (.*), (.*)$/, "mail of $2 from $1") + '.' } : { when: at('10:02'), who: 'You', what: 'added it.' }];
     lines.push({ when: at('08:16'), who: 'autodo', what: 'read it: ' + p.fact + '.' });
-    const place = [p.area, p.folder, p.sub].filter(Boolean).join(', ');
-    lines.push({ when: at('08:16'), who: 'autodo', what: 'put it away in ' + place + '.', why: learn[p.id] || (p.filed || '').replace(/^[^.]*\.\s*/, ''), learned: !!learn[p.id], back: true });
+    const place = [p.folder, p.sub].filter(Boolean).join(' / ');
+    lines.push({ when: at('08:16'), who: 'autodo', what: 'put it away in the folder “' + place + '”.', why: learn[p.id] || (p.filed || '').replace(/^[^.]*\.\s*/, ''), learned: !!learn[p.id], back: true });
     if (paid) lines.push({ when: at('08:17'), who: 'autodo', what: 'matched it to the ' + paid.replace(/, in Money$/, '').replace(/^./, (c) => c.toLowerCase()) + '.', back: true });
     (p.todos || []).forEach((td) => lines.push({ when: at('08:17'), who: 'autodo', what: 'made the todo "' + td.title + '".', why: td.why }));
     (p.events || []).forEach((e) => lines.push({ when: at('08:17'), who: 'autodo', what: 'put "' + e.title + '" in your calendar.' }));
     (p.todos || []).forEach((td, i) => { const d = s.tdone[p.id + ':' + i]; if (d) lines.push({ when: 'Just now', who: 'You', what: 'marked "' + td.title + '" done.' }); });
     const mv = (s.moved || {})[p.id];
-    if (mv) lines.push({ when: 'Just now', who: 'You', what: 'moved it to ' + [mv.area, mv.folder, mv.sub].filter(Boolean).join(', ') + '.' });
+    if (mv) lines.push({ when: 'Just now', who: 'You', what: 'moved it to the folder “' + [mv.folder, mv.sub].filter(Boolean).join(' / ') + '”, in the area ' + mv.area + '.' });
     return lines;
   }
   eventVals(open, s) {
@@ -164,7 +164,7 @@ class Component extends DCLogic {
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closePaper: () => this.close(),
       openTitle: open ? open.title : '', openMeta: open ? open.folder + ' · ' + open.sub + ' · ' + open.area + ' · ' + open.date : '', openFrom: open ? open.from : '', openHead: open ? open.head : '', openBig: open ? open.big : '',
       openShort: open ? (open.short || '') : '', openFacts: open ? open.facts.map(([k, v]) => ({ k, v })) : [], openLinks: open ? open.links.map((label) => ({ label })) : [],
-      openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '', openFiled: open ? open.filed : '',
+      openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
       ...this.moving(s, open, ink, paper),
       ...this.todoVals(open, s)
     };
@@ -216,7 +216,7 @@ class Component extends DCLogic {
     const doneIt = (i, stamp, said) => this.put({ tdone: { ...s.tdone, [open.id + ':' + i]: { stamp, said } }, td: null });
     return {
       ...this.eventVals(open, s),
-      ...this.histVals(open ? 'paper:' + open.id : 'none', open ? this.history(open, s) : [], open ? open.filed : ''),
+      ...this.histVals(open ? 'paper:' + open.id : 'none', open ? this.history(open, s) : []),
       ...this.askVals(open ? 'paper:' + open.id : 'none', open ? open.ask : null, s),
       openHasTodos: todos.length > 0, todoHead: 'To do', paperView: !td, todoView: !!td,
       openTodos: todos.map((t, i) => { const d = (s.tdone || {})[open.id + ':' + i]; return { title: t.title, why: t.why, openLabel: t.detail || 'Show me how', laterTag: '', canLater: true, done: t.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', open: () => this.put({ td: i }), finish: () => doneIt(i, t.stamp, t.said), tomorrow: () => doneIt(i, 'Later', 'Back tomorrow: ' + lower(t.title) + '.'), threeDays: () => doneIt(i, 'Later', 'Back in three days: ' + lower(t.title) + '.'), nextWeek: () => doneIt(i, 'Later', 'Back next week: ' + lower(t.title) + '.'), undo: () => { const tdone = { ...s.tdone }; delete tdone[open.id + ':' + i]; this.put({ tdone }); } }; }),

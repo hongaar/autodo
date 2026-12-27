@@ -242,9 +242,9 @@ fetch every view on screen once.
 - **THEN** its card SHALL appear on Today without a reload and without a loading mark
 
 #### Scenario: UIX-032.b An open sheet stays
-- **GIVEN** Today with a card's sheet open and text typed in its answer field
+- **GIVEN** Today with a card's sheet open and `Improve this` opened in it
 - **WHEN** a change to Today is announced
-- **THEN** the sheet SHALL stay open with the typed text, and the cards behind it SHALL show the new answer
+- **THEN** the sheet SHALL stay open with `Improve this` open, and the cards behind it SHALL show the new answer
 
 #### Scenario: UIX-032.c Back after a break
 - **GIVEN** Mail open and its stream broken

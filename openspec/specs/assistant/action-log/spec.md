@@ -168,15 +168,31 @@ When a user approves, edits, rejects or undoes an action of the assistant, an ep
 - **THEN** `Household` SHALL get an episode `undone` naming the action
 
 ### Requirement: ACT-015 What happened to an item
-The history API SHALL give an item's steps, newest first, each with its time, who did it (`autodo` or a user), a
-code with its facts, and for autodo's steps its reason. The steps SHALL come from what autodo already keeps: how the
-item came in and its area, the item it was made from, its triage, the items made from it, the actions of the action
-log on it, and the audit events about it.
+The history API SHALL give an item's steps, newest first, each with its time, who did it (`autodo` or a user), a code
+with facts, and autodo's reason. They SHALL come from what autodo keeps: how and in which area the item came in, the
+item it was made from, its triage, the items made from it, the actions on it and the audit events about it. A step
+SHALL name the label or folder it is about. The triage step SHALL be what autodo itself decided or asked, a user's
+answer a step of that user.
 
 #### Scenario: ACT-015.a A mail's story
 - **GIVEN** a mail from `news@shop.example` that came in to `Household`, was triaged `fyi` with the reason `a newsletter`, and that `alex` put away
 - **WHEN** a user asks for its history
 - **THEN** it SHALL list `alex` putting it away, then autodo putting it in For reading with the reason `a newsletter`, then the mail coming in to `Household`
+
+#### Scenario: ACT-015.b autodo asked, you answered
+- **GIVEN** a mail autodo was not sure about, for which `alex` an hour later answered that it is for reading
+- **WHEN** a user asks for its history
+- **THEN** it SHALL list `alex` answering `fyi` at the time of the answer, and before that autodo asking, at the time it triaged the mail, and no step SHALL say autodo decided `fyi`
+
+#### Scenario: ACT-015.c The label and the folder by name
+- **GIVEN** a mail for reading that autodo labelled `Household` and moved to the mailbox folder `Archive`
+- **WHEN** a user asks for its history
+- **THEN** the labelling step SHALL name `Household` and the move step SHALL name `Archive`
+
+#### Scenario: ACT-015.d A paper you added
+- **GIVEN** a paper that `alex` added, which went in the folder `Bills / Energy` for a reason
+- **WHEN** a user opens What happened on the paper
+- **THEN** its first step SHALL name `alex`, the area, the folder `Bills / Energy` and the reason
 
 ### Requirement: ACT-016 A step learned from you
 A triage step SHALL be marked learned, with the number of examples, only when the area had examples of a user's
@@ -198,22 +214,30 @@ for that action alone while it can be undone (ACT-011), and an undo of that whil
 
 ### Requirement: ACT-018 What happened on a sheet
 The side sheet of a mail, a paper, a todo, a calendar event, a payment and a subscription SHALL end with one section
-"What happened", closed until the user opens it. Opened, it SHALL say where the item is now and why, and then show every step of its history, newest first. A learned step SHALL say so, and a
-step that offers Put it back SHALL have it there.
+"What happened", closed until the user opens it. Opened, it SHALL show every step of its history, newest first, under
+the day it happened on, with a time that several steps in a row share shown once. On a payment and a subscription it
+SHALL first say where the item is now. A learned step SHALL say so, and a step that offers Put it back SHALL have it
+there.
 
 #### Scenario: ACT-018.a What happened on a sheet
 - **GIVEN** the synthetic world with a mail that was triaged and put away
 - **WHEN** a user opens the mail, and then presses What happened
-- **THEN** the section SHALL first show only its name, and then SHALL say where the mail is, and show the put away first and every step of its history below it
+- **THEN** the section SHALL first show only its name, and then SHALL show the put away first and every step of its history below it, the last saying which area the mail came in to
+
+#### Scenario: ACT-018.b Days and times once
+- **GIVEN** an item with two steps at the same minute of one day, and one step on the day before
+- **WHEN** a user opens What happened
+- **THEN** the section SHALL have two days, the newest first, and SHALL show the time of the two steps once
 
 ### Requirement: ACT-019 Said once, in plain days
-In What happened, a step's reason that the place line already gives SHALL NOT be shown again, and a day in a step
-SHALL be written as a day in the user's language, not as an ISO date.
+In What happened, a reason that several steps share SHALL be shown on the oldest of them only, and not at all when a
+user's answer on the item already says it. A day in a step SHALL be written as a day in the user's language, not as
+an ISO date.
 
-#### Scenario: ACT-019.a The place line first, said once
-- **GIVEN** an item in `Household` triaged with the reason `A newsletter.`, and put off until `2026-12-17`
-- **WHEN** a user opens What happened
-- **THEN** the section SHALL start with the place line that gives the reason, SHALL show `A newsletter.` only once, and SHALL say the item was put off until December 17, 2026, not `2026-12-17`
+#### Scenario: ACT-019.a Said once
+- **GIVEN** a mail triaged with the reason `a newsletter`, which autodo then labelled and moved for the same reason, and a todo put off until `2026-12-17`
+- **WHEN** a user opens What happened of each
+- **THEN** `a newsletter` SHALL be shown once, on the triage step, and the todo's step SHALL say December 17, 2026, not `2026-12-17`
 
 ### Requirement: ACT-020 Counted since yesterday
 The receipt SHALL also count, per place, what the assistant applied since the start of yesterday and has not been put back. Under Mail each mail SHALL count once, and a todo SHALL NOT count. The summary of the receipt screen SHALL say those counts, while its tabs count every line listed.

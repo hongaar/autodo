@@ -53,7 +53,7 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     paper = opened.get_by_role("link", name=re.compile("^Renewal-2027.pdf"))
     expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Household. It is from De Kleine Beer")
+    expect(opened).to_contain_text("under Needs you. It is from De Kleine Beer")
     expect(
         opened.get_by_role("link", name=re.compile("Answer in your mail app"))
     ).to_have_attribute(
@@ -202,7 +202,7 @@ def test_the_shelf_by_year_and_just_in(world: World) -> None:
     expect(page.locator("[data-back]")).to_contain_text("Bills")
 
 
-@pytest.mark.spec("ARC-021.a")
+@pytest.mark.spec("ARC-021.a", "ACT-015.d")
 def test_a_paper_opened_and_corrected(world: World) -> None:
     page = world.open("/papers")
     page.locator('[data-folder="bills"]').click()
@@ -212,7 +212,10 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
     expect(opened).to_contain_text("142.10")
     expect(opened.get_by_role("link", name="Your bill for November")).to_be_visible()
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Household, Bills, Energy. It is matched to the direct debit")
+    first = opened.locator("[data-step]").last
+    expect(first).to_contain_text("You added it to your papers, in the area Household.")
+    expect(first).to_contain_text("It went in the folder “Bills / Energy”.")
+    expect(first).to_contain_text("It is matched to the direct debit")
     opened.get_by_role("button", name="Correct: Amount").click()
     field = opened.get_by_role("textbox", name="The right amount")
     field.fill("124.10")
@@ -235,9 +238,10 @@ def test_a_paper_moved_into_a_new_folder(world: World) -> None:
     picker.get_by_role("button", name="Move to Bills, Water").click()
     expect(opened.get_by_role("status")).to_contain_text("Moved to Bills, Water.")
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Household, Bills, Water.")
+    steps = opened.locator("[data-step]")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Water”.")
     opened.get_by_role("button", name="Undo").click()
-    expect(opened).to_contain_text("Household, Bills, Energy.")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Energy”.")
 
 
 @pytest.mark.spec("ARC-025.b")
@@ -288,9 +292,12 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     folders.get_by_role("button", name="Move to Receipts, Costs").click()
     expect(opened.get_by_role("status")).to_contain_text("Moved to Receipts, Costs.")
     opened.get_by_role("button", name="What happened").click()
-    expect(opened).to_contain_text("Business, Receipts, Costs.")
+    steps = opened.locator("[data-step]")
+    expect(steps.first).to_contain_text("moved it to the folder “Receipts / Costs”.")
+    area = "moved it from the area Household to the area Business."
+    expect(steps.filter(has_text=area).first).to_be_visible()
     opened.get_by_role("button", name="Undo").click()
-    expect(opened).to_contain_text("Business, Bills, Health.")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Health”.")
 
 
 @pytest.mark.spec("ARC-022.a")
@@ -356,7 +363,9 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
     paper.click()
     opened_paper = page.get_by_role("region", name="Eneco, bill for November")
     opened_paper.get_by_role("button", name="What happened").click()
-    expect(opened_paper).to_contain_text("Household, Bills, Energy.")
+    steps = opened_paper.locator("[data-step]")
+    expect(steps.first).to_contain_text("moved it to the folder “Bills / Energy”.")
+    expect(steps.nth(1)).to_contain_text("from the area Business to the area Household.")
 
 
 # ── Money ────────────────────────────────────────────────────────────────────────

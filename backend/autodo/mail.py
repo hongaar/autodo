@@ -2011,7 +2011,7 @@ class MailService:
         if found.category == category:
             return
         at = self.instance.attribution(f"user:{by}")
-        old = found.category or tr.REVIEW
+        old, was = found.category or tr.REVIEW, found.reason or ""
         found = dataclasses.replace(
             found,
             state=DONE,
@@ -2037,7 +2037,7 @@ class MailService:
                 at,
                 "mail-category",
                 "mail.category",
-                {"title": mail.subject, "old": old, "category": category},
+                {"title": mail.subject, "old": old, "category": category, "reason": was},
                 str(item_id),
             )
             action_ids = session.mail_action_ids(item_id)
