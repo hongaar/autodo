@@ -21,7 +21,7 @@ def ico(name, size=16):
 I_CHECK='check-circle'; I_CLOCK='alarm'; I_MAIL='envelope-simple'; I_PAPER='file-text'; I_SHORT='sparkle'
 I_HOW='signpost'; I_WITH='paperclip'; I_READ='eye'; I_TODO='check-circle'; I_ASK='question'; I_FOLDER='folder-simple'
 I_REPLY='arrow-bend-up-left'; I_NEXT='caret-right'; I_TEXT='article'; I_MONEY='coins'; I_GO='arrow-right'; I_LEARN='graduation-cap'
-I_CAL='calendar-blank'; I_ABOUT='user'; I_DOWN='caret-down'; I_CLOSE='x'; I_CAT='tag'; I_FILTER='funnel-simple'; I_TICKET='ticket'
+I_CAL='calendar-blank'; I_ABOUT='user'; I_DOWN='caret-down'; I_CLOSE='x'; I_CAT='tag'; I_FILTER='funnel-simple'; I_PLUS='plus'; I_TICKET='ticket'
 def sec(icon, text):
     """A section's label: always above its box, an icon and the words, the same everywhere (#323)."""
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
@@ -891,7 +891,13 @@ def reviewpart(panel):
         </div>
       </div>"""
 WHERE='<div data-where style="font-size: 14px; line-height: 1.42">{{openFiled}}</div>'
-SUBFIX='<sc-if value="{{subOpen}}" hint-placeholder-val="{{true}}">'+improve(correction("notSub", "Not a subscription", "I leave it out of what comes back.")+correction("stopSub", "It has stopped", "I can't cancel anything for you. Cancel it with them; I'll see when the payments stop."))+'</sc-if>'
+RENAME=('<sc-if value="{{notNaming}}" hint-placeholder-val="{{true}}">'+correction("startName", "Give it another name", "The bank's name is not always who you pay.")+'</sc-if>'
+  '<sc-if value="{{naming}}" hint-placeholder-val="{{false}}"><div data-sub-name style="display: flex; flex-direction: column; gap: 10px; padding: 8px 0 12px">'
+  '<label style="display: flex; flex-direction: column; gap: 4px; font-size: 15px">What do you call it?<input type="text" value="{{newName}}" onInput="{{setName}}" style="font-family: Fraunces, Georgia, serif; font-size: 16px; border: 2px solid {{ink}}; border-radius: 12px; padding: 8px 12px; min-height: 44px; box-sizing: border-box; background: transparent; color: inherit"></label>'
+  '<div style="font-size: 14px; line-height: 1.35">Leave it empty to use the bank\'s name again.</div>'
+  '<div style="display: flex; gap: 14px; align-items: center"><button onClick="{{saveName}}" style="background: {{act}}; color: {{actText}}; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Save</button>'
+  '<button onClick="{{stopName}}" style="background: transparent; color: {{ink}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button></div></div></sc-if>')
+SUBFIX='<sc-if value="{{subOpen}}" hint-placeholder-val="{{true}}">'+improve(RENAME+correction("notSub", "Not a subscription", "I leave it out of what comes back.")+correction("stopSub", "It has stopped", "I can't cancel anything for you. Cancel it with them; I'll see when the payments stop."))+'</sc-if>'
 def mailfix():
     """Move to another area (#322), in a mail's Improve this."""
     return improve(f"""<sc-if value="{{{{hasMailMoved}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -1506,7 +1512,7 @@ def moves(px):
               <sc-if value="{{{{m.needs}}}}" hint-placeholder-val="{{{{false}}}}">
                 <span style="{M}; font-size: 11px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">On Today</span>
               </sc-if>
-              <span style="font-size: {px-1}px; line-height: 1.3">{{{{m.what}}}}</span>
+              <sc-if value="{{{{m.hasWhat}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: {px-1}px; line-height: 1.3">{{{{m.what}}}}</span></sc-if>
             </span>
           </span>{ico(I_NEXT, 20)}
           </button>
@@ -1577,29 +1583,43 @@ def linkpart(panel):
       </div>
     </sc-if>"""
 def catpart(panel):
-    """A payment's category (#22): why it is there, and Change, which goes for every payment to that name."""
-    return f"""<div data-category style="display: flex; flex-direction: column; gap: 6px">
+    """A payment's category (#22): one pill with its name, why it is there under it, and the pill opens every category as
+    small pills in a card of its own. A pick goes for every payment to that name."""
+    pill = "min-height: 40px; box-sizing: border-box; border-radius: 999px; font-family: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 6px"
+    new = f'<sc-if value="{{{{cp.isNew}}}}" hint-placeholder-val="{{{{false}}}}"><span style="{M}; font-size: 10px; font-weight: 400">New</span></sc-if>'
+    picks = lambda rows: f"""<div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{{{{rows}}}}}" as="cp" hint-placeholder-count="8">
+              <button role="option" aria-selected="{{{{cp.on}}}}" onClick="{{{{cp.pick}}}}" style="{pill}; background: {{{{cp.bg}}}}; color: {{{{cp.fg}}}}; border: 2px solid {{{{cp.edge}}}}; padding: 6px 13px; font-weight: {{{{cp.weight}}}}">{{{{cp.name}}}}{new}</button>
+            </sc-for>"""
+    return f"""<div data-category style="display: flex; flex-direction: column; gap: 8px">
       {sec(I_CAT, "Category")}
-      <div style="display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">{{{{catName}}}}<sc-if value="{{{{catIsNew}}}}" hint-placeholder-val="{{{{false}}}}"><span style="{M}; font-size: 10px; font-weight: 400; border: 1px solid {{{{ink}}}}; padding: 1px 5px; border-radius: 4px">New</span></sc-if></div>
-      <div style="font-size: 15px; line-height: 1.4">{{{{catWhy}}}}</div>
+      <sc-if value="{{{{catShown}}}}" hint-placeholder-val="{{{{true}}}}">
+        <button data-category-pill aria-expanded="{{{{catPicking}}}}" onClick="{{{{toggleCat}}}}" style="{pill}; align-self: flex-start; min-height: 44px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; padding: 8px 12px 8px 16px; font-weight: 600; font-size: 16px">{{{{catName}}}}<sc-if value="{{{{catIsNew}}}}" hint-placeholder-val="{{{{false}}}}"><span style="{M}; font-size: 10px; font-weight: 400">New</span></sc-if><span aria-hidden="true" style="display: inline-flex; transition: transform .2s; transform: {{{{catTurn}}}}">{ico(I_DOWN, 16)}</span></button>
+      </sc-if>
       <sc-if value="{{{{catIdle}}}}" hint-placeholder-val="{{{{true}}}}">
-        <button onClick="{{{{startCat}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Change</button>
+        <div style="font-size: 15px; line-height: 1.4">{{{{catWhy}}}}</div>
       </sc-if>
       <sc-if value="{{{{catPicking}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div data-category-picker class="a-in" style="background: {panel}; border-radius: 16px; padding: 6px; display: flex; flex-direction: column; gap: 2px">
-          <div role="listbox" aria-label="Categories" style="display: flex; flex-direction: column; gap: 2px">
-            <sc-for list="{{{{catPicks}}}}" as="cp" hint-placeholder-count="8">
-              <button role="option" aria-selected="{{{{cp.on}}}}" onClick="{{{{cp.pick}}}}" style="display: flex; align-items: center; gap: 8px; text-align: left; background: {{{{cp.bg}}}}; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 10px; min-height: 42px; font-family: inherit; font-size: 15px; font-weight: {{{{cp.weight}}}}">{{{{cp.name}}}}<sc-if value="{{{{cp.isNew}}}}" hint-placeholder-val="{{{{false}}}}"><span style="{M}; font-size: 10px; font-weight: 400; border: 1px solid {{{{ink}}}}; padding: 1px 5px; border-radius: 4px">New</span></sc-if></button>
-            </sc-for>
+        <div data-category-picker class="a-in" role="listbox" aria-label="Categories" style="background: {panel}; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 14px">
+          <p style="margin: 0; font-size: 15px; line-height: 1.4">{{{{catGoes}}}}</p>
+          {picks("catPicks")}
+            <sc-if value="{{{{notAdding}}}}" hint-placeholder-val="{{{{true}}}}">
+              <button onClick="{{{{startNewCat}}}}" style="{pill}; background: transparent; color: {{{{ink}}}}; border: 2px dashed {{{{ink}}}}; padding: 6px 13px; font-weight: 500">{ico(I_PLUS, 14)}New category</button>
+            </sc-if>
           </div>
-          <div style="display: flex; gap: 8px; align-items: center; padding: 6px 4px 4px">
+          <sc-if value="{{{{addingCat}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div style="display: flex; gap: 8px; align-items: center">
             <label style="flex-grow: 1; min-width: 0; display: flex; align-items: center; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 0 12px; min-height: 44px; box-sizing: border-box">
               <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">New category</span>
               <input type="text" value="{{{{newCat}}}}" onInput="{{{{setNewCat}}}}" placeholder="New category" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 15px; color: inherit; flex-grow: 1; min-width: 0">
             </label>
             <button onClick="{{{{addCat}}}}" style="flex: none; background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Add</button>
           </div>
-          <button onClick="{{{{stopCat}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 6px; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+          </sc-if>
+          <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid color-mix(in srgb, {{{{ink}}}} 20%, transparent); padding-top: 12px">
+            <div style="font-size: 14px">Not spending</div>
+            {picks("catApart")}</div>
+          </div>
         </div>
       </sc-if>
       <sc-if value="{{{{catDone}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -1610,7 +1630,9 @@ def movebody(panel, today, head=True):
     papers=today.replace("Today","Papers")
     top = f'<div style="display: flex; flex-direction: column; gap: 6px">{H_MOVE}</div>' if head else ""
     return f"""{top}
+      <sc-if value="{{{{hasWhy}}}}" hint-placeholder-val="{{{{true}}}}">
       {inshort("openWhy")}
+      </sc-if>
       <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
       {reviewpart(panel)}
       </sc-if>
@@ -1672,7 +1694,8 @@ def subslist(px, fold=False):
     </div>"""
 H_SUB = f'''<div style="{M}">{{{{subMeta}}}}</div>
         <h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{subWho}}}}</h2>
-        <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 600; font-size: 40px; line-height: 1.05; letter-spacing: -0.02em">{{{{subAmt}}}}</span><span style="font-size: 17px">{{{{subPer}}}}</span></div>'''
+        <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 600; font-size: 40px; line-height: 1.05; letter-spacing: -0.02em">{{{{subAmt}}}}</span><span style="font-size: 17px">{{{{subPer}}}}</span></div>
+        <sc-if value="{{{{subRenamed}}}}" hint-placeholder-val="{{{{false}}}}"><div data-bank-name style="font-size: 15px; line-height: 1.4">The bank says {{{{subBank}}}}.</div></sc-if>'''
 def subbody(panel, head=True):
     """A subscription opened (#14): In short, its card or todo, Dates, For, Payments, Related, what you can say."""
     top = f'<div style="display: flex; flex-direction: column; gap: 6px">{H_SUB}</div>' if head else ""
@@ -1765,6 +1788,9 @@ def subbody(panel, head=True):
         {withrows().replace("withRows", "subPaper")}
       </div>
       </sc-if>
+      <sc-if value="{{{{nameDone}}}}" hint-placeholder-val="{{{{false}}}}">
+        {doneline("Saved", "nameSaid", "undoName")}
+      </sc-if>
       <sc-if value="{{{{subDone}}}}" hint-placeholder-val="{{{{false}}}}">
         {doneline("{{subWord}}", "subSaid", "undoSub")}
       </sc-if>
@@ -1855,7 +1881,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Match a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Match a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True}), ("A new category", {"open": "dier"}), ("A payment not sorted yet", {"open": "unsorted"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("Giving it another name", {"sub": "hub", "naming": True, "newName": "Room Register", "fixOpen": {"sub:hub": True}}), ("A renamed subscription", {"sub": "hub", "names": {"hub": "Room Register"}}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
@@ -2051,7 +2077,9 @@ def eventbody(head=True):
     panel = "{{sheet}}" if head else "{{paper}}"
     top = f'<div style="display: flex; flex-direction: column; gap: 6px"><div style="{M}">{{{{openMeta}}}}</div><h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openTitle}}}}</h2></div>' if head else ""
     return f"""{top}
+      <sc-if value="{{{{hasWhy}}}}" hint-placeholder-val="{{{{true}}}}">
       {inshort("openWhy")}
+      </sc-if>
       <sc-if value="{{{{openReview}}}}" hint-placeholder-val="{{{{false}}}}">
       {reviewpart(panel)}
       </sc-if>
