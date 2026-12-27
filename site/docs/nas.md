@@ -53,6 +53,7 @@ services:
     image: ollama/ollama:0.40.25
     container_name: autodo-ollama
     restart: unless-stopped
+    cpu_shares: 128
     entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5; ollama pull embeddinggemma; wait"]
     volumes:
       - ollama:/root/.ollama
@@ -116,8 +117,9 @@ on the NAS itself, so nothing leaves your home.
    **Look for it**. I find Ollama next to me as `ollama`.
 3. Under **Searching by meaning**, choose `embeddinggemma`.
 
-I then read through your mail and papers once to make them searchable. On a NAS that can take a few hours, in
-the background.
+I then read through your mail and papers once to make them searchable. I do that in the background, one minute in
+every five, so on a NAS it can take a day or more. After that, only new mail and papers need it. The line
+`cpu_shares: 128` in the project file gives Ollama a low priority, so it makes way when the NAS has other work.
 
 EmbeddingGemma understands Dutch, English and over 100 other languages. A NAS is fast enough for searching, but
 too slow for a model that reads and sorts your mail: for that, [choose another model](/docs/ai-models/).
