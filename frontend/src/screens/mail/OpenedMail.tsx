@@ -385,27 +385,7 @@ export function OpenedMail({
             />
           </Improve>
         )}
-        <WhatHappened
-          item={id}
-          seen={data}
-          onChange={reload}
-          shown={data.where?.why}
-          where={
-            data.where && (
-              <p data-mail-where>
-                {[
-                  data.where.where,
-                  data.where.labels.length > 0 &&
-                    t("mail.where.labelled", { labels: data.where.labels.join(", ") }),
-                  data.where.moved_to && t("mail.where.moved", { folder: data.where.moved_to }),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                . {data.where.why}
-              </p>
-            )
-          }
-        />
+        <WhatHappened item={id} seen={data} onChange={reload} />
       </SheetFoot>
     </Opened>
   );

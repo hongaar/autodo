@@ -37,18 +37,23 @@ ASKJS = open("ask.js").read()
 STEPJS = open("step.js").read()
 I_HIST = 'clock-counter-clockwise'; I_WARN = 'warning'
 def histrow(var):
-    """One step of an item's history (#450): when, who did what, autodo's reason, a Learned mark, Put it back."""
-    return f"""<div class="a-in" style="display: flex; gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.38; opacity: {{{{{var}.op}}}}">
-          <span style="flex: 0 0 88px; display: flex; flex-direction: column; white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5"><span>{{{{{var}.day}}}}</span><span>{{{{{var}.time}}}}</span></span>
+    """One step of an item's history (#450): its day as a heading when it is the first of that day (#577), its time,
+    who did what with Put it back after it, autodo's reason and a Learned mark."""
+    link = "background: transparent; color: inherit; border: 0; padding: 8px 0; margin: -8px 0; font-family: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap"
+    rule = "margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent)"
+    day = lambda style: f'<div role="heading" aria-level="4" style="font-weight: 600; color: {{{{ink}}}}; {style}">{{{{{var}.dayName}}}}</div>'
+    return f"""<div class="a-in" style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.42">
+          <sc-if value="{{{{{var}.newDay}}}}" hint-placeholder-val="{{{{false}}}}"><sc-if value="{{{{{var}.nextDay}}}}" hint-placeholder-val="{{{{false}}}}"><div style="{rule}"></div></sc-if>{day("")}</sc-if>
+          <div style="display: flex; gap: 12px; align-items: baseline">
+          <span style="flex: 0 0 38px; white-space: nowrap; {M}; font-size: 12px; opacity: {{{{{var}.timeOp}}}}">{{{{{var}.time}}}}</span>
           <span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
-            <span style="text-decoration: {{{{{var}.deco}}}}"><b style="font-weight: 600">{{{{{var}.who}}}}</b> {{{{{var}.what}}}}</span>
+            <span><span style="text-decoration: {{{{{var}.deco}}}}"><b style="font-weight: 600">{{{{{var}.who}}}}</b> {{{{{var}.what}}}}</span>
+              <sc-if value="{{{{{var}.canBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{{var}.putBack}}}}" style="{link}">Put it back</button></sc-if>
+              <sc-if value="{{{{{var}.isBack}}}}" hint-placeholder-val="{{{{false}}}}"><span style="white-space: nowrap"><span class="a-thump" style="{STAMP}">Put back</span> <button onClick="{{{{{var}.undoBack}}}}" style="{link}">Undo</button></span></sc-if></span>
             <sc-if value="{{{{{var}.hasWhy}}}}" hint-placeholder-val="{{{{true}}}}"><span style="font-size: 13px">{{{{{var}.why}}}}</span></sc-if>
-            <span style="display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap">
-              <sc-if value="{{{{{var}.learned}}}}" hint-placeholder-val="{{{{false}}}}"><span style="display: inline-flex; align-items: center; gap: 4px; {M}; font-size: 10px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{ico(I_LEARN, 12)}Learned from you</span></sc-if>
-              <sc-if value="{{{{{var}.canBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{{var}.putBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 14px; text-decoration: underline">Put it back</button></sc-if>
-              <sc-if value="{{{{{var}.isBack}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{STAMP}">Put back</span><button onClick="{{{{{var}.undoBack}}}}" style="background: transparent; color: inherit; border: 0; padding: 4px 0; min-height: 36px; font-family: inherit; font-size: 14px; text-decoration: underline">Undo</button></sc-if>
-            </span>
+            <sc-if value="{{{{{var}.learned}}}}" hint-placeholder-val="{{{{false}}}}"><span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; {M}; font-size: 10px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{ico(I_LEARN, 12)}Learned from you</span></sc-if>
           </span>
+          </div>
         </div>"""
 FOOTROW = "width: 100%; box-sizing: border-box; background: transparent; color: {{ink}}; border: 0; padding: 0; min-height: 48px; font-family: inherit; font-size: 16px; text-align: left; display: flex; align-items: center; gap: 10px"
 def footrow(icon, label, press, opened=""):
@@ -69,9 +74,9 @@ def improve(rows):
     return f'''<div data-improve>{footrow(I_LEARN, "Improve this", "toggleFix", "fixOpen")}
         <sc-if value="{{{{fixOpen}}}}" hint-placeholder-val="{{{{false}}}}"><div class="a-in" style="padding: 0 0 14px 28px; display: flex; flex-direction: column; gap: 6px">{rows}</div></sc-if></div>'''
 def historypart(panel, where="", before=""):
-    """The foot of a sheet: ``before``, its own rows, then where it is and what happened to it (#450, #461), closed until
-    opened: fine print in softer ink (80%, 4.5:1 on every stock), every step, newest first. ``where`` is the place line
-    and the ways to move it; a step's reason that the place line already gives is left out."""
+    """The foot of a sheet: ``before``, its own rows, then what happened to it (#450, #461), closed until
+    opened: fine print in softer ink (80%, 4.5:1 on every stock), every step, newest first, under its day. ``where`` is
+    the place line on Money's sheets; a step's reason that the place line already gives is left out."""
     line = "border-top: 1px solid color-mix(in srgb, {{ink}} 15%, transparent)"
     history = f"""<div data-history style="{line if before else ''}">
         {footrow(I_HIST, "What happened", "toggleHist", "histOpen")}
@@ -1015,7 +1020,7 @@ def mailbody(panel, today, head=True):
         {sec(I_WITH, "Related")}
         {withrows()}
       </div>
-      {historypart(panel, WHERE, mailfix())}"""
+      {historypart(panel, before=mailfix())}"""
 def todosheet(panel, buttons=False, head=True):
     """A todo opened from where it came from: the same as on Today; H_BACK above its title is the way back (#323)."""
     bar = f"""<div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px">
@@ -1314,7 +1319,7 @@ def paperbody(panel, today, head=True):
         {sec(I_WITH, "Related")}
         {withrows()}
       </div>
-      {historypart(panel, WHERE, paperfix())}"""
+      {historypart(panel, before=paperfix())}"""
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}

@@ -967,16 +967,10 @@ function Paper({
         <WhatHappened
           item={paper.row.id}
           seen={paper}
-          shown={paper.where.why}
           onChange={() => {
             found.reload();
             onChanged();
           }}
-          where={
-            <p data-where>
-              <strong>{named(t, paper.where.where)}.</strong> {paper.where.why}
-            </p>
-          }
         />
       </SheetFoot>
     </Opened>
