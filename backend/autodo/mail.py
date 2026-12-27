@@ -926,12 +926,15 @@ class MailService:
 
     @staticmethod
     def _details(raw: object, mail: of.Offers | None) -> dict[str, Any]:
-        """A written todo's details that pass their check, with what its steps offer looked up in
-        the mail (MTR-019, TDO-014)."""
+        """A written todo's details that pass their check, with its values to copy and what its
+        steps offer looked up in the mail (MTR-019, MTR-054, TDO-014)."""
         if not isinstance(raw, dict):
             return {}
         given = cast("dict[str, Any]", raw)
-        details = clean_details({k: v for k, v in given.items() if k != "actions"})
+        details = clean_details({k: v for k, v in given.items() if k not in ("actions", "copy")})
+        values = of.copyable(given.get("copy"), mail)
+        if values:
+            details["copy"] = values
         steps = details.get("steps")
         if mail is not None and steps:
             actions = of.step_actions(steps, given.get("actions"), mail)
@@ -2011,7 +2014,7 @@ class MailService:
         if found.category == category:
             return
         at = self.instance.attribution(f"user:{by}")
-        old = found.category or tr.REVIEW
+        old, was = found.category or tr.REVIEW, found.reason or ""
         found = dataclasses.replace(
             found,
             state=DONE,
@@ -2037,7 +2040,7 @@ class MailService:
                 at,
                 "mail-category",
                 "mail.category",
-                {"title": mail.subject, "old": old, "category": category},
+                {"title": mail.subject, "old": old, "category": category, "reason": was},
                 str(item_id),
             )
             action_ids = session.mail_action_ids(item_id)

@@ -43,3 +43,14 @@ def test_the_done_words_are_asked_for() -> None:
     todo = MAIL_EXTRACT_ACTIONS.output_schema["properties"]["todos"]["items"]
     assert "done_words" in todo["properties"]["details"]["properties"]
     assert "done_words" in MAIL_EXTRACT_ACTIONS.instructions
+
+
+@pytest.mark.spec("MTR-054.a")
+def test_when_where_and_what_to_copy_are_asked_for() -> None:
+    todo = MAIL_EXTRACT_ACTIONS.output_schema["properties"]["todos"]["items"]
+    details = todo["properties"]["details"]
+    assert {"why", "copy"} <= set(details["properties"])
+    assert not {"why", "copy"} & set(details["required"])
+    assert set(details["properties"]["copy"]["items"]["required"]) == {"label", "value"}
+    assert "Give why, " in MAIL_EXTRACT_ACTIONS.instructions
+    assert "Give copy, " in MAIL_EXTRACT_ACTIONS.instructions

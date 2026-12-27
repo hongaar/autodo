@@ -62,6 +62,65 @@ def test_a_mails_story(mail: tuple[Triaged, TestClient]) -> None:
     assert client.get("/api/history/999999").status_code == 404
 
 
+@pytest.mark.spec("ACT-015.b")
+def test_autodo_asked_and_you_answered(mail: tuple[Triaged, TestClient]) -> None:
+    t, client = mail
+    t.decisions["Odd letter"] = ("action", 0.1, "hard to say")
+    t.deliver("Odd letter", sender=NEWS)
+    t.sweep()
+    item = t.mail("Odd letter").item_id
+    before = steps(client, item)
+    assert [s["facts"]["category"] for s in before if s["code"] == "triaged"] == ["needs review"]
+    t.rig.claimed.clock.advance(hours=1)
+    t.instance.mail.set_category("alex", item, "fyi")
+
+    after = steps(client, item)
+    answer, asked = (next(s for s in after if s["code"] == c) for c in ("mail.category", "triaged"))
+    assert (answer["who"], answer["facts"]["category"]) == ("alex", "fyi")
+    assert after.index(answer) < after.index(asked)
+    asked_before = next(s for s in before if s["code"] == "triaged")
+    assert {k: asked[k] for k in ("at", "facts", "reason")} == {
+        k: asked_before[k] for k in ("at", "facts", "reason")
+    }
+    assert asked["at"] < answer["at"]
+
+
+@pytest.mark.spec("ACT-015.c", "ACT-019.a")
+def test_the_label_and_the_folder_by_name(tmp_path: Path) -> None:
+    with triaged(tmp_path) as t:
+        site = make_site(t.instance, t.rig.claimed.clock)
+        client = log_in(site, app_client(site, fake_build(tmp_path / "built")))
+        t.add()
+        t.levels("act_with_undo")
+        t.decisions["Spring sale"] = ("fyi", 0.9, "a newsletter")
+        t.decisions["Odd letter"] = ("action", 0.1, "hard to say")
+        t.deliver("Spring sale", sender=NEWS)
+        t.deliver("Odd letter", sender=OTHER)
+        t.sweep()
+
+        def story(subject: str) -> list[dict[str, Any]]:
+            return steps(client, t.mail(subject).item_id)
+
+        facts = [s["facts"] for s in story("Spring sale") if s["code"] == "action"]
+        assert {"name": "mail_label", "label": "Household"} in facts
+        assert {"name": "mail_move", "folder": "Archive"} in facts
+        assert [s["code"] for s in story("Spring sale") if s["reason"]] == ["triaged"]
+
+        t.instance.mail.set_category("alex", t.mail("Odd letter").item_id, "fyi")
+        moved = [s for s in story("Odd letter") if s["code"] == "action"]
+        assert moved and not any(s["reason"] for s in moved)  # your answer says it
+
+
+def test_the_area_it_came_in_to_stays_after_a_move(mail: tuple[Triaged, TestClient]) -> None:
+    t, client = mail
+    t.deliver("Spring sale", sender=NEWS)
+    t.sweep()
+    item = t.mail("Spring sale").item_id
+    t.instance.scopes.move_item("alex", item, t.bv)
+    came = next(s for s in steps(client, item) if s["code"] == "came")
+    assert came["facts"]["area"] == "Household"
+
+
 @pytest.mark.spec("ACT-016.a")
 def test_learned_from_your_corrections(mail: tuple[Triaged, TestClient]) -> None:
     t, client = mail
