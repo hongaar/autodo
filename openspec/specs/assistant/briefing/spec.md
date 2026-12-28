@@ -90,7 +90,7 @@ Cards SHALL be ordered fog first, then by due date with overdue first, then the 
 - **THEN** one line SHALL take the place of the cards, and no card SHALL be shown
 
 ### Requirement: BRF-010 One next step per card
-A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card that asks for no choice (BRF-028) SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.
+A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card that asks for no choice (BRF-028) SHALL show its done button, in its own words or `It's done`, under it, with `Not needed` (BRF-030). Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.
 
 #### Scenario: BRF-010.a A question is answered on the card
 - **GIVEN** the open question `€240 to Bakker Dakwerken. Home or business?` with the answers `Home` and `Business`
@@ -100,7 +100,7 @@ A `question` card SHALL show its answers as buttons that act right there. A `do`
 #### Scenario: BRF-010.b A thing to do opens
 - **GIVEN** the open todo `Studio Vos has not paid invoice 2026-031` with the open button `Read the draft` and the done words `I've sent it`
 - **WHEN** a user opens Today
-- **THEN** its card SHALL show `Read the draft` as the button that opens the card, and `I've sent it` as the second action
+- **THEN** its card SHALL show `Read the draft` as the button that opens the card, and `I've sent it` as an action beside `Not needed`
 
 #### Scenario: BRF-010.c Next week without a mouse
 - **GIVEN** a card for an open todo
@@ -110,7 +110,7 @@ A `question` card SHALL show its answers as buttons that act right there. A `do`
 #### Scenario: BRF-010.d A plain todo opens too
 - **GIVEN** the open todo `Confirm the newsletter subscription` without open or done words
 - **WHEN** a user opens Today and presses `It's done` on its card
-- **THEN** its card SHALL have shown `Show me how` first and `It's done` second, and the todo SHALL be `done`
+- **THEN** its card SHALL have shown `Show me how` first and then `It's done`, and the todo SHALL be `done`
 
 #### Scenario: BRF-010.e Later on a touch screen
 - **GIVEN** a card for an open todo, on a phone
@@ -118,7 +118,7 @@ A `question` card SHALL show its answers as buttons that act right there. A `do`
 - **THEN** the first tap SHALL show `Tomorrow`, `In three days` and `Next week`, which stay shown, with the card still on Today, and the second SHALL put the card off until tomorrow
 
 ### Requirement: BRF-011 Done, answered, put off or dropped, with Undo
-Done, an answer, `Tomorrow`, `In three days`, `Next week` and dropping SHALL each change the thing behind the card, take the card off Today, and leave a stamped line with Undo, which SHALL restore the thing and the card, recorded with the user as actor. Done SHALL make a todo `done`; an answer SHALL close the question; dropping SHALL dismiss a todo or reject a proposal. Dropping is named `Don't make todos like this` on a todo from `mail.extract_actions`, else `This isn't for me`.
+Done, an answer, putting off and dropping SHALL each change the thing behind the card, take the card off Today, and leave a stamped line with Undo, which SHALL restore the thing and the card, recorded with the user as actor. Done SHALL make a todo `done`; an answer SHALL close the question; dropping SHALL dismiss a todo or reject a proposal. Dropping is named `Don't make todos like this` on a todo from `mail.extract_actions`, else `This isn't for me` (not beside `Not needed`, BRF-030).
 
 #### Scenario: BRF-011.a Done and undone
 - **GIVEN** the open todo `Pay the dentist bill` with the done words `I've paid it`
@@ -136,7 +136,7 @@ Done, an answer, `Tomorrow`, `In three days`, `Next week` and dropping SHALL eac
 - **THEN** the card SHALL leave Today with a line stamped `Later`, and SHALL be back on `2026-12-10` (TDO-010)
 
 #### Scenario: BRF-011.d This isn't for me
-- **GIVEN** a card for the open todo `Water the plants` that `alex` added
+- **GIVEN** a card for the open todo `New subscription: Example Streaming. Keep it?` made by rule
 - **WHEN** `alex` opens it and presses `This isn't for me`
 - **THEN** the todo SHALL be dismissed with the reason `Not something to do` (TDO-009), and a line SHALL offer Undo
 
@@ -394,7 +394,7 @@ The card of a todo that asks for a choice (TDO-016) SHALL show its two answers a
 - **THEN** the card SHALL first be `Cancel Example Streaming` with `How to cancel` and `I've cancelled it`, and then ask again with the same two answers
 
 ### Requirement: BRF-029 Improve this, on a todo from mail
-The card of a todo made from mail SHALL have `Improve this`, with only corrections about that todo: `Don't make todos like this` (BRF-011) and `No more todos from this sender` with its address (TUN-010). The sender's line SHALL go through the Today API, be audited, and leave a line with Undo. Any other card SHALL have no `Improve this`, and show dropping there instead.
+The card of a todo made from mail SHALL have `Improve this`, with only corrections about that todo: `Don't make todos like this` (BRF-011) and `No more todos from this sender` with its address (TUN-010). The sender's line SHALL go through the Today API, be audited, and leave a line with Undo. Any other card SHALL have no `Improve this`; one without `Not needed` (BRF-030) SHALL show dropping there instead.
 
 #### Scenario: BRF-029.a No more todos from a sender
 - **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`
@@ -405,3 +405,21 @@ The card of a todo made from mail SHALL have `Improve this`, with only correctio
 - **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
 - **WHEN** a user opens its card, and then `Improve this`
 - **THEN** the card SHALL show `Don't make todos like this` among the choices `Improve this` shows, and not before it was opened
+
+### Requirement: BRF-030 Not needed, on a todo with one thing to do
+The card of a todo that asks for no choice (BRF-028), and the card opened, SHALL show `Not needed` beside its done button. Pressing it SHALL dismiss the todo with the reason `Not needed` (TDO-009), take the card off Today, and leave a line with Undo, which SHALL open the todo again. It SHALL store no example (MTR-025). Any other card SHALL have no `Not needed`.
+
+#### Scenario: BRF-030.a Not needed, and Undo
+- **GIVEN** the open todo `Return the trip form` that `mail.extract_actions` made
+- **WHEN** `alex` presses `Not needed` on its card, and then Undo
+- **THEN** the todo SHALL first be dismissed with the reason `Not needed`, with no card and no example stored, and then be open with its card back
+
+#### Scenario: BRF-030.b In the opened card
+- **GIVEN** the open todo `Water the plants` that `alex` added
+- **WHEN** `alex` opens its card
+- **THEN** `It's done`, `Not needed` and `Later` SHALL be in its bar, with no `This isn't for me`, and pressing `Not needed` SHALL close it with a line that offers Undo
+
+#### Scenario: BRF-030.c Not on a card that asks
+- **GIVEN** an open question, and a todo that asks for a choice
+- **WHEN** a user opens Today
+- **THEN** neither card SHALL show `Not needed`, and the API SHALL refuse it for them

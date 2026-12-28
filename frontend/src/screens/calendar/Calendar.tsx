@@ -286,6 +286,13 @@ export function Calendar() {
         card.stamp,
         t("calendar.line.done", { title: card.title }),
       ),
+    skip: (card) =>
+      todo(
+        card,
+        () => todayApi.call("today.not_needed", { params: { card: card.id }, query: { area } }),
+        "removed",
+        t("calendar.line.not_needed", { title: card.title }),
+      ),
     answer: (card, answer) =>
       todo(
         card,

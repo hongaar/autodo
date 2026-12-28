@@ -109,7 +109,7 @@ Dismissing a repeating todo, or removing its recurrence, SHALL end the series: n
 - **THEN** the first todo SHALL be open, and no todo due `2027-02-28` SHALL exist
 
 ### Requirement: TDO-009 Why a todo was dismissed
-A user dismissing a todo SHALL be able to give a reason: `Not something to do`, `Already handled`, `Duplicate` or `Wrong details`, or none. The reason SHALL be kept with the todo and named in its episode.
+A user dismissing a todo SHALL be able to give a reason: `Not something to do`, `Not needed`, `Already handled`, `Duplicate` or `Wrong details`, or none. The reason SHALL be kept with the todo and named in its episode.
 
 #### Scenario: TDO-009.a Already handled teaches nothing
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call

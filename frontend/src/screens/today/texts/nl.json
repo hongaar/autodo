@@ -65,6 +65,7 @@
   "answer.yes": "Ja",
   "answer.no": "Nee",
   "today.line.done": "Gedaan: {title}.",
+  "today.line.not_needed": "Niet nodig: {title}.",
   "today.line.answered": "{answer}. Dat onthoud ik.",
   "today.line.dropped": "Verwijderd. Hier begin ik niet meer over.",
   "today.line.dropped.mail": "Verwijderd. Mail zoals deze krijgt de volgende keer geen todo.",

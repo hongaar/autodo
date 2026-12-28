@@ -153,12 +153,13 @@ class Component extends DCLogic {
       openSteps: td ? td.steps.map((x, k) => this.step(x, k, s)) : [], openCopy: [], openGo: td ? td.go : '',
       openHasMail: !!td, mailHasShort: !!(td && open.short), mailShort: open ? open.short : '', mailFrom: open ? open.from : '', mailDate: open ? open.date : '', mailSubject: open ? open.subject : '',
       mailBody: open ? (s.whole ? open.body : open.body.slice(0, 2)).map((b) => this.block(b)) : [], mailWhole: !!s.whole, mailToggle: s.whole ? 'Show less' : 'Show the whole mail', toggleMail: () => this.put({ whole: !s.whole }),
+      openCanSkip: true, skipOpen: () => { if (td) { this.todoDone(open, s.td, 'Removed', 'Not needed: ' + td.title + '.'); back(); } },
       finishOpen: () => { if (td) { this.todoDone(open, s.td, td.stamp, td.said); back(); } },
       openTomorrow: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'); back(); } },
       openThreeDays: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'); back(); } },
       openNextWeek: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'); back(); } },
       backToMail: back, todoBack: 'Back to the mail', changeOpen: !!s.change, changeOpenNot: !s.change, changePad: s.change ? '14px' : '0', toggleChange: () => this.put({ change: !s.change }), canMute: false, changeLines: [],
-      changeMore: true, dropIn: true, dropRow: false,
+      changeMore: true, dropIn: true,
       dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Removed', 'Removed. Mail like this gets no todo next time.'); back(); } }
     };
   }
@@ -239,7 +240,7 @@ class Component extends DCLogic {
       openBody: open ? open.body.map((b) => this.block(b)) : [], openHasShort: open ? !!open.short : false, openHasPanel: open ? !!open.short : false,
       webmail, hasWebmail: webmail !== 'None', openWebmail: 'Open in ' + webmail, openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
       openHasTodos: !!(open && open.todos && !s.away[open.id]), todoHead: open && open.todos && open.todos.length > 1 ? open.todos.length + ' things to do' : 'To do',
-      openTodos: open && open.todos ? open.todos.map((td, i) => { const d = s.tdone[open.id + ':' + i]; const lower = td.title.charAt(0).toLowerCase() + td.title.slice(1); return { title: td.title, openLabel: td.detail || 'Show me how', steps: td.steps.map((x, k) => this.step(x, k, s)), go: td.go, done: td.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', finish: () => this.todoDone(open, i, td.stamp, td.said), why: td.why, laterTag: td.later ? 'On Today from ' + td.later : '', canLater: !td.later, open: () => this.put({ td: i, whole: false }), tomorrow: () => this.todoDone(open, i, 'Later', 'Back tomorrow: ' + lower + '.'), threeDays: () => this.todoDone(open, i, 'Later', 'Back in three days: ' + lower + '.'), nextWeek: () => this.todoDone(open, i, 'Later', 'Back next week: ' + lower + '.'), undo: () => this.todoUndo(open, i) }; }) : [],
+      openTodos: open && open.todos ? open.todos.map((td, i) => { const d = s.tdone[open.id + ':' + i]; const lower = td.title.charAt(0).toLowerCase() + td.title.slice(1); return { title: td.title, openLabel: td.detail || 'Show me how', steps: td.steps.map((x, k) => this.step(x, k, s)), go: td.go, done: td.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', finish: () => this.todoDone(open, i, td.stamp, td.said), skip: () => this.todoDone(open, i, 'Removed', 'Not needed: ' + td.title + '.'), why: td.why, laterTag: td.later ? 'On Today from ' + td.later : '', canLater: !td.later, open: () => this.put({ td: i, whole: false }), tomorrow: () => this.todoDone(open, i, 'Later', 'Back tomorrow: ' + lower + '.'), threeDays: () => this.todoDone(open, i, 'Later', 'Back in three days: ' + lower + '.'), nextWeek: () => this.todoDone(open, i, 'Later', 'Back next week: ' + lower + '.'), undo: () => this.todoUndo(open, i) }; }) : [],
       openCanMake: !!(open && !open.todos && !open.review && !open.wait && !open.ask), makeIdle: !!open && s.making !== open.id, makeBusy: !!open && s.making === open.id, makeTodo: () => open && this.makeTodo(open),
       makeWhy: open && open.tab === 'Needs you' ? 'This mail seems to need you, but I found no todo in it.' : 'No todo: I read it as nothing to do.',
       hasMadeNote: !!open && !!s.madeNote && s.madeNote.id === open.id, madeNote: s.madeNote ? s.madeNote.text : '', undoMake: () => this.undoMake(),

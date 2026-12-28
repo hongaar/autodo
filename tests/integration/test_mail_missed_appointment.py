@@ -213,6 +213,22 @@ def test_the_eval_set_covers_reminders_with_something_to_bring() -> None:
     assert "only reminds" in tr.MAIL_EXTRACT_ACTIONS.instructions
 
 
+@pytest.mark.spec("MTR-062.a")
+def test_the_eval_set_covers_what_is_only_asked_in_case() -> None:
+    cases = packaged_eval_set(EXTRACT) or []
+    in_case = [
+        c
+        for c in cases
+        if "can't come?" in c.input["mail"]["text"].lower()
+        or "verhinderd? meld u dan" in c.input["mail"]["text"].lower()
+    ]
+    assert {c.language for c in in_case} == {"en", "nl"}
+    assert all(c.expect["todos"] == [] and c.expect["events"] for c in in_case)
+    clear = next(o.sentence for c in tr.TODO_CHOICES for o in c.options if o.value == tr.CLEAR)
+    assert clear is not None
+    assert "in case something happens" in clear[0] and "als er iets gebeurt" in clear[1]
+
+
 @pytest.mark.spec("MTR-050.b")
 def test_a_reminder_asks_for_nothing_twice(t: Triaged) -> None:
     booked = "Booked"

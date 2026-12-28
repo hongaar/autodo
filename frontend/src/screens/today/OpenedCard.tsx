@@ -87,7 +87,7 @@ function related(
 }
 
 /** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
- * Related, and "Improve this" (BRF-029), with dropping in it or in the row under it (BRF-011). In Mail it opens over
+ * Related, and "Improve this" (BRF-029), with dropping in it, or in the row under it on a card without Not needed (BRF-011, BRF-030). In Mail it opens over
  * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
@@ -136,6 +136,12 @@ export function OpenedCard({
         <Press className={styles.barButton} onClick={() => presses.done(card)}>
           <Icon name="check-circle" />
           {card.done_label ?? t("today.done")}
+        </Press>
+      )}
+      {card.can_skip && (
+        <Press className={`${styles.barButton} ${styles.barSkip}`} onClick={() => presses.skip(card)}>
+          <Icon name="x" />
+          {t("reply.not_needed")}
         </Press>
       )}
       {card.can_later && <Later title={title} inBar onLater={(until) => presses.later(card, until)} />}
@@ -202,7 +208,7 @@ export function OpenedCard({
               onDrop={card.can_drop ? () => onDrop(card, true) : undefined}
             />
           )}
-          {card.can_drop && !detail.choices && (
+          {card.can_drop && !card.can_skip && !detail.choices && (
             <FootAction icon="x" label={t("reply.not_for_me")} onClick={() => onDrop(card, false)} />
           )}
           {card.id.startsWith("todo:") && <WhatHappened item={card.id.slice(5)} seen={found.data} />}

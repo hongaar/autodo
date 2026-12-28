@@ -1043,6 +1043,55 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Physio <desk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your appointment on Friday",
+          "date": "2027-05-04T08:00:00+00:00",
+          "attachments": [],
+          "text": "This is a reminder of your appointment on Friday 7 May 2027 at 14:15. Can't come? Please cancel at least 24 hours ahead by calling the desk, or we have to charge the visit."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2027-05-07",
+            "start": "14:15",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Tandarts <balie@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Herinnering: uw afspraak op vrijdag",
+          "date": "2027-05-04T08:00:00+00:00",
+          "attachments": [],
+          "text": "Dit is een herinnering aan uw afspraak op vrijdag 7 mei 2027 om 14:15 uur. Bent u verhinderd? Meld u dan uiterlijk 24 uur van tevoren af via onze website, anders brengen wij de afspraak in rekening."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2027-05-07",
+            "start": "14:15",
+            "change": "new"
+          }
+        ]
+      },
+      "language": "nl"
     }
   ]
 }

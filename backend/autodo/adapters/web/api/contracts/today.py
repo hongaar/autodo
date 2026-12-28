@@ -92,6 +92,8 @@ class Card(Model):
     stamp: StampCode
     can_later: bool
     can_drop: bool
+    can_skip: bool
+    """Whether it has "Not needed" beside its done words (BRF-030)."""
     goes_to: GoesTo | None
     fix: Literal["connections", "installation"] | None
     """For a problem: the Back office section where it is fixed."""
@@ -269,6 +271,9 @@ ENDPOINTS = [
     ),
     Endpoint(
         "today.not_for_me", "POST", "/today/cards/{card}/not-for-me", Pressed, query=AreaQuery
+    ),
+    Endpoint(
+        "today.not_needed", "POST", "/today/cards/{card}/not-needed", Pressed, query=AreaQuery
     ),
     Endpoint("today.undo", "POST", "/today/cards/{card}/undo", Pressed, query=AreaQuery),
     Endpoint("today.how", "POST", "/today/cards/{card}/how", Wrote),

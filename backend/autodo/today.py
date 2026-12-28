@@ -30,7 +30,7 @@ from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos import words as wd
 from autodo.core.todos.how import TODO_HOW, how_input
-from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
+from autodo.core.todos.rules import NOT_NEEDED, NOT_WANTED, TodoRejected, check_details, comes_up
 from autodo.core.tuning import address
 from autodo.find import sender_name
 from autodo.mail import SWEEP_JOB, AreaAnswer
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from autodo.assistant import ActionView
     from autodo.instance import Instance
 
-LATER, DONE, ANSWER, DROP = "later", "done", "answer", "drop"
+LATER, DONE, ANSWER, DROP, SKIP = "later", "done", "answer", "drop", "skip"
 YES, NO = "yes", "no"
 PLACES: dict[str, Place] = {"mail": "mail", "document": "papers", "transaction": "money"}
 """The place an item of a kind lives in, for a card's sources."""
@@ -312,6 +312,7 @@ class TodayService:
             open_words=open_words,
             done_words=done_words,
             stamp=rules.stamp_for(done_words),
+            can_skip=True,
             details={"todo": todo.item_id},
             later=later,
         )
@@ -1064,6 +1065,14 @@ class TodayService:
                 at, "today", "card.later", {"card": card_id, "until": when.date().isoformat()}
             )
         return when
+
+    def not_needed(self, user: str, card_id: str) -> None:
+        """Not needed: the todo is closed, and nothing is learned from it (BRF-030)."""
+        if not self.card(card_id).can_skip:
+            raise PressRefused("this card has something to answer or to fix")
+        todo_id = int(card_id.partition(":")[2])
+        self.instance.todos.set_state(user, todo_id, TodoState.DISMISSED, NOT_NEEDED)
+        self._remember(user, card_id, SKIP)
 
     def not_for_me(self, user: str, card_id: str) -> None:
         """This isn't for me: a todo is dismissed, a question dismissed, a proposal rejected

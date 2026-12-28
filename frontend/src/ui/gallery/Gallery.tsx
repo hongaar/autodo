@@ -250,6 +250,18 @@ function Pieces({ theme }: { theme: string }) {
       <Label as="h3">Many choices as small pills, one of them new</Label>
       <GalleryCategories />
 
+      <Label>
+        A todo with one thing to do: its done words and Not needed, Later beside the button that opens it
+      </Label>
+      <CardView
+        card={ONE_THING}
+        today="2026-12-09"
+        current={false}
+        leaving={undefined}
+        stillFails={false}
+        presses={NO_PRESSES}
+      />
+
       <Label>A todo that asks for a choice: its answers in place of Show me how and the done words</Label>
       <CardView
         card={CHOICE}
@@ -643,7 +655,13 @@ const sheetEvent = (id: string, title: string, day: string, place: string): Even
   area: null,
   link: null,
 });
-const NO_PRESSES: Presses = { open: () => {}, done: () => {}, answer: () => {}, later: () => {} };
+const NO_PRESSES: Presses = {
+  open: () => {},
+  done: () => {},
+  skip: () => {},
+  answer: () => {},
+  later: () => {},
+};
 /** A newer version on Today, as each install can get it (REL-024 to REL-026). */
 const NEWER: NewerUpdate[] = (["link", "tonight", "steps"] as const).map((way) => ({
   version: "1.2.0",
@@ -672,6 +690,7 @@ const SHEET_QUESTION: TodayCard = {
   stamp: "noted",
   can_later: true,
   can_drop: true,
+  can_skip: false,
   goes_to: null,
   fix: null,
   cause: null,
@@ -691,6 +710,20 @@ const CHOICE: TodayCard = {
     { id: "turn", label: "I'll cancel it" },
   ],
   goes_to: { place: "money", id: "plan-spotify" },
+  proposal: null,
+};
+/** A todo with one thing to do: its done words, and Not needed (BRF-030). */
+const ONE_THING: TodayCard = {
+  ...SHEET_QUESTION,
+  id: "gallery-one-thing",
+  kind: "do",
+  title: "Fill in the intake form for Example Physio",
+  why: null,
+  due: "2026-12-14",
+  done_label: "I've filled it in",
+  answers: [],
+  stamp: "done",
+  can_skip: true,
   proposal: null,
 };
 const SHEET_EVENTS: EventLine[] = [

@@ -51,6 +51,7 @@ function card(c: WorldCard): Card {
     stamp: c.stamp,
     can_later: !problem,
     can_drop: !problem,
+    can_skip: c.kind === "task" && !c.goesTo,
     goes_to: c.goesTo ?? null,
     fix: problem ? "connections" : null,
     cause: null,
@@ -238,6 +239,7 @@ export const mock: Mocks<Endpoints> = {
   },
   "today.answer": ({ params, query }) => leave(String(params.card), query?.area),
   "today.later": ({ params, query }) => leave(String(params.card), query?.area),
+  "today.not_needed": ({ params, query }) => leave(String(params.card), query?.area),
   "today.not_for_me": ({ params, query }) => leave(String(params.card), query?.area),
   "today.undo": ({ params, query }) => {
     state.gone.delete(String(params.card));

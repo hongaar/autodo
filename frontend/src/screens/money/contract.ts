@@ -83,6 +83,8 @@ export interface Card {
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
   can_later: boolean;
   can_drop: boolean;
+  /** Whether it has "Not needed" beside its done words (BRF-030). */
+  can_skip: boolean;
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "installation" | null;

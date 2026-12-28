@@ -63,7 +63,7 @@ spec(["BRF-010.b"], "a thing to do opens, with its done words second", async () 
   const buttons = within(card)
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(buttons.slice(0, 2)).toEqual(["Read the draft", "I've sent it"]);
+  expect(buttons).toEqual(["Read the draft", "Later", "I've sent it", "Not needed"]);
 });
 
 spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async () => {
@@ -75,7 +75,7 @@ spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async
   const buttons = within(card)
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(buttons.slice(0, 2)).toEqual(["Show me how", "I've booked it"]);
+  expect(buttons).toEqual(["Show me how", "Later", "I've booked it", "Not needed"]);
   await user.click(within(card).getByRole("button", { name: "I've booked it" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Done");
 });
@@ -104,6 +104,7 @@ spec(["BRF-028.a"], "a choice on a todo's card has its answers and a link, and n
   expect(buttons.slice(0, 2)).toEqual(["Keep it", "I'll cancel it"]);
   expect(buttons).not.toContain("Show me how");
   expect(buttons).not.toContain("It's done");
+  expect(buttons).not.toContain("Not needed");
   expect(within(card).getByRole("link", { name: /Look at the payments/ })).toHaveAttribute(
     "href",
     "/money/plan-spotify",
@@ -341,27 +342,38 @@ spec(["BRF-019.a", "MTR-058.a"], "the mail it came from, inside the todo", async
   expect(within(mail).getByText(/Kind regards/)).toBeInTheDocument();
 });
 
-spec(["BRF-011.d"], "this isn't for me is there without improve this", async () => {
-  const plants: WorldCard = {
+spec(["BRF-011.d"], "this isn't for me is on a todo that asks for a choice", async () => {
+  const streaming: WorldCard = {
     ...fog,
-    id: "plants",
+    id: "streaming",
     area: "household",
-    kind: "task",
-    title: "Water the plants",
+    kind: "question",
+    title: "New subscription: Example Streaming. Keep it?",
     why: "",
-    doneLabel: "It's done",
-    stamp: "done",
+    answers: ["Keep it", "I'll cancel it"],
+    stamp: "noted",
     sources: [],
   };
-  resetTodayMock([plants]);
-  render(<TestApp at="/card/plants" />);
+  resetTodayMock([streaming]);
+  render(<TestApp at="/card/streaming" />);
   const user = userEvent.setup();
-  const opened = await screen.findByRole("region", { name: "Water the plants" });
+  const opened = await screen.findByRole("region", { name: /Example Streaming/ });
   const improve = opened.querySelector("[data-sheet-foot]") as HTMLElement;
   expect(within(improve).queryByRole("button", { name: "Improve this" })).toBeNull();
   expect(within(opened).queryByRole("button", { name: /^Don't make todos like this/ })).toBeNull();
   await user.click(within(improve).getByRole("button", { name: "This isn't for me" }));
   expect(await screen.findByText("Removed. I won't bring this one up again.")).toBeInTheDocument();
+});
+
+spec(["BRF-030.a"], "not needed closes a todo on its card, with undo", async () => {
+  resetTodayMock(only("car"));
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await screen.findByRole("heading", { name: "Book the car inspection" });
+  await user.click(within(cardOf("Book the car inspection")).getByRole("button", { name: "Not needed" }));
+  expect(await screen.findByText("Not needed: Book the car inspection.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByRole("heading", { name: "Book the car inspection" })).toBeInTheDocument();
 });
 
 spec(["BRF-011.e", "BRF-029.b"], "don't make todos like this, inside improve this", async () => {

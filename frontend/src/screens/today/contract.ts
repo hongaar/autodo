@@ -53,6 +53,8 @@ export interface Card {
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
   can_later: boolean;
   can_drop: boolean;
+  /** Whether it has "Not needed" beside its done words (BRF-030). */
+  can_skip: boolean;
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "installation" | null;
@@ -349,6 +351,12 @@ export interface Endpoints {
     body: undefined;
     answer: Pressed;
   };
+  "today.not_needed": {
+    params: { card: string | number };
+    query: AreaQuery;
+    body: undefined;
+    answer: Pressed;
+  };
   "today.undo": {
     params: { card: string | number };
     query: AreaQuery;
@@ -382,6 +390,7 @@ export const endpoints = {
   "today.answer": { method: "POST", path: "/today/cards/{card}/answer" },
   "today.later": { method: "POST", path: "/today/cards/{card}/later" },
   "today.not_for_me": { method: "POST", path: "/today/cards/{card}/not-for-me" },
+  "today.not_needed": { method: "POST", path: "/today/cards/{card}/not-needed" },
   "today.undo": { method: "POST", path: "/today/cards/{card}/undo" },
   "today.how": { method: "POST", path: "/today/cards/{card}/how" },
   "today.update": { method: "PUT", path: "/today/update" },

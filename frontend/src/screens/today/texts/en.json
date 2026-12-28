@@ -65,6 +65,7 @@
   "answer.yes": "Yes",
   "answer.no": "No",
   "today.line.done": "Done: {title}.",
+  "today.line.not_needed": "Not needed: {title}.",
   "today.line.answered": "{answer}. I'll remember that.",
   "today.line.dropped": "Removed. I won't bring this one up again.",
   "today.line.dropped.mail": "Removed. Mail like this gets no todo next time.",
