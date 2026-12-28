@@ -368,7 +368,7 @@ function Setup({
   );
 }
 
-/** Why connecting failed; accounts not linked yet are linked at Enable Banking (SEB-008.a). */
+/** Why connecting failed; accounts not linked yet are linked at Enable Banking (SEB-010.a). */
 export function BankRefused({ code }: { code: string }) {
   const t = useT();
   const line = useRef<HTMLParagraphElement>(null);
