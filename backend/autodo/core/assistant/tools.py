@@ -110,6 +110,10 @@ StillApplies = Callable[[Call], str | None]
 """``None`` when the proposal still applies, else the reason it no longer does (ACT-003.d)."""
 Rejected = Callable[[Call], None]
 """Called when a user rejects a proposal of the tool."""
+Dismissed = Callable[[Call], None]
+"""Called when a user says not now to a proposal of the tool (ACT-023)."""
+Reopened = Callable[[Call], None]
+"""Called when a user takes back a rejection or a not now: the proposal waits again."""
 Describe = Callable[[Call], Mapping[str, str | int | None]]
 """What a call is about, as facts (``{"title": ...}``): the frontend writes the sentence from the
 tool's name code and these (BRF-018); ``None`` values are left out. A fact ``case`` picks one of the
@@ -137,6 +141,8 @@ class Tool:
     inverse: Inverse | None = None
     still_applies: StillApplies | None = None
     rejected: Rejected | None = None
+    dismissed: Dismissed | None = None
+    reopened: Reopened | None = None
     describe: Describe | None = None
     always_ask: bool = False
     """Never applied without a user's approval, whatever the level (``autonomy.raise``)."""

@@ -22,6 +22,8 @@ class State(StrEnum):
     APPLIED = "applied"
     FAILED = "failed"
     REJECTED = "rejected"
+    DISMISSED = "dismissed"
+    """A user said not now: nothing is learned from it (ACT-023)."""
     UNDONE = "undone"
     STALE = "stale"
 

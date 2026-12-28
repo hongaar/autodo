@@ -257,7 +257,8 @@ def test_a_learned_rule_says_what_each_answer_does(dutch: World) -> None:
     )
     expect(card).to_contain_text(why)
     expect(card.get_by_role("button", name="Ja, voortaan")).to_be_visible()
-    expect(card.get_by_role("button", name="Nee, niet doen")).to_be_visible()
+    expect(card.get_by_role("button", name="Nu niet")).to_be_visible()
+    expect(card.get_by_role("button", name="Nee, niet doen")).to_have_count(0)
 
 
 @pytest.mark.spec("LNG-002.e")

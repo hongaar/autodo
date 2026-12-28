@@ -620,6 +620,7 @@
   "change.action.approved_edited": "{who} said yes to {tool}, with changes",
   "change.action.proposed": "I asked about {tool} in {area}",
   "change.action.rejected": "{who} said no to {tool}",
+  "change.action.dismissed": "{who} said not now to {tool}",
   "change.action.undone": "{who} put back {tool}",
   "change.ai.added": "{who} added the AI service {name}",
   "change.ai.changed": "{who} changed the AI service {name}",

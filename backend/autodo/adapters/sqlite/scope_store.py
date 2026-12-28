@@ -674,6 +674,14 @@ class ScopeStoreMixin:
             .values(status=status, decided_by=by.actor, decided_at=_ts(by.at))
         )
 
+    def reopen_proposal(self, proposal_id: int) -> None:
+        """A decision on it was undone: it waits again (BRF-011)."""
+        self.c.execute(
+            update(t.memory_proposal)
+            .where(t.memory_proposal.c.id == proposal_id)
+            .values(status="pending", decided_by=None, decided_at=None)
+        )
+
     def set_proposal_action(self, proposal_id: int, action_id: int) -> None:
         self.c.execute(
             update(t.memory_proposal)

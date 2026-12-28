@@ -229,6 +229,26 @@ spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
   expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
+spec(["BRF-031.b"], "Not now on a learned rule says nothing is learned", async () => {
+  const rule: WorldCard = {
+    ...fog,
+    id: "rule",
+    area: "household",
+    kind: "question",
+    title: "Shall I always do this for Household from now on?",
+    why: "",
+    answers: ["Yes", "Not now"],
+    stamp: "noted",
+  };
+  resetTodayMock([rule]);
+  const user = userEvent.setup();
+  render(<TestApp at="/" />);
+  await screen.findByRole("heading", { name: rule.title });
+  await user.click(within(cardOf(rule.title)).getByRole("button", { name: "Not now" }));
+  expect(await screen.findByText("Not now. I learn nothing from that.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Undo/ })).toBeInTheDocument();
+});
+
 spec(["BRF-023.a"], "a proposal from a mail links to that mail", async () => {
   const away: WorldCard = {
     ...fog,

@@ -193,7 +193,7 @@ A thing SHALL have one name in each language, everywhere in the app: a mail or p
 - **THEN** it SHALL fail for each of them except `ID card`, and SHALL report no such word in autodo's own catalogues
 
 ### Requirement: LNG-015 The assistant names its language first
-A workload that writes text for people SHALL be asked to answer first which language it writes in, before any text. An answer without it SHALL still be used. When `memory.update` names another language than the instance's, its proposals SHALL NOT be made, and what happened SHALL be read again at the next run, without a second call in this one.
+A workload that writes text for people SHALL be asked to answer first which language it writes in, before any text. An answer without it SHALL still be used. `memory.update` SHALL get its examples of such texts in the instance language. When it names another language, or a rule or reason starts with `I`, `you` or `your` in Dutch or `ik`, `je`, `jij` or `jouw` in English, its proposals SHALL NOT be made, and what happened SHALL be read again at the next run, without a second call in this one.
 
 #### Scenario: LNG-015.a Language comes first
 - **GIVEN** a Dutch instance and a fake model connection
@@ -204,6 +204,11 @@ A workload that writes text for people SHALL be asked to answer first which lang
 - **GIVEN** a Dutch instance with new episodes and a fake model that names `en` and proposes a rule
 - **WHEN** the `memory-update` job runs, and runs again with a model that names `nl` and proposes a rule
 - **THEN** the first run SHALL make one call and no proposal, and the second SHALL propose the rule
+
+#### Scenario: LNG-015.c Half English, half Dutch
+- **GIVEN** a Dutch instance with new episodes and a fake model that names `nl` and proposes the rule `I put meldingen van Example Shop opgeborgen.`
+- **WHEN** the `memory-update` job runs, and runs again with a model that proposes `Ik berg meldingen van Example Shop op.`
+- **THEN** the first run SHALL make no proposal, the second SHALL propose the rule, and the instructions of both SHALL hold a Dutch example of a rule and no English one
 
 ### Requirement: LNG-016 What autodo writes by rule
 A text autodo writes by a fixed rule, without a model, SHALL be written in the instance language: the title of a todo, a question and its answers, and a fact, with the label of its key. Names, papers' titles and amounts in it SHALL stay as they are. Where another spec gives such a text in English, it is the text on an English instance. Stored texts SHALL NOT be rewritten when the language changes.

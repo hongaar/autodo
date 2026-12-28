@@ -262,6 +262,12 @@
       },
       "text": "d269e394155ed0df"
     },
+    "ACT-023.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_not_now_teaches_nothing": "851be83fa81d259b"
+      },
+      "text": "6f12e082e740c894"
+    },
     "API-002.a": {
       "tests": {
         "tests/integration/web_api/test_web_api.py::test_no_session": "e26e5e403ef24128"
@@ -1542,9 +1548,9 @@
     },
     "BRF-018.b": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "6aa87bca8ddc3734"
+        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "13d8828777626b29"
       },
-      "text": "655b997106ac20d3"
+      "text": "7ad6f0249da67ae8"
     },
     "BRF-018.c": {
       "tests": {
@@ -1729,6 +1735,24 @@
         "tests/integration/test_todo_buttons.py::test_a_choice_has_no_not_needed": "1ba07df68021835a"
       },
       "text": "0948c2636d63ee20"
+    },
+    "BRF-031.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_not_now_and_undo": "6feb0c926770cf34"
+      },
+      "text": "56b111d13799260e"
+    },
+    "BRF-031.b": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::Not now on a learned rule says nothing is learned": "521cb520c2d18fd1"
+      },
+      "text": "0867c181eec713aa"
+    },
+    "BRF-031.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_other_proposals_keep_their_no": "96b5fc485b42e647"
+      },
+      "text": "3c7fb33dbc3f0c3f"
     },
     "BUD-001.a": {
       "tests": {
@@ -6293,6 +6317,12 @@
       },
       "text": "e5b8fe64dc955a0d"
     },
+    "LNG-015.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_rule_begun_in_english_is_not_asked_in_dutch": "5d5d783841af94c8"
+      },
+      "text": "1a6db490daa8460f"
+    },
     "LNG-016.a": {
       "tests": {
         "tests/integration/test_words.py::test_every_deadline_has_a_label_in_each_language": "66858858ece15d9e",
@@ -6651,6 +6681,12 @@
         "tests/integration/scopes/test_memory.py::test_a_dropped_area_question_teaches_nothing": "5491d3b316555c35"
       },
       "text": "5addfee43fe3e104"
+    },
+    "MEM-018.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_doubted_rule_is_not_asked": "330e0437e812ddd6"
+      },
+      "text": "ed78f8d20d61e78a"
     },
     "MIN-001.a": {
       "tests": {

@@ -45,7 +45,9 @@ function card(c: WorldCard): Card {
     open_label: c.detailLabel,
     done_label: c.doneLabel,
     answers: c.answers.map((label) => ({
-      id: c.asksArea ? String(world.areas.find((a) => a.name === label)?.id) : label.toLowerCase(),
+      id: c.asksArea
+        ? String(world.areas.find((a) => a.name === label)?.id)
+        : label.toLowerCase().replaceAll(" ", "_"),
       label,
     })),
     stamp: c.stamp,
