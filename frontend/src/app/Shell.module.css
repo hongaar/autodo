@@ -45,8 +45,10 @@
   padding-right: calc(var(--control) + 12px);
 }
 
+/* Over the buttons that lie on a card (1), under a small menu that opens on the page (5 and up). */
 .bar {
   position: sticky;
+  z-index: 2;
   bottom: 0;
   display: flex;
   flex-direction: column;

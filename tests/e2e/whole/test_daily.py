@@ -318,6 +318,34 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     expect(steps.first).to_contain_text("moved it to the folder “Bills / Health”.")
 
 
+UNDER_THE_BAR = """() => {
+  const bar = document.querySelector("[data-phone-bar]");
+  const box = bar.getBoundingClientRect();
+  const over = new Set();
+  for (let y = box.top + 30; y < box.bottom; y += 12)
+    for (let x = 30; x < box.right - 30; x += 12) {
+      const top = document.elementFromPoint(x, y);
+      if (top && !bar.contains(top)) over.add(top.outerHTML.slice(0, 120));
+    }
+  return [...over];
+}"""
+
+
+@pytest.mark.parametrize("at", ["/", "/calendar", "/mail", "/papers", "/money"])
+def test_nothing_shows_through_the_phone_bar(world: World, at: str) -> None:
+    page = world.open(at, viewport={"width": 390, "height": 500})
+    expect(page.locator("[data-phone-bar]")).to_be_visible()
+    if at == "/mail":  # its cards have a button that lies on them
+        page.get_by_role("radio", name=re.compile("For reading")).click()
+        expect(page.locator("[data-row-away]").first).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    page.wait_for_function(SETTLED)
+    height = page.evaluate("() => document.documentElement.scrollHeight - window.innerHeight")
+    for y in range(0, height + 25, 25):
+        page.evaluate("(y) => window.scrollTo(0, y)", y)
+        assert page.evaluate(UNDER_THE_BAR) == [], f"scrolled {y}px"
+
+
 @pytest.mark.spec("ARC-022.b")
 @pytest.mark.parametrize("width", [360, 390, 768, 1280])
 def test_folders_are_equally_high_and_readable(world: World, width: int) -> None:
