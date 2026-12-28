@@ -8,6 +8,14 @@ from datetime import date, datetime
 
 
 @dataclass(frozen=True, slots=True)
+class Payee:
+    """A payee of the user's payments, by what it is known by (CAT-002)."""
+
+    key: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class Holding:
     """An asset, a liability or a pension a user added by hand (NW-001)."""
 
@@ -19,6 +27,13 @@ class Holding:
     currency: str
     created_by: str
     created_at: datetime
+    account_kind: str | None = None
+    """``savings`` or ``investments`` for an account kept by hand (NW-011)."""
+    put_minor: int | None = None
+    """What the user said was put in, on ``put_on``."""
+    put_on: date | None = None
+    payees: tuple[Payee, ...] = ()
+    """Who in the user's payments pays into it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +63,10 @@ class Balance:
 
     account_id: int
     scope_id: int
-    iban: str
+    name: str
+    """What a user or the bank calls it; empty without a name."""
+    number: str
+    """Its IBAN, or the number the bank shows."""
     currency: str
     balance_minor: int | None
     """``None`` when no statement closes on or before the date."""

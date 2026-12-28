@@ -292,6 +292,9 @@ class ScopeStoreMixin:
     def delete_item(self, item_id: int, at: datetime) -> None:
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(deleted_at=_ts(at)))
 
+    def rename_item(self, item_id: int, title: str) -> None:
+        self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
+
     def restore_item(self, item_id: int) -> None:
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(deleted_at=None))
 

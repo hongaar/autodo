@@ -321,6 +321,13 @@ class BankLine(Model):
     """The bank says it is a business account."""
 
 
+class OtherCurrency(Model):
+    """An account whose fetch held a payment in another currency (LED-035)."""
+
+    account: str
+    currency: str
+
+
 class BankConnectionRow(Model):
     """A bank connection in Connections (CON-023, CON-024)."""
 
@@ -333,9 +340,11 @@ class BankConnectionRow(Model):
     until: datetime | None
     """When the permission at the bank ends; ``None`` for a key."""
     state: Literal["fine", "needs_you", "ended"]
-    reason: Literal["off", "refused", "unreachable", "failed", "ends", "ended"] | None
+    reason: Literal["off", "currency", "refused", "unreachable", "failed", "ends", "ended"] | None
     off: Money | None
     """How far a fetch was off the bank's balance, for ``off``."""
+    other: OtherCurrency | None = None
+    """What a fetch held in another currency, for ``currency``."""
 
 
 class BankChoice(Model):

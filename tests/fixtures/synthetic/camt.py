@@ -54,6 +54,8 @@ class Statement:
     entries: list[Entry] = field(default_factory=list[Entry])
     closing: str | None = None
     """The closing balance; ``None`` adds up the booked entries."""
+    other: str | None = None
+    """The account's identification when it has no IBAN (SCM-003)."""
 
     def closing_text(self) -> str:
         if self.closing is not None:
@@ -112,11 +114,12 @@ def _entry(e: Entry, currency: str, version: str) -> str:
 
 def _statement(s: Statement, version: str) -> str:
     entries = "".join(_entry(e, s.currency, version) for e in s.entries)
+    number = f"<IBAN>{s.iban}</IBAN>" if s.other is None else f"<Othr><Id>{s.other}</Id></Othr>"
     return (
         f"<Stmt><Id>{escape(s.id)}</Id><ElctrncSeqNb>1</ElctrncSeqNb>"
         f"<CreDtTm>{s.end}T23:00:00</CreDtTm>"
         f"<FrToDt><FrDtTm>{s.start}T00:00:00</FrDtTm><ToDtTm>{s.end}T23:59:59</ToDtTm></FrToDt>"
-        f"<Acct><Id><IBAN>{s.iban}</IBAN></Id><Ccy>{s.currency}</Ccy>"
+        f"<Acct><Id>{number}</Id><Ccy>{s.currency}</Ccy>"
         f"<Svcr><FinInstnId><BIC>ABNANL2A</BIC></FinInstnId></Svcr></Acct>"
         f"{_balance('OPBD', s.opening, s.currency, s.start)}"
         f"{_balance('CLBD', s.closing_text(), s.currency, s.end)}"

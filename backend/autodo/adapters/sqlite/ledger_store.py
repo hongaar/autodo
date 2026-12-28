@@ -26,6 +26,9 @@ def _day(value: str | None) -> date | None:
     return None if value is None else date.fromisoformat(value)
 
 
+_ORDER = (t.bank_account.c.iban, t.bank_account.c.name, t.bank_account.c.id)
+
+
 @dataclass(frozen=True, slots=True)
 class AccountRow:
     id: int
@@ -65,6 +68,7 @@ def _transaction(m: Any) -> Transaction:
         m["bank_ref"],
         who.name,
         who.iban,
+        m["entry_type"],
     )
 
 
@@ -82,6 +86,7 @@ def own_account() -> tuple[Any, Any]:
         exists()
         .where(
             mine.c.id == t.bank_transaction.c.account_id,
+            mine.c.iban != "",
             other.c.iban == mine.c.iban,
             other.c.id != mine.c.id,
             other.c.deleted_at.is_(None),
@@ -95,10 +100,13 @@ class LedgerStoreMixin:
     c: Connection
 
     # ── accounts (LED-008) ──────────────────────────────────────────────────
-    def bank_account_row(self, iban: str, currency: str) -> AccountRow | None:
+    def bank_account_row(self, iban: str, reference: str, currency: str) -> AccountRow | None:
+        """The account with this IBAN, or without one this reference, in this currency."""
         row = self.c.execute(
             select(t.bank_account).where(
-                t.bank_account.c.iban == iban, t.bank_account.c.currency == currency
+                t.bank_account.c.iban == iban,
+                t.bank_account.c.reference == ("" if iban else reference),
+                t.bank_account.c.currency == currency,
             )
         ).first()
         if row is None:
@@ -106,12 +114,16 @@ class LedgerStoreMixin:
         m = row._mapping  # pyright: ignore[reportPrivateUsage]
         return AccountRow(int(m["id"]), int(m["scope_id"]), m["deleted_at"] is not None)
 
-    def add_bank_account(self, scope_id: int, iban: str, currency: str, by: Attribution) -> int:
+    def add_bank_account(self, scope_id: int, statement: Statement, by: Attribution) -> int:
         result = self.c.execute(
             insert(t.bank_account).values(
                 scope_id=scope_id,
-                iban=iban,
-                currency=currency,
+                iban=statement.iban,
+                reference="" if statement.iban else statement.reference,
+                number=statement.number,
+                name=statement.name,
+                kind=statement.kind,
+                currency=statement.currency,
                 created_at=_ts(by.at),
                 created_by=by.actor,
             )
@@ -119,6 +131,21 @@ class LedgerStoreMixin:
         key = result.inserted_primary_key
         assert key is not None  # noqa: S101 - an insert always has one
         return int(key[0])
+
+    def name_bank_account(self, account_id: int, name: str) -> None:
+        """What the bank calls it now; what a user called it stays (LED-033)."""
+        self.c.execute(
+            update(t.bank_account).where(t.bank_account.c.id == account_id).values(name=name)
+        )
+
+    def change_bank_account(
+        self, account_id: int, given: str | None, kind: str, earlier_minor: int
+    ) -> None:
+        self.c.execute(
+            update(t.bank_account)
+            .where(t.bank_account.c.id == account_id)
+            .values(given_name=given, kind=kind, earlier_minor=earlier_minor)
+        )
 
     def revive_bank_account(self, account_id: int, scope_id: int) -> None:
         self.c.execute(
@@ -145,7 +172,7 @@ class LedgerStoreMixin:
         query = select(t.bank_account).where(t.bank_account.c.deleted_at.is_(None))
         if scope_ids is not None:
             query = query.where(t.bank_account.c.scope_id.in_(scope_ids))
-        return [self._account(r) for r in self.c.execute(query.order_by(t.bank_account.c.iban))]
+        return [self._account(r) for r in self.c.execute(query.order_by(*_ORDER))]
 
     def bank_account(self, account_id: int) -> Account | None:
         row = self.c.execute(
@@ -178,6 +205,12 @@ class LedgerStoreMixin:
             None if latest is None else _day(latest[1]),
             int(count),
             datetime.fromisoformat(str(m["created_at"])).date(),
+            str(m["reference"]),
+            str(m["number"]),
+            str(m["name"]),
+            m["given_name"],
+            str(m["kind"]),
+            int(m["earlier_minor"]),
         )
 
     # ── statements (LED-010, LED-011, LED-012) ──────────────────────────────
@@ -284,6 +317,7 @@ class LedgerStoreMixin:
                 counterparty_iban=e.counterparty_iban,
                 description=e.description,
                 bank_ref=e.ref,
+                entry_type=e.type,
             )
         )
 

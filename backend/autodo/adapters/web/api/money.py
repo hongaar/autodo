@@ -1,6 +1,7 @@
 """Money's endpoints (LED-016 to LED-026, SUB-008 to SUB-010). Money never pays (LED-024): the only
 changes are which papers a payment pays, through reconciliation (LED-025, LED-026), and a user's
-answers about a subscription (SUB-007), each with its undo."""
+answers about a subscription (SUB-007) or an account (LED-033, NW-011 to NW-013), each with its
+undo."""
 
 from __future__ import annotations
 
@@ -14,11 +15,13 @@ from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts._common import Link
 from autodo.adapters.web.api.contracts.money import (
     Account,
+    AddAccount,
     BankSays,
     Before,
     Behind,
     Categories,
     CategoryRef,
+    ChangeAccount,
     Choice,
     Choices,
     Left,
@@ -26,6 +29,8 @@ from autodo.adapters.web.api.contracts.money import (
     Maybe,
     MoneyHome,
     PaidPaper,
+    PayeeRef,
+    Payees,
     PaymentDetail,
     PaymentRow,
     Payments,
@@ -41,13 +46,17 @@ from autodo.adapters.web.api.contracts.money import (
     SetLimit,
     SetName,
     SetTerms,
+    SetValue,
     Spent,
     SpentLine,
     Undo,
 )
+from autodo.adapters.web.api.contracts.money import Did as DidRow
 from autodo.adapters.web.api.contracts.office import SubjectRef
 from autodo.adapters.web.api.today import asking_about, todos_following
 from autodo.categories import Spending
+from autodo.core.assistant.tools import InvalidInput
+from autodo.core.ledger.money import to_text
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
 from autodo.money import Before as Earlier
@@ -55,6 +64,7 @@ from autodo.money import Figure, Holder, MoneyView, Page, Row
 from autodo.money import Plan as Found
 from autodo.ports.archive import Document
 from autodo.ports.categories import Category
+from autodo.ports.net_worth import Payee
 from autodo.reconciliation import ActionRefused
 from autodo.scopes import ActionRefused as LinkRefused
 from autodo.subscriptions import DATES, DISMISS, RENAME, STOP, TERMS
@@ -131,6 +141,27 @@ def _spent(instance: Instance, found: Spending | None, areas: _deps.Areas) -> Sp
     )
 
 
+def _did(holder: Holder) -> DidRow | None:
+    did = holder.did
+    if did is None:
+        return None
+
+    def money(minor: int | None) -> Money | None:
+        return None if minor is None else _money(minor, holder.currency)
+
+    up = None if did.put_in is None or holder.minor is None else holder.minor - did.put_in
+    return DidRow(
+        interest=_money(did.interest, holder.currency),
+        dividends=_money(did.dividends, holder.currency),
+        moved=_money(did.moved, holder.currency),
+        put_in=money(did.put_in),
+        up=money(up),
+        earlier=money(did.earlier),
+        given=money(did.given),
+        added=_money(did.added, holder.currency),
+    )
+
+
 def _account(holder: Holder, areas: _deps.Areas) -> Account:
     return Account(
         id=holder.id,
@@ -142,6 +173,9 @@ def _account(holder: Holder, areas: _deps.Areas) -> Account:
         on=holder.on,
         fetched_from=holder.fetched_from,
         fetched_at=holder.fetched_at,
+        account_kind=holder.account_kind,  # type: ignore[arg-type]
+        did=_did(holder),
+        payees=[PayeeRef(key=p.key, name=p.name) for p in holder.payees],
     )
 
 
@@ -472,6 +506,99 @@ def set_limit(body: SetLimit, user: _deps.User, instance: Inst) -> Pressed:
     return Pressed(undo=f"category:{action}")
 
 
+@router.get("/money/payees", response_model=Payees)
+def payees(
+    _user: _deps.User, instance: Inst, narrow: Annotated[str, Query(max_length=200)] = ""
+) -> Payees:
+    """Who payments may go to an account by hand through (NW-011)."""
+    found = instance.net_worth.by_hand.payees(narrow)
+    return Payees(payees=[PayeeRef(key=p.key, name=p.name) for p in found])
+
+
+def _payees(refs: list[PayeeRef]) -> list[Payee]:
+    return [Payee(p.key, p.name) for p in refs]
+
+
+@router.post("/money/accounts", response_model=Pressed)
+def add_account(body: AddAccount, user: _deps.User, instance: Inst) -> Pressed:
+    """Add a savings or investment account by hand (NW-011)."""
+    if body.value.minor < 0:
+        raise ApiError(422, "invalid", {"value": "negative"})
+    if body.on > instance.net_worth.today():
+        raise ApiError(422, "invalid", {"on": "future"})
+    try:
+        action = instance.net_worth.by_hand.add(
+            user,
+            body.area,
+            body.name,
+            body.kind,
+            body.value.currency,
+            body.value.minor,
+            body.on,
+            body.put,
+            _payees(body.payees),
+        )
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"hand:{action}")
+
+
+def _held(account: str) -> tuple[str, int]:
+    """An account's id apart: ``bank`` or ``holding``, and its number."""
+    kind, _, key = account.partition(":")
+    if kind not in ("bank", "holding") or not key.isdigit():
+        raise ApiError(404, "not_found")
+    return kind, int(key)
+
+
+@router.post("/money/accounts/{account}", response_model=Pressed)
+def change_account(account: str, body: ChangeAccount, user: _deps.User, instance: Inst) -> Pressed:
+    """Give an account another name or kind (LED-033, NW-013)."""
+    kind, key = _held(account)
+    try:
+        if kind == "bank":
+            action = instance.ledger.change_account(user, key, body.name, body.kind, body.put or 0)
+            return Pressed(undo=f"account:{action}")
+        action = instance.net_worth.by_hand.change(
+            user, key, body.name, body.kind, body.put, _payees(body.payees)
+        )
+    except (ActionRefused, LinkRefused, InvalidInput):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"hand:{action}")
+
+
+@router.post("/money/accounts/{account}/value", response_model=Pressed)
+def set_value(account: str, body: SetValue, user: _deps.User, instance: Inst) -> Pressed:
+    """What an account by hand was worth on a day (NW-012.b)."""
+    kind, key = _held(account)
+    if kind != "holding":
+        raise ApiError(409, "conflict")
+    if body.on > instance.net_worth.today():
+        raise ApiError(422, "invalid", {"on": "future"})
+    by_hand = instance.net_worth.by_hand
+    try:
+        if by_hand.get(key).currency != body.value.currency or body.value.minor < 0:
+            raise ApiError(422, "invalid", {"value": "currency"})
+        amount = to_text(body.value.minor, body.value.currency)
+        action = by_hand.value(user, key, body.on, amount)
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"hand:{action}")
+
+
+@router.post("/money/accounts/{account}/remove", response_model=Pressed)
+def remove_account(account: str, user: _deps.User, instance: Inst) -> Pressed:
+    """Remove an account by hand (NW-013)."""
+    kind, key = _held(account)
+    if kind != "holding":
+        raise ApiError(409, "conflict")
+    try:
+        action = instance.net_worth.by_hand.remove(user, key)
+    except (ActionRefused, LinkRefused):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"hand:{action}")
+
+
 @router.post("/money/undo", response_model=Done)
 def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
     """Take a press back: the proposal or the payment is as it was (LED-025.c, LED-026.b)."""
@@ -490,6 +617,10 @@ def undo(body: Undo, user: _deps.User, instance: Inst) -> Done:
             instance.subscriptions.undo(user, int(key))
         elif kind == "category":
             instance.categories.undo(user, int(key))
+        elif kind == "account":
+            instance.ledger.undo_change(user, int(key))
+        elif kind == "hand":
+            instance.net_worth.by_hand.undo(user, int(key))
         else:
             raise ApiError(422, "invalid", {"undo": "unknown"})
     except (ActionRefused, LinkRefused):

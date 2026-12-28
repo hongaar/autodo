@@ -1481,9 +1481,10 @@ def accbody(panel, head=True):
     box = "font-family: 'DM Mono', monospace; font-size: 16px; border: 2px solid {{ink}}; border-radius: 12px; padding: 0 12px; min-height: 46px; box-sizing: border-box; background: transparent; color: inherit; width: 100%"
     def field(label, val, on, mode="text"):
         return f'''<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px">{label}<input type="text" inputmode="{mode}" value="{{{{{val}}}}}" onInput="{{{{{on}}}}}" style="{box}"></label>'''
-    def picks(label, lst, note=""):
+    def picks(label, lst, note="", mark=""):
         return f'''<div role="group" aria-label="{label}" style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600; font-size: 15px">{label}</span>{note}
-          <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{{{{lst}}}}}" as="k" hint-placeholder-count="2"><button aria-pressed="{{{{k.on}}}}" onClick="{{{{k.pick}}}}" style="background: {{{{k.bg}}}}; color: {{{{k.fg}}}}; border: 1.5px solid {{{{k.edge}}}}; border-radius: 999px; padding: 6px 14px; min-height: 40px; font-family: inherit; font-size: 15px; font-weight: {{{{k.weight}}}}">{{{{k.name}}}}</button></sc-for></div></div>'''
+          <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{{{{lst}}}}}" as="k" hint-placeholder-count="2"><button aria-pressed="{{{{k.on}}}}" onClick="{{{{k.pick}}}}" style="background: {{{{k.bg}}}}; color: {{{{k.fg}}}}; border: 1.5px solid {{{{k.edge}}}}; border-radius: 999px; padding: 6px 14px; min-height: 40px; font-family: inherit; font-size: 15px; font-weight: {{{{k.weight}}}}; display: inline-flex; align-items: center; gap: 8px">{mark}{{{{k.name}}}}</button></sc-for></div></div>'''
+    area = '<span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{k.strong}}"></span>'
     def when(v, body):
         return f'''<sc-if value="{{{{{v}}}}}" hint-placeholder-val="{{{{false}}}}">{body}</sc-if>'''
     note = '<span style="font-size: 14px; line-height: 1.4">Those payments then count as moves between your own accounts, not as spending.</span>'
@@ -1492,7 +1493,7 @@ def accbody(panel, head=True):
       <p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{accIntro}}}}</p>
       {when("showNames", field("Name", "fName", "setName2"))}
       {when("showNames", picks("Kind", "kindPicks"))}
-      {when("showArea", picks("Area", "areaPicks"))}
+      {when("showArea", picks("Area", "areaPicks", mark=area))}
       {when("showValue", field("Worth, in euros", "fValue", "setValue", "decimal"))}
       {when("showValue", field("On", "fOn", "setOn"))}
       {when("showPut", field("What you put in so far, in euros", "fPut", "setPut", "decimal"))}

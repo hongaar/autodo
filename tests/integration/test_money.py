@@ -362,6 +362,10 @@ def test_money_never_pays(client: TestClient) -> None:
         "money.plan_terms",
         "money.category",
         "money.limit",
+        "money.add_account",
+        "money.change_account",
+        "money.set_value",
+        "money.remove_account",
     }
     assert all(e.path.startswith("/money") for e in contract.ENDPOINTS)
     for method in ("post", "put", "delete", "patch"):
@@ -698,3 +702,76 @@ def test_linked_with_undo(api: tuple[Vat, TestClient]) -> None:
     undo(test, pressed.undo)
     assert [x for x in rec.links(payment) if x.state == "confirmed"] == []
     assert detail(test, payment).row.state != "matched"
+
+
+# ── NW-011 to NW-013, LED-033: accounts, through the API ────────────────────────
+def _account(client: TestClient, name: str) -> contract.Account | None:
+    return next((a for a in household_home(client).accounts if a.name == name), None)
+
+
+@pytest.mark.spec("NW-011.a", "NW-012.b", "NW-013.a")
+def test_an_account_by_hand_through_the_api(client: TestClient) -> None:
+    origin = {"Origin": ORIGIN}
+    area = {a["name"]: a["id"] for a in client.get("/api/shell").json()["areas"]}["Household"]
+
+    def press(path: str, body: dict[str, object] | None = None) -> str:
+        answer = client.post(path, json=body, headers=origin)
+        assert answer.status_code == 200, answer.text
+        return contract.Pressed.model_validate(answer.json()).undo
+
+    def undo(token: str) -> None:
+        answer = client.post("/api/money/undo", json={"undo": token}, headers=origin)
+        assert answer.status_code == 200, answer.text
+
+    body = {
+        "name": "Holiday savings",
+        "kind": "savings",
+        "area": area,
+        "value": {"minor": 250000, "currency": "EUR"},
+        "on": "2026-12-09",
+        "payees": [{"key": "name:example shop", "name": "Example Shop"}],
+    }
+    added = press("/api/money/accounts", body)
+    account = _account(client, "Holiday savings")
+    assert account is not None and account.balance is not None and account.did is not None
+    assert (account.kind, account.account_kind, account.balance.minor) == (
+        "holding",
+        "savings",
+        250000,
+    )
+    assert [p.name for p in account.payees] == ["Example Shop"]
+
+    path = f"/api/money/accounts/{account.id}"
+    valued = press(
+        f"{path}/value", {"value": {"minor": 260000, "currency": "EUR"}, "on": "2026-12-09"}
+    )
+    changed = press(path, {"name": "Summer", "kind": "savings", "put": 200000, "payees": []})
+    summer = _account(client, "Summer")
+    assert summer is not None and summer.balance is not None and summer.did is not None
+    assert summer.balance.minor == 260000 and summer.payees == []
+    assert summer.did.up is not None and summer.did.up.minor == 60000
+    removed = press(f"{path}/remove")
+    assert _account(client, "Summer") is None
+    for token in (removed, changed, valued):
+        undo(token)
+    back = _account(client, "Holiday savings")
+    assert back is not None and back.balance is not None and back.balance.minor == 250000
+    undo(added)
+    assert _account(client, "Holiday savings") is None
+
+
+@pytest.mark.spec("LED-033.b")
+def test_a_bank_account_changed_through_the_api(client: TestClient) -> None:
+    origin = {"Origin": ORIGIN}
+    account = next(a for a in household_home(client).accounts if a.kind == "bank")
+    path = f"/api/money/accounts/{account.id}"
+    pressed = client.post(path, json={"name": "Pot", "kind": "savings"}, headers=origin)
+    assert pressed.status_code == 200, pressed.text
+    pot = _account(client, "Pot")
+    assert pot is not None and (pot.id, pot.account_kind) == (account.id, "savings")
+    assert client.post("/api/money/undo", json=pressed.json(), headers=origin).status_code == 200
+    assert _account(client, "Pot") is None
+    refused = client.post(f"{path}/remove", headers=origin)
+    assert refused.status_code >= 400
+    nobody = client.post("/api/money/accounts/holding:999999/remove", headers=origin)
+    assert nobody.status_code == 409

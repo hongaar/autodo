@@ -1,7 +1,8 @@
 """Money (screens.md 6): up to five sentences, accounts, in and out, what comes back, a payment or
 a subscription opened. Money never pays (LED-024): the only changes are which papers a payment pays
-(confirm, not this, link a paper; LED-025, LED-026) and a user's answers about a subscription (not
-a subscription, it has stopped, its dates; SUB-007), each with its undo."""
+(confirm, not this, link a paper; LED-025, LED-026), a user's answers about a subscription (not
+a subscription, it has stopped, its dates; SUB-007) and what a user says about an account (LED-033,
+NW-011 to NW-013), each with its undo."""
 
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ from autodo.adapters.web.api.contracts.today import Card
 
 PaymentState = Literal["matched", "needs_you", "no_paper_needed", "no_paper_yet"]
 """``matched``: a confirmed pays link; ``needs_you``: a card on Today is about it;
-``no_paper_needed``: its area files no VAT return; ``no_paper_yet``: it does and there is none."""
+``no_paper_needed``: its area files no VAT return, or it is on a savings or investment account;
+``no_paper_yet``: its area does and there is none."""
 
 
 class MoneyQuery(Model):
@@ -62,15 +64,47 @@ class Sentence(Model):
     behind: list[Behind]
 
 
+AccountKind = Literal["everyday", "savings", "investments"]
+"""What an account is for (LED-033)."""
+
+
+class PayeeRef(Model):
+    """A payee whose payments go to an account by hand (NW-011)."""
+
+    key: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+
+
+class Did(Model):
+    """What a savings or investment account did (LED-036), or one kept by hand (NW-012)."""
+
+    interest: Money
+    """This calendar year, like ``dividends``."""
+    dividends: Money
+    moved: Money
+    """Moved in less moved out, this calendar year."""
+    put_in: Money | None
+    """What was put in so far, for an investment account, or one by hand when the user said."""
+    up: Money | None
+    """Its value less what was put in; below zero when it is down."""
+    earlier: Money | None
+    """The part of ``put_in`` from before the first payment, as a user gave it."""
+    given: Money | None
+    """By hand: the value the user gave, on the account's ``on``."""
+    added: Money
+    """By hand: what was moved in since then."""
+
+
 class Account(Model):
     id: str
     """``bank:<n>`` for a bank account, ``holding:<n>`` for a holding."""
     kind: Literal["bank", "holding"]
+    """A ``holding`` with an ``account_kind`` is an account kept by hand."""
     area: int | None
     name: str | None
-    """A holding's name; ``None`` for a bank account, which is known by its number."""
+    """What a user or the bank calls it, or a holding's name; ``None`` without one."""
     number: str | None
-    """The last four characters of a bank account's IBAN."""
+    """The last four characters of a bank account's IBAN, or of the number its bank shows."""
     balance: Money | None
     """The latest balance or value; ``None`` before any."""
     on: date | None
@@ -78,6 +112,12 @@ class Account(Model):
     """The bank connection that reads the account; ``None`` for statement files, whose latest
     statement is of ``on`` (LED-030)."""
     fetched_at: datetime | None = None
+    account_kind: AccountKind | None = None
+    """``None`` for a holding that is not an account."""
+    did: Did | None = None
+    """For a savings or investment account."""
+    payees: list[PayeeRef] = Field(default=[])
+    """By hand: whose payments go there."""
 
 
 class Maybe(Model):
@@ -374,6 +414,48 @@ class LinkPaper(Model):
     paper: int
 
 
+class AddAccount(Model):
+    """A savings or investment account by hand (NW-011)."""
+
+    name: str = Field(min_length=1, max_length=120)
+    kind: Literal["savings", "investments"]
+    area: int
+    value: Money
+    on: date
+    put: int | None = Field(default=None, ge=0)
+    """What was put in so far, in minor units of ``value``'s currency."""
+    payees: list[PayeeRef] = Field(default=[], max_length=20)
+
+
+class ChangeAccount(Model):
+    """The name and kind of an account (LED-033, NW-013)."""
+
+    name: str = Field(max_length=120)
+    """Empty takes a user's name for a bank account away."""
+    kind: AccountKind
+    put: int | None = Field(default=None, ge=0)
+    """By hand: what was put in so far. For an investment account a bank or broker gives: what was
+    put in before the first payment (LED-036)."""
+    payees: list[PayeeRef] = Field(default=[], max_length=20)
+    """By hand only."""
+
+
+class SetValue(Model):
+    """What an account by hand was worth on a day (NW-012)."""
+
+    value: Money
+    on: date
+
+
+class PayeesQuery(Model):
+    narrow: str = ""
+    """A part of a payee's name."""
+
+
+class Payees(Model):
+    payees: list[PayeeRef]
+
+
 class Pressed(Model):
     """What a press did, and how to undo it (LED-025, LED-026)."""
 
@@ -406,5 +488,12 @@ ENDPOINTS = [
         "money.category", "POST", "/money/payments/{payment}/category", Pressed, body=SetCategory
     ),
     Endpoint("money.limit", "POST", "/money/limits", Pressed, body=SetLimit),
+    Endpoint("money.payees", "GET", "/money/payees", Payees, query=PayeesQuery),
+    Endpoint("money.add_account", "POST", "/money/accounts", Pressed, body=AddAccount),
+    Endpoint(
+        "money.change_account", "POST", "/money/accounts/{account}", Pressed, body=ChangeAccount
+    ),
+    Endpoint("money.set_value", "POST", "/money/accounts/{account}/value", Pressed, body=SetValue),
+    Endpoint("money.remove_account", "POST", "/money/accounts/{account}/remove", Pressed),
     Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

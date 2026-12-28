@@ -36,7 +36,7 @@ def entry_keys(statement: Statement, seen: Counter[str] | None = None) -> list[s
 
 def _fingerprint(statement: Statement, e: Entry) -> str:
     parts = (
-        statement.iban,
+        statement.iban or statement.reference,
         statement.currency,
         e.booked.isoformat(),
         str(e.amount_minor),
@@ -54,7 +54,7 @@ def check_balances(statements: Sequence[Statement]) -> None:
         difference = s.closing.amount_minor - total
         if difference:
             raise LedgerRejected(
-                f"statement {s.statement_id} of {s.iban} does not add up: the closing balance "
+                f"statement {s.statement_id} of {s.label} does not add up: the closing balance "
                 f"differs by {to_text(abs(difference), s.currency)} {s.currency} from the opening "
                 "balance plus its entries"
             )

@@ -5,12 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from autodo.ports.statements import EVERYDAY
+
 
 @dataclass(frozen=True, slots=True)
 class Account:
     id: int
     scope_id: int
     iban: str
+    """Empty for an account without one (LED-008)."""
     currency: str
     balance_minor: int | None
     """The closing balance of the latest statement, ``None`` before any (LED-012)."""
@@ -18,6 +21,30 @@ class Account:
     transactions: int
     added_on: date
     """The day it was added to the instance, in UTC."""
+    reference: str = ""
+    """What tells an account without an IBAN apart."""
+    number: str = ""
+    """The number the bank shows for an account without an IBAN, if any."""
+    name: str = ""
+    """What the bank calls it, if anything."""
+    given: str | None = None
+    """What a user called it (LED-033)."""
+    kind: str = EVERYDAY
+    earlier_minor: int = 0
+    """What a user says was put in before its first transaction (LED-036)."""
+
+    @property
+    def key(self) -> str:
+        return self.iban or self.reference
+
+    @property
+    def last4(self) -> str:
+        """The last four characters of its IBAN, else of its number; empty without either."""
+        return (self.iban or self.number)[-4:]
+
+    @property
+    def called(self) -> str | None:
+        return self.given or self.name or None
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +65,8 @@ class Transaction:
     """Who it was really with, read from all the bank says (LED-031)."""
     payee_iban: str | None
     """The payee's own account; never the account the transaction is on."""
+    type: str | None = None
+    """What the source of an investment account says it is (LED-035)."""
 
 
 @dataclass(frozen=True, slots=True)

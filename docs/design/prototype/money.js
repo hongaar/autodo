@@ -304,7 +304,7 @@ class Component extends DCLogic {
       showNames: m === 'add' || m === 'change', showValue: m === 'add' || m === 'value', showFrom: hand && m !== 'value', showPut: hand && m !== 'value', showEarlier: m === 'change' && !hand && f.kind === 'investments',
       fName: f.name || '', fValue: f.value || '', fPut: f.put || '', fEarlier: f.earlier || '', setEarlier: set('earlier'), fOn: f.on || '', setName2: set('name'), setValue: set('value'), setPut: set('put'), setOn: set('on'),
       kindPicks: [...(hand ? [] : [['everyday', 'Everyday']]), ['savings', 'Savings'], ['investments', 'Investments']].map(([id, n]) => chip('kind', id, n)),
-      showArea: m === 'add', areaPicks: ['Household', 'Business'].map((n) => chip('area', n, n)),
+      showArea: m === 'add', areaPicks: [['Household', '#2FC27D'], ['Business', '#4A9DFF']].map(([n, strong]) => ({ ...chip('area', n, n), strong })),
       fromPicks: ['Broker Noord', 'Spaarbank Zuid', 'De Kleine Beer', 'Eneco'].map((n) => chip('from', n, n)),
       saveLabel: m === 'add' ? 'Add it' : 'Save',
       saveAcc: () => {

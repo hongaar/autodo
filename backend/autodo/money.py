@@ -14,23 +14,28 @@ from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.banks import links_by_account
+from autodo.categories import side
 from autodo.core.archive.folders import Tree
 from autodo.core.assistant.links import CONFIRMED, PROPOSED
 from autodo.core.categories import OWN
+from autodo.core.ledger.moves import arrivals
 from autodo.core.reconciliation import MATCHER, PAYABLE, Status
 from autodo.core.subscriptions import MONTH, group_key, next_date, per_month, went_up
 from autodo.core.vat import Direction, Length, Period
 from autodo.net_worth import Line as WorthLine
+from autodo.ports.statements import DIVIDEND, EVERYDAY, INVESTMENTS
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.categories import Spending
+    from autodo.hand_accounts import Worth
     from autodo.instance import Instance
     from autodo.ports.archive import Document
     from autodo.ports.assistant import Subject
     from autodo.ports.banks import BankConnection
     from autodo.ports.categories import Category, Placed
     from autodo.ports.ledger import Account, Transaction
+    from autodo.ports.net_worth import Payee
     from autodo.ports.subscriptions import Subscription
     from autodo.vat import Filer
 
@@ -82,6 +87,26 @@ class Figure:
 
 
 @dataclass(frozen=True, slots=True)
+class Did:
+    """What a savings or investment account did (LED-036), or one kept by hand (NW-012)."""
+
+    interest: int
+    """This calendar year."""
+    dividends: int
+    """This calendar year."""
+    moved: int
+    """Moved in less moved out, this calendar year."""
+    put_in: int | None
+    """What was put in so far, for an investment account or one by hand."""
+    earlier: int | None = None
+    """The part of it from before the first payment, as a user gave it."""
+    given: int | None = None
+    """By hand: the value the user gave, on ``Holder.on``."""
+    added: int = 0
+    """By hand: what was moved in since then."""
+
+
+@dataclass(frozen=True, slots=True)
 class Holder:
     """A bank account or a holding, with its latest balance or value."""
 
@@ -97,6 +122,11 @@ class Holder:
     fetched_from: str | None = None
     """The bank connection that reads the account; ``None`` for statement files (LED-030)."""
     fetched_at: datetime | None = None
+    account_kind: str | None = None
+    """``everyday``, ``savings`` or ``investments`` (LED-033); ``None`` for another holding."""
+    did: Did | None = None
+    payees: tuple[Payee, ...] = ()
+    """Who pays into it, for an account by hand (NW-011)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,7 +351,7 @@ class MoneyView:
             change = minor - before[0]
         behind = tuple(
             Behind(
-                last_four(line.name) if line.kind == "account" else line.name,
+                last_four(line.number) if line.number else line.name,
                 -line.minor if line.kind == "liability" else line.minor,
                 currency,
                 account=f"bank:{line.id}" if line.kind == "account" else f"holding:{line.id}",
@@ -374,16 +404,22 @@ class MoneyView:
                 f"bank:{a.id}",
                 "bank",
                 a.scope_id,
-                None,
-                last_four(a.iban),
+                a.called,
+                a.last4 or None,
                 a.balance_minor,
                 a.currency,
                 a.balance_on,
-                *_fetched(reads.get((a.iban, a.currency)), a.iban, a.currency),
+                *_fetched(reads.get((a.key, a.currency)), a.key, a.currency),
+                a.kind,
+                self._did(a),
             )
             for a in self.instance.ledger.accounts(ids)
         ]
         day = self.today()
+        by_hand = self.instance.net_worth.by_hand
+        with self.instance.store.session() as session:
+            holdings = {h.id: h for h in session.holdings(ids)}
+        worths = by_hand.worths(list(holdings.values()), day)
         for area in self._areas(scope_ids):
             overview = self.instance.net_worth.overview(area, day)
             for line in (*overview.assets, *overview.liabilities):
@@ -400,9 +436,36 @@ class MoneyView:
                         minor,
                         line.currency,
                         line.on,
+                        account_kind=holdings[line.id].account_kind,
+                        did=_by_hand(worths.get(line.id)),
+                        payees=holdings[line.id].payees,
                     )
                 )
         return found
+
+    def _did(self, a: Account) -> Did | None:
+        """Interest, dividends and moves of a savings or investment account (LED-036)."""
+        if a.kind == EVERYDAY:
+            return None
+        txs = self.instance.ledger.transactions(a.id)
+        moved = self._own([t.item_id for t in txs])
+        year = [t for t in txs if t.booked.year == self.today().year]
+        dividends = sum(t.amount_minor for t in year if t.type == DIVIDEND)
+        put_in = None
+        if a.kind == INVESTMENTS:
+            put_in = a.earlier_minor + sum(t.amount_minor for t in txs if t.item_id in moved)
+        return Did(
+            sum(t.amount_minor for t in year if t.item_id not in moved) - dividends,
+            dividends,
+            sum(t.amount_minor for t in year if t.item_id in moved),
+            put_in,
+            a.earlier_minor if a.kind == INVESTMENTS else None,
+        )
+
+    def _own(self, item_ids: list[int]) -> set[int]:
+        """The payments of these that are in Between your accounts."""
+        placed = self.instance.categories.placed(item_ids)
+        return {i for i, (category, _) in placed.items() if category.key == OWN}
 
     # ── payments (LED-018, LED-019) ────────────────────────────────────────
     def payments(
@@ -419,6 +482,10 @@ class MoneyView:
         transactions: list[Transaction] = []
         for a in accounts:
             transactions += self.instance.ledger.transactions(a.id)
+        if account is None:  # a move shows once, as it left (LED-037)
+            own = self._own([t.item_id for t in transactions])
+            into = arrivals(side(t) for t in transactions if t.item_id in own)
+            transactions = [t for t in transactions if t.item_id not in into]
         if category is not None:
             placed = self.instance.categories.placed([t.item_id for t in transactions])
             transactions = [
@@ -448,6 +515,7 @@ class MoneyView:
         asked = {q.item_id for q in self.instance.chat.questions() if q.item_id is not None}
         placed = self.instance.categories.placed(ids)
         filing = self._filing()
+        everyday = {a.id for a in self.instance.ledger.accounts() if a.kind == EVERYDAY}
         plans = {(s.account_id, s.key, s.currency): s for s in self.instance.subscriptions.listed()}
         rows: list[Row] = []
         for t in transactions:
@@ -459,7 +527,7 @@ class MoneyView:
                 state = MATCHED
             elif on_today:
                 state = NEEDS_YOU
-            elif t.scope_id not in filing:
+            elif t.scope_id not in filing or t.account_id not in everyday:
                 state = NO_PAPER_NEEDED
             else:
                 state = NO_PAPER_YET
@@ -523,7 +591,7 @@ class MoneyView:
             paid = session.get_fact(sub.device_fact) if sub.device_fact else None
         return OpenedPlan(
             self._plan(sub),
-            last_four(account.iban) if account else "",
+            account.last4 if account else "",
             tuple(self.instance.subjects.about(sub.item_id)),
             payments,
             papers,
@@ -555,7 +623,7 @@ class MoneyView:
         choices = () if papers else self.choices(transaction)
         plan = self._plan_of(transaction)
         by_plan = row.placed is not None and row.placed.source == "plan"
-        number = last_four(account.iban) if account else ""
+        number = (account.last4 or account.called or "") if account else ""
         return Opened(
             row,
             number,
@@ -646,8 +714,14 @@ __all__ = [
 ]
 
 
+def _by_hand(worth: Worth | None) -> Did | None:
+    if worth is None:
+        return None
+    return Did(0, 0, 0, worth.put_in, None, worth.given, worth.added)
+
+
 def _fetched(
-    connection: BankConnection | None, iban: str, currency: str
+    connection: BankConnection | None, key: str, currency: str
 ) -> tuple[str | None, datetime | None]:
     """Which connection reads an account and when it last did (LED-030)."""
     if connection is None:
@@ -656,7 +730,7 @@ def _fetched(
         (
             link.last_fetch_at
             for link in connection.links
-            if (link.iban, link.currency) == (iban, currency)
+            if (link.key, link.currency) == (key, currency)
         ),
         None,
     )
