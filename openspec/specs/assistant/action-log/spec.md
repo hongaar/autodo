@@ -273,3 +273,12 @@ The receipt SHALL have a filter for how beside its tabs: everything, without ask
 #### Scenario: ACT-021.c A sentence for every kind
 - **WHEN** the name codes of the acting tools are compared with the receipt's sentences in English and Dutch
 - **THEN** every tool the assistant can apply SHALL have a sentence for one and for several, in both languages
+
+### Requirement: ACT-022 autodo brings the payments in
+A payment's history SHALL begin with autodo's step, fetched from the bank or read from a statement, whoever asked
+for the fetch or added the statement.
+
+#### Scenario: ACT-022.a A payment autodo fetched
+- **GIVEN** a payment fetched when `alex` picked the areas of a new bank connection, and one from a statement file `alex` added
+- **WHEN** a user asks for their histories
+- **THEN** the first step of each SHALL name autodo and the area, the first as fetched from the bank and the second as read from a statement

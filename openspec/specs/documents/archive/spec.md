@@ -233,12 +233,17 @@ The Papers API SHALL return for one paper: its file to show in the browser, what
 - **THEN** the answer SHALL have held the amount, the mail, the payment, the folder and the reason, and after the correction the amount SHALL be `€ 124,10`, marked corrected, with an episode `corrected`
 
 ### Requirement: ARC-022 The Papers screen
-The app SHALL have a Papers place: `Add a paper` with its result right under it, the folders as tiles with counts, the year switch, and Just in. A folder SHALL show its subfolders as outlined tiles, its papers, the year switch, and a way back that names its parent. Its find field SHALL search in papers (SRH-014).
+The app SHALL have a Papers place: `Add a paper` with its result right under it, the folders as equally high tiles with counts, the year switch, and Just in. A folder SHALL show its subfolders as outlined tiles, its papers, the year switch, and a way back that names its parent. Its find field SHALL search in papers (SRH-014).
 
 #### Scenario: ARC-022.a Into a folder and back
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Papers, presses the tile `Bills`, then `Energy`, opens a paper, closes it and goes back
 - **THEN** `Energy` SHALL show its papers and a way back named `Bills`, the paper SHALL open in place, and going back SHALL show `Bills` with its subfolders
+
+#### Scenario: ARC-022.b Folders with long names
+- **GIVEN** folders named `Correspondentie`, `Bankzaken en overzichten` and one with a name of ten words
+- **WHEN** a user opens Papers on a phone and on a wide screen
+- **THEN** every folder SHALL be equally high, no name SHALL take more than three lines, and `Correspondentie` SHALL be on one line
 
 ### Requirement: ARC-014 A readable copy of the papers
 When `papers.copy_to` is `this_computer` or a connected cloud storage service with the `papers` ability (STO-017), the instance holding the write lease SHALL keep a copy of every document there as its original file, at `<area>/<folder path>/<document name>.<extension>`, and SHALL update it when a document is filed, moved, renamed or removed, within one minute for `this_computer` and within 15 minutes for a service.

@@ -78,7 +78,8 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(156px, 50% - 6px), 1fr));
+  grid-auto-rows: 1fr;
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -90,7 +91,7 @@
   padding-top: 8px;
 }
 
-/* Every tile is a folder: as high as its neighbours, the same edge whether it shows or not, so the words line up. */
+/* Every tile is a folder: as high as all the others, the same edge whether it shows or not, so the words line up. */
 .tile {
   position: relative;
   display: flex;
@@ -105,6 +106,13 @@
   background: var(--sheet) border-box;
   color: var(--ink);
   text-decoration: none;
+}
+
+/* The narrowest phones: room for a word like Correspondentie. */
+@media (max-width: 379px) {
+  .tile {
+    padding-inline: 8px;
+  }
 }
 
 .tile::before {
@@ -136,12 +144,19 @@
 }
 
 .tileName {
+  /* Three lines at most, so one long name doesn't make every tile high. */
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  /* A long name like Verzekeringen breaks inside its tile, hyphenated where the language allows. */
+  line-height: 1.25;
+  /* Words stay whole; only one too long for the tile is hyphenated. */
   overflow-wrap: anywhere;
   hyphens: auto;
+  hyphenate-limit-chars: 14 6 4;
 }
 
 .tileCount,

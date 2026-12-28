@@ -91,7 +91,9 @@ function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: bool
             className={`${styles.tile} ${outlined ? styles.outlined : ""} ${tile.count ? "" : styles.faded}`}
             data-folder={tile.id}
           >
-            <span className={styles.tileName}>{named(t, tile.name)}</span>
+            <span className={styles.tileName} title={named(t, tile.name)}>
+              {named(t, tile.name)}
+            </span>
             <span className={styles.tileCount}>{tile.count}</span>
           </Link>
         </li>

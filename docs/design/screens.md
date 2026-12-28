@@ -168,7 +168,8 @@ It is a child of Today, not a place.
   per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
   Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
   look.") instead of "Everything is put away."
-- Then the folders as tiles with counts, then "Just in". Every tile in a row is equally high and has its tab.
+- Then the folders as tiles with counts, then "Just in". Every tile is equally high and has its tab.
+  A name takes three lines at most, and its words stay whole.
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").

@@ -176,7 +176,8 @@ to the avatar.
 ### Requirement: UIX-028 Opened things
 An opened item SHALL take the whole screen on a phone, with `‹ Back` on top, and SHALL be a floating sheet on the
 right on a wide screen, with its own scroll, while the row it belongs to gets an ink outline. Escape and
-`‹ Back` SHALL close it and return focus to the row it came from. The item's address SHALL be in the URL, so
+`‹ Back` SHALL close it and return focus to the row it came from. Opening, changing and closing it SHALL NOT scroll the
+page beside it. The item's address SHALL be in the URL, so
 the browser's back button closes it.
 
 #### Scenario: UIX-028.a Phone and wide
@@ -187,6 +188,11 @@ the browser's back button closes it.
 #### Scenario: UIX-028.b Closing returns focus
 - **WHEN** an opened item is closed with Escape, and another with the browser's back button
 - **THEN** each SHALL close and focus SHALL be on the row it was opened from
+
+#### Scenario: UIX-028.c The list stays put
+- **GIVEN** a payment opened beside the list on a wide screen, and the list then scrolled until its row is out of view
+- **WHEN** the user presses another payment, and then closes it with Escape
+- **THEN** the page SHALL be scrolled as it was after each, and focus SHALL be on the second row
 
 ### Requirement: UIX-029 Motion is short and can be switched off
 Motion in the app SHALL last 0.25 to 0.45 seconds (a card leaving with its stamp about one second) and

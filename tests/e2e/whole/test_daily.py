@@ -318,25 +318,36 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     expect(steps.first).to_contain_text("moved it to the folder “Bills / Health”.")
 
 
-@pytest.mark.spec("ARC-022.a")
-@pytest.mark.parametrize("viewport", [WIDE, PHONE], ids=["wide", "phone"])
-def test_folders_in_a_row_line_up(world: World, viewport: dict[str, int]) -> None:
-    page = world.open("/papers", viewport=viewport)
+@pytest.mark.spec("ARC-022.b")
+@pytest.mark.parametrize("width", [360, 390, 768, 1280])
+def test_folders_are_equally_high_and_readable(world: World, width: int) -> None:
+    page = world.open("/papers", viewport={"width": width, "height": 844})
     tiles = page.locator("[data-folder]")
     expect(tiles.first).to_be_visible()
-    # A name that takes more lines than its neighbours'.
-    tiles.first.locator("span").first.evaluate(
-        "(name) => { name.textContent = 'Verzekeringen en garanties'; }"
+    # Names as an area in Dutch has them, one far too long.
+    names = [
+        "Bankzaken en overzichten",
+        "Correspondentie",
+        "Verzekeringen en polissen",
+        "Garantie en handleidingen van alle apparaten in en om het huis",
+    ]
+    tiles.evaluate_all(
+        "(all, names) => all.forEach((e, i) => {"
+        " e.firstElementChild.lang = 'nl';"
+        " if (names[i]) e.firstElementChild.textContent = names[i]; })",
+        names,
     )
     # The tiles are dealt one after another; they are measured once they lie still.
     page.wait_for_function(SETTLED)
-    rows: dict[int, set[int]] = {}
-    for tile in tiles.all():
-        box = tile.bounding_box()
-        assert box
-        rows.setdefault(round(box["y"]), set()).add(round(box["height"]))
-    assert len(rows) < tiles.count()
-    assert all(len(heights) == 1 for heights in rows.values()), rows
+    boxes = [box for tile in tiles.all() if (box := tile.bounding_box())]
+    assert len(boxes) == tiles.count() > len({round(b["y"]) for b in boxes}) > 1
+    assert len({round(b["height"]) for b in boxes}) == 1, boxes
+    lines = tiles.locator("span:first-child").evaluate_all(
+        "all => all.map(e =>"
+        " Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)))"
+    )
+    assert lines[1] == 1, "Correspondentie stays whole"
+    assert max(lines) <= 3
 
 
 @pytest.mark.spec("ARC-029.a")
@@ -587,12 +598,41 @@ def test_where_it_went_and_a_limit(world: World) -> None:
     expect(moves).to_contain_text("Eneco")
     expect(moves).not_to_contain_text("Supermarkt Groen")
     page.get_by_role("button", name="Set a monthly limit").click()
-    page.get_by_label("A monthly limit for energy and water in Household").fill("100")
+    limit = page.get_by_label("A monthly limit for energy and water in Household")
+    asked = page.locator("[data-limit] label > span").bounding_box()
+    field = limit.bounding_box()
+    assert asked and field
+    assert field["y"] >= asked["y"] + asked["height"], "the question has the whole width"
+    assert limit.evaluate("e => getComputedStyle(e).borderTopWidth") == "2px"
+    limit.fill("100")
     page.get_by_role("button", name="Save").click()
     expect(page.locator("[data-category-sum]")).to_contain_text(
         "A limit of €100 a month for energy and water."
     )
     expect(page.locator("[data-category-sum]")).to_contain_text("over your limit of €100.")
+
+
+@pytest.mark.spec("UIX-028.c")
+def test_the_list_stays_put_beside_another_payment(world: World) -> None:
+    page = world.open("/money", viewport={"width": 1280, "height": 500})
+    rows = page.locator("[data-moves] [data-payment]")
+    rows.first.click()
+    opened = page.locator("[data-opened]")
+    expect(opened).to_be_visible()
+    first = page.url
+    page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)")
+    at = page.evaluate("() => window.scrollY")
+    box = rows.first.bounding_box()
+    assert box and box["y"] + box["height"] < 0, "the first payment is out of view"
+    rows.last.click()
+    expect(page).not_to_have_url(first)
+    expect(opened).to_have_count(1)
+    page.wait_for_function(SETTLED)
+    assert page.evaluate("() => window.scrollY") == at
+    page.keyboard.press("Escape")
+    expect(opened).to_have_count(0)
+    expect(rows.last).to_be_focused()
+    assert page.evaluate("() => window.scrollY") == at
 
 
 @pytest.mark.spec("LED-023.c", "CAT-004.a")
