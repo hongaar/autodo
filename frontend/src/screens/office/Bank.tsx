@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../app/api";
 import { DOCS, docsLink } from "../../app/docs";
 import { useT } from "../../app/i18n";
@@ -329,6 +329,7 @@ function Setup({
         <p>{t("bank.setup.one", { back: setup.data?.back ?? "" })}</p>
         <p>{t("bank.setup.two")}</p>
         <p>{t("bank.setup.three")}</p>
+        <p>{t("bank.setup.four")}</p>
         <div className={styles.links}>
           <a className={styles.pageLink} href={ENABLE_BANKING} target="_blank" rel="noopener noreferrer">
             {t("bank.setup.open")}
@@ -362,6 +363,29 @@ function Setup({
         </div>
       </form>
     </Opened>
+  );
+}
+
+/** Why connecting failed; accounts not linked yet are linked at Enable Banking (SEB-008.a). */
+export function BankRefused({ code }: { code: string }) {
+  const t = useT();
+  const line = useRef<HTMLParagraphElement>(null);
+  // Back from the bank the page opens at its top, and this line stands further down.
+  useEffect(() => {
+    line.current?.scrollIntoView?.({ block: "center" });
+  }, []);
+  return (
+    <p ref={line} role="alert" data-bank-error={code}>
+      {t(`bank.refused.${code}`)}
+      {code === "no_accounts" && (
+        <>
+          {" "}
+          <a className={styles.pageLink} href={ENABLE_BANKING} target="_blank" rel="noopener noreferrer">
+            {t("bank.setup.open")}
+          </a>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -466,7 +490,7 @@ function Signing({
             </div>
           </>
         )}
-        {refused && <p role="alert">{t(`bank.refused.${refused}`)}</p>}
+        {refused && <BankRefused code={refused} />}
       </div>
     </Opened>
   );

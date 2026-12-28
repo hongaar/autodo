@@ -8,7 +8,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { useBusy } from "../../ui/useBusy";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
-import { BankGroup, type BankSheet, BankSheetView } from "./Bank";
+import { BankGroup, BankRefused, type BankSheet, BankSheetView } from "./Bank";
 import type { Added, CloudService, NewMailbox, Papers, Preset } from "./contract";
 import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
@@ -185,11 +185,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
             </Button>
           </div>
           <BankGroup connections={c.bank_connections} files={c.banks} open={setSheet} onChange={reload} />
-          {bankError && (
-            <p role="alert" data-bank-error={bankError}>
-              {t(`bank.refused.${bankError}`)}
-            </p>
-          )}
+          {bankError && <BankRefused code={bankError} />}
           {signInFailed && <p role="alert">{t("ai.add.openrouter.refused")}</p>}
           <AiGroups ai={c.ai} services={c.services} open={setSheet} onChange={reload} fresh={fresh} />
           <Group name={t("connections.drives")}>

@@ -54,6 +54,8 @@ class Account:
     transactions: list[Tx] = field(default_factory=lambda: [])
     balance: str | None = None
     """A balance to report instead of the one the transactions add up to."""
+    linked: bool = True
+    """Whether it is linked to the application at Enable Banking, which leaves out the rest."""
 
     def booked_balance(self) -> str:
         if self.balance is not None:
@@ -148,12 +150,15 @@ class FakeEnableBanking(httpx2.BaseTransport):
             accounts = [
                 {
                     "uid": a.uid,
-                    "account_id": {"iban": a.iban},
+                    "account_id": {"iban": a.iban}
+                    if a.iban
+                    else {"other": {"identification": a.uid}},
                     "currency": a.currency,
                     "name": a.name,
                     "usage": a.usage,
                 }
                 for a in self.accounts.get(bank, [])
+                if a.linked
             ]
             return httpx2.Response(
                 200,
