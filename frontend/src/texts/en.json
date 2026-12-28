@@ -99,7 +99,6 @@
   "money.never": "I never pay or move money. You do that in your own bank app.",
   "quirk.last_card": "That was the last one. Go outside.",
   "quirk.nothing_found": "Nothing by that name. I looked everywhere I'm allowed to.",
-  "quirk.nothing_needs_you": "Nothing needs you. Enjoy the quiet.",
   "error.unreachable": "I can't reach this computer right now. Check that it is on, then try again.",
   "error.failed": "That didn't work on my side, and nothing was changed. Try again.",
   "error.not_found": "I can't find that any more. It may have been put away.",

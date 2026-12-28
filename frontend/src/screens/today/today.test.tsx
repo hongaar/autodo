@@ -144,10 +144,11 @@ spec(["BRF-009.b"], "three cards and N more", async () => {
   expect(screen.getAllByRole("article")).toHaveLength(5);
 });
 
-spec(["BRF-009.c"], "nothing needs you: one line and no card", async () => {
+spec(["BRF-009.c"], "nothing needs you: said once, and no card", async () => {
   resetTodayMock([]);
   render(<TestApp at="/" />);
-  expect(await screen.findByText("Nothing needs you. Enjoy the quiet.")).toBeInTheDocument();
+  expect(await screen.findByText("Nothing is waiting, and nothing is due this week.")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "What needs you" })).toBeEmptyDOMElement();
   expect(screen.queryAllByRole("article")).toHaveLength(0);
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("All clear.");
 });

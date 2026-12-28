@@ -72,7 +72,7 @@ Today SHALL show as a card: an open todo that has come up (TDO-006) or has no du
 - **THEN** the card of `Household` SHALL be shown, and the card of `Business` SHALL NOT
 
 ### Requirement: BRF-009 Most urgent first, at most three
-Cards SHALL be ordered fog first, then by due date with overdue first, then the cards without a date, newest first. Today SHALL show the first three and say how many more there are; asking for them SHALL show the rest in the same order. When there are no cards, Today SHALL show one line instead and no empty card.
+Cards SHALL be ordered fog first, then by due date with overdue first, then the cards without a date, newest first. Today SHALL show the first three and say how many more there are; asking for them SHALL show the rest in the same order. When there are no cards, the line under the headline SHALL be the only one that says so; only right after the last card is done SHALL a line take the place of the cards.
 
 #### Scenario: BRF-009.a The order
 - **GIVEN** today is `2026-12-09`, a question raised today, a todo due `2026-12-11`, a todo due `2026-12-08`, and a mail connection autodo cannot reach
@@ -87,7 +87,7 @@ Cards SHALL be ordered fog first, then by due date with overdue first, then the 
 #### Scenario: BRF-009.c Nothing needs you
 - **GIVEN** no cards
 - **WHEN** a user opens Today
-- **THEN** one line SHALL take the place of the cards, and no card SHALL be shown
+- **THEN** Today SHALL say once, under the headline, that nothing is waiting, and SHALL show no card and no line in its place
 
 ### Requirement: BRF-010 One next step per card
 A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card that asks for no choice (BRF-028) SHALL show its done button, in its own words or `It's done`, under it, with `Not needed` (BRF-030). Every card except a problem SHALL offer `Later`; pressing it SHALL only show `Tomorrow`, `In three days` and `Next week`, and pressing one of those SHALL put the card off.

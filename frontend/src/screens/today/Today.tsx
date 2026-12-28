@@ -363,11 +363,8 @@ export function Today() {
         </p>
         <section aria-label={t("today.cards")} className={styles.cards}>
           {data.cards.length === 0 ? (
-            data.update ? null : (
-              <p className={styles.empty} data-nothing>
-                {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
-              </p>
-            )
+            // The line under the headline already says that nothing is waiting.
+            !data.update && lines.length > 0 && <p className={styles.empty}>{t("quirk.last_card")}</p>
           ) : (
             <div className={styles.deck}>
               {shown.map((card) => (

@@ -406,7 +406,8 @@ def test_an_area_where_nothing_waits(world: World) -> None:
     page = world.open()
     pick_area(page, "Holiday")
     expect(page.locator("[data-screen=today]")).to_have_attribute("data-weather", "clear")
-    expect(page.locator("[data-nothing]")).to_be_visible()
+    said = page.get_by_text(re.compile("[Nn]othing (is waiting|needs you)"))
+    expect(said).to_have_text("Nothing is waiting, and nothing is due this week.")
     expect(cards(page)).to_have_count(0)
 
 

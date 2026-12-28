@@ -164,7 +164,7 @@ what puts something right (another folder, area or category, Remove, Not a subsc
 
 A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
 
-When nothing needs you, part 2 is replaced by a single line and the page is mostly empty. That emptiness is
+When nothing needs you, the sentence under the headline says so, nothing takes the place of part 2, and the page is mostly empty. That emptiness is
 the product working; do not fill it.
 
 ### Mechanics that change
