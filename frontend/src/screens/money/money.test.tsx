@@ -1,10 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
-import { decimal } from "./route";
+import { decimal, typedMinor } from "./format";
 
 spec(
   ["LED-022.a"],
@@ -32,9 +32,10 @@ spec(
     ).toEqual([
       "All accounts",
       "Account ending in 4821",
-      "Account ending in 0937",
       "Account ending in 7702",
-      "Account ending in 7710",
+      "Savings",
+      "Tax savings",
+      "Investments",
     ]);
     await user.click(within(menu).getByRole("menuitemradio", { name: /Account ending in 7702/ }));
     expect(screen.queryByRole("menu")).toBeNull();
@@ -81,6 +82,137 @@ test("amounts stay whole numbers until they are shown", () => {
   expect(decimal(1200, 0)).toBe("1200");
 });
 
+test("an amount is read with its thousands apart or not", () => {
+  const read: [string, number | undefined][] = [
+    ["450", 45000],
+    ["450,5", 45050],
+    ["450.50", 45050],
+    ["2.500,00", 250000],
+    ["2,500.00", 250000],
+    ["14.650", 1465000],
+    ["1 234 567,89", 123456789],
+    ["1.500.00", undefined],
+    ["-5", undefined],
+    ["", undefined],
+  ];
+  for (const [typed, minor] of read) expect([typed, typedMinor(typed)]).toEqual([typed, minor]);
+});
+
+async function pickAccount(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await user.click(await screen.findByRole("button", { name: /^Accounts: / }));
+  await user.click(
+    within(screen.getByRole("menu", { name: "Accounts" })).getByRole("menuitemradio", { name }),
+  );
+}
+
+const accountView = () => document.querySelector("[data-account-view]") as HTMLElement;
+
+spec(["LED-037.a"], "the picker groups the accounts by kind, and one says what it did", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: /^Accounts: All accounts/ }));
+  const menu = screen.getByRole("menu", { name: "Accounts" });
+  const inGroup = (name: string) =>
+    within(within(menu).getByRole("group", { name }))
+      .getAllByRole("menuitemradio")
+      .map((b) => b.querySelector("span span")?.textContent);
+  expect(inGroup("Everyday")).toEqual(["Account ending in 4821", "Account ending in 7702"]);
+  expect(inGroup("Savings")).toEqual(["Savings", "Tax savings"]);
+  expect(inGroup("Investments")).toEqual(["Investments"]);
+  expect(within(menu).getByRole("menuitem", { name: "Add an account" })).toBeInTheDocument();
+  await user.click(within(menu).getByRole("menuitemradio", { name: /^Investments/ }));
+  expect(await screen.findByText("In and out, Investments")).toBeInTheDocument();
+  expect(accountView()).toHaveTextContent("+€2,200.00 since you started. You put in €12,000.00.");
+  expect(accountView()).toHaveTextContent(
+    /You said it was worth €14,000.00 on (30 November|November 30), and I added the €200.00 you moved in since./,
+  );
+  const moves = document.querySelector("[data-moves]") as HTMLElement;
+  expect(await within(moves).findByText("Broker Noord")).toBeInTheDocument();
+  expect(accountView().compareDocumentPosition(moves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  await pickAccount(user, /^Savings/);
+  expect(await screen.findByText("In and out, Savings")).toBeInTheDocument();
+  expect(accountView()).toHaveTextContent("€24.80 interest this year.");
+  expect(within(accountView()).queryByRole("button", { name: "Update the value" })).toBeNull();
+});
+
+spec(["NW-011.a"], "an account is added by hand, and undone", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: /^Accounts: All accounts/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Add an account" }));
+  const sheet = await screen.findByRole("region", { name: "Add an account" });
+  const add = within(sheet).getByRole("button", { name: "Add it" });
+  expect(add).toBeDisabled();
+  await user.type(within(sheet).getByLabelText("Name"), "Holiday savings");
+  const areas = within(sheet).getByRole("radiogroup", { name: "Area" });
+  const business = within(areas).getByRole("radio", { name: "Business" });
+  expect(business.querySelector("[data-area-mark='sky']")).not.toBeNull();
+  expect(within(areas).getByRole("radio", { name: "Household" })).toBeChecked();
+  await user.click(add);
+  expect(within(sheet).getByText(/Write an amount/)).toBeInTheDocument();
+  await user.type(within(sheet).getByLabelText("Worth, in €"), "2.500,00");
+  await user.type(within(sheet).getByLabelText("Find another name"), "groen");
+  await user.click(await within(sheet).findByRole("button", { name: "Supermarkt Groen" }));
+  await user.click(add);
+  expect(await screen.findByText("Holiday savings is added.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Accounts: Holiday savings, €2,500.00/ })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await user.click(await screen.findByRole("button", { name: /^Accounts: All accounts/ }));
+  expect(screen.queryByRole("menuitemradio", { name: /Holiday savings/ })).toBeNull();
+});
+
+spec(["NW-012.b"], "the value of an account by hand is updated, and undone", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /^Investments/);
+  await user.click(await screen.findByRole("button", { name: /Update the value/ }));
+  const sheet = await screen.findByRole("region", { name: "Update the value" });
+  expect(sheet).toHaveTextContent(/Investments was worth €14,000.00 on/);
+  const worth = within(sheet).getByLabelText("Worth, in €");
+  await user.clear(worth);
+  await user.type(worth, "14650");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/Investments was worth €14,650.00 on/)).toBeInTheDocument();
+  expect(accountView()).toHaveTextContent("+€2,650.00 since you started.");
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(accountView()).toHaveTextContent("+€2,200.00 since you started."));
+});
+
+spec(["NW-013.a"], "an account by hand is removed, and brought back", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /^Investments/);
+  await user.click(await screen.findByRole("button", { name: "Change this account" }));
+  const sheet = await screen.findByRole("region", { name: "Change this account" });
+  expect(within(sheet).getByRole("button", { name: "Broker Noord" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(sheet).queryByRole("radio", { name: "Everyday" })).toBeNull();
+  await user.click(within(sheet).getByRole("button", { name: "Remove this account" }));
+  expect(await screen.findByText("Investments is removed.")).toBeInTheDocument();
+  expect(accountView()).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByRole("button", { name: /^Accounts: Investments/ })).toBeInTheDocument();
+});
+
+spec(["LED-033.b"], "a bank account gets a name and a kind", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /Account ending in 7702/);
+  await user.click(await screen.findByRole("button", { name: "Change this account" }));
+  const sheet = await screen.findByRole("region", { name: "Change this account" });
+  expect(within(sheet).queryByLabelText(/Put in before/)).toBeNull();
+  await user.type(within(sheet).getByLabelText("Name"), "Stocks");
+  await user.click(within(sheet).getByRole("radio", { name: "Investments" }));
+  await user.type(within(sheet).getByLabelText(/Put in before the first payment/), "100");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("The changes to Stocks are saved.")).toBeInTheDocument();
+  expect(accountView()).toHaveTextContent("since you started. You put in €100.00.");
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(
+    await screen.findByRole("button", { name: /^Accounts: Account ending in 7702/ }),
+  ).toBeInTheDocument();
+});
+
 test("the account picker says when the bank was last read, or the statement's day", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/money" />);
@@ -88,7 +220,8 @@ test("the account picker says when the bank was last read, or the statement's da
   const menu = screen.getByRole("menu", { name: "Accounts" });
   const line = (name: RegExp) => within(menu).getByRole("menuitemradio", { name });
   expect(line(/Account ending in 4821/)).toHaveTextContent(/Example Bank, fetched (9 Dec|Dec 9)/);
-  expect(line(/Account ending in 0937/)).toHaveTextContent(/on (9 Dec|Dec 9)/);
+  expect(line(/^Savings/)).toHaveTextContent(/ends in 0937 · on (9 Dec|Dec 9)/);
+  expect(line(/^Investments/)).toHaveTextContent(/By hand, value of (30 Nov|Nov 30)/);
 });
 
 test("before any bank statement, Money says how to give me one", async () => {

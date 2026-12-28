@@ -266,7 +266,9 @@ class BankSays(Model):
     counterparty: str | None
     booked: date
     account: str
-    """The account's number: the last four characters of its IBAN."""
+    """The last four characters of its account's number, or empty without one."""
+    account_name: str | None = None
+    """What that account is called, if anything."""
 
 
 class Before(Model):
@@ -346,6 +348,8 @@ class PlanDetail(Model):
     """Its first payment; ``None`` before any (SUB-012)."""
     account: str
     """The last four characters of the account it is paid from."""
+    account_name: str | None = None
+    """What that account is called, if anything."""
     previous: Money | None
     """The payment before the newest, for Went up."""
     asks: list[Card]

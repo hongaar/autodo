@@ -228,6 +228,11 @@
   background: var(--sheet);
 }
 
+.pillName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .pillAmount {
   font-family: var(--mono);
   font-size: 13px;
@@ -238,6 +243,8 @@
   right: 0;
   width: 340px;
   max-width: calc(100vw - 40px);
+  max-height: 460px;
+  overflow-y: auto;
   box-sizing: border-box;
   gap: 2px;
 }
@@ -270,6 +277,65 @@
 
 .accountItem .who {
   font-weight: 500;
+}
+
+/* The accounts of one kind under their heading, with what they hold together (LED-037). */
+.accountGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.accountHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 2px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.accountHead h2 {
+  margin: 0;
+}
+
+.accountAdd {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+/* What an account did, in sentences like the ones on top. */
+.accountSaid {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+/* Adding or changing an account: each question over the whole width, its field under it. */
+.accountForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.accountField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accountField > span:first-child {
+  font-weight: 600;
+}
+
+.accountField .field {
+  flex: none;
+  width: 100%;
+}
+
+.accountChoices {
+  gap: 8px;
 }
 
 .accountText {
@@ -665,7 +731,8 @@ button.catRow[aria-pressed="true"] {
   border-color: var(--ink);
 }
 
-.catChoice[aria-pressed="true"] {
+.catChoice[aria-pressed="true"],
+.catChoice[aria-checked="true"] {
   border-color: transparent;
   background: var(--highlighter);
   color: var(--highlighter-ink);

@@ -303,6 +303,7 @@ def payment(
             counterparty=t.counterparty or t.payee,
             booked=t.booked,
             account=opened.number,
+            account_name=opened.account,
         ),
         papers=[
             PaidPaper(
@@ -382,6 +383,7 @@ def plan(plan: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) 
         name=sub.name,
         since=sub.first_paid,
         account=opened.number,
+        account_name=opened.account,
         previous=None if sub.previous is None else _money(sub.previous, sub.currency),
         asks=asking_about(instance, plan, pays=False) + todos_following(instance, plan),
         dates=PlanDates(

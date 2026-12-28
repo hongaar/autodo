@@ -14,7 +14,9 @@ from typing import TYPE_CHECKING, Any
 
 from autodo.core.archive.fields import FILE
 from autodo.core.assistant.links import CONFIRMED
+from autodo.core.categories import rule_keys
 from autodo.core.objects import ObjectStore
+from autodo.ports.net_worth import Payee
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.synthetic.pdf import pdf
 from tools.world.parts import made
@@ -106,6 +108,12 @@ def _import(
     return [int(i) for i in found]
 
 
+def _call_it(instance: Instance, login: str, iban: str, account: dict[str, Any]) -> None:
+    """Say what a savings account is, as a statement file does not (LED-033)."""
+    (found,) = [a for a in instance.ledger.accounts() if a.iban == iban]
+    instance.ledger.change_account(login, found.id, account["name"], account["kind"])
+
+
 def seed(instance: Instance, world: dict[str, Any]) -> None:
     login = world["user"]["login"]
     areas = {a.name: a.id for a in instance.scopes.areas()}
@@ -180,8 +188,29 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         added = _import(
             instance, login, area_of[account["area"]], statement, f"{account['id']}.xml"
         )
+        if account["kind"] != "everyday":
+            with _on(instance, ADDED):
+                _call_it(instance, login, iban, account)
         by_ref = dict(zip([e.ref for e in entries], added, strict=True))
         payments.update({p["id"]: by_ref[f"W-{p['id']}"] for p in mine})
+
+    for hand in world["handAccounts"]:
+        with _on(instance, hand["on"]):
+            action = instance.net_worth.by_hand.add(
+                login,
+                area_of[hand["area"]],
+                hand["name"],
+                hand["kind"],
+                "EUR",
+                hand["value"],
+                date.fromisoformat(hand["on"]),
+                hand["put"],
+                [Payee(rule_keys(hand["payee"], None)[0], hand["payee"])],
+            )
+            made_it = instance.assistant.action(action).result or {}
+            instance.net_worth.record(
+                login, int(made_it["item_id"]), ADDED, "EUR", _decimal(hand["put"])
+            )
 
     for p in world["payments"]:
         item = payments[p["id"]]

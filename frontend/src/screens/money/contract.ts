@@ -55,8 +55,10 @@ export interface BankSays {
   description: string;
   counterparty: string | null;
   booked: string;
-  /** The account's number: the last four characters of its IBAN. */
+  /** The last four characters of its account's number, or empty without one. */
   account: string;
+  /** What that account is called, if anything. */
+  account_name: string | null;
 }
 
 /** The payments of its area with the same other side, going the same way (LED-032). */
@@ -385,6 +387,8 @@ export interface PlanDetail {
   since: string | null;
   /** The last four characters of the account it is paid from. */
   account: string;
+  /** What that account is called, if anything. */
+  account_name: string | null;
   /** The payment before the newest, for Went up. */
   previous: Money | null;
   /** Its question or todo from Today, answered right here. */

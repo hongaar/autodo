@@ -56,14 +56,16 @@ def moved_into(
 ) -> int:
     """What the account's payees were paid, less what they paid back, after one day and up to
     another, in its currency."""
-    keys = {p.key for p in holding.payees}
     return -sum(
         t.amount_minor
         for t in transactions
-        if after < t.booked <= until
-        and t.currency == holding.currency
-        and keys.intersection(rule_keys(t.payee, t.payee_iban))
+        if after < t.booked <= until and t.currency == holding.currency and _goes_there(holding, t)
     )
+
+
+def _goes_there(holding: Holding, t: Transaction) -> bool:
+    keys = {p.key for p in holding.payees}
+    return not keys.isdisjoint(rule_keys(t.payee, t.payee_iban))
 
 
 def worth(
@@ -101,6 +103,13 @@ class HandAccounts:
         return {
             h.id: worth(h, [v for v in valuations if v.holding_id == h.id], txs, day) for h in mine
         }
+
+    def moves(self, account: str, scope_ids: Sequence[int]) -> list[Transaction]:
+        """What was paid to and by the payees of ``holding:<n>``, as its own transactions."""
+        with self.instance.store.session() as session:
+            mine = [h for h in session.holdings(list(scope_ids)) if f"holding:{h.id}" == account]
+            txs = every_transaction(session) if any(h.payees for h in mine) else []
+        return [t for h in mine for t in txs if _goes_there(h, t)]
 
     def payees(self, narrow: str = "") -> list[Payee]:
         """Who payments went to, for ``Which payments go there?``: what is already between the

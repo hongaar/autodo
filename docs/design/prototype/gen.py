@@ -1467,12 +1467,12 @@ def accsum(px):
           <sc-if value="{{{{hasFigure}}}}" hint-placeholder-val="{{{{false}}}}">
           <p style="margin: 0; font-size: {px}px; line-height: 1.45"><span style="font-weight: 600; font-size: {px+4}px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 0 5px; border-radius: 4px">{{{{accFigure}}}}</span> {{{{accText}}}}</p>
           </sc-if>
-          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap">
+          <sc-if value="{{{{accPicked}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap">
             <sc-if value="{{{{accHand}}}}" hint-placeholder-val="{{{{false}}}}">
               <button onClick="{{{{updateAcc}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Update the value</button>
             </sc-if>
             <button onClick="{{{{changeAcc}}}}" style="{link}">Change this account</button>
-          </div>
+          </div></sc-if>
           <sc-if value="{{{{accSaidOn}}}}" hint-placeholder-val="{{{{false}}}}">{doneline("Saved", "accSaidText", "undoAcc")}</sc-if>
         </div>
       </sc-if>"""
@@ -1494,15 +1494,16 @@ def accbody(panel, head=True):
       {when("showNames", field("Name", "fName", "setName2"))}
       {when("showNames", picks("Kind", "kindPicks"))}
       {when("showArea", picks("Area", "areaPicks", mark=area))}
-      {when("showValue", field("Worth, in euros", "fValue", "setValue", "decimal"))}
+      {when("showValue", field("Worth, in €", "fValue", "setValue", "decimal"))}
       {when("showValue", field("On", "fOn", "setOn"))}
-      {when("showPut", field("What you put in so far, in euros", "fPut", "setPut", "decimal"))}
-      {when("showEarlier", field("Put in before the first payment I can see, in euros", "fEarlier", "setEarlier", "decimal"))}
-      {when("showFrom", picks("Which payments go there?", "fromPicks", note))}
+      {when("showPut", field("What you put in so far, in €", "fPut", "setPut", "decimal"))}
+      {when("showEarlier", field("Put in before the first payment I can see, in €", "fEarlier", "setEarlier", "decimal"))}
+      {when("showFrom", picks("Which payments go there?", "fromPicks", note) + f'''<input type="text" aria-label="Find another name" placeholder="Find another name" value="{{{{fFind}}}}" onInput="{{{{setFind}}}}" style="{box}">''')}
       <div style="display: flex; gap: 12px; align-items: center">
         <button onClick="{{{{saveAcc}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; font-family: inherit; font-weight: 600; font-size: 16px; min-height: 46px">{{{{saveLabel}}}}</button>
         <button onClick="{{{{closeMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
-      </div>"""
+      </div>
+      {when("showRemove", '<button onClick="{{removeAcc}}" style="align-self: flex-start; background: transparent; color: {{ink}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Remove this account</button>')}"""
 H_ACC = '<h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{accTitle}}</h2>'
 def moves(px):
     return f"""<div data-moves style="display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 12px">

@@ -10,7 +10,7 @@ class Component extends DCLogic {
       { id: 'inv', kind: 'investments', area: 'Household', name: 'Investments', bal: 14200, change: 200, hand: true, on: '30 Nov', given: 14000, since: 200, put: 12000, from: 'Broker Noord' },
       { id: 'stk', kind: 'investments', area: 'Household', name: 'Stocks', sub: 'Fakebroker · fetched today 03:10', bal: 3150.4, change: 60, put: 2800, paid: 41.2 },
       ...s.addedAcc
-    ].map((a) => ({ ...a, ...(s.accEdits[a.id] || {}) })).map((a) => (a.hand ? { ...a, sub: 'By hand · value of ' + a.on } : a));
+    ].map((a) => ({ ...a, ...(s.accEdits[a.id] || {}) })).filter((a) => !a.gone).map((a) => (a.hand ? { ...a, sub: 'By hand · value of ' + a.on } : a));
   }
   moves() {
     return [
@@ -273,15 +273,16 @@ class Component extends DCLogic {
   /** One savings or investment account in view: what it earned or is up, and for one by hand its value. */
   accSumVals(s, eur) {
     const a = s.acc ? this.accounts().find((x) => x.id === s.acc) : null;
-    if (!a) return { accSum: false, accHand: false, hasGain: false, accSaidOn: false };
+    const said = { accSaidOn: !!s.accSaid, accSaidText: s.accSaid ? s.accSaid.text : '', undoAcc: () => this.put({ ...s.accSaid.prev, accSaid: null }) };
+    if (!a) return { accSum: !!s.accSaid, accPicked: false, accHand: false, hasFigure: false, ...said };
     const inv = a.kind === 'investments' || a.hand, up = a.bal - (a.put || 0);
     return {
-      accSum: true, accHand: !!a.hand, hasFigure: a.kind !== 'everyday',
+      accSum: true, accPicked: true, accHand: !!a.hand, hasFigure: a.kind !== 'everyday',
       accFigure: inv ? (up < 0 ? '− ' : '+ ') + eur(Math.abs(up)) : eur(a.interest || 0),
       accText: a.kind === 'everyday' ? '' : inv || a.hand ? 'since you started. You put in ' + eur(a.put || 0) + '.' + (a.paid ? ' It paid out ' + eur(a.paid) + ' in dividends this year.' : '') + (a.hand ? ' You said it was worth ' + eur(a.given ?? a.bal) + ' on ' + a.on + (a.since ? ', and I added the ' + eur(a.since) + ' you moved in since.' : '.') : '')
         : 'interest this year. You also moved in ' + eur(a.moved) + ' yourself.',
       changeAcc: () => this.openAcc('change', a), updateAcc: () => this.openAcc('value', a),
-      accSaidOn: !!s.accSaid, accSaidText: s.accSaid ? s.accSaid.text : '', undoAcc: () => this.put({ ...s.accSaid.prev, accSaid: null })
+      ...said
     };
   }
   openAcc(mode, a) {
@@ -305,7 +306,9 @@ class Component extends DCLogic {
       fName: f.name || '', fValue: f.value || '', fPut: f.put || '', fEarlier: f.earlier || '', setEarlier: set('earlier'), fOn: f.on || '', setName2: set('name'), setValue: set('value'), setPut: set('put'), setOn: set('on'),
       kindPicks: [...(hand ? [] : [['everyday', 'Everyday']]), ['savings', 'Savings'], ['investments', 'Investments']].map(([id, n]) => chip('kind', id, n)),
       showArea: m === 'add', areaPicks: [['Household', '#2FC27D'], ['Business', '#4A9DFF']].map(([n, strong]) => ({ ...chip('area', n, n), strong })),
-      fromPicks: ['Broker Noord', 'Spaarbank Zuid', 'De Kleine Beer', 'Eneco'].map((n) => chip('from', n, n)),
+      fromPicks: ['Broker Noord', 'Spaarbank Zuid', 'De Kleine Beer', 'Eneco'].filter((n) => n === f.from || n.toLowerCase().includes((f.find || '').toLowerCase())).map((n) => chip('from', n, n)),
+      fFind: f.find || '', setFind: set('find'), showRemove: m === 'change' && hand,
+      removeAcc: () => done(a.name + ' is removed.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), gone: true } }, acc: null }),
       saveLabel: m === 'add' ? 'Add it' : 'Save',
       saveAcc: () => {
         if (m === 'add') { const id = 'my-' + (s.addedAcc.length + 1), name = (f.name || '').trim() || 'Holiday savings'; return done(name + ' is added.', { addedAcc: [...s.addedAcc, { id, name, kind: f.kind, area: f.area, bal: num(f.value), change: 0, interest: 0, moved: 0, hand: true, on, put: num(f.put), from: f.from }], acc: id }); }

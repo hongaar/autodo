@@ -407,6 +407,8 @@ def test_moved_in_since(own: Own) -> None:
     assert (did.given, did.added, did.put_in) == (1400000, 20000, 1200000)
     assert own.up("Investments") == 220000
     assert own.worth() == 1420000 + 480000  # the current account the payment left
+    (listed,) = own.view.payments(None, account=own.shown("Investments").id).rows
+    assert listed.transaction.payee == "Example Broker"
 
 
 @pytest.mark.spec("NW-012.b")
@@ -516,3 +518,16 @@ def test_a_savings_accounts_statement(own: Own) -> None:
     (account,) = ledger.accounts([own.cats.household])
     assert (account.iban, account.last4) == ("", "0001")
     assert [t.amount_minor for t in ledger.transactions(account.id)] == [2480]
+
+
+@pytest.mark.spec("LED-016.a")
+def test_an_added_account_is_no_change_in_worth(own: Own) -> None:
+    own.cats.statement(entry("-10.00", "2026-10-01", "Example Shop"))
+
+    def change() -> int | None:
+        (figure,) = [f for f in own.view.figures(None) if f.kind == "worth"]
+        return figure.change
+
+    assert change() == 0
+    own.by_hand("Investments", 1400000, "2026-12-09")
+    assert change() is None, "its worth a month ago is not known"

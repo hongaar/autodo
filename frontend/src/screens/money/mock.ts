@@ -4,12 +4,14 @@ import { areaId, eur, inArea } from "../../world/answers";
 import type { Card } from "../today/contract";
 import { worldCard } from "../today/mock";
 import type {
+  Account,
   Before,
   Behind,
   CategoryRef,
   Choice,
   Endpoints,
   Maybe,
+  PayeeRef,
   PaymentRow,
   Payments,
   Plan,
@@ -388,6 +390,7 @@ function planDetail(p: WorldPlan): PlanDetail {
     name: p.who,
     since: p.paid[0]?.[0] ?? world.today,
     account: account?.last4 ?? "",
+    account_name: account ? calledOf(account) : null,
     previous: before === null ? null : eur(before),
     asks: ask ? [ask] : [],
     dates: {
@@ -427,6 +430,159 @@ function planOf(id: string | number): WorldPlan {
   return found;
 }
 
+// ── the accounts (LED-033, LED-036, NW-011 to NW-013) ────────────────────────
+interface Hand {
+  id: string;
+  area: number | null;
+  name: string;
+  kind: "savings" | "investments";
+  /** Every value given, the latest last. */
+  values: { minor: number; on: string }[];
+  put: { minor: number; on: string } | null;
+  payees: PayeeRef[];
+}
+interface Known {
+  name: string | null;
+  kind: NonNullable<Account["account_kind"]>;
+  earlier: number;
+}
+
+/** What was pressed in the mock: the accounts by hand, and what was said of the others. */
+const accountsSaid: {
+  hand: Hand[];
+  known: Map<string, Known>;
+  undo: Map<string, () => void>;
+  serial: number;
+} = {
+  hand: world.handAccounts.map((h) => ({
+    id: h.id,
+    area: areaId(h.area),
+    name: h.name,
+    kind: h.kind,
+    values: [{ minor: h.value, on: h.on }],
+    put: { minor: h.put, on: h.on },
+    payees: [{ key: `name:${h.payee.toLowerCase()}`, name: h.payee }],
+  })),
+  known: new Map(),
+  undo: new Map(),
+  serial: 0,
+};
+
+type WorldBank = (typeof world.accounts)[number];
+
+function knownOf(a: WorldBank): Known {
+  const kept = { name: a.kind === "everyday" ? null : a.name, kind: a.kind, earlier: 0 };
+  return accountsSaid.known.get(a.id) ?? kept;
+}
+
+function calledOf(a: WorldBank): string | null {
+  return knownOf(a).name;
+}
+
+/** What the payees of an account by hand were paid after a day. */
+function movedAfter(h: Hand, on: string): number {
+  return -all()
+    .filter((p) => p.day > on && h.payees.some((x) => x.name === p.who))
+    .reduce((sum, p) => sum + p.amount, 0);
+}
+
+function goesTo(account: string, p: WorldPayment): boolean {
+  return accountsSaid.hand.some((h) => h.id === account && h.payees.some((x) => x.name === p.who));
+}
+
+function bankAccount(a: WorldBank): Account {
+  const { name, kind, earlier } = knownOf(a);
+  const mine = all().filter((p) => p.account === a.id);
+  const sum = (own: boolean) =>
+    mine.filter((p) => (p.category === "own") === own).reduce((n, p) => n + p.amount, 0);
+  const put = kind === "investments" ? earlier + sum(true) : null;
+  // One account comes from a bank connection, the others from statement files (LED-030).
+  const fetched = a.last4 === "4821";
+  return {
+    id: a.id,
+    kind: "bank",
+    area: areaId(a.area),
+    name,
+    number: a.last4,
+    balance: eur(a.balance),
+    on: world.today,
+    fetched_from: fetched ? "Example Bank" : null,
+    fetched_at: fetched ? `${world.today}T11:12:00.123456Z` : null,
+    account_kind: kind,
+    did:
+      kind === "everyday"
+        ? null
+        : {
+            interest: eur(sum(false)),
+            dividends: eur(0),
+            moved: eur(sum(true)),
+            put_in: put === null ? null : eur(put),
+            up: put === null ? null : eur(a.balance - put),
+            earlier: put === null ? null : eur(earlier),
+            given: null,
+            added: eur(0),
+          },
+    payees: [],
+  };
+}
+
+function handAccount(h: Hand): Account {
+  const given = h.values.at(-1) ?? { minor: 0, on: world.today };
+  const added = movedAfter(h, given.on);
+  const put = h.put && h.put.minor + movedAfter(h, h.put.on);
+  return {
+    id: h.id,
+    kind: "holding",
+    area: h.area,
+    name: h.name,
+    number: null,
+    balance: eur(given.minor + added),
+    on: given.on,
+    fetched_from: null,
+    fetched_at: null,
+    account_kind: h.kind,
+    did: {
+      interest: eur(0),
+      dividends: eur(0),
+      moved: eur(added),
+      put_in: put === null ? null : eur(put),
+      up: put === null ? null : eur(given.minor + added - put),
+      earlier: null,
+      given: eur(given.minor),
+      added: eur(added),
+    },
+    payees: h.payees,
+  };
+}
+
+function accountsIn(area: number | null | undefined): Account[] {
+  const banks = world.accounts.map(bankAccount);
+  if (banks.length === 0) return [];
+  return [...banks, ...accountsSaid.hand.map(handAccount)].filter(
+    (a) => area === null || area === undefined || a.area === area,
+  );
+}
+
+/** Do it, and keep how to take it back. */
+function doing(change: () => void): { undo: string } {
+  const { known } = accountsSaid;
+  const before = { hand: structuredClone(accountsSaid.hand), known: new Map(known) };
+  change();
+  accountsSaid.serial += 1;
+  const undo = `account:${accountsSaid.serial}`;
+  accountsSaid.undo.set(undo, () => {
+    accountsSaid.hand = before.hand;
+    accountsSaid.known = before.known;
+  });
+  return { undo };
+}
+
+function handOf(id: string | number): Hand {
+  const found = accountsSaid.hand.find((h) => h.id === String(id));
+  if (!found) throw new Error(`no account by hand ${id}`);
+  return found;
+}
+
 const PAGE = 50;
 
 function payments(
@@ -437,7 +593,7 @@ function payments(
 ): Payments {
   const found = all()
     .filter((p) => p.area === null || inArea(p.area, area))
-    .filter((p) => !account || p.account === account)
+    .filter((p) => !account || p.account === account || goesTo(account, p))
     .filter((p) => category === null || (categoryOf(p)?.id ?? 0) === category)
     .sort((a, b) => b.day.localeCompare(a.day));
   const more = Math.max(found.length - offset - PAGE, 0);
@@ -458,8 +614,8 @@ export const mock: Mocks<Endpoints> = {
   "money.home": ({ query }) => {
     const area = query?.area;
     const business = area === undefined || area === null || area === areaId("business");
-    const accounts = world.accounts.filter((a) => inArea(a.area, area));
-    const worth = accounts.reduce((sum, a) => sum + a.balance, 0);
+    const accounts = accountsIn(area);
+    const worth = accounts.reduce((sum, a) => sum + (a.balance?.minor ?? 0), 0);
     const sentences: Sentence[] = [
       { kind: "to_pay", amount: eur(8640), due: null, change: null, behind: [paper("linde", 8640)] },
     ];
@@ -511,23 +667,17 @@ export const mock: Mocks<Endpoints> = {
       amount: eur(worth),
       due: null,
       change: eur(112000),
-      behind: accounts.map((a) => ({ text: a.last4, amount: eur(a.balance), link: null, account: a.id })),
+      behind: accounts.map((a) => ({
+        text: a.number ?? a.name ?? "",
+        amount: a.balance ?? eur(0),
+        link: null,
+        account: a.id,
+      })),
     });
     return {
       spent: spentIn(area),
       sentences,
-      accounts: accounts.map((a) => ({
-        id: a.id,
-        kind: "bank" as const,
-        area: areaId(a.area),
-        name: null,
-        number: a.last4,
-        balance: eur(a.balance),
-        on: world.today,
-        // One account comes from a bank connection, the others from statement files (LED-030).
-        fetched_from: a.last4 === "4821" ? "Example Bank" : null,
-        fetched_at: a.last4 === "4821" ? `${world.today}T11:12:00.123456Z` : null,
-      })),
+      accounts,
       payments: payments(area, null),
       plans: plansIn(area).map(planRow),
     };
@@ -575,7 +725,13 @@ export const mock: Mocks<Endpoints> = {
     const linkedTitle = linked ? paperTitle(linked) : null;
     return {
       row: row(p),
-      bank: { description: p.says, counterparty: p.who, booked: p.day, account: account?.last4 ?? "" },
+      bank: {
+        description: p.says,
+        counterparty: p.who,
+        booked: p.day,
+        account: account?.last4 ?? "",
+        account_name: account ? calledOf(account) : null,
+      },
       papers: found
         ? [{ paper: { place: "papers", id: found.id, title: found.title }, how: "unique" }]
         : linked && linkedTitle
@@ -643,7 +799,54 @@ export const mock: Mocks<Endpoints> = {
     sorted.limits.set(key, body.amount ? body.amount.minor : 0);
     return { undo: `category:limit:${key}:${before ?? ""}` };
   },
+  "money.payees": ({ query }) => {
+    const narrow = (query?.narrow ?? "").toLowerCase();
+    const taken = accountsSaid.hand.flatMap((h) => h.payees.map((p) => p.name));
+    const names = [
+      ...new Set(
+        all()
+          .filter((p) => p.amount < 0)
+          .map((p) => p.who),
+      ),
+    ].filter((n) => !taken.includes(n) && n.toLowerCase().includes(narrow));
+    return { payees: names.slice(0, 8).map((name) => ({ key: `name:${name.toLowerCase()}`, name })) };
+  },
+  "money.add_account": ({ body }) =>
+    doing(() => {
+      accountsSaid.hand.push({
+        id: `hand-${accountsSaid.serial + 1}`,
+        area: body.area,
+        name: body.name,
+        kind: body.kind,
+        values: [{ minor: body.value.minor, on: body.on }],
+        put: body.put === null || body.put === undefined ? null : { minor: body.put, on: body.on },
+        payees: body.payees ?? [],
+      });
+    }),
+  "money.change_account": ({ params, body }) =>
+    doing(() => {
+      const id = String(params.account);
+      if (world.accounts.some((a) => a.id === id)) {
+        accountsSaid.known.set(id, { name: body.name || null, kind: body.kind, earlier: body.put ?? 0 });
+        return;
+      }
+      const found = handOf(id);
+      found.name = body.name;
+      found.kind = body.kind === "savings" ? "savings" : "investments";
+      found.payees = body.payees ?? [];
+      found.put = body.put === null || body.put === undefined ? null : { minor: body.put, on: world.today };
+    }),
+  "money.set_value": ({ params, body }) =>
+    doing(() => {
+      handOf(params.account).values.push({ minor: body.value.minor, on: body.on });
+    }),
+  "money.remove_account": ({ params }) =>
+    doing(() => {
+      const gone = handOf(params.account);
+      accountsSaid.hand = accountsSaid.hand.filter((h) => h !== gone);
+    }),
   "money.undo": ({ body }) => {
+    accountsSaid.undo.get(body.undo)?.();
     const [kind, key = ""] = body.undo.split(":");
     if (kind === "confirm") {
       pressed.confirmed.delete(Number(key));

@@ -180,6 +180,8 @@ class OpenedPlan:
     plan: Plan
     number: str
     """The last four characters of the account it is paid from."""
+    account: str | None
+    """What that account is called, if anything."""
     about: tuple[Subject, ...]
     payments: tuple[PlanPayment, ...]
     papers: tuple[Document, ...]
@@ -221,6 +223,8 @@ class Before:
 class Opened:
     row: Row
     number: str
+    account: str | None
+    """What its account is called, if anything."""
     papers: tuple[Paper, ...]
     folder: str | None
     choices: tuple[Document, ...]
@@ -244,6 +248,11 @@ def due_day(period: Period, length: Length) -> date:
 
 def last_four(iban: str) -> str:
     return iban.replace(" ", "")[-4:]
+
+
+def _known(lines: Sequence[WorthLine]) -> set[tuple[str, int]]:
+    """The accounts and holdings whose worth is known: one added later is not a change."""
+    return {(line.kind, line.id) for line in lines if line.minor is not None}
 
 
 class MoneyView:
@@ -347,7 +356,7 @@ class MoneyView:
         minor, currency, lines = now
         before = self._worth_on(scope_ids, day - timedelta(days=CHANGE_DAYS))
         change = None
-        if before is not None and before[1] == currency:
+        if before is not None and before[1] == currency and _known(before[2]) >= _known(lines):
             change = minor - before[0]
         behind = tuple(
             Behind(
@@ -477,11 +486,12 @@ class MoneyView:
     ) -> Page:
         ids = self._ids(scope_ids)
         accounts = self.instance.ledger.accounts(ids)
-        if account is not None:
-            accounts = [a for a in accounts if f"bank:{a.id}" == account]
         transactions: list[Transaction] = []
+        if account is not None and account.startswith("holding:"):
+            transactions = self.instance.net_worth.by_hand.moves(account, ids)
         for a in accounts:
-            transactions += self.instance.ledger.transactions(a.id)
+            if account in (None, f"bank:{a.id}"):
+                transactions += self.instance.ledger.transactions(a.id)
         if account is None:  # a move shows once, as it left (LED-037)
             own = self._own([t.item_id for t in transactions])
             into = arrivals(side(t) for t in transactions if t.item_id in own)
@@ -592,6 +602,7 @@ class MoneyView:
         return OpenedPlan(
             self._plan(sub),
             account.last4 if account else "",
+            account.called if account else None,
             tuple(self.instance.subjects.about(sub.item_id)),
             payments,
             papers,
@@ -623,10 +634,10 @@ class MoneyView:
         choices = () if papers else self.choices(transaction)
         plan = self._plan_of(transaction)
         by_plan = row.placed is not None and row.placed.source == "plan"
-        number = (account.last4 or account.called or "") if account else ""
         return Opened(
             row,
-            number,
+            account.last4 if account else "",
+            account.called if account else None,
             papers,
             folder,
             choices,

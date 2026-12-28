@@ -10,7 +10,9 @@ import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
 import { WeekHead } from "../../screens/calendar/WeekHead";
 import type { Step } from "../../screens/history/contract";
 import { Story } from "../../screens/history/History";
-import { AccountPicker, CategoryFilter, CategoryPicks } from "../../screens/money/route";
+import { AccountPicker, AccountView, Choices } from "../../screens/money/Accounts";
+import type { Account } from "../../screens/money/contract";
+import { CategoryFilter, CategoryPicks } from "../../screens/money/route";
 import { CardView, type Presses } from "../../screens/today/CardView";
 import type { Update as NewerUpdate, Card as TodayCard } from "../../screens/today/contract";
 import { Later } from "../../screens/today/Later";
@@ -80,28 +82,59 @@ const ROWS = [
 type State = "normal" | Forced;
 type Size = "normal" | "large";
 
-/** The account picker of Money's In and out (LED-022): a pill with a menu of accounts and balances; then the
- * category filter beside its heading (LED-022.c). */
+/** The account picker of Money's In and out (LED-022, LED-037): a pill with a menu of accounts by kind and their
+ * balances; then the category filter beside its heading (LED-022.c), what an account by hand did (LED-036), and the
+ * outlined choices of its sheet, an area with its colour. */
 function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [category, setCategory] = useState<number | null>(null);
-  const bank = (id: string, area: string, number: string, minor: number) => ({
+  const [picked, setPicked] = useState("Household");
+  const bank = (id: string, area: string, number: string, minor: number, saving?: string) => ({
     id,
     kind: "bank" as const,
     area: areaId(area),
-    name: null,
+    name: saving ?? null,
     number,
     balance: { minor, currency: "EUR" },
     on: "2026-12-09",
     fetched_from: area === "Household" ? "Example Bank" : null,
     fetched_at: area === "Household" ? "2026-12-09T04:12:00Z" : null,
+    account_kind: saving ? ("savings" as const) : ("everyday" as const),
+    did: null,
+    payees: [],
   });
+  const eur = (minor: number) => ({ minor, currency: "EUR" });
+  const investments: Account = {
+    ...bank("holding:1", "Household", "", 1420000, "Investments"),
+    kind: "holding",
+    number: null,
+    on: "2026-11-30",
+    fetched_from: null,
+    fetched_at: null,
+    account_kind: "investments",
+    did: {
+      interest: eur(0),
+      dividends: eur(0),
+      moved: eur(20000),
+      put_in: eur(1200000),
+      up: eur(220000),
+      earlier: null,
+      given: eur(1400000),
+      added: eur(20000),
+    },
+  };
   return (
     <div className={styles.line}>
       <AccountPicker
-        accounts={[bank("bank:1", "Household", "4821", 341218), bank("bank:2", "Business", "7702", 791402)]}
+        accounts={[
+          bank("bank:1", "Household", "4821", 341218),
+          bank("bank:2", "Business", "7702", 791402),
+          bank("bank:3", "Household", "0937", 2150000, "Savings"),
+          investments,
+        ]}
         chosen={chosen}
         onChoose={setChosen}
+        onAdd={() => undefined}
       />
       <CategoryFilter
         spent={{
@@ -126,6 +159,18 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
         }}
         chosen={category}
         onChoose={setCategory}
+      />
+      <AccountView account={investments} onAsk={() => undefined} />
+      <Choices
+        one
+        label="Area"
+        options={(["Household", "Business"] as const).map((name) => ({
+          id: name,
+          name,
+          on: picked === name,
+          mark: name === "Household" ? "mint" : "sky",
+        }))}
+        onPick={setPicked}
       />
     </div>
   );
