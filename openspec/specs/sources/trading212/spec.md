@@ -1,4 +1,11 @@
-## ADDED Requirements
+# sources/trading212 Specification
+
+## Purpose
+
+Fetch the total value of a Trading 212 account with its deposits, withdrawals, dividends and interest nightly through
+Trading 212's API, with a read-only API key and its secret that the user makes and autodo checks at once.
+
+## Requirements
 
 ### Requirement: ST2-001 Connecting Trading 212 with a read-only key
 A logged-in user SHALL connect a Trading 212 account with an API key and its secret, made in the Trading 212 app. The sheet SHALL say which permissions to tick: account data, dividend history and transaction history, and nothing about orders. autodo SHALL check the key and those permissions before it stores anything. The person SHALL then pick an area for the account (LED-008), an investment account (LED-033). The key and secret SHALL be write-only (CON-003).

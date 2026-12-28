@@ -3542,15 +3542,15 @@
     "CON-023.a": {
       "tests": {
         "frontend/src/screens/office/Bank.test.tsx::the Bank group: connections with their accounts, areas and last fetch": "a0ee1f12bc13623e",
-        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "bb30dbc1b0b76976"
+        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "226ca7fe69898b48"
       },
       "text": "61996a39c76a16b1"
     },
     "CON-023.b": {
       "tests": {
-        "tests/contract/test_bank_sources.py::test_bank_adapters_reach_only_their_host": "bd05679c528caab7"
+        "tests/contract/test_bank_sources.py::test_bank_adapters_reach_only_their_host": "f0c59ab3765d7043"
       },
-      "text": "37694bce79ee6c53"
+      "text": "8c7ee1e0204c0682"
     },
     "CON-024.a": {
       "tests": {
@@ -3561,11 +3561,19 @@
     },
     "CON-025.a": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::Connect a bank opens one list of banks, the service behind them unsaid": "e1346811516fe29e",
-        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "69331c346ac90cce",
-        "tests/integration/web_api/test_bank_api.py::test_one_list_of_banks": "0e32daa8eaeab428"
+        "frontend/src/screens/office/Bank.test.tsx::Connect a bank opens one list of banks, the service behind them unsaid": "370c762a597d0575",
+        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "97284baadb4dcb7e",
+        "tests/integration/web_api/test_bank_api.py::test_one_list_of_banks": "db7fc5bcd3d71543"
       },
-      "text": "c48961974296e776"
+      "text": "c8683143a24f850c"
+    },
+    "CON-026.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::changing the key keeps the connection": "75463a61a5724569",
+        "tests/integration/test_banks.py::test_changing_a_key_keeps_the_connection": "0f643777d849a1db",
+        "tests/integration/test_banks.py::test_changing_the_trading212_key": "937423dbbe617faf"
+      },
+      "text": "633538c9185b8375"
     },
     "CTR-002.a": {
       "tests": {
@@ -9124,7 +9132,7 @@
     "SEB-001.a": {
       "tests": {
         "frontend/src/screens/office/Bank.test.tsx::the first bank: setup once, sign in, then each account's area or left out": "1bde1c3bb351add6",
-        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "69331c346ac90cce",
+        "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "97284baadb4dcb7e",
         "tests/integration/test_banks.py::test_only_the_public_key_leaves": "849486aac8ac3ba0",
         "tests/integration/web_api/test_bank_api.py::test_no_answer_holds_the_private_key": "a16a33408485c232"
       },
@@ -9139,7 +9147,7 @@
     "SEB-002.a": {
       "tests": {
         "tests/integration/test_banks.py::test_two_accounts_at_one_bank": "3361c4678223f193",
-        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "bb30dbc1b0b76976"
+        "tests/integration/web_api/test_bank_api.py::test_connect_and_list": "226ca7fe69898b48"
       },
       "text": "2448eb873b2ea8e4"
     },
@@ -9849,21 +9857,21 @@
     },
     "SRB-001.a": {
       "tests": {
-        "tests/integration/test_banks.py::test_a_revolut_key_that_works": "0212714881e9bb71"
+        "tests/integration/test_banks.py::test_a_revolut_key_that_works": "33c0e16302991bbf"
       },
       "text": "f3d1027adbc306a2"
     },
     "SRB-001.b": {
       "tests": {
         "frontend/src/screens/office/Bank.test.tsx::a Revolut Business key that is refused": "9e81c0c7b1bcee6d",
-        "tests/integration/test_banks.py::test_a_revolut_key_that_does_not_work": "0584c12e225127a8",
-        "tests/integration/web_api/test_bank_api.py::test_a_refused_key": "582c8ba9091c8243"
+        "tests/integration/test_banks.py::test_a_revolut_key_that_does_not_work": "d7c6c0d751a4f96b",
+        "tests/integration/web_api/test_bank_api.py::test_a_refused_key": "bcf80aa27ae32cce"
       },
       "text": "1b0b6a604abd07fb"
     },
     "SRB-002.a": {
       "tests": {
-        "tests/integration/test_banks.py::test_completed_revolut_transactions_only": "7ea45c3c195475b8"
+        "tests/integration/test_banks.py::test_completed_revolut_transactions_only": "8acce739186049cd"
       },
       "text": "f9180bf3f822bafb"
     },
@@ -10092,6 +10100,65 @@
         "tests/e2e/test_app.py::test_the_tab_key_passes_the_find_field": "b9050006d3a8e66a"
       },
       "text": "0cf1bce64f19602d"
+    },
+    "ST2-001.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::Trading 212 with a key and its secret": "411635cd0b0aeec2",
+        "tests/integration/test_banks.py::test_a_trading212_key_that_works": "82de6d184dc3d8f5",
+        "tests/integration/web_api/test_bank_api.py::test_connect_trading212": "fd56865f8904be6d"
+      },
+      "text": "7233229c3122f9dc"
+    },
+    "ST2-001.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::Trading 212 with a key and its secret": "411635cd0b0aeec2",
+        "tests/integration/test_banks.py::test_a_trading212_key_that_does_not_work": "a68035a7b7bb2d5f"
+      },
+      "text": "2d0b3fa65eb574a4"
+    },
+    "ST2-001.c": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::Trading 212 with a key and its secret": "411635cd0b0aeec2",
+        "tests/integration/test_banks.py::test_a_trading212_permission_is_missing": "da15b8be36ef5789",
+        "tests/integration/web_api/test_bank_api.py::test_connect_trading212": "fd56865f8904be6d"
+      },
+      "text": "6b9bc9141d244b37"
+    },
+    "ST2-002.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_the_trading212_value_and_history": "56ddb94c016c4b7d"
+      },
+      "text": "a8511d27af3c97b2"
+    },
+    "ST2-002.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_trading212_fetched_again": "00414652024acf34"
+      },
+      "text": "76dbea207a56a51b"
+    },
+    "ST2-002.c": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_trading212_withdrawal_leaves_whatever_its_sign": "700f169bc510878c"
+      },
+      "text": "a9e522fac174ff13"
+    },
+    "ST2-003.a": {
+      "tests": {
+        "tests/contract/test_bank_sources.py::test_trading212_only_reads": "dfa4124badec3f68"
+      },
+      "text": "51d5cbeea66b4404"
+    },
+    "ST2-004.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_long_trading212_history": "6db3ce4da0469132"
+      },
+      "text": "698fe86727dcba60"
+    },
+    "ST2-004.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_an_unknown_trading212_transaction": "a3939ea5a50ea5d9"
+      },
+      "text": "61f0ac43743e3ce2"
     },
     "STO-001.a": {
       "tests": {
