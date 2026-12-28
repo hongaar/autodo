@@ -50,7 +50,8 @@ the edges go.
    - a **question** autodo could not answer itself ("Home or business?"), with the answers as buttons. An
      answer is remembered, so the same question is not asked twice.
      Its title makes sense to someone who has seen nothing else: what I would do, in everyday words. Where
-     "Yes" or "No" alone leaves doubt, the answers say what they do ("Yes, from now on", "No, keep it as it is").
+     "Yes" or "No" alone leaves doubt, the answers say what they do ("Yes, remember it", "No, keep it as it is").
+     A rule autodo learned has "Yes, from now on" and "Not now": it goes away and nothing is learned from it.
      Mail goes by the names on the Mail page (Needs you, For reading, put away), never by a sort's code.
 3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
    €1,284 set aside"). The named things are links.

@@ -620,6 +620,7 @@
   "change.action.approved_edited": "Ja gezegd tegen {tool}, met wijzigingen, door {who}",
   "change.action.proposed": "Ik heb gevraagd om {tool} in {area}",
   "change.action.rejected": "Nee gezegd tegen {tool} door {who}",
+  "change.action.dismissed": "Nu niet gezegd tegen {tool} door {who}",
   "change.action.undone": "{tool} teruggezet door {who}",
   "change.ai.added": "AI-dienst {name} toegevoegd door {who}",
   "change.ai.changed": "AI-dienst {name} gewijzigd door {who}",

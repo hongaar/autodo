@@ -58,6 +58,7 @@ CHANGE_CODES = frozenset(
         "action.applied",
         "action.approved",
         "action.approved_edited",
+        "action.dismissed",
         "action.proposed",
         "action.rejected",
         "action.undone",

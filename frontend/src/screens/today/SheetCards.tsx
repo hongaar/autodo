@@ -9,7 +9,7 @@ import { Section } from "../../ui/Side";
 import type { StampWord } from "../../ui/Stamp";
 import type { OnPress } from "../../ui/usePress";
 import { api as today } from "./api";
-import { CardView, type Presses, useTitle } from "./CardView";
+import { answerLine, CardView, type Presses, useTitle } from "./CardView";
 import type { Card } from "./contract";
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
@@ -57,12 +57,12 @@ export function useSheetCards(reload: () => unknown) {
         t("today.line.not_needed", { title: titleOf(card) }),
       ),
     answer: (card, answer) => {
-      const label = card.answers.find((a) => a.id === answer);
+      const { stamp, text } = answerLine(t, card, answer);
       press(
         card,
         () => today.call("today.answer", { params: { card: card.id }, body: { answer } }),
-        "noted",
-        t("today.line.answered", { answer: label?.label ?? t(`answer.${answer}`) }),
+        stamp,
+        text,
       );
     },
     later: (card, until: Until) =>

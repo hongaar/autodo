@@ -213,3 +213,11 @@ An answer to which area a mail is for (MTR-035) SHALL count toward a new or chan
 - **GIVEN** a mail whose area question the user dropped with `This isn't for me`, and nothing else new
 - **WHEN** the `memory-update` job runs
 - **THEN** `memory.update` SHALL NOT be called
+
+### Requirement: MEM-018 Only what autodo is sure of is asked
+For each proposal `memory.update` SHALL say whether every episode it rests on supports it, and how sure it is. A proposal it does not call sure, or whose confidence is below `ai.threshold` (LLM-015), SHALL be dropped, like one without a pattern (MEM-016). The workload SHALL be told to leave out what it doubts.
+
+#### Scenario: MEM-018.a A doubted rule is not asked
+- **GIVEN** two corrections about different mails, `ai.threshold` `0.70`, and a fake model that proposes one rule it says it is not sure of, one with confidence `0.6`, and one it is sure of with confidence `0.9`
+- **WHEN** the `memory-update` job runs
+- **THEN** only the last SHALL be proposed, and Today SHALL show no card about the others

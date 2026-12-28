@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Final
 
 from autodo.core.llm.workloads import (
     PER_MILLE,
@@ -32,6 +33,22 @@ AREA_QUESTION = "which area this mail is for: "
 """How an episode about an answered area question starts (MTR-035, MEM-017)."""
 WITH_TEXT = (ADD_FACT, CHANGE_FACT, ADD_RULE, CHANGE_RULE, CHANGE_CHARTER)
 
+_PROPOSAL: Final[dict[str, Any]] = {
+    "op": {"enum": list(OPS)},
+    "target_id": {"type": ["integer", "null"]},
+    "text": {"type": ["string", "null"]},
+    "reason": {"type": "string"},
+    "episode_ids": {"type": "array", "items": {"type": "integer"}},
+    "sure": {"type": "boolean"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+}
+
+
+def _answer(required: list[str]) -> dict[str, Any]:
+    item = {"type": "object", "properties": _PROPOSAL, "required": required}
+    return confidence_schema({"proposals": {"type": "array", "items": item}}, ["proposals"])
+
+
 MEMORY_UPDATE = Workload(
     name="memory.update",
     description=(
@@ -46,17 +63,17 @@ MEMORY_UPDATE = Workload(
         "nothing needs to change, and nothing that an episode says is already learned, unless "
         "several episodes together show something wider. A new or changed rule needs at least two "
         "episodes about different things that point the same way; an approval and a "
-        "rejection do not. "
+        "rejection do not. Ask the person nothing you doubt: when the episodes point different "
+        "ways, or you would have to say that a change is not certain yet, leave the proposal out. "
+        "`sure` says whether every episode of a proposal supports it and none speaks against it. "
         "The person reads each text and its reason on a card, without the episodes beside it. "
         "An answer to which area a mail is for says only where such mail belongs, never whether "
-        "the person needs it or wants to read it: the only rule it supports names that area, like "
-        "`I put receipts from Example Shop in Household.` "
+        "the person needs it or wants to read it: the only rule it supports names that area. "
         "Write a fact or rule as one short sentence in everyday words. Start a rule with what "
-        "you, the assistant, do, as `I`: `I put newsletters from Example Shop away without "
-        "showing them to you.` Keep why out of the text; that is the "
+        "you, the assistant, do. Keep why out of the text; that is the "
         "reason. Name the sender or thing the way the person knows it. Write the "
         "reason to the person as `you`: what they did, and with which mail or paper, by its "
-        "title: `You put the mail “Spring sale” away.` Never write an id, the name of a category, "
+        "title. Never write an id, the name of a category, "
         "tool or workload, or a technical term "
         "without saying what it means."
     ),
@@ -73,26 +90,20 @@ MEMORY_UPDATE = Workload(
         "required": ["context", "charter", "facts", "rules", "episodes", "older_episodes"],
         "additionalProperties": False,
     },
-    output_schema=confidence_schema(
-        {
-            "proposals": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "op": {"enum": list(OPS)},
-                        "target_id": {"type": ["integer", "null"]},
-                        "text": {"type": ["string", "null"]},
-                        "reason": {"type": "string"},
-                        "episode_ids": {"type": "array", "items": {"type": "integer"}},
-                        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
-                    },
-                    "required": ["op", "reason", "episode_ids"],
-                },
-            }
-        },
-        ["proposals"],
-    ),
+    output_schema=_answer(["op", "reason", "episode_ids", "sure", "confidence"]),
+    accepts=_answer(["op", "reason", "episode_ids"]),
+    examples={
+        "en": (
+            "Example of a rule: `I put newsletters from Example Shop away without showing them to "
+            "you.` A rule from answers about the area: `I put receipts from Example Shop in "
+            "Household.` A reason: `You put the mail “Spring sale” away.`"
+        ),
+        "nl": (
+            "Example of a rule: `Ik berg nieuwsbrieven van Example Shop op zonder ze aan je te "
+            "laten zien.` A rule from answers about the area: `Ik zet bonnen van Example Shop bij "
+            "Huishouden.` A reason: `Je hebt de mail “Voorjaarsactie” opgeborgen.`"
+        ),
+    },
     context_tokens=6000,
     writes_for_people=True,
 )
@@ -124,6 +135,26 @@ def to_learn_from(episodes: list[Episode]) -> list[Episode]:
     return [e for e in episodes if not (is_area_answer(e) and e.outcome is Outcome.IGNORED)]
 
 
+_OTHER_LANGUAGE: Final[dict[str, frozenset[str]]] = {
+    "en": frozenset({"ik", "je", "jij", "jouw"}),
+    "nl": frozenset({"i", "you", "your"}),
+}
+"""How a rule or reason starts when it was begun in the other language (LNG-015)."""
+
+
+def begun_in_other_language(output: Mapping[str, Any], language: str) -> bool:
+    """Whether a rule or a reason starts in the other language, whatever language the answer
+    names: ``I put meldingen opgeborgen`` (LNG-015)."""
+    other = _OTHER_LANGUAGE.get(language, frozenset())
+    texts: list[str] = []
+    for item in output.get("proposals", []):
+        texts.append(str(item.get("reason") or ""))
+        if item.get("op") in PATTERNS:
+            texts.append(str(item.get("text") or ""))
+    starts = (re.match(r"\W*(\w+)", text) for text in texts)
+    return any(m is not None and m[1].casefold() in other for m in starts)
+
+
 def _things(ids: Collection[int], episodes: Mapping[int, int | None]) -> int:
     """How many different things episodes are about; one without an item counts as its own."""
     return len({("item", item) if (item := episodes[i]) is not None else ("", i) for i in ids})
@@ -136,11 +167,13 @@ def parse_proposals(
     episodes: Mapping[int, int | None],
     area: str = "",
     area_answers: Collection[int] = (),
+    threshold_pm: int = 0,
 ) -> tuple[list[Proposed], int]:
     """Valid proposals, and how many were dropped (design D6). ``episodes``: the item of each.
 
     ``area_answers`` are the episodes that answer which area a mail is for. They count only for a
-    rule that names ``area`` (MEM-017).
+    rule that names ``area`` (MEM-017). A proposal the model doubts, or is less sure of than
+    ``threshold_pm``, is not asked (MEM-018).
     """
     kept: list[Proposed] = []
     dropped = 0
@@ -155,9 +188,12 @@ def parse_proposals(
         ids = tuple(int(i) for i in item.get("episode_ids", []))
         names_area = bool(area) and area.casefold() in text.casefold()
         support = ids if names_area else tuple(i for i in ids if i not in area_answers)
+        confidence_pm = round(float(item.get("confidence", overall)) * PER_MILLE)
         targets = facts if op in FACT_OPS else rules
         valid = (
             op in OPS
+            and item.get("sure") is not False
+            and confidence_pm >= threshold_pm
             and bool(ids)
             and all(i in episodes for i in ids)
             and (op not in PATTERNS or _things(support, episodes) >= PATTERN_THINGS)
@@ -168,7 +204,6 @@ def parse_proposals(
         if not valid:
             dropped += 1
             continue
-        confidence = item.get("confidence", overall)
         kept.append(
             Proposed(
                 op,
@@ -176,7 +211,7 @@ def parse_proposals(
                 text,
                 str(item.get("reason", "")).strip(),
                 ids,
-                round(float(confidence) * PER_MILLE),
+                confidence_pm,
             )
         )
     return kept, dropped
