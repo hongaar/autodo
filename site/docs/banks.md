@@ -28,10 +28,20 @@ nothing else. It is free for your own accounts. You set it up once:
    **Production**, and give it the return address that autodo shows.
 2. Download the public key in autodo and upload it there as the application's certificate. I make the key pair
    myself; its secret half stays locked in autodo.
-3. Paste the application id that Enable Banking shows.
+3. Activate the application there by linking your accounts: every account I may look at, at each bank. Enable
+   Banking passes on only the accounts you link.
+4. Paste the application id that Enable Banking shows.
 
-After that, each bank is one sign-in. For a business account, Enable Banking's free use counts as a trial. It
+For a bank you add later, link its accounts at Enable Banking first, then connect it here. For a business account, Enable Banking's free use counts as a trial. It
 works the same.
+
+## No accounts came back {#no-accounts}
+
+You chose accounts at your bank, but I say I got none. They are then most likely not linked to your application
+yet: Enable Banking leaves out every account you did not link there. Open your application at
+[Enable Banking](https://enablebanking.com/cp/), link the accounts, and connect the bank here again.
+
+I can only read accounts that have an IBAN. When none of them has one, I say so and connect nothing.
 
 ## Revolut Business {#revolut}
 
