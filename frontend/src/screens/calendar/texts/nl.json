@@ -66,6 +66,7 @@
   "calendar.line.made": "{title} staat in de agenda.",
   "calendar.line.changed": "{title} is gewijzigd.",
   "calendar.line.done": "{title}. Gedaan.",
+  "calendar.line.not_needed": "{title}. Niet nodig.",
   "calendar.line.answered": "{title}. Beantwoord.",
   "calendar.line.later": "{title}. Het komt later terug.",
   "calendar.line.dropped": "{title}. Niet voor jou.",

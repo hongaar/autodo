@@ -94,6 +94,7 @@ function madeCard(m: WorldMail): Card {
     stamp: "done",
     can_later: true,
     can_drop: true,
+    can_skip: true,
     goes_to: null,
     fix: null,
     cause: null,

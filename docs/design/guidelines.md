@@ -87,16 +87,16 @@ spinner.
 
 Solid ink always acts, an ink edge always opens, and an arrow always means a page. A step forward in a flow
 (Log in, Go on, Next) is solid ink with an arrow. The same holds inside a sheet or a full screen: the done
-button there is solid ink. A todo card opens first and offers its done words second, as
-plain text.
+button there is solid ink. A todo card opens first; "Later" stands beside that button,
+and its done words and "Not needed" on the line under it, all three as plain words with an icon.
 
 ### A card, opened
 - **On a phone** an opened card fills the whole screen.
 - **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
   the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
   panel with a 2px ink outline and 26px corners, so it never blends into the report. Its kind, area and title
-  sit at the top, beside the close button. Its done bar is a tray in the paper colour with 18px corners; done
-  and "Later" are both solid ink with their icon, and keep their natural width. The opened card gets an ink
+  sit at the top, beside the close button. Its done bar is a tray in the paper colour with 18px corners; done,
+  "Not needed" and "Later" are all solid ink with their icon, and keep their natural width. The opened card gets an ink
   outline on the report.
 
 The full card, top to bottom (one way to build every side sheet, see "Side sheets" below):
@@ -115,9 +115,11 @@ The full card, top to bottom (one way to build every side sheet, see "Side sheet
 4. **Related.** The papers and payments it came from, the mail on the web and "Answer in Proton Mail" (or "in your mail app").
 5. "Improve this", with a graduation cap: it unfolds the choices on the card itself (see "Change this from
    where you are"). On a todo from a mail, "Don't make todos like this" is the first choice in it (autodo was
-   wrong; it drops the card and learns). Any other card has "This isn't for me" in the row under it: it drops the card
-   and teaches nothing. A card with nothing to improve shows only that row.
-6. A bar with the done button in the user's words ("I've signed it") and "Later".
+   wrong; it drops the card and learns). A question and a todo that asks for a choice have "This isn't for me" in the row under it instead: it drops
+   the card.
+6. A bar with the done button in the user's words ("I've signed it"), "Not needed" and "Later". "Not needed" is the way
+   out when the one thing to do doesn't apply: it closes the todo, with Undo, and autodo learns nothing from it. On a
+   phone the done button has a line of its own, with the other two under it.
 
 ### Side sheets
 Every side sheet (a todo, a mail, a paper, an event, a payment) is built from the same parts, in the same order where

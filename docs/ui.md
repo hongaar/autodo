@@ -18,7 +18,7 @@ section 3; the requirements are LNG-008 to LNG-010.
   "you": "I always ask first", "I call you Alex", "How much I do on my own". Never "me" or "my" for the person
   ("Ask me first", "Call me Alex"), and never autodo in the third person ("Asks first", "The assistant filed it").
 - **The person's own words** are the one exception: a button that is their answer speaks for them ("I've signed
-  it", "This isn't for me", "Home", "Business"). Their keys start with `reply.`.
+  it", "Not needed", "This isn't for me", "Home", "Business"). Their keys start with `reply.`.
 - **Say what happened and what comes next.** "I filed 23 mails." "Sign it before Friday." Messages name what
   changed; errors say what to do next, next to the thing they are about.
 - **Exact numbers, dates and names.** Never "some", "a few" or "soon".
@@ -64,7 +64,7 @@ Technical details.
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A todo on Today: a thing to do, with when and where |
 | snooze | Later, which gives Tomorrow, In three days and Next week |
-| dismiss | This isn't for me; on a todo from a mail, Don't make todos like this |
+| dismiss | Not needed, beside a todo's done button; This isn't for me on a card that asks; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
 | undo | Undo right after; Put it back under Put away |
 | action log | Put away |

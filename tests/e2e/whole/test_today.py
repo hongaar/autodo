@@ -69,7 +69,9 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
     pick_area(page, "Business")
     vos = card(page, "Studio Vos has not paid invoice 2026-031")
     expect(vos.get_by_role("button").nth(0)).to_have_text("Read the draft")
-    expect(vos.get_by_role("button").nth(1)).to_have_text("I've sent it")
+    expect(vos.locator("[data-closes]").get_by_role("button")).to_have_text(
+        ["I've sent it", "Not needed"]
+    )
     sent: list[str] = []
     page.on("request", lambda r: sent.append(f"{r.method} {r.url}") if r.method != "GET" else None)
     vos.get_by_role("button").first.click()
@@ -246,10 +248,13 @@ def test_dont_make_todos_like_this(world: World) -> None:
     expect(card(page, title)).to_have_count(0)
 
 
-@pytest.mark.spec("BRF-011.d")
-def test_this_isnt_for_me(world: World) -> None:
+@pytest.mark.spec("BRF-030.b")
+@pytest.mark.parametrize("phone", [False, True])
+def test_not_needed(world: World, phone: bool) -> None:
     world.instance.todos.add("alex", world.area("Household"), "Water the plants")
     page = world.open()
+    if phone:
+        page.set_viewport_size({"width": 375, "height": 800})
     more = page.get_by_role("button", name=re.compile(r"^and \d+ more$"))
     expect(cards(page).first).to_be_visible()
     if more.count():
@@ -260,10 +265,16 @@ def test_this_isnt_for_me(world: World) -> None:
     expect(
         opened.get_by_role("button", name=re.compile("^Don't make todos like this"))
     ).to_have_count(0)
-    opened.get_by_role("button", name="This isn't for me").click()
-    dropped = page.get_by_role("status").filter(
-        has_text="Removed. I won't bring this one up again."
-    )
+    expect(opened.get_by_role("button", name="This isn't for me")).to_have_count(0)
+    done = opened.get_by_role("button", name="It's done")
+    skip = opened.get_by_role("button", name="Not needed")
+    later = opened.get_by_role("button", name="Later: Water the plants")
+    page.wait_for_function("document.getAnimations().every((a) => a.playState !== 'running')")
+    boxes = [b.bounding_box() for b in (done, skip, later)]
+    tops = [round(b["y"]) for b in boxes if b]
+    assert tops[1] == tops[2] and (tops[0] < tops[1] if phone else tops[0] == tops[1])
+    skip.click()
+    dropped = page.get_by_role("status").filter(has_text="Not needed: Water the plants.")
     expect(dropped.get_by_role("button", name="Undo")).to_be_visible()
     expect(card(page, "Water the plants")).to_have_count(0)
 

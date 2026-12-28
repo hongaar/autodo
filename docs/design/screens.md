@@ -85,10 +85,10 @@ These came out of the owner's feedback and apply everywhere.
   screen), "In short" (autodo's explanation), "How to do it" (numbered steps, written once on first open when
   the todo came without them, each with its own buttons: open a site, copy a code, call, write, open a paper), "The mail it came from" (sender, date, subject and the start of its text, with
   "Show the whole mail"), "Related" (papers, payments, the mail on the web, "Answer in Proton Mail" (or "in your mail app")), and
-  the tinted block at the end: "Improve this", or "This isn't for me" on a todo that isn't from a mail, and What happened.
-- Actions: one solid ink button that says the thing is done, in the card's own words, and "Later"
-  ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
-  "Don't make todos like this" and "No more todos from this sender", on a todo from a mail. On any other card "This isn't for me" stands in its place.
+  the tinted block at the end: "Improve this" on a todo from a mail, "This isn't for me" on a todo that asks for a choice, and What happened.
+- Actions: one solid ink button that says the thing is done, in the card's own words, "Not needed" to close it without
+  doing it, and "Later" ("Tomorrow", "In three days" or "Next week"). "Improve this" unfolds the corrections for this todo:
+  "Don't make todos like this" and "No more todos from this sender", on a todo from a mail.
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt

@@ -16,6 +16,7 @@ from autodo.core.mail import triage as tr
 from autodo.core.tuning import NONE
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
+from autodo.today import CardGone
 from tests.fixtures.followups import episodes
 from tests.fixtures.triage import Triaged, triaged
 
@@ -123,6 +124,25 @@ def test_undoing_the_dismissal_puts_the_example_back(t: Triaged) -> None:
     assert t.instance.todos.todo(todo.item_id).state is TodoState.OPEN
     (example,) = t.instance.tuning.examples(t.household, EXTRACT)
     assert (example.item_id, example.value) == (first, "Check the new terms")
+
+
+@pytest.mark.spec("BRF-030.a")
+def test_not_needed_teaches_nothing_and_is_undone(t: Triaged) -> None:
+    mail = action(t, "The trip to the museum", ["Return the trip form"])
+    (todo,) = t.instance.todos.following(mail)
+    card = f"todo:{todo.item_id}"
+    today = t.instance.today
+    assert today.card(card).can_skip
+    today.not_needed("alex", card)
+    closed = t.instance.todos.todo(todo.item_id)
+    assert (closed.state, closed.dismiss_reason) == (TodoState.DISMISSED, "not_needed")
+    with pytest.raises(CardGone):
+        today.card(card)
+    assert t.instance.tuning.examples(t.household, EXTRACT) == []
+    today.undo("alex", card)
+    assert t.instance.todos.todo(todo.item_id).state is TodoState.OPEN
+    assert today.card(card).title == "Return the trip form"
+    assert t.instance.tuning.examples(t.household, EXTRACT) == []
 
 
 @pytest.mark.spec("TDO-009.a")

@@ -277,6 +277,12 @@ export function Today() {
           : t("today.line.done", { title: titleOf(card) }),
         undo: !card.problem,
       }),
+    skip: (card) =>
+      press(card, () => api.call("today.not_needed", { params: { card: card.id }, query }), {
+        stamp: "removed",
+        text: t("today.line.not_needed", { title: titleOf(card) }),
+        undo: true,
+      }),
     answer: (card, answer) => {
       const label = card.answers.find((a) => a.id === answer);
       press(card, () => api.call("today.answer", { params: { card: card.id }, query, body: { answer } }), {

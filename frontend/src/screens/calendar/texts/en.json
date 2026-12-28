@@ -66,6 +66,7 @@
   "calendar.line.made": "{title} is on the Calendar.",
   "calendar.line.changed": "{title} is changed.",
   "calendar.line.done": "{title}. Done.",
+  "calendar.line.not_needed": "{title}. Not needed.",
   "calendar.line.answered": "{title}. Answered.",
   "calendar.line.later": "{title}. It comes back later.",
   "calendar.line.dropped": "{title}. Not for you.",

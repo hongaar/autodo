@@ -1367,10 +1367,10 @@
     },
     "BRF-010.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a thing to do opens, with its done words second": "a930a34ed252b2d4",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5"
+        "frontend/src/screens/today/today.test.tsx::a thing to do opens, with its done words second": "6e6ca3da0a374995",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "d7bc5762aff1fc6f"
       },
-      "text": "c9a4b759ebab82ff"
+      "text": "6d111a0a69a08d19"
     },
     "BRF-010.c": {
       "tests": {
@@ -1381,9 +1381,9 @@
     },
     "BRF-010.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "33c5dc85d5356f09"
+        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "b64f17f8064c013d"
       },
-      "text": "28557f287bcc01f2"
+      "text": "ff108095a2db3950"
     },
     "BRF-010.e": {
       "tests": {
@@ -1416,11 +1416,10 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me is there without improve this": "be96d5863ad93d2f",
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "96aa515aea79472d",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me is on a todo that asks for a choice": "10613369a64edf2a",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
-      "text": "344aca4c4289e7a1"
+      "text": "1264dd79960cdb20"
     },
     "BRF-011.e": {
       "tests": {
@@ -1442,7 +1441,7 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "d7bc5762aff1fc6f",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "27b7fd5d9e752ab7"
@@ -1677,7 +1676,7 @@
     },
     "BRF-028.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "8b78fc8fcec614d2",
+        "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "abd92ddc692a22c0",
         "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
         "tests/integration/test_todo_buttons.py::test_keep_it_and_undo": "a51c4896581be994"
       },
@@ -1711,6 +1710,25 @@
         "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
       },
       "text": "302ce8ef253ab9f3"
+    },
+    "BRF-030.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::not needed closes a todo on its card, with undo": "30acaca2f82842d7",
+        "tests/integration/test_mail_todos.py::test_not_needed_teaches_nothing_and_is_undone": "4dd50ac61527a292"
+      },
+      "text": "6288eb4de185d423"
+    },
+    "BRF-030.b": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_not_needed": "4359b36d95f84a50"
+      },
+      "text": "61c3c8bf40dcf518"
+    },
+    "BRF-030.c": {
+      "tests": {
+        "tests/integration/test_todo_buttons.py::test_a_choice_has_no_not_needed": "1ba07df68021835a"
+      },
+      "text": "0948c2636d63ee20"
     },
     "BUD-001.a": {
       "tests": {
@@ -7591,6 +7609,12 @@
         "tests/integration/test_calendar_files.py::test_another_event_in_the_words": "8483667059aef684"
       },
       "text": "342dc84a91859fda"
+    },
+    "MTR-062.a": {
+      "tests": {
+        "tests/integration/test_mail_missed_appointment.py::test_the_eval_set_covers_what_is_only_asked_in_case": "888d207cafc3bbcf"
+      },
+      "text": "2951c4ea60152396"
     },
     "NW-001.a": {
       "tests": {

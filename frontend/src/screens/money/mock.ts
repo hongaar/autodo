@@ -365,6 +365,7 @@ function riseCard(p: WorldPlan): Card | null {
     stamp: "noted",
     can_later: true,
     can_drop: true,
+    can_skip: false,
     goes_to: null,
     fix: null,
     cause: null,

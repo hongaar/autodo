@@ -71,6 +71,7 @@ def card_of(c: Found) -> Card:
             "stamp": c.stamp,
             "can_later": c.can_later,
             "can_drop": c.can_drop,
+            "can_skip": c.can_skip,
             "goes_to": None if c.goes_to is None else {"place": c.goes_to[0], "id": c.goes_to[1]},
             "fix": c.fix,
             "cause": None
@@ -290,6 +291,17 @@ def later(
 ) -> Pressed:
     try:
         instance.today.later(user, card, choice.until)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas, news)
+
+
+@router.post("/today/cards/{card}/not-needed", response_model=Pressed)
+def not_needed(
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter, news: News
+) -> Pressed:
+    try:
+        instance.today.not_needed(user, card)
     except REFUSED as exc:
         raise _refused(exc) from None
     return _pressed(instance, web, areas, news)

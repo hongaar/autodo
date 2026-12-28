@@ -190,7 +190,7 @@ class Component extends DCLogic {
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
         isTask: task, openLabel: c.detail || 'Show me how', doneLabel: c.done, look: c.look || '', go: () => { try { location.href = '__MONEY__'; } catch (e) {} },
-        finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
+        finish: () => this.remove(c.id, c.stamp, c.said), skip: () => this.remove(c.id, 'Removed', 'Not needed: ' + c.title + '.'), open: () => this.open(c.id),
         canLater: task && !c.noLater,
         tomorrow: () => this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'),
         threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
@@ -226,6 +226,7 @@ class Component extends DCLogic {
       openSteps: open ? open.steps.map((x, i) => this.step(x, i, s)) : [],
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
       openGo: open ? open.go : '', openSources: open ? open.sources.map((label) => ({ label })) : [], openCanLater: open ? !open.noLater : false,
+      openCanSkip: open ? !open.noLater : false, skipOpen: () => open && this.remove(open.id, 'Removed', 'Not needed: ' + open.title + '.'),
       finishOpen: () => open && this.remove(open.id, open.stamp, open.said), closeSheet: () => this.close(),
       openTomorrow: () => open && this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'),
       openThreeDays: () => open && this.remove(open.id, 'Later', 'Back in three days: ' + lower(open.title) + '.'),
@@ -242,8 +243,8 @@ class Component extends DCLogic {
       canMute: open ? !!open.sender && !s.lines.some((l) => l.key === 'mute') : false, openSender: open ? (open.sender || '') : '', openArea: open ? (open.area || '') : '',
       muteSender: () => open && this.note('mute', 'No more todos from ' + open.sender + '.', {}, {}),
       changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
-      changeMore: open ? !!open.sender : false, dropIn: open ? !!open.sender : false, dropRow: open ? !open.sender : false,
-      dropOpen: () => open && this.remove(open.id, 'Removed', open.sender ? 'Removed. Mail like this gets no todo next time.' : "Removed. I won't bring this one up again.")
+      changeMore: open ? !!open.sender : false, dropIn: open ? !!open.sender : false,
+      dropOpen: () => open && this.remove(open.id, 'Removed', 'Removed. Mail like this gets no todo next time.')
     };
   }
 }

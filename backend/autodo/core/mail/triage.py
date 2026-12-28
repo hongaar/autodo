@@ -221,13 +221,16 @@ TODO_CHOICES = (
                     "decide or do something. Automated reminders, announcements and things that "
                     "happen by themselves, like a direct debit, need no todo: then return no "
                     "todos. A reminder that asks the reader to bring, fill in or prepare "
-                    "something does need one, due on the day itself. Events are listed either "
-                    "way.",
+                    "something does need one, due on the day itself. What the reader only has to "
+                    "do in case something happens, like cancelling when they can't come, needs "
+                    "no todo. Events are listed either way.",
                     "Maak alleen een taak als de mail de lezer duidelijk vraagt te antwoorden, "
                     "betalen, tekenen, beslissen of iets te doen. Automatische herinneringen, "
                     "aankondigingen en dingen die vanzelf gebeuren, zoals een incasso, hoeven geen "
                     "taak: geef dan geen taken. Een herinnering die de lezer vraagt iets mee te "
                     "nemen, in te vullen of voor te bereiden krijgt er wel een, voor de dag zelf. "
+                    "Wat de lezer alleen hoeft te doen als er iets gebeurt, zoals afzeggen als "
+                    "die niet kan komen, krijgt geen taak. "
                     "Geef de events in beide gevallen.",
                 ),
             ),

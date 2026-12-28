@@ -49,6 +49,13 @@ export function useSheetCards(reload: () => unknown) {
         card.stamp,
         t("today.line.done", { title: titleOf(card) }),
       ),
+    skip: (card) =>
+      press(
+        card,
+        () => today.call("today.not_needed", { params: { card: card.id } }),
+        "removed",
+        t("today.line.not_needed", { title: titleOf(card) }),
+      ),
     answer: (card, answer) => {
       const label = card.answers.find((a) => a.id === answer);
       press(
@@ -97,6 +104,7 @@ export function useSheetCards(reload: () => unknown) {
         presses={{
           open: presses.open,
           done: after(presses.done),
+          skip: after(presses.skip),
           answer: after(presses.answer),
           later: after(presses.later),
         }}

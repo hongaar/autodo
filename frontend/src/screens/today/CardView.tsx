@@ -18,6 +18,8 @@ import styles from "./Today.module.css";
 export interface Presses {
   open: (card: Card) => void;
   done: OnPress<[Card]>;
+  /** Not needed: closed without being done, and nothing is learned from it (BRF-030). */
+  skip: OnPress<[Card]>;
   answer: OnPress<[Card, string]>;
   later: OnPress<[Card, Until]>;
 }
@@ -92,8 +94,8 @@ export function useWhy(): (card: Card, today: string) => string {
 }
 
 /** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
- * done words second, beside Later, both plain with an icon (#323). Buttons with a fill or an edge come
- * first, the plain ones without a border last. */
+ * done words and Not needed (BRF-030) under it, plain with an icon like Later (#323). Buttons with a fill or an
+ * edge come first. */
 export function CardView({
   card,
   today,
@@ -172,12 +174,7 @@ export function CardView({
   const look = card.kind === "question" && card.answers.length > 0 && card.goes_to && (
     <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
   );
-  const done = !card.problem && !card.goes_to && card.kind === "do" && (
-    <Press className={styles.cardAction} onClick={() => presses.done(card)}>
-      <Icon name="check-circle" size={17} />
-      {card.done_label ?? t("today.done")}
-    </Press>
-  );
+  const closes = !card.problem && !card.goes_to && card.kind === "do";
   return (
     <Sheet
       area={card.area}
@@ -199,11 +196,20 @@ export function CardView({
       <div className={styles.steps}>
         {step}
         {look}
-        {(done || (card.can_later && !card.later)) && (
-          <span className={styles.cardActions}>
-            {done}
-            {card.can_later && !card.later && (
-              <Later title={title} onLater={(until) => presses.later(card, until)} />
+        {card.can_later && !card.later && (
+          <Later title={title} onLater={(until) => presses.later(card, until)} />
+        )}
+        {closes && (
+          <span className={styles.cardActions} data-closes>
+            <Press className={styles.cardAction} onClick={() => presses.done(card)}>
+              <Icon name="check-circle" size={17} />
+              {card.done_label ?? t("today.done")}
+            </Press>
+            {card.can_skip && (
+              <Press className={styles.cardAction} onClick={() => presses.skip(card)}>
+                <Icon name="x" size={17} />
+                {t("reply.not_needed")}
+              </Press>
             )}
           </span>
         )}

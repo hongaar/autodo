@@ -839,3 +839,10 @@ For a mail with a calendar file, an event of `mail.extract_actions` that shares 
 - **GIVEN** a mail with a calendar file holding `Flight to Lisbon` on `2027-02-01`, for which a fake model also extracts `Dinner at Casa Example` on `2027-02-03`
 - **WHEN** `mail-sweep` runs
 - **THEN** both events SHALL exist
+
+### Requirement: MTR-062 Something to do only in case
+At `Only clear requests`, `mail.extract_actions` SHALL be asked to make no todo of what the reader only has to do in case something happens, such as cancelling an appointment when they can't come. The events of the mail SHALL be listed all the same.
+
+#### Scenario: MTR-062.a The eval set covers it
+- **WHEN** a developer runs the harness for `mail.extract_actions`
+- **THEN** its eval set SHALL hold, in Dutch and in English, a synthetic reminder that asks to cancel when the reader can't come, which needs an event and no todo

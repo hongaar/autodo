@@ -13,7 +13,7 @@ from autodo.core.subscriptions import DEVICE_PAID_OFF, FIXED_UNTIL
 from autodo.core.todos import words as wd
 from autodo.ports.todos import TodoState
 from autodo.subscriptions import DATES
-from autodo.today import CardGone
+from autodo.today import CardGone, PressRefused
 from tests.fixtures.subscriptions import Subs, day, monthly, subscribed
 
 NEW = "New subscription: Example Streaming. Keep it?"
@@ -59,6 +59,21 @@ def test_keep_it_and_undo(subs: Subs) -> None:
         today.card(card)
     today.undo("alex", card)
     assert labels(subs, card) == ["Keep it", "I'll cancel it"]
+
+
+@pytest.mark.spec("BRF-030.c")
+def test_a_choice_has_no_not_needed(subs: Subs) -> None:
+    today = subs.instance.today
+    card = new_one(subs, *monthly("2026-09-18", "2026-10-18", "2026-11-18"))
+    asked = subs.instance.chat.raise_question(
+        subs.household, "Which car is this?", answers=("A", "B")
+    )
+    for each in (card, f"question:{asked}"):
+        assert not today.card(each).can_skip
+        with pytest.raises(PressRefused):
+            today.not_needed("alex", each)
+    today.answer("alex", card, "turn")
+    assert today.card(card).can_skip
 
 
 @pytest.mark.spec("BRF-028.c")

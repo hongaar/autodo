@@ -89,6 +89,8 @@ class Card:
     stamp: str = "done"
     can_later: bool = True
     can_drop: bool = True
+    can_skip: bool = False
+    """A todo with one thing to do, which may not be needed (BRF-030)."""
     goes_to: tuple[Place, str] | None = None
     """A card that opens another place instead of its own sheet (a mail to look at)."""
     fix: str | None = None

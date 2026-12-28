@@ -151,14 +151,14 @@
   align-items: center;
 }
 
-/* A todo card's done and Later: plain words with an icon, side by side, no border (#323). */
+/* A todo card's done and Not needed: plain words with an icon, side by side, no border (#323, BRF-030). */
 .cardActions {
   /* Its words, not its press area, line up with the card's. */
   margin-left: -6px;
   display: inline-flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
 }
 
 .cardAction {
@@ -187,7 +187,7 @@
   transform: scale(0.96);
 }
 
-/* Done and Later in an opened sheet's bar: one filled style (#323). */
+/* Done, Not needed and Later in an opened sheet's bar: one filled style (#323). */
 .barButton {
   display: inline-flex;
   align-items: center;
@@ -210,6 +210,21 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   transition: transform var(--press) var(--ease);
+}
+
+/* On a phone the done button has a line of its own, with Not needed and Later side by side under it (BRF-030). */
+[data-opened="full"] .barButton:has(+ .barSkip) {
+  flex-basis: 100%;
+}
+
+[data-opened="full"] .barSkip,
+[data-opened="full"] .barSkip + .laterInBar,
+[data-opened="full"] .barSkip + .laterInBar > .barButton {
+  flex-grow: 1;
+}
+
+[data-opened="full"] .barButton {
+  justify-content: center;
 }
 
 /* In three days and Next week: a small panel under Tomorrow on a card, above it in a bar. */

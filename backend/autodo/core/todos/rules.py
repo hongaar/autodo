@@ -29,14 +29,16 @@ FOLLOWS_UP = "follows_up"
 CREATE = "todo.create"
 DONE = "todo.done"
 NOT_WANTED, HANDLED, DUPLICATE, WRONG = "not_wanted", "handled", "duplicate", "wrong"
+NOT_NEEDED = "not_needed"
 DISMISS_REASONS: dict[str, str] = {
     NOT_WANTED: "Not something to do",
+    NOT_NEEDED: "Not needed",
     HANDLED: "Already handled",
     DUPLICATE: "Duplicate",
     WRONG: "Wrong details",
 }
 """Why a user may dismiss a todo (TDO-009)."""
-NO_FAULT = frozenset({HANDLED, DUPLICATE})
+NO_FAULT = frozenset({NOT_NEEDED, HANDLED, DUPLICATE})
 """Dismissals that are not the model's error: no example (TDO-009, MTR-025)."""
 
 
