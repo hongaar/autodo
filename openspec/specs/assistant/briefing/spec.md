@@ -251,7 +251,7 @@ also the area it is for, and its answers SHALL say what each does. When it rests
 #### Scenario: BRF-018.b A learned rule says what each answer does
 - **GIVEN** the language `nl` and a proposal for `Household` with the rule `Ik berg nieuwsbrieven van Example Shop op.`
 - **WHEN** a user opens Today
-- **THEN** its card SHALL ask `Zal ik dit voortaan altijd doen voor Household? “Ik berg nieuwsbrieven van Example Shop op.”` with the answers `Ja, voortaan` and `Nee, niet doen`
+- **THEN** its card SHALL ask `Zal ik dit voortaan altijd doen voor Household? “Ik berg nieuwsbrieven van Example Shop op.”` with the answers `Ja, voortaan` and `Nu niet`
 
 #### Scenario: BRF-018.c Changing or dropping a rule shows the rule
 - **GIVEN** the rule `I file invoices under Home.` of `Household`, a proposal to change it to `I file invoices under Business.`, and a proposal to drop it
@@ -423,3 +423,21 @@ The card of a todo that asks for no choice (BRF-028), and the card opened, SHALL
 - **GIVEN** an open question, and a todo that asks for a choice
 - **WHEN** a user opens Today
 - **THEN** neither card SHALL show `Not needed`, and the API SHALL refuse it for them
+
+### Requirement: BRF-031 Not now, on a rule autodo learned
+The card of a proposed new or changed rule (MEM-007) SHALL have the answers `Yes, from now on` and `Not now`, and no `No` or `This isn't for me`. `Not now` SHALL dismiss the proposal (ACT-023), take the card off Today, and leave a line with Undo that says nothing is learned from it. Undo SHALL bring the card back, and it SHALL still be answerable. Every other proposal SHALL keep its `No`.
+
+#### Scenario: BRF-031.a Not now, and Undo
+- **GIVEN** a card for a proposed new rule
+- **WHEN** `alex` presses `Not now`, then Undo, and then `Yes, from now on`
+- **THEN** the card SHALL first be gone with no rule added, then be back, and then the rule SHALL exist
+
+#### Scenario: BRF-031.b What the line says
+- **GIVEN** the card of a proposed new rule
+- **WHEN** a user presses `Not now`
+- **THEN** its line SHALL say `Not now. I learn nothing from that.` with Undo
+
+#### Scenario: BRF-031.c Other proposals keep their no
+- **GIVEN** a proposal to remember a fact, and one to stop following a rule
+- **WHEN** a user opens Today
+- **THEN** both cards SHALL have a no answer and no `Not now`

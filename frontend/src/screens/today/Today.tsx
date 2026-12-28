@@ -19,7 +19,7 @@ import type { AlwaysAway } from "../mail/contract";
 import { OpenedMail } from "../mail/OpenedMail";
 import { updateTonight } from "../office/update";
 import { api } from "./api";
-import { CardView, type Presses, useTitle } from "./CardView";
+import { answerLine, CardView, type Presses, useTitle } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
@@ -283,14 +283,11 @@ export function Today() {
         text: t("today.line.not_needed", { title: titleOf(card) }),
         undo: true,
       }),
-    answer: (card, answer) => {
-      const label = card.answers.find((a) => a.id === answer);
+    answer: (card, answer) =>
       press(card, () => api.call("today.answer", { params: { card: card.id }, query, body: { answer } }), {
-        stamp: "noted",
-        text: t("today.line.answered", { answer: label?.label ?? t(`answer.${answer}`) }),
+        ...answerLine(t, card, answer),
         undo: true,
-      });
-    },
+      }),
     later: (card, until: Until) =>
       press(card, () => api.call("today.later", { params: { card: card.id }, query, body: { until } }), {
         stamp: "later",

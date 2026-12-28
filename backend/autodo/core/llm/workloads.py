@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
@@ -39,6 +40,8 @@ class Workload:
     """The output fields an eval case compares (MSC-005)."""
     writes_for_people: bool = False
     """Its answer holds text people read, so it is told the instance language (LNG-003)."""
+    examples: Mapping[str, str] = field(default_factory=dict[str, str])
+    """Examples of such texts per instance language, so none is copied from another (LNG-015)."""
     embedding: bool = False
     """Its input is texts and its result one vector per text; no output schema (LLM-018)."""
     tuning: Tunable | None = None
@@ -89,7 +92,9 @@ def instructions_for(workload: Workload, language: str) -> str:
         return workload.instructions
     sentence = LANGUAGE_SENTENCES.get(language, LANGUAGE_SENTENCES["en"])
     names = MAIL_NAMES.get(language, MAIL_NAMES["en"])
-    return f"{workload.instructions.rstrip()}\n\n{names}\n\n{sentence}"
+    examples = workload.examples.get(language, workload.examples.get("en", ""))
+    parts = [workload.instructions.rstrip(), examples, names, sentence]
+    return "\n\n".join(p for p in parts if p)
 
 
 def asked_schema(workload: Workload, schema: dict[str, Any]) -> dict[str, Any]:

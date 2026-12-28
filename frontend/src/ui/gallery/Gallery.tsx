@@ -263,6 +263,16 @@ function Pieces({ theme }: { theme: string }) {
         presses={NO_PRESSES}
       />
 
+      <Label>A rule autodo learned: yes, or Not now, which teaches nothing</Label>
+      <CardView
+        card={LEARNED}
+        today="2026-12-09"
+        current={false}
+        leaving={undefined}
+        stillFails={false}
+        presses={NO_PRESSES}
+      />
+
       <Label>A todo that asks for a choice: its answers in place of Show me how and the done words</Label>
       <CardView
         card={CHOICE}
@@ -715,6 +725,25 @@ const CHOICE: TodayCard = {
   ],
   goes_to: { place: "money", id: "plan-spotify" },
   proposal: null,
+};
+/** A rule autodo learned: yes, or Not now, which teaches nothing (BRF-031). */
+const LEARNED: TodayCard = {
+  ...SHEET_QUESTION,
+  id: "gallery-learned",
+  why: "You put the mail “Spring sale” and the mail “Summer sale” away.",
+  answers: [
+    { id: "yes", label: null },
+    { id: "not_now", label: null },
+  ],
+  can_drop: false,
+  proposal: {
+    code: "memory_change",
+    facts: {
+      case: "add_rule",
+      area: "Household",
+      text: "I put newsletters from Example Shop away.",
+    },
+  },
 };
 /** A todo with one thing to do: its done words, and Not needed (BRF-030). */
 const ONE_THING: TodayCard = {

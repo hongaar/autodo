@@ -74,6 +74,17 @@ export function useTitle(): (card: Card) => string {
         : card.title);
 }
 
+/** The stamp and line an answer leaves; Not now (BRF-031) is no answer to remember. */
+export function answerLine(
+  t: ReturnType<typeof useT>,
+  card: Card,
+  answer: string,
+): { stamp: StampWord; text: string } {
+  if (answer === "not_now") return { stamp: "removed", text: t("today.line.not_now") };
+  const label = card.answers.find((a) => a.id === answer)?.label;
+  return { stamp: "noted", text: t("today.line.answered", { answer: label ?? t(`answer.${answer}`) }) };
+}
+
 /** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */
 export function useWhy(): (card: Card, today: string) => string {
   const t = useT();
