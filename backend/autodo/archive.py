@@ -33,6 +33,7 @@ from autodo.core.archive.fields import (
     DOCUMENT_KIND,
     FILE,
     FILED_FROM,
+    OTHER_FOLDERS_MAX,
     TAXONOMY_MAX,
     TAXONOMY_MIN,
     FieldRejected,
@@ -47,6 +48,7 @@ from autodo.core.archive.folders import (
     FolderRejected,
     Tree,
     check_name,
+    key,
     names_of,
     parts,
     resolve,
@@ -211,6 +213,20 @@ class ArchiveService:
             return None, None
         return got.text, got.pdf
 
+    def _other_folders(self, scope_id: int) -> list[str]:
+        """The top-level folder names of the other areas, without subjects' folders (ARC-041)."""
+        found: dict[str, str] = {}
+        with self._session() as session:
+            for scope in session.list_scopes():
+                if scope.id == scope_id:
+                    continue
+                tree = Tree(session.folders(scope.id), {})
+                for folder_id in tree.children(None):
+                    if tree.folders[folder_id].subject_id is None:
+                        name = tree.name(folder_id)
+                        found.setdefault(key(name), name)
+        return list(found.values())[:OTHER_FOLDERS_MAX]
+
     def _bootstrap(self, actor: str, scope_id: int) -> None:
         """A scope without folders gets a starter set first (ARC-007)."""
         with self._session() as session:
@@ -219,7 +235,11 @@ class ArchiveService:
         context = self.instance.scopes.context(
             scope_id, ARCHIVE_TAXONOMY.context_tokens, ARCHIVE_TAXONOMY.name
         ).text
-        data = {"scope_context": context, "types": list(DOC_TYPES)}
+        data = {
+            "scope_context": context,
+            "types": list(DOC_TYPES),
+            "other_folders": self._other_folders(scope_id),
+        }
         gateway = self.instance.llm.gateway
         try:
             outcome = gateway.call(ARCHIVE_TAXONOMY.name, data, actor)

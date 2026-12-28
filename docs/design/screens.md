@@ -170,6 +170,7 @@ It is a child of Today, not a place.
   look.") instead of "Everything is put away."
 - Then the folders as tiles with counts, then "Just in". Every tile is equally high and has its tab.
   A name takes three lines at most, and its words stay whole.
+  A folder shows only when it holds a paper, of any year; with papers of other years only it is outlined, with 0.
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").

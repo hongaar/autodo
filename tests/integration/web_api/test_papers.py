@@ -122,6 +122,26 @@ def test_a_subfolder_knows_its_parent(p: P) -> None:
     assert p.client.get("/api/papers/folders/nowhere").status_code == 404
 
 
+# ── ARC-042 empty folders are no tiles ─────────────────────────────────────────────
+@pytest.mark.spec("ARC-042.a")
+def test_an_empty_folder_is_no_tile(p: P) -> None:
+    p.folder(p.i.household, "Letters")
+    p.folder(p.i.household, "Bills/Water")
+    paper = p.paper(p.i.household, "Example Energy bill", "Bills", "2026-11-01")
+    assert [t["name"] for t in p.get("/papers")["folders"]] == ["Bills"]
+    assert p.get("/papers/folders/bills")["subfolders"] == []
+    places = [f["path"] for f in p.get(f"/papers/{paper}")["folders"]]
+    assert "Letters" in places and "Bills / Water" in places
+
+
+@pytest.mark.spec("ARC-042.b")
+def test_a_folder_with_papers_of_another_year_stays(p: P) -> None:
+    p.folder(p.i.household, "Bills")
+    p.paper(p.i.household, "Old bill", "Bills", "2025-05-01")
+    folders = p.get("/papers", year="2026")["folders"]
+    assert folders == [{"id": "bills", "name": "Bills", "count": 0}]
+
+
 # ── ARC-018 the year switch ───────────────────────────────────────────────────────
 @pytest.mark.spec("ARC-018.a")
 def test_older_holds_every_year_before_last(p: P) -> None:

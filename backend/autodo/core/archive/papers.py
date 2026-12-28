@@ -110,22 +110,18 @@ def tiles(
     shelves: Sequence[Shelf], prefix: list[str], chosen: str | None, today: date
 ) -> list[Tile]:
     """The folders one level below ``prefix`` in every area, merged by name, with the number of
-    papers of the chosen year in and below them (ARC-017). ``Unsorted`` shows only when it holds
-    papers; the others show even when empty, in name order."""
+    papers of the chosen year in and below them (ARC-017), in name order. A folder without a
+    paper of any year is no tile (ARC-042); ``Unsorted`` needs one of the chosen year."""
     merged: dict[str, tuple[str, int]] = {}
     for shelf in shelves:
-        for k, (name, _ids) in _below(shelf, prefix).items():
-            merged.setdefault(k, (name, 0))
         for doc in shelf.documents:
-            if not in_year(doc, chosen, today):
-                continue
             chain = [key(p) for p in names(shelf.tree, doc.folder_id)]
             if len(chain) <= len(prefix) or chain[: len(prefix)] != prefix:
                 continue
             k = chain[len(prefix)]
             shown = names(shelf.tree, doc.folder_id)[len(prefix)]
             name, count = merged.get(k, (shown, 0))
-            merged[k] = (name, count + 1)
+            merged[k] = (name, count + in_year(doc, chosen, today))
     found = [
         Tile(path_id([*prefix, k]), name, count)
         for k, (name, count) in merged.items()

@@ -167,6 +167,21 @@ def test_no_bootstrap_where_folders_exist(s: ArchiveSite) -> None:
     assert actions(s, FOLDERS) == []
 
 
+@pytest.mark.spec("ARC-041.a")
+def test_the_first_folders_know_the_names_of_other_areas(s: ArchiveSite) -> None:
+    t = s.t
+    make(s, "Insurance / Travel")
+    car = _car(s)
+    with t.instance.store.session() as session:
+        at_alex = t.instance.attribution("user:alex")
+        session.add_folder(t.household, None, None, car, at_alex)
+    assert "Family car" in paths(s)
+    t.places["Policy"] = t.bv
+    s.file("Policy", "policy.pdf", pdf("Liability"), {"type": "policy", "title": "Liability"})
+    (request,) = t.taxonomy_requests
+    assert request["other_folders"] == ["Insurance"]
+
+
 # ── adopt and extend (ARC-008, ARC-002.c, ARC-003.d) ────────────────────────
 @pytest.mark.spec("ARC-008.a")
 def test_filing_into_an_existing_folder(s: ArchiveSite) -> None:

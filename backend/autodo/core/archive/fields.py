@@ -450,6 +450,8 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
 )
 
 TAXONOMY_MIN, TAXONOMY_MAX = 3, 12
+OTHER_FOLDERS_MAX = 50
+"""How many folder names of other areas the first folders of an area may reuse (ARC-041)."""
 
 ARCHIVE_TAXONOMY = Workload(
     name="archive.taxonomy",
@@ -459,15 +461,17 @@ ARCHIVE_TAXONOMY = Workload(
         "has no folders yet. Propose 3 to 12 short top-level folder names that suit what the "
         "area is about, as described in `scope_context`. Use plain names without slashes, "
         "in the language of the description. The document types it will hold are listed in "
-        "`types`."
+        "`types`. `other_folders` holds the folder names of the person's other areas: where one "
+        "means the same as a folder you propose, use that name exactly."
     ),
     input_schema={
         "type": "object",
         "properties": {
             "scope_context": {"type": "string"},
             "types": {"type": "array", "items": {"type": "string"}},
+            "other_folders": {"type": "array", "items": {"type": "string"}},
         },
-        "required": ["scope_context", "types"],
+        "required": ["scope_context", "types", "other_folders"],
         "additionalProperties": False,
     },
     output_schema=confidence_schema(
