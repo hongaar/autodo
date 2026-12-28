@@ -23,6 +23,22 @@ REFS = "NL00ZZZ000000000000 " + "0A1B2C3D4E5F60718293A4B5C6D7E8F9" + " EXDD0A1B2
             "LUNCHROOM ABC",
         ),
         ("BEA, Betaalpas Example Market 1234,PAS000 NR:XX0001, 12.12.26/18:22", "Example Market"),
+        *(
+            (f"CARD-1000000001 Card transaction of {amount} issued by {said}", shop)
+            for amount, said, shop in (
+                ("69.59 EUR", "Example Market Old Town OLD TOWN", "Example Market Old Town"),
+                ("1,069.59 USD", "Example Market 1234 EXAMPLETOWN", "Example Market"),
+                (
+                    "5.00 EUR",
+                    "Example Market Long Beach Sid LONG BEACH SI",
+                    "Example Market Long Beach Sid",
+                ),
+                ("5.00 EUR", "Hotel Example BV EXAMPLE", "Hotel Example BV"),
+                ("5.00 EUR", "Hotel Example LA EXAMPLE", "Hotel Example"),
+                ("5.00 EUR", "EXAMPLE.COM EXAMPLETOWN", "EXAMPLE.COM EXAMPLETOWN"),
+                ("5.00 EUR", "Example Market", "Example Market"),
+            )
+        ),
         ("Kosten betaalrekening", "Kosten betaalrekening"),
         ("Order: 1234", None),
         ("000123456789", None),

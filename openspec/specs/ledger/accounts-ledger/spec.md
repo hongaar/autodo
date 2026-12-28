@@ -333,6 +333,11 @@ Each transaction SHALL have a payee, read without a model from what the bank say
 - **WHEN** a user searches for `lunchroom`
 - **THEN** the payment SHALL be found with the title `LUNCHROOM ABC`
 
+#### Scenario: LED-031.e Card payments that all start the same
+- **GIVEN** two card payments without a counterparty name, `CARD-1000000001 Card transaction of 69.59 EUR issued by Example Market EXAMPLETOWN` and `CARD-1000000002 Card transaction of 12.00 EUR issued by Example Bakery EXAMPLETOWN`
+- **WHEN** the Money API lists them and opens the first
+- **THEN** their payees SHALL be `Example Market` and `Example Bakery`, and the first SHALL NOT be counted with the second in its In short
+
 ### Requirement: LED-032 In short on a payment that needs no paper
 A payment that needs no paper SHALL show no state, in its sheet and its row. Its In short SHALL say the first that applies: how often it comes back and when next (SUB-008); how many payments went to the same name, or came from it, in its calendar month and their total; the day and amount of the one before it. With none of these, and between the user's own accounts, there SHALL be no In short.
 
