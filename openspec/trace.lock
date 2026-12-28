@@ -1285,7 +1285,7 @@
     },
     "BRF-007.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_an_area_where_nothing_waits": "2f0bdf21b4881fff",
+        "tests/e2e/whole/test_today.py::test_an_area_where_nothing_waits": "bd6d25f8090934e3",
         "tests/unit/test_today_rules.py::test_all_clear": "e1983823102d94a9"
       },
       "text": "154677afce33bf61"
@@ -1359,10 +1359,10 @@
     },
     "BRF-009.c": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::nothing needs you: one line and no card": "d5744321351e4539",
-        "tests/e2e/whole/test_today.py::test_an_area_where_nothing_waits": "2f0bdf21b4881fff"
+        "frontend/src/screens/today/today.test.tsx::nothing needs you: said once, and no card": "2ed06019da6a1573",
+        "tests/e2e/whole/test_today.py::test_an_area_where_nothing_waits": "bd6d25f8090934e3"
       },
-      "text": "80ab294274e2a819"
+      "text": "a255ac6fc578bf64"
     },
     "BRF-010.a": {
       "tests": {
@@ -8669,7 +8669,7 @@
     },
     "REL-024.b": {
       "tests": {
-        "frontend/src/screens/office/update.test.tsx::on Today: the weather stays clear": "f1a643ec6b0af4e0",
+        "frontend/src/screens/office/update.test.tsx::on Today: the weather stays clear": "63dbbea47c528b3b",
         "tests/integration/test_updates.py::test_the_notice_is_no_card": "4e15ef961d1467a1"
       },
       "text": "8ba23457cc832885"

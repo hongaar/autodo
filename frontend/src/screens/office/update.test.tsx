@@ -129,7 +129,6 @@ spec(["REL-024.b"], "on Today: the weather stays clear", async () => {
   render(<TestApp at="/" />);
   await notice();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("All clear.");
-  expect(screen.queryByText("Nothing needs you. Enjoy the quiet.")).toBeNull();
 });
 
 spec(["REL-024.c"], "on Today: Not now, with Undo", async () => {
