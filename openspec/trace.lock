@@ -3911,9 +3911,9 @@
     },
     "EVT-007.b": {
       "tests": {
-        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "21a758b1110939cc"
+        "tests/e2e/whole/test_calendar.py::test_the_week_as_a_list_on_a_phone": "d62052a375531a52"
       },
-      "text": "29bbca0852b61057"
+      "text": "74f544fd6ddc2075"
     },
     "EVT-007.c": {
       "tests": {
@@ -9875,6 +9875,12 @@
       },
       "text": "48d96e33f5f1172d"
     },
+    "SRH-022.a": {
+      "tests": {
+        "tests/e2e/test_app.py::test_the_tab_key_passes_the_find_field": "b9050006d3a8e66a"
+      },
+      "text": "0cf1bce64f19602d"
+    },
     "STO-001.a": {
       "tests": {
         "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c"
@@ -11002,9 +11008,9 @@
     },
     "UIX-025.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_on_a_phone": "59a063aef2b8a36b"
+        "tests/e2e/test_app.py::test_on_a_phone": "42ae1348ac5e6998"
       },
-      "text": "fab09158b7618af1"
+      "text": "5a1c5f624fb01dd0"
     },
     "UIX-025.b": {
       "tests": {
@@ -11027,9 +11033,9 @@
     },
     "UIX-025.e": {
       "tests": {
-        "tests/e2e/test_app.py::test_the_tabs_fit_a_small_phone": "366a17bdc9a915b9"
+        "tests/e2e/test_app.py::test_the_tabs_fit_a_small_phone": "d19f92398f21b0ed"
       },
-      "text": "ccee710a231ff8b5"
+      "text": "687f57f09e28921e"
     },
     "UIX-026.a": {
       "tests": {
@@ -11045,7 +11051,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "369e62bf56653cf5"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "3c394c2a39538e6e"
       },
       "text": "7166aadf88705ab3"
     },
@@ -11059,7 +11065,7 @@
       "tests": {
         "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e",
         "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8",
-        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "d064b1581eac783d"
+        "tests/e2e/test_app.py::test_your_menu_opens_inside_a_phone_screen": "c1259a0368f7173d"
       },
       "text": "c0ab0da8102ed38b"
     },
@@ -11220,6 +11226,24 @@
         "frontend/src/ui/Waiting.test.tsx::a pressed pill shows as chosen before the answer, and goes back when refused": "fb58ef06dd58e8c9"
       },
       "text": "628fc36c55732ee6"
+    },
+    "UIX-038.a": {
+      "tests": {
+        "tests/e2e/test_app.py::test_the_top_row_leaves_and_comes_back": "6fc4f22d9fb36e14"
+      },
+      "text": "302d1ce0780309e5"
+    },
+    "UIX-038.b": {
+      "tests": {
+        "tests/e2e/test_app.py::test_the_top_row_stays_while_it_is_used": "63c585c3586b29a3"
+      },
+      "text": "1af7764ec6798c36"
+    },
+    "UIX-039.a": {
+      "tests": {
+        "tests/e2e/test_app.py::test_the_area_switch_starts_the_find_field": "a61a25575345789c"
+      },
+      "text": "b759194c02e7fbe2"
     },
     "USR-001.a": {
       "tests": {

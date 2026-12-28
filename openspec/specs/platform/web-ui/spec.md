@@ -97,16 +97,17 @@ the kit in every state it has, in both themes side by side.
   stroke SHALL start below the top of its line, so it never covers the line above
 
 ### Requirement: UIX-025 Four places and Find
-The app SHALL have four places, Today, Mail, Papers and Money, with the Calendar (EVT-007) right after Today, plus
-Find or ask. Below 900px wide a bottom bar SHALL hold the five as tabs, Today and Calendar as words and the others
-as icons, over the find field. From 900px a rail on the left SHALL hold the wordmark and the five as words, with the
-find field on top of the page. The current one SHALL be marked for assistive technology. The app and the wordmark
-SHALL open Today.
+The app SHALL have four places, Today, Mail, Papers and Money, with the Calendar (EVT-007) after Today, plus Find or
+ask. Below 900px a bottom bar SHALL hold the five as tabs, Today and Calendar as words and the others as icons, and a
+top row the find field and your menu. From 900px a rail on the left SHALL hold the wordmark and the five as words,
+with the find field on top of the page. The current one SHALL be marked for assistive technology. The app and the
+wordmark SHALL open Today.
 
 #### Scenario: UIX-025.a On a phone
 - **WHEN** a logged-in user opens `/` at 390×844
 - **THEN** Today SHALL be shown with a bottom bar of five tabs, Today and Calendar as words, then Mail, Papers and Money as
-  icons that keep their name for assistive technology, Today marked current, and a find field under them
+  icons that keep their name for assistive technology, Today marked current, and a find field in the top row, left of
+  your menu
 
 #### Scenario: UIX-025.b On a wide screen
 - **WHEN** a logged-in user opens `/mail` at 1280×800
@@ -123,7 +124,8 @@ SHALL open Today.
 
 #### Scenario: UIX-025.e A small phone
 - **WHEN** a logged-in user opens the app at 320 pixels wide, or at 360 pixels wide with large text
-- **THEN** all five tabs SHALL be inside the screen, each at least 44 by 44 pixels, with no word cut off
+- **THEN** all five tabs SHALL be inside the screen, each at least 44 by 44 pixels, with no word cut off, and the find
+  field and your menu SHALL be side by side inside the screen
 
 ### Requirement: UIX-026 The area switch
 From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.
@@ -347,3 +349,27 @@ refuses it.
 - **GIVEN** a choice shown as pills that the instance stores
 - **WHEN** the user presses another one
 - **THEN** it SHALL show as chosen before the instance answers, and the earlier one SHALL again when the instance refuses it
+
+### Requirement: UIX-038 The phone's top row makes room
+On a phone the top row SHALL leave as the page is scrolled down and come back as soon as it is scrolled up or is at its
+top. While the find field or a menu in the row is in use, the row SHALL stay.
+
+#### Scenario: UIX-038.a Down and up
+- **GIVEN** a user on Mail at 390×600, with more mail than fits
+- **WHEN** the user scrolls down 400 pixels, and then up 60
+- **THEN** the top row SHALL be off the screen after the first, and whole on top of the page after the second
+
+#### Scenario: UIX-038.b In use
+- **GIVEN** the area switch open in the top row
+- **WHEN** the user scrolls down
+- **THEN** the top row SHALL stay on the screen, with its menu
+
+### Requirement: UIX-039 The area switch in the find field
+On a phone the area switch (UIX-026) SHALL start the find field as the colour dot of the area in view, named for
+assistive technology. The field SHALL name the area in view where it does not name a place.
+
+#### Scenario: UIX-039.a The dot and the words
+- **GIVEN** a user with the areas `Household` and `Business`, on Today at 390×844
+- **WHEN** the user picks `Household` with the dot at the start of the find field, and then goes to Mail
+- **THEN** the dot SHALL have the strong `mint` colour, and the field SHALL say `Find in Household, or ask` on Today and
+  `Find in mail, or ask` on Mail

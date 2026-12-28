@@ -58,7 +58,8 @@ class Component extends DCLogic {
       days, isEmpty: days.length === 0, listCls: s.flip % 2 ? 'a-in' : 'a-in2',
       hows: HOW.map((label) => ({ label, on: s.how === label, bg: s.how === label ? ink : 'transparent', fg: s.how === label ? paper : ink, pick: () => this.put({ how: label, fresh: null, flip: s.flip + 1 }) })),
       tabs: [tab('All', null), tab('Mail', mails), tab('Papers', papers), tab('Money', pays)],
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, fresh: null, flip: s.flip + 1 }) }))
+      topScroll: (e) => this.topScroll(e), shutMenu: (e) => { e.currentTarget.closest('details').open = false; },
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, find: label === 'Everything' ? 'Find or ask' : 'Find in ' + label + ', or ask', dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, fresh: null, flip: s.flip + 1 }) }))
     };
   }
 }

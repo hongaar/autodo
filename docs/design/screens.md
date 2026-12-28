@@ -37,14 +37,15 @@ These came out of the owner's feedback and apply everywhere.
   subscription. One that asks something keeps its words in place, asks it under them without a box, and ends with
   Cancel.
 - **Places.** Today, Calendar, Mail, Papers, Money. On a phone: a bottom bar with five tabs (Today and Calendar as
-  words; Mail, Papers and Money as icons) and the find field under it. On a wide screen: the blue rail on the left,
-  all as words, the find field on top of the page.
+  words; Mail, Papers and Money as icons), and a row on top with the find field and your picture. That row leaves as
+  you scroll down and comes back as you scroll up. On a wide screen: the blue rail on the left, all as words, the
+  find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
-  three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
+  three. On the phone it is the dot that starts the find field, which then says "Find in Household, or ask"; on a wide
+  screen it sits above the name in the rail. With one area there is no switch and the magnifying glass starts the field. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
   cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
-- **Your menu.** The avatar (top right on the phone, beside the page's first line when there is one area; bottom
-  of the rail next to your name) shows your picture, or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out"; inside the
+- **Your menu.** The avatar (right of the find field on the phone; bottom of the rail next to your name) shows your picture, or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out"; inside the
   autodo app for Android also "This phone", after Your profile. Nothing else leads to the Back office, and
   Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
@@ -250,7 +251,8 @@ It is a child of Today, not a place.
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)
 
 - One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. The
-  field stays where it is, under the bar on a phone and on top of the page on a wide screen. A word
+  field stays where it is, on top of the page. Reached with the Tab key it waits for the first letter before Find opens,
+  so the keyboard can pass it. A word
   finds; two or more words also offer "Ask me this as a question" with a solid ink Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.

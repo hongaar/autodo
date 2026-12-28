@@ -176,8 +176,8 @@ A mail, paper or payment found SHALL open in place with its short version (the m
 - **THEN** its amount, date and folder SHALL be shown in place with a link that opens it in Papers
 
 ### Requirement: SRH-017 The Find screen
-One find field SHALL sit under the bar on the phone and on top of the page on a wide screen; focusing it SHALL
-open Find at once. Typing SHALL show the groups as they come; two or more words SHALL also offer
+One find field SHALL sit on top of the page, on the phone in its top row; focusing it SHALL open Find at once
+(with the Tab key, SRH-022). Typing SHALL show the groups as they come; two or more words SHALL also offer
 `Ask me this as a question`. With nothing typed, Find SHALL show the recent chats (CHT-019), then things to try.
 Close, and Escape with nothing opened, SHALL go back to the screen Find was opened from. Search and chat SHALL have
 no other entry.
@@ -235,3 +235,11 @@ The index (SRH-001) SHALL also hold every mail (subject, sender, recipients, dat
 - **GIVEN** three todos without a vector, and an embedding model on this computer that gives no answer for the first one
 - **WHEN** `search-embed` runs three times
 - **THEN** after the second run the other two SHALL have a vector, and the third run SHALL send the first one again
+
+### Requirement: SRH-022 The keyboard passes the find field
+Reached with the Tab key, the find field SHALL open Find at the first letter and not before, so that the Tab key passes it.
+
+#### Scenario: SRH-022.a Passing the field with the Tab key
+- **GIVEN** a user on Today who goes through the page with the Tab key
+- **WHEN** the find field gets focus, and the user presses Tab again, or types `e`
+- **THEN** Tab SHALL move on to the next control with Today still shown, and `e` SHALL open Find with `e` in the field

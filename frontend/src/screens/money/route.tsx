@@ -1842,7 +1842,7 @@ function Money() {
     <div className={styles.money}>
       <div className={styles.list}>
         <div className={styles.top}>
-          <Title first>{t("money.title")}</Title>
+          <Title>{t("money.title")}</Title>
           <p className={styles.look} data-only-look>
             {t("money.only_look")}
           </p>

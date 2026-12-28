@@ -13,6 +13,7 @@ import { Moves } from "./Moves";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
+import { useAway } from "./useAway";
 
 /** The places. In the phone's bar the two you open most are words, and the others are their icon (UIX-025). */
 const PLACES: { name: PlaceName; to: string; icon?: IconName }[] = [
@@ -92,7 +93,7 @@ function Remembering({ children }: { children: ReactNode }) {
   );
 }
 
-/** The daily app's frame (UIX-025): a bottom bar on a phone, the rail on a wide screen. */
+/** The daily app's frame (UIX-025): a top row and a bottom bar on a phone, the rail on a wide screen. */
 export function Shell() {
   return (
     <FindFieldProvider>
@@ -135,6 +136,7 @@ function WithTopic({ children }: { children: ReactNode }) {
 function Frame() {
   const wide = useWide();
   const { several } = useShell();
+  const away = useAway();
   const matches = useMatches();
   const route = matches.at(-1)?.handle as ScreenRoute | undefined;
   const place = route?.place;
@@ -179,9 +181,9 @@ function Frame() {
     );
   }
   return (
-    <div className={`${styles.phone} ${several ? "" : styles.oneArea}`} data-frame>
-      <header className={styles.top} data-strip>
-        <AreaSwitch />
+    <div className={styles.phone} data-frame>
+      <header className={styles.top} data-strip data-phone-top data-away={away || undefined}>
+        <FindField place={findIn} finding={finding} areas={several ? <AreaSwitch inField /> : undefined} />
         <YourMenu wide={false} />
       </header>
       <main className={styles.main} data-page>
@@ -192,7 +194,6 @@ function Frame() {
       </main>
       <footer className={styles.bar} data-strip data-phone-bar>
         <Places current={place} wide={false} />
-        <FindField place={findIn} finding={finding} />
       </footer>
     </div>
   );

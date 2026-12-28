@@ -192,12 +192,13 @@ its JSON API under `/api/`. The entry page carries the language and the user's n
 flashes. The daily screens are Today, Calendar, Mail, Papers, Money and Find or ask; the Back office (`/office`),
 Settings (`/settings`) and Your profile (`/profile`) open from your menu, in the plain look.
 
-**Navigation.** Five places: Today, Calendar, Mail, Papers and Money. On a phone they are the bottom bar with the
-find field: Today and Calendar as words, the others as their icon with the name for screen readers. From 900px wide
+**Navigation.** Five places: Today, Calendar, Mail, Papers and Money. On a phone they are the bottom
+bar: Today and Calendar as words, the others as their icon with the name for screen readers. From 900px wide
 they are the blue rail, all as words, and the find field is on top of the page. Your menu (your
-picture or initial: top right on a phone, with your name at the foot of the rail) holds Your profile, Back office
+picture or initial: right of the find field on a phone, with your name at the foot of the rail) holds Your profile, Back office
 and Log out. Areas are a flat list: from a second
-area on, the area switch shows the area in view and offers All areas and each area. The page's paper takes the
+area on, the area switch (on a phone the dot that starts the find field) shows the area in view and offers All areas
+and each area. The phone's top row leaves on scrolling down and comes back on scrolling up (`app/useAway.ts`). The page's paper takes the
 area's stock (mint, sky, butter or lilac; pink for All areas), every list is narrowed to it, and the choice is
 remembered. In All areas each card and row has its area's left edge, named for screen readers. Things open in a
 full sheet on a phone and a side sheet on a wide screen; Escape closes it and focus returns.
@@ -253,7 +254,7 @@ of the answer on show, for what depends on what is shown and not on what was pre
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion). `BusyMark` is its first three loops at half size, for a busy button |
-| `FindField` | The find field, scoped to the place it sits in |
+| `FindField` | The find field, scoped to the place it sits in. `areas` puts the area switch at its start (the phone). Focus opens Find; reached with the Tab key it waits for the first letter (SRH-022) |
 | `CallText` | The text of a recorded AI call in mono on a tint of the ink, laid out to read; each placeholder is a button under the highlighter that shows what it stands for, everywhere in the call, and back (CFG-047) |
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
