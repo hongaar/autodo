@@ -369,7 +369,8 @@ sections are a plain menu on the left.
   to signing in there (in a new tab, with "The address you landed on" for another device), or to its read-only
   key; the one-time setup with its public key comes only before the first such bank. Then "Which area is each
   account for?": the area buttons with their colour, and "Leave out", per account; a business account says the
-  free use counts as a trial there.
+  free use counts as a trial there. When no account came back, nothing is connected and a line says why: link the
+  accounts at Enable Banking first (with "Open Enable Banking"), or none has an IBAN.
 
 **Areas**
 - One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and

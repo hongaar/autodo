@@ -9019,6 +9019,21 @@
       },
       "text": "7137a2b584e32c78"
     },
+    "SEB-008.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::no account to read says why and what to do": "9d03dc6daf5f8057",
+        "tests/integration/test_banks.py::test_accounts_not_linked_at_enable_banking": "4b7dc09fc94bc781",
+        "tests/integration/test_banks.py::test_renewing_without_accounts_changes_nothing": "a9177c860a6af36e"
+      },
+      "text": "36001eea7e3c275b"
+    },
+    "SEB-008.b": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::no account to read says why and what to do": "9d03dc6daf5f8057",
+        "tests/integration/test_banks.py::test_only_accounts_without_an_iban": "05d65a6532b0cda4"
+      },
+      "text": "4a7ad403c35b4b30"
+    },
     "SET-001.a": {
       "tests": {
         "tests/integration/web_api/test_settings.py::test_definitions_are_complete": "19642a907e355ab1"
