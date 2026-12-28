@@ -289,7 +289,8 @@ class BankService:
 
     def finish(self, by: str, address: str) -> BankConnection:
         """The return address, from the browser or pasted (SEB-002.a, .b); a state autodo did
-        not make in the last 30 minutes is refused before any session is opened (SEB-002.c)."""
+        not make in the last 30 minutes is refused before any session is opened (SEB-002.c). A
+        permission without an account to read is ended again (SEB-008)."""
         query = parse_qs(urlsplit(address.strip()).query)
         state = (query.get("state") or [""])[0]
         code = (query.get("code") or [""])[0]
@@ -309,6 +310,11 @@ class BankService:
             session_made = api.open_session(code)
         except BankError as exc:
             raise ActionRefused(str(exc), "provider") from None
+        if not session_made.accounts:
+            self._close(api, session_made.id)
+            if session_made.skipped:
+                raise ActionRefused("the bank gave no account with an IBAN", "no_iban")
+            raise ActionRefused("Enable Banking passed on no accounts", "no_accounts")
         attribution = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             if renewing is not None:
@@ -563,15 +569,18 @@ class BankService:
                 rs.reason("bank.renewed", self.instance.language(), bank=connection.bank),
             )
 
+    def _close(self, api: EnableBanking, session_id: str) -> None:
+        try:
+            api.close_session(session_id)
+        except BankError as exc:
+            log.warning("the session could not be ended: %s", secrets.redact(str(exc)))
+
     # ── removing (SEB-006) ──────────────────────────────────────────────────
     def remove(self, by: str, connection_id: int) -> None:
         """Ends the permission at the provider; the accounts and their payments stay."""
         connection = self.connection(connection_id)
         if connection.adapter == ENABLE_BANKING and connection.session_id:
-            try:
-                self._enable_banking().close_session(connection.session_id)
-            except BankError as exc:
-                log.warning("the session could not be ended: %s", secrets.redact(str(exc)))
+            self._close(self._enable_banking(), connection.session_id)
         with self._session() as session:
             session.remove_bank_connection(connection.id, self._now())
             session.add_event(

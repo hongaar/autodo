@@ -119,6 +119,39 @@ spec(
   },
 );
 
+spec(["SEB-008.a", "SEB-008.b"], "no account to read says why and what to do", async () => {
+  const back = render(<TestApp at="/office/connections?bank_error=no_accounts" />);
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("only the accounts you linked");
+  expect(within(alert).getByRole("link", { name: "Open Enable Banking" })).toHaveAttribute(
+    "href",
+    "https://enablebanking.com/cp/",
+  );
+  back.unmount();
+  render(<TestApp at="/office/connections?bank_error=no_iban" />);
+  const noIban = await screen.findByRole("alert");
+  expect(noIban).toHaveTextContent("have no IBAN");
+  expect(within(noIban).queryByRole("link")).not.toBeInTheDocument();
+});
+
+test("a pasted address that gave no accounts says to link them", async () => {
+  vi.spyOn(window, "open").mockReturnValue({ location: { href: "" }, close: vi.fn() } as unknown as Window);
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(await screen.findByRole("button", { name: "Connect a bank" }));
+  await waitFor(() => row("bank-choice:Testbank"));
+  await user.click(within(row("bank-choice:Testbank")).getByRole("button", { name: "Choose" }));
+  const signing = await screen.findByRole("region", { name: "Sign in at Testbank" });
+  await user.click(within(signing).getByRole("button", { name: "Sign in at Testbank" }));
+  await user.type(
+    await within(signing).findByRole("textbox", { name: "The address you landed on" }),
+    "https://autodo.example.com/api/office/connections/bank/back?state=s1&code=unlinked",
+  );
+  await user.click(within(signing).getByRole("button", { name: "Go on" }));
+  const alert = await within(signing).findByRole("alert");
+  expect(within(alert).getByRole("link", { name: "Open Enable Banking" })).toBeInTheDocument();
+});
+
 spec(["SRB-001.b"], "a Revolut Business key that is refused", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);

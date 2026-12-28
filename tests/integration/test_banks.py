@@ -201,6 +201,45 @@ def test_an_address_that_answers_another_request(rig: Rig) -> None:
     assert rig.banks.connections() == []
 
 
+@pytest.mark.spec("SEB-008.a")
+def test_accounts_not_linked_at_enable_banking(rig: Rig) -> None:
+    current, savings = _two_accounts(rig)
+    current.linked = savings.linked = False
+    rig.set_up()
+    url = rig.banks.start("alex", "Fakebank", "NL", BACK)
+    with pytest.raises(ActionRefused) as refused:
+        rig.banks.finish("alex", rig.eb.sign_in(url))
+    assert refused.value.code == "no_accounts"
+    assert rig.banks.connections() == []
+    assert len(rig.eb.closed) == 1 and rig.eb.sessions == {}
+    current.linked = True
+    assert [link.iban for link in rig.connect("Fakebank").links] == [current.iban]
+
+
+@pytest.mark.spec("SEB-008.a")
+def test_renewing_without_accounts_changes_nothing(rig: Rig) -> None:
+    current, savings = _two_accounts(rig)
+    rig.set_up()
+    before = rig.connect("Fakebank")
+    current.linked = savings.linked = False
+    url = rig.banks.start("alex", "Fakebank", "NL", BACK, before.id)
+    with pytest.raises(ActionRefused):
+        rig.banks.finish("alex", rig.eb.sign_in(url))
+    assert rig.banks.connection(before.id) == before
+    assert before.session_id in rig.eb.sessions
+
+
+@pytest.mark.spec("SEB-008.b")
+def test_only_accounts_without_an_iban(rig: Rig) -> None:
+    rig.eb.with_bank("Fakebank", Account("Dollar balance", iban="", currency="USD"))
+    rig.set_up()
+    url = rig.banks.start("alex", "Fakebank", "NL", BACK)
+    with pytest.raises(ActionRefused) as refused:
+        rig.banks.finish("alex", rig.eb.sign_in(url))
+    assert refused.value.code == "no_iban"
+    assert rig.banks.connections() == [] and len(rig.eb.closed) == 1
+
+
 @pytest.mark.spec("SEB-007.a")
 def test_a_business_account_carries_a_warning(rig: Rig) -> None:
     rig.eb.with_bank(

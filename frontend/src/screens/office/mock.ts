@@ -1248,6 +1248,7 @@ export const mock: Mocks<Endpoints> = {
   "office.bank_start": () => ({ url: "https://bank.example.net/sign-in" }),
   "office.bank_address": ({ body }) => {
     if (!body.address.includes("state=")) throw new ApiError(422, "refused", { bank: "state" });
+    if (body.address.includes("code=unlinked")) throw new ApiError(422, "refused", { bank: "no_accounts" });
     return newBank("Testbank", "sign_in");
   },
   "office.bank_key": ({ body }) => {

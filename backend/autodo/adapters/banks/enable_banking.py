@@ -87,6 +87,8 @@ class Session:
     bank: Bank
     valid_until: datetime
     accounts: tuple[BankAccount, ...]
+    skipped: int = 0
+    """How many accounts the bank gave without an IBAN or currency."""
 
 
 def _obj(value: object) -> dict[str, Any]:
@@ -280,12 +282,14 @@ class EnableBanking:
         if sid is None:
             raise BankError("Enable Banking opened no session")
         aspsp = _obj(answer.get("aspsp"))
-        accounts = tuple(a for a in map(account_of, _list(answer.get("accounts"))) if a)
+        given = _list(answer.get("accounts"))
+        accounts = tuple(a for a in map(account_of, given) if a)
         return Session(
             id=sid,
             bank=Bank(str(aspsp.get("name", "")), str(aspsp.get("country", ""))),
             valid_until=_moment(_obj(answer.get("access")).get("valid_until")),
             accounts=accounts,
+            skipped=len(given) - len(accounts),
         )
 
     def close_session(self, session_id: str) -> None:
