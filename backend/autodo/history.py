@@ -14,9 +14,11 @@ from typing import TYPE_CHECKING
 from autodo.core import tuning as tu
 from autodo.core.archive.fields import FILE, FILED_FROM
 from autodo.core.archive.folders import Tree
+from autodo.core.ledger.fetches import SOURCE_PREFIX as BANK
 from autodo.core.mail import triage as tr
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos.rules import FOLLOWS_UP
+from autodo.ledger import TRANSACTION_KIND
 from autodo.ports.assistant import ASSISTANT, Action, State
 from autodo.scopes import ActionRefused
 
@@ -122,6 +124,8 @@ class History:
             area = str(moved[-1].facts["old"]) if moved else scope.name if scope else ""
             facts = {"kind": item.kind, "area": area, **placed}
             by = who(item.created_by)
+            if item.kind == TRANSACTION_KIND:  # autodo reads the bank, whoever asked it to
+                by, facts["by"] = AUTODO, "bank" if item.source.startswith(BANK) else "file"
             steps.append(Step(f"i{item_id}", item.created_at, by, "came", facts, why))
         return _said_once(sorted(steps, key=_order, reverse=True), said)
 

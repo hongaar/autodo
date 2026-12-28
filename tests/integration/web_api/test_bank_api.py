@@ -21,7 +21,7 @@ from autodo.adapters.web.api.contracts.office import ENDPOINTS
 from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, Tx
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
-from tests.fixtures.synthetic.camt import Statement, camt053
+from tests.fixtures.synthetic.camt import Entry, Statement, camt053
 
 APP_ID = "1a2b3c4d-0000-4000-8000-000000000001"
 
@@ -160,6 +160,31 @@ def test_fetch_now(site: Site, app: TestClient) -> None:
     site.clock.now = datetime(2026, 12, 16, 9, 30, tzinfo=UTC)
     after = ok(send(app, "POST", f"/connections/bank/{row['id']}/fetch"))
     assert after["last_fetch"].startswith("2026-12-16T09:30")
+
+
+@pytest.mark.spec("ACT-022.a")
+def test_autodo_fetched_the_payment_you_asked_for(site: Site, app: TestClient) -> None:
+    eb, _ = fakes(site)
+    eb.with_bank("Fakebank", Account("Current account", transactions=[Tx("-12.50", "2026-12-15")]))
+    set_up(app)
+    connect(site, app)  # alex picks the areas, and that fetches
+    on_file = Statement(
+        iban=Account("Other").iban,
+        id="2026-12",
+        start="2026-12-01",
+        end="2026-12-08",
+        opening="5.00",
+        entries=[Entry("-3.00", "2026-12-02", "Example Shop")],
+    )
+    site.instance.ledger.upload("alex", household(site), "dec.xml", camt053(on_file))
+    with site.instance.store.session() as session:
+        found = session.items("transaction")
+    assert len(found) == 2 and {i.created_by for i in found} == {"user:alex"}
+    came = [ok(app.get(f"/api/history/{i.id}"))["steps"][-1] for i in found]
+    assert {(s["code"], s["who"], s["facts"]["by"]) for s in came} == {
+        ("came", "autodo", "bank"),
+        ("came", "autodo", "file"),
+    }
 
 
 @pytest.mark.spec("SRB-001.b")
