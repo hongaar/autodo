@@ -2690,7 +2690,9 @@ ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.
 SECTIONS = [("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("reg", "Regional settings"), ("priv", "Privacy"), ("comp", "This installation"), ("log", "Logbook")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
-        ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"})]
+        ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"}), ("What AI may cost", {"sheet": "cost"}),
+        ("Connect a bank", {"sheet": "bank"}), ("Connect Trading 212", {"sheet": "bank:t212"}),
+        ("Trading 212 connected", {"f": {"bank:t212": "on"}})]
 KNOW = [("What I know", {"sec": "know"}), ("Facts, with the summary", {"sec": "know", "kt": "Facts"}),
         ("What the summary is made from", {"sec": "know", "kt": "Facts", "sheet": "sum:sumH"}), ("A thing with its warranty", {"sec": "know", "sheet": "p:k14"}),
         ("Changing a warranty", {"sec": "know", "sheet": "w:k14"}), ("A warranty that ended", {"sec": "know", "sheet": "p:k15"})]
