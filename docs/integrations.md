@@ -13,12 +13,21 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
 | **Triodos** (current/savings) | Enable Banking covers it, using a redirect flow with SCA in the Triodos app ([EB NL][eb-nl]) | Same as above, ≤180 days | MT940, **CAMT.053** ([Yuki][yuki-tri], [Informer][inf-tri]) | No | Enable Banking (SEB); a CAMT.053 file for older history. |
 | **Wise** (personal and business) | Enable Banking lists Wise in about 30 EEA countries and the UK, personal and business profiles. Wise's own personal token can't read EU/UK statements ([personal tokens][wise-pt]) | As any Enable Banking bank: ≤180 days | Statement export from the web app | No | Enable Banking (SEB), with the business-account warning for a business profile. |
 | **Revolut Business** | **Own Business API**: an API key made in the API Console with only the read permissions ([Revolut][rev]) | The key doesn't expire; a refused key needs a new one | CSV/PDF statement | No | Revolut Business API with a read-only key (SRB). |
-| **Trading 212** | Official Public API (beta): read-only key permissions, optional IP allowlist, cash, positions and history, plus **CSV report export**. Invest/ISA accounts only. Some endpoints allow about 1 request per 2 s ([docs][t212], [key help][t212-key]) | Static key. Rotate yearly (our policy). | CSV export from the app | No | API with a read-only key. Confirm that CSV report export works with read-only permissions. |
+| **Trading 212** | Official Public API (beta), Invest and Stocks ISA accounts only: a key with its secret, with a permission per kind of data ([docs][t212], [key help][t212-key]) | The key doesn't expire; a refused key needs a new one | CSV export from the app | No | Public API with a read-only key (ST2). |
 | **Peaks** (personal and business investment accounts) | No public API found. Peaks offers a *Zakelijke Beleggingsrekening*, opened from a personal account ([Peaks BV][peaks-bv], [bank.nl][peaks-zak]) | — | Unclear: in-app overviews or PDF (**verify in the app**) | Maybe later (Peaks is app-first) | Monthly manual valuation snapshot, plus PDF parsing if a PDF is available. A 31 Dec snapshot is required for the year-end package. Deposits are linked to bank transactions. |
 | **ABP** | No API found | DigiD (human only) | Yearly UPO PDF via MijnABP ([ABP][abp]) | **No**: DigiD is never automated | Use mijnpensioenoverzicht instead. Use the ABP PDF only for detail. |
 | **mijnpensioenoverzicht.nl** | No API. **Download as PDF and/or XML** ([MPO][mpo]) | DigiD (human) | XML (preferred), PDF | No | Yearly XML drop per person. It covers ABP and the other funds in one file. |
 | **Property / mortgage / loans** | — | — | Lender's annual statement PDF, WOZ notice | No | Manual-assets capability: valuations and liabilities, with mortgage repayments linked from bank transactions. |
 | **Proton Mail** | No public mail API. **Proton Mail Bridge** (paid plan) provides local IMAP/SMTP. It officially supports Ubuntu LTS and needs a secret-service or `pass` keyring ([Bridge for Linux][bridge]). A headless `--cli` mode is reported (verify) ([Mailpilot][mailpilot]) | Log in to Bridge once, then the session persists | Proton's export tool (.eml) for a one-off backfill | No | Bridge in WSL with `pass`. Rejected: hydroxide (unofficial, IMAP still work in progress). |
+
+## Trading 212 (ST2)
+- The key needs three permissions: account data, dividend history and transaction history. autodo calls only the
+  account summary and the two histories, each with `GET`; the adapter refuses anything else before sending.
+- The histories come in pages of 50 and allow 20 requests a minute. autodo waits as the `x-ratelimit-*`
+  headers say.
+- The documentation leaves open whether a withdrawal's amount is negative, in which order a history comes and
+  whether `totalValue` includes cash. autodo goes by the kind, checks the order itself, and adds up investments and
+  cash.
 
 ## Enable Banking (SEB)
 - autodo uses the restricted (free) mode: the user makes an Enable Banking application once, uploads the public

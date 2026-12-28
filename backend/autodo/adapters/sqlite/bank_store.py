@@ -1,5 +1,5 @@
 """Bank connections, their accounts and pending sign-ins in the instance database
-(sources/enable-banking, sources/revolut-business)."""
+(sources/enable-banking, sources/revolut-business, sources/trading212)."""
 
 from __future__ import annotations
 
@@ -189,6 +189,14 @@ class BankStoreMixin:
             select(t.bank_connection.c.secret).where(t.bank_connection.c.id == connection_id)
         ).first()
         return None if row is None else row[0]
+
+    def set_bank_secret(self, connection_id: int, secret: str) -> None:
+        """A new key for a connection; what its last fetch said about the old one is gone."""
+        self.c.execute(
+            update(t.bank_connection)
+            .where(t.bank_connection.c.id == connection_id)
+            .values(secret=secret, last_error=None)
+        )
 
     def bank_secrets(self) -> list[str]:
         rows = self.c.execute(

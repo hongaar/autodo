@@ -17,6 +17,8 @@ export const DOCS = {
   bankSetup: "https://autodo.now/docs/banks#setup",
   /** Making a read-only Revolut Business key. */
   revolutKey: "https://autodo.now/docs/banks#revolut",
+  /** Making a read-only Trading 212 key. */
+  trading212Key: "https://autodo.now/docs/banks#trading212",
   /** Updating on a NAS, with the task that does it at night (REL-027). */
   nasUpdates: "https://autodo.now/docs/nas#nightly",
   /** Making a key at Anthropic or OpenAI. */

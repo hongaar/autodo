@@ -135,7 +135,7 @@ export interface BankChoices {
 export interface BankConnectionRow {
   id: number;
   bank: string;
-  /** Signed in at the bank, or a key (Revolut Business). */
+  /** Signed in at the bank, or a key (Revolut Business, Trading 212). */
   how: "sign_in" | "key";
   accounts: BankLine[];
   last_fetch: string | null;
@@ -150,7 +150,13 @@ export interface BankConnectionRow {
 }
 
 export interface BankKey {
+  /** The bank or broker the key is for, by its name in the list. */
+  bank: string;
   key: string;
+  /** The key's secret, where there is one (Trading 212). */
+  secret?: string;
+  /** Changing this connection's key. */
+  connection?: number | null;
 }
 
 /** An account of a bank connection (SEB-007). */

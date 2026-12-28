@@ -91,6 +91,7 @@ CHANGE_CODES = frozenset(
         "bank.areas",
         "bank.connected",
         "bank.fetch_failed",
+        "bank.key_changed",
         "bank.key_made",
         "bank.removed",
         "bank.renewed",

@@ -1,6 +1,6 @@
 # Tasks
 
-Starts after `savings-and-investments` (#601) has merged. Tests first, each tagged with its scenario ID, against a fake
+Tests first, each tagged with its scenario ID, against a fake
 Trading 212 with synthetic data.
 
 ## 1. Before building
@@ -22,6 +22,7 @@ Trading 212 with synthetic data.
 - [ ] Test `ST2-001.c`: A permission is missing
 - [ ] Test `CON-023.b`: The hosts are declared
 - [ ] Test `CON-025.a`: One list of banks
+- [ ] Test `CON-026.a`: A new key
 - [ ] Connect, change the key and remove in the bank service and its API
 - [ ] The sheet, in English and Dutch, and the mock data
 

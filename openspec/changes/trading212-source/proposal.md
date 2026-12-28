@@ -12,17 +12,20 @@ dividends and interest.
   secret. autodo checks both, and each permission it needs, before it stores anything.
 - **Fetched every night and with Fetch now**: the total value (investments and cash), deposits, withdrawals,
   dividends and interest. The first fetch reads the whole history.
+- **Change the key keeps the connection**, for Revolut Business too. It made a second connection before.
 - **Read-only, by construction**: only three `GET` requests to one host can leave the adapter. An order never can, even
   with a key that would allow it.
 
-Built on the change `savings-and-investments` (#601, pull request #605), which brings accounts without an IBAN, the kind
-`investments`, and how Money shows and counts them. This change is implemented after that one merges.
+Built on accounts without an IBAN and the kind `investments` (#601: LED-033 to LED-036, CAT-006, CAT-007), which say how
+Money shows and counts them.
 
 Not part of this: each stock apart, orders, practice accounts, CFD accounts, and Trading 212's CSV reports.
 
 ## Scenario IDs
 Added, `sources/trading212`: ST2-001.a, ST2-001.b, ST2-001.c, ST2-002.a, ST2-002.b, ST2-002.c, ST2-003.a,
 ST2-004.a, ST2-004.b.
+
+Added, `platform/connections`: CON-026.a.
 
 Changed, `platform/connections`: CON-023.b, CON-025.a. CON-023 and CON-025 get new text; CON-023.a stays as it is.
 

@@ -62,7 +62,7 @@ spec(["CON-025.a"], "Connect a bank opens one list of banks, the service behind 
   expect(within(sheet).getByText("Fakebank")).toBeInTheDocument();
   expect(within(sheet).getByText("Revolut Business")).toBeInTheDocument();
   expect(sheet).not.toHaveTextContent("Enable Banking");
-  await user.type(within(sheet).getByRole("searchbox", { name: "Find your bank" }), "test");
+  await user.type(within(sheet).getByRole("searchbox", { name: "Find your bank or broker" }), "test");
   expect(within(sheet).queryByText("Fakebank")).not.toBeInTheDocument();
   expect(within(sheet).getByText("Your bank is not in the list?")).toBeInTheDocument();
 });
@@ -157,4 +157,50 @@ spec(["SRB-001.b"], "a Revolut Business key that is refused", async () => {
   await user.type(within(sheet).getByLabelText("The key"), "wrong-key");
   await user.click(within(sheet).getByRole("button", { name: "Check the key" }));
   expect(await within(sheet).findByRole("alert")).toHaveTextContent("Revolut refused the key");
+});
+
+spec(["ST2-001.a", "ST2-001.b", "ST2-001.c"], "Trading 212 with a key and its secret", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(await screen.findByRole("button", { name: "Connect a bank" }));
+  await waitFor(() => row("bank-choice:Trading 212"));
+  await user.click(within(row("bank-choice:Trading 212")).getByRole("button", { name: "Choose" }));
+  const sheet = await screen.findByRole("region", { name: "Connect Trading 212" });
+  expect(sheet).toHaveTextContent("Tick only account data, dividend history and transaction history");
+  expect(within(sheet).getByRole("link", { name: /How to make the key/ })).toBeInTheDocument();
+  const key = within(sheet).getByLabelText("The key");
+  const check = within(sheet).getByRole("button", { name: "Check the key" });
+  await user.type(key, "wrong-key");
+  expect(check).toBeDisabled();
+  await user.type(within(sheet).getByLabelText("The secret"), "a-secret");
+  await user.click(check);
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent("Trading 212 refused the key");
+  await user.clear(key);
+  await user.type(key, "half-key");
+  await user.click(check);
+  await waitFor(() =>
+    expect(within(sheet).getByRole("alert")).toHaveTextContent("may not see your dividend history"),
+  );
+  await user.clear(key);
+  await user.type(key, "good-key");
+  await user.click(check);
+  const areas = await screen.findByRole("region", { name: "Which area is this account for?" });
+  expect(areas).toHaveTextContent("I found your investment account at Trading 212");
+});
+
+spec(["CON-026.a"], "changing the key keeps the connection", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const revolut = await findRow("bankc:2");
+  await user.click(within(revolut).getByRole("button", { name: "Change" }));
+  const change = await screen.findByRole("region", { name: "Revolut Business" });
+  await user.click(within(change).getByRole("button", { name: "Change the key" }));
+  const sheet = await screen.findByRole("region", { name: "A new key for Revolut Business" });
+  await user.type(within(sheet).getByLabelText("The key"), "new-key");
+  await user.click(within(sheet).getByRole("button", { name: "Check the key" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: "A new key for Revolut Business" })).not.toBeInTheDocument(),
+  );
+  expect(row("bankc:2")).toHaveTextContent("Main ends in 7702, in Business");
+  expect(document.querySelectorAll('[data-row^="bankc:"]')).toHaveLength(2);
 });

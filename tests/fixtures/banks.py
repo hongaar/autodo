@@ -1,4 +1,4 @@
-"""Stand-ins for Enable Banking and Revolut Business (sources/enable-banking, revolut-business).
+"""Stand-ins for Enable Banking, Revolut Business and Trading 212 (the sources of the same names).
 
 Each is an ``httpx2`` transport that answers like the real API, records every request that reaches
 it, and checks what a real one would refuse: a bad signature or key. Every IBAN is made at runtime
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import time
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -330,3 +331,83 @@ class FakeRevolut(httpx2.BaseTransport):
             body = json.dumps(out).replace('"__', "").replace('__"', "")
             return httpx2.Response(200, content=body.encode())
         return httpx2.Response(404, json={"message": "not here"})
+
+
+@dataclass
+class FakeTrading212(httpx2.BaseTransport):
+    """``live.trading212.com`` for tests: one account, for ``key`` with ``secret``. ``moves`` and
+    ``payouts`` are the rows of its two histories, oldest first; it lists the newest first."""
+
+    key: str = "fake-t212-read-key-0001"
+    secret: str = "fake-t212-secret-0001"  # noqa: S105 (synthetic)
+    number: int = 90000468
+    currency: str = "EUR"
+    invested: str = "0"
+    cash: dict[str, str] = field(default_factory=lambda: {"availableToTrade": "0"})
+    moves: list[dict[str, Any]] = field(default_factory=lambda: [])
+    payouts: list[dict[str, Any]] = field(default_factory=lambda: [])
+    denied: set[str] = field(default_factory=lambda: set[str]())
+    """Paths the key has no permission for."""
+    limited: set[int] = field(default_factory=lambda: set[int]())
+    """Which requests, counted from 1, are answered with ``429``."""
+    requests: list[httpx2.Request] = field(default_factory=lambda: [])
+
+    def move(self, kind: str, amount: str, day: str, currency: str | None = None) -> None:
+        self.moves.append(
+            {
+                "type": kind,
+                "amount": f"__{amount}__",
+                "currency": currency or self.currency,
+                "dateTime": f"{day}T10:00:00.000Z",
+                "reference": f"move-{len(self.moves)}",
+            }
+        )
+
+    def payout(self, amount: str, day: str, name: str = "Example Corp") -> None:
+        self.payouts.append(
+            {
+                "type": "ORDINARY",
+                "amount": f"__{amount}__",
+                "currency": self.currency,
+                "paidOn": f"{day}T10:00:00.000Z",
+                "reference": f"payout-{len(self.payouts)}",
+                "ticker": "EXMPL_US_EQ",
+                "instrument": {"ticker": "EXMPL_US_EQ", "name": name},
+            }
+        )
+
+    @staticmethod
+    def _json(body: object) -> httpx2.Response:
+        """Amounts as plain JSON numbers, digit for digit."""
+        text = json.dumps(body).replace('"__', "").replace('__"', "")
+        return httpx2.Response(200, content=text.encode())
+
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        basic = base64.b64encode(f"{self.key}:{self.secret}".encode()).decode()
+        if request.headers.get("authorization") != f"Basic {basic}":
+            return httpx2.Response(401)
+        path = request.url.path.removeprefix("/api/v0/equity")
+        if path in self.denied:
+            return httpx2.Response(403)
+        if len(self.requests) in self.limited:
+            return httpx2.Response(429, headers={"x-ratelimit-reset": str(int(time.time()) + 20)})
+        if path == "/account/summary":
+            return self._json(
+                {
+                    "id": self.number,
+                    "currency": self.currency,
+                    "totalValue": f"__{self.invested}__",
+                    "cash": {k: f"__{v}__" for k, v in self.cash.items()},
+                    "investments": {"currentValue": f"__{self.invested}__"},
+                }
+            )
+        rows = {"/history/transactions": self.moves, "/history/dividends": self.payouts}.get(path)
+        if rows is None:
+            return httpx2.Response(404)
+        size = min(int(request.url.params.get("limit", "20")), 50)
+        start = int(request.url.params.get("cursor", "0"))
+        page = rows[::-1][start : start + size]
+        more = start + size < len(rows)
+        following = f"{request.url.path}?limit={size}&cursor={start + size}" if more else None
+        return self._json({"items": page, "nextPagePath": following})

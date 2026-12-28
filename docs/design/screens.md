@@ -375,10 +375,11 @@ sections are a plain menu on the left.
   when the bank's permission ends, with "Fetch now", "Change" and "Remove"; a fetch that did not add up, a refused
   permission or one about to end says why and needs you ("Renew", or "Change the key"). Below are accounts read
   only from statement files, then "Connect a bank".
-- "Connect a bank" opens one list of banks with "Find your bank": every bank alike, without naming the service
-  behind it, and "Your bank is not in the list?" with how to give statement files. Choosing a bank goes straight
+- "Connect a bank" opens one list with "Find your bank or broker": every bank and broker alike, without naming
+  the service behind it, and "Your bank is not in the list?" with how to give statement files. Choosing a bank goes straight
   to signing in there (in a new tab, with "The address you landed on" for another device), or to its read-only
-  key; the one-time setup with its public key comes only before the first such bank. Then "Which area is each
+  key (Trading 212: the key and its secret, with what to tick in its app; a missing permission is named). "Change
+  the key" opens that same sheet for the connection and keeps its accounts and areas. The one-time setup with its public key comes only before the first such bank. Then "Which area is each
   account for?": the area buttons with their colour, and "Leave out", per account; a business account says the
   free use counts as a trial there. When no account came back, nothing is connected and a line says why: link the
   accounts at Enable Banking first (with "Open Enable Banking").

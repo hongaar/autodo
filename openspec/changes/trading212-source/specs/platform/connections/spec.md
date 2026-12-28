@@ -19,3 +19,13 @@ Connections SHALL have a Bank group listing each bank connection (SEB-002, SRB-0
 - **GIVEN** a fake Enable Banking offering `Fakebank` and `Testbank` in `NL`
 - **WHEN** a user opens Connect a bank
 - **THEN** the list SHALL hold `Fakebank`, `Revolut Business`, `Testbank` and `Trading 212` in one list, and no row SHALL name Enable Banking
+
+## ADDED Requirements
+
+### Requirement: CON-026 Changing a key
+`Change the key` on a connection with a key (SRB-001, ST2-001) SHALL check the new key like the first one and put it in the place of the old one, keeping the connection, its accounts and their areas. A key of another account SHALL be refused, and the old key SHALL stay.
+
+#### Scenario: CON-026.a A new key
+- **GIVEN** a Revolut Business and a Trading 212 connection, each with an area picked, whose keys are refused since today
+- **WHEN** a user gives each connection a new key of the same account, and then a Trading 212 key of another account
+- **THEN** there SHALL still be two connections with the same accounts and areas, the next fetch SHALL work with the new keys, and the last key SHALL be refused as belonging to another account

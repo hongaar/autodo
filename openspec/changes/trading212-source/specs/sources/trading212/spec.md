@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: ST2-001 Connecting Trading 212 with a read-only key
-A logged-in user SHALL connect a Trading 212 account with an API key and its secret, made in the Trading 212 app. The sheet SHALL say which permissions to tick: account data, dividend history and transaction history, and nothing about orders. autodo SHALL check the key and those permissions before it stores anything. The person SHALL then pick an area for the account (LED-008), an investment account. The key and secret SHALL be write-only (CON-003).
+A logged-in user SHALL connect a Trading 212 account with an API key and its secret, made in the Trading 212 app. The sheet SHALL say which permissions to tick: account data, dividend history and transaction history, and nothing about orders. autodo SHALL check the key and those permissions before it stores anything. The person SHALL then pick an area for the account (LED-008), an investment account (LED-033). The key and secret SHALL be write-only (CON-003).
 
 #### Scenario: ST2-001.a A key that works
 - **GIVEN** a fake Trading 212 with one `EUR` account with a made-up number
@@ -18,7 +18,7 @@ A logged-in user SHALL connect a Trading 212 account with an API key and its sec
 - **THEN** the sheet SHALL say that the permission for dividend history is missing, and nothing SHALL be stored
 
 ### Requirement: ST2-002 Fetching a Trading 212 account
-`bank-fetch` and Fetch now SHALL fetch a Trading 212 account's total value, which is its investments plus all its cash, and its deposits, withdrawals, dividends and interest since the last fetch, or on the first fetch all of them. A transfer SHALL be a deposit or a withdrawal by its sign. Fees and trades SHALL NOT become transactions. Each fetch SHALL be imported as LED-027 says.
+`bank-fetch` and Fetch now SHALL fetch a Trading 212 account's total value (LED-034), which is its investments plus all its cash, and its deposits, withdrawals, dividends and interest (LED-035) since the last fetch, or on the first fetch all of them. A transfer SHALL be a deposit or a withdrawal by its sign. Fees and trades SHALL NOT become transactions. Each fetch SHALL be imported as LED-027 says.
 
 #### Scenario: ST2-002.a Value and history
 - **GIVEN** a fake Trading 212 account with investments worth `2900.00` `EUR`, `250.40` `EUR` in cash of which `50.00` is reserved for orders, a deposit of `3000.00`, a dividend of `6.40`, interest of `0.12` and a fee of `1.00` `EUR`

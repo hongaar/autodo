@@ -1,8 +1,8 @@
 """Bank connections on an instance: connect, fetch, renew, remove (sources/enable-banking,
-sources/revolut-business, LED-027 to LED-029, JOB-004.d).
+sources/revolut-business, sources/trading212, LED-027 to LED-029, JOB-004.d).
 
-Enable Banking and Revolut Business are fakes; every IBAN is made at runtime with the bank code
-``FAKE`` and every amount is synthetic.
+Enable Banking, Revolut Business and Trading 212 are fakes; every IBAN is made at runtime
+with the bank code ``FAKE`` and every amount is synthetic.
 """
 
 from __future__ import annotations
@@ -10,18 +10,22 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from autodo.adapters.banks.enable_banking import make_key_pair
+from autodo.adapters.banks.trading212 import Trading212
 from autodo.banks import JOB, ActionRefused, BankService
+from autodo.core.redaction import redact
 from autodo.instance import Instance
 from autodo.ports.banks import BankConnection
 from autodo.ports.jobs import JobStatus
+from autodo.ports.ledger import Account as LedgerAccount
+from autodo.ports.statements import INVESTMENTS
 from autodo.ports.todos import TodoState
-from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, Tx
+from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, FakeTrading212, Tx
 from tests.fixtures.instance import Claimed, Clock, claim
 from tests.fixtures.scopes import line
 from tests.fixtures.synthetic.camt import Entry as CamtEntry
@@ -36,6 +40,7 @@ class Rig:
     claimed: Claimed
     eb: FakeEnableBanking
     rev: FakeRevolut
+    t212: FakeTrading212
 
     @property
     def instance(self) -> Instance:
@@ -96,12 +101,15 @@ class Rig:
 def rig(tmp_path: Path) -> Iterator[Rig]:
     eb = FakeEnableBanking()
     rev = FakeRevolut()
+    t212 = FakeTrading212()
     clock = Clock(datetime(2026, 12, 16, 3, 10, tzinfo=UTC))
     claimed = claim(
-        tmp_path / "state", clock, bank_networks={"enable-banking": eb, "revolut-business": rev}
+        tmp_path / "state",
+        clock,
+        bank_networks={"enable-banking": eb, "revolut-business": rev, "trading212": t212},
     )
     try:
-        yield Rig(claimed, eb, rev)
+        yield Rig(claimed, eb, rev, t212)
     finally:
         claimed.instance.close()
 
@@ -637,7 +645,7 @@ def test_removed_history_kept(rig: Rig) -> None:
 def test_a_revolut_key_that_works(rig: Rig, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
     rig.rev.accounts = [Account("Main", opening="200.00")]
-    made = rig.banks.connect_revolut("alex", rig.rev.key)
+    made = rig.banks.connect_key("alex", "Revolut Business", rig.rev.key)
     made = rig.banks.set_areas("alex", made.id, {made.links[0].id: rig.area("Business")})
     assert made.bank == "Revolut Business"
     assert made.links[0].scope_id == rig.area("Business")
@@ -649,7 +657,7 @@ def test_a_revolut_key_that_works(rig: Rig, caplog: pytest.LogCaptureFixture) ->
 def test_a_revolut_key_that_does_not_work(rig: Rig) -> None:
     rig.rev.accounts = [Account("Main")]
     with pytest.raises(ActionRefused, match="refused the key"):
-        rig.banks.connect_revolut("alex", "wrong-key-0000")
+        rig.banks.connect_key("alex", "Revolut Business", "wrong-key-0000")
     assert rig.banks.connections() == []
 
 
@@ -665,10 +673,173 @@ def test_completed_revolut_transactions_only(rig: Rig) -> None:
         ],
     )
     rig.rev.accounts = [main]
-    made = rig.banks.connect_revolut("alex", rig.rev.key)
+    made = rig.banks.connect_key("alex", "Revolut Business", rig.rev.key)
     rig.banks.set_areas("alex", made.id, {made.links[0].id: rig.area("Business")})
     assert rig.run()[0] is JobStatus.SUCCEEDED
     assert sorted(rig.transactions(main.iban)) == [-2000, 12050]
+
+
+@pytest.mark.spec("CON-026.a")
+def test_changing_a_key_keeps_the_connection(rig: Rig) -> None:
+    rig.rev.accounts = [Account("Main", opening="200.00")]
+    made = rig.banks.connect_key("alex", "Revolut Business", rig.rev.key)
+    rig.banks.set_areas("alex", made.id, {made.links[0].id: rig.area("Business")})
+    rig.rev.key = "fake-revolut-read-key-0002"
+    assert rig.run()[0] is JobStatus.FAILED
+    rig.banks.connect_key("alex", "Revolut Business", rig.rev.key, connection_id=made.id)
+    [kept] = rig.banks.connections()
+    assert (kept.id, kept.links[0].scope_id) == (made.id, rig.area("Business"))
+    assert rig.banks.status(kept).state == "fine"
+
+
+# ── Trading 212 (ST2-001, ST2-002, ST2-004) ─────────────────────────────────
+def _trading212(rig: Rig) -> BankConnection:
+    """Connected, its account in Household, not fetched yet."""
+    made = rig.banks.connect_key("alex", "Trading 212", rig.t212.key, rig.t212.secret)
+    return rig.banks.set_areas("alex", made.id, {made.links[0].id: rig.area("Household")})
+
+
+def _broker(rig: Rig) -> LedgerAccount:
+    [account] = rig.instance.ledger.accounts()
+    return account
+
+
+def _amounts(rig: Rig) -> list[tuple[str | None, int]]:
+    found = rig.instance.ledger.transactions(_broker(rig).id)
+    return sorted((t.type, t.amount_minor) for t in found)
+
+
+@pytest.mark.spec("ST2-001.a")
+def test_a_trading212_key_that_works(rig: Rig, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG)
+    made = _trading212(rig)
+    [link] = made.links
+    assert (made.bank, link.kind, link.currency) == ("Trading 212", INVESTMENTS, "EUR")
+    assert (link.scope_id, link.last4) == (rig.area("Household"), "0468")
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    sent = rig.t212.requests[0].headers["authorization"].removeprefix("Basic ")
+    logging.getLogger("autodo.test").warning("%s %s %s", rig.t212.key, rig.t212.secret, sent)
+    for hidden in (rig.t212.key, rig.t212.secret, sent):
+        assert all(hidden not in e for e in rig.events())
+        assert hidden not in redact(f"it said {hidden}")
+        assert all(hidden not in r.getMessage() for r in caplog.records if r.name != "autodo.test")
+
+
+@pytest.mark.spec("ST2-001.b")
+def test_a_trading212_key_that_does_not_work(rig: Rig) -> None:
+    with pytest.raises(ActionRefused, match="refused the key") as refused:
+        rig.banks.connect_key("alex", "Trading 212", rig.t212.key, "wrong-secret-0000")
+    assert refused.value.code == "key_refused"
+    with pytest.raises(ActionRefused) as empty:
+        rig.banks.connect_key("alex", "Trading 212", rig.t212.key)
+    assert empty.value.code == "key_empty"
+    assert rig.banks.connections() == []
+
+
+@pytest.mark.spec("ST2-001.c")
+@pytest.mark.parametrize("missing", ["dividends", "transactions"])
+def test_a_trading212_permission_is_missing(rig: Rig, missing: str) -> None:
+    rig.t212.denied = {f"/history/{missing}"}
+    with pytest.raises(ActionRefused) as refused:
+        rig.banks.connect_key("alex", "Trading 212", rig.t212.key, rig.t212.secret)
+    assert refused.value.code == f"key_{missing}"
+    assert rig.banks.connections() == []
+
+
+@pytest.mark.spec("CON-026.a")
+def test_changing_the_trading212_key(rig: Rig) -> None:
+    made = _trading212(rig)
+    rig.t212.key, rig.t212.secret = "fake-t212-read-key-0002", "fake-t212-secret-0002"
+    assert rig.run()[0] is JobStatus.FAILED
+    assert rig.banks.status(rig.banks.connection(made.id)).reason == "refused"
+    rig.banks.connect_key("alex", "Trading 212", rig.t212.key, rig.t212.secret, made.id)
+    assert rig.banks.fetch(made.id) is None
+    [kept] = rig.banks.connections()
+    assert (kept.id, kept.links) == (made.id, rig.banks.connection(made.id).links)
+    assert kept.links[0].scope_id == rig.area("Household")
+
+    rig.t212.number = 90000999
+    with pytest.raises(ActionRefused) as other:
+        rig.banks.connect_key("alex", "Trading 212", rig.t212.key, rig.t212.secret, made.id)
+    assert other.value.code == "key_other"
+    assert "another Trading 212 account" in (rig.banks.fetch(made.id) or "")
+
+
+@pytest.mark.spec("ST2-002.a")
+def test_the_trading212_value_and_history(rig: Rig) -> None:
+    rig.t212.invested = "2900.00"
+    rig.t212.cash = {"availableToTrade": "150.40", "inPies": "50.00", "reservedForOrders": "50.00"}
+    rig.t212.move("DEPOSIT", "3000.00", "2023-02-01")  # longer ago than a bank's first fetch
+    rig.t212.move("INTEREST_ON_FREE_CASH", "0.12", "2026-12-01")
+    rig.t212.move("FEE", "-1.00", "2026-12-02")
+    rig.t212.payout("6.40", "2026-12-03")
+    _trading212(rig)
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    held = _broker(rig)
+    assert (held.kind, held.balance_minor, held.balance_on) == (
+        INVESTMENTS,
+        315040,
+        date(2026, 12, 16),
+    )
+    assert _amounts(rig) == [("deposit", 300000), ("dividend", 640), ("interest", 12)]
+
+
+@pytest.mark.spec("ST2-002.b")
+def test_trading212_fetched_again(rig: Rig) -> None:
+    rig.t212.move("DEPOSIT", "3000.00", "2026-12-01")
+    rig.t212.payout("6.40", "2026-12-15")
+    _trading212(rig)
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    rig.t212.payout("5.00", "2026-12-16")
+    for _ in range(2):
+        rig.clock.now += timedelta(days=1)
+        assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert _amounts(rig) == [("deposit", 300000), ("dividend", 500), ("dividend", 640)]
+
+
+@pytest.mark.spec("ST2-002.c")
+def test_a_trading212_withdrawal_leaves_whatever_its_sign(rig: Rig) -> None:
+    rig.t212.move("WITHDRAW", "200.00", "2026-12-01")
+    rig.t212.move("WITHDRAW", "-100.00", "2026-12-02")
+    rig.t212.move("TRANSFER", "-40.00", "2026-12-03")
+    rig.t212.move("TRANSFER", "30.00", "2026-12-04")
+    _trading212(rig)
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert _amounts(rig) == [
+        ("deposit", 3000),
+        ("withdrawal", -20000),
+        ("withdrawal", -10000),
+        ("withdrawal", -4000),
+    ]
+
+
+@pytest.mark.spec("ST2-004.a")
+def test_a_long_trading212_history(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[float] = []
+    init = Trading212.__init__
+    monkeypatch.setattr(
+        Trading212, "__init__", lambda self, *a, **k: init(self, *a, **k, wait=waited.append)
+    )
+    first = date(2026, 1, 1)
+    for i in range(120):
+        rig.t212.payout("0.10", (first + timedelta(days=i)).isoformat())
+    _trading212(rig)
+    # The summary, one page of transactions and the first page of dividends come before it.
+    rig.t212.limited = {len(rig.t212.requests) + 4}
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert _amounts(rig) == [("dividend", 10)] * 120
+    assert len(waited) == 1 and 15 < waited[0] < 25
+
+
+@pytest.mark.spec("ST2-004.b")
+def test_an_unknown_trading212_transaction(rig: Rig) -> None:
+    rig.t212.move("DEPOSIT", "10.00", "2026-12-01")
+    made = _trading212(rig)
+    rig.t212.move("SOMETHING_NEW", "5.00", "2026-12-02")
+    status, message = rig.run()
+    assert status is JobStatus.FAILED and "SOMETHING_NEW" in message
+    assert rig.instance.ledger.accounts() == []
+    assert rig.banks.status(rig.banks.connection(made.id)).state == "needs_you"
 
 
 def test_the_private_key_pair_is_rsa(rig: Rig) -> None:
