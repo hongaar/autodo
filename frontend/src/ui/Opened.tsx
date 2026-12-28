@@ -44,7 +44,9 @@ export function Opened({ title, meta, onClose, back, actions, reading = false, c
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     headingRef.current?.focus({ preventScroll: true });
     return () => {
-      if (opener?.isConnected) opener.focus();
+      // Another row that was pressed keeps the focus. The page stays where it is either way.
+      const lost = document.activeElement === null || document.activeElement === document.body;
+      if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
   useEffect(() => {

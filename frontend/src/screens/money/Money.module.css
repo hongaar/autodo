@@ -604,6 +604,26 @@ button.catRow[aria-pressed="true"] {
   background: var(--sheet);
 }
 
+/* The question over the whole width, and under it a field with an edge: the form is a sheet itself. */
+.limitField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.limitField input {
+  width: 100%;
+  max-width: 220px;
+  min-height: var(--control);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 /* A payment's category picker (CAT-004): every category as a plain button, then a new one. */
 .catPicker {
   display: flex;

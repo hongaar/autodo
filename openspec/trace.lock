@@ -256,6 +256,12 @@
       },
       "text": "3f7a5cdb5f7fd74a"
     },
+    "ACT-022.a": {
+      "tests": {
+        "tests/integration/web_api/test_bank_api.py::test_autodo_fetched_the_payment_you_asked_for": "8aa215daa9458772"
+      },
+      "text": "d269e394155ed0df"
+    },
     "API-002.a": {
       "tests": {
         "tests/integration/web_api/test_web_api.py::test_no_session": "e26e5e403ef24128"
@@ -823,10 +829,15 @@
     "ARC-022.a": {
       "tests": {
         "frontend/src/screens/papers/Papers.test.tsx::into a folder, a paper opened in place, and back": "76a64247241cf9aa",
-        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "8d188aadca6c2b23",
-        "tests/e2e/whole/test_daily.py::test_folders_in_a_row_line_up": "8eb5f943b612efdb"
+        "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "8d188aadca6c2b23"
       },
       "text": "7d3f8d26b6cdfd08"
+    },
+    "ARC-022.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_folders_are_equally_high_and_readable": "10290956483544d4"
+      },
+      "text": "ec10c56c4379e2aa"
     },
     "ARC-023.a": {
       "tests": {
@@ -1711,7 +1722,7 @@
     "BUD-003.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::What went out this month names its largest categories and its limit; a category shows its payments": "f16f4b0c2cda00a5",
-        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "3e308be0ee42cf67"
       },
       "text": "724176dde5b54cc1"
     },
@@ -1724,7 +1735,7 @@
     "BUD-004.a": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::A monthly limit is set, and taken back": "c6cc99ff055a594c",
-        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "3e308be0ee42cf67"
       },
       "text": "b93e9691970c267d"
     },
@@ -5417,14 +5428,14 @@
     "LED-022.b": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::What went out this month names its largest categories and its limit; a category shows its payments": "f16f4b0c2cda00a5",
-        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "3e308be0ee42cf67"
       },
       "text": "db6689208282c794"
     },
     "LED-022.c": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::The filter button beside In and out lists this month's categories": "a41d49ed79e619b7",
-        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "53571b0448b4f94a"
+        "tests/e2e/whole/test_daily.py::test_where_it_went_and_a_limit": "3e308be0ee42cf67"
       },
       "text": "b4a08c5409d43b5b"
     },
@@ -11018,6 +11029,12 @@
         "tests/e2e/test_app.py::test_opened_things": "7da00b5799e0dd60"
       },
       "text": "dad957ae124d4bfa"
+    },
+    "UIX-028.c": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_the_list_stays_put_beside_another_payment": "695ef434b8ff6518"
+      },
+      "text": "daf36de8df899c9e"
     },
     "UIX-029.a": {
       "tests": {

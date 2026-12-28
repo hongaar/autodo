@@ -556,7 +556,7 @@ function CategoryView({
             void save(minor);
           }}
         >
-          <label className={styles.dateField}>
+          <label className={styles.limitField}>
             <span>{t("money.limit.for", { name, area: shell.areaById(limitArea)?.name ?? "" })}</span>
             <input
               type="text"
