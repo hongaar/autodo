@@ -18,8 +18,11 @@ from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.categories import (
     BATCH,
+    CHOSEN,
+    INCOME,
     MODEL_ORIGIN,
     MODULE,
+    OWN,
     USER_ORIGIN,
     CategoryRejected,
     Left,
@@ -34,18 +37,21 @@ from autodo.core.categories import (
     spending,
     to_own,
 )
+from autodo.core.ledger.moves import EARNED, Side, own_moves
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import Workload, confidence_schema
 from autodo.core.scopes.modules import Module
 from autodo.core.subscriptions import group_key
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.categories import Category, Limit, Placed
+from autodo.ports.statements import EVERYDAY
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
     from autodo.instance import Instance
-    from autodo.ports.ledger import Transaction
+    from autodo.ports.ledger import Account, Transaction
+    from autodo.ports.store import Attribution
 
 DESCRIPTION = "Categories: what each payment was for, and monthly limits."
 PLACE = "category.place"
@@ -136,6 +142,19 @@ class Spending:
     @property
     def minor(self) -> int:
         return sum(line.minor for line in self.lines)
+
+
+def side(tx: Transaction) -> Side:
+    """A payment as the rules for moves see it."""
+    return Side(
+        tx.item_id,
+        tx.account_id,
+        tx.booked,
+        tx.amount_minor,
+        tx.currency,
+        tx.type,
+        tuple(rule_keys(tx.payee, tx.payee_iban)),
+    )
 
 
 class CategoryService:
@@ -240,6 +259,91 @@ class CategoryService:
             found = [lim for lim in session.limits([scope_id]) if lim.category_id == category_id]
         return found[0] if found else None
 
+    # ── moves between own accounts (CAT-006) ───────────────────────────────
+    @staticmethod
+    def _apart(placed: Mapping[int, Placed], cats: Mapping[int, Category]) -> set[int]:
+        """Payments a user put somewhere else than Between your accounts: never taken for one."""
+        return {
+            i
+            for i, p in placed.items()
+            if p.source in CHOSEN and p.category_id in cats and cats[p.category_id].key != OWN
+        }
+
+    def moves(self, session: SqliteSession) -> set[int]:
+        """Every payment that is a move without an IBAN to show it, as things are now."""
+        accounts = session.bank_accounts()
+        txs = [tx for a in accounts for tx in session.bank_transactions(a.id)]
+        placed = session.placed([tx.item_id for tx in txs])
+        cats = {c.id: c for c in session.categories()}
+        return self._moves(session, accounts, txs, self._apart(placed, cats))
+
+    @staticmethod
+    def _moves(
+        session: SqliteSession,
+        accounts: Sequence[Account],
+        txs: Sequence[Transaction],
+        apart: set[int],
+    ) -> set[int]:
+        kinds = {a.id: a.kind for a in accounts}
+        hand = session.holding_payee_keys()
+        if not hand and all(k == EVERYDAY for k in kinds.values()):
+            return set()
+        return own_moves([side(tx) for tx in txs if tx.item_id not in apart], kinds, hand)
+
+    def between_own(self, session: SqliteSession) -> set[int]:
+        """Every payment between the user's own accounts, by IBAN too, placed yet or not
+        (SUB-020)."""
+        accounts = session.bank_accounts()
+        txs = [tx for a in accounts for tx in session.bank_transactions(a.id)]
+        placed = session.placed([tx.item_id for tx in txs])
+        cats = {c.id: c for c in session.categories()}
+        apart = self._apart(placed, cats)
+        own = [a.iban for a in accounts if a.iban]
+        said = {i for i, p in placed.items() if cats[p.category_id].key == OWN}
+        by_iban = {tx.item_id for tx in txs if to_own(tx.payee_iban, own)}
+        return (self._moves(session, accounts, txs, apart) | by_iban | said) - apart
+
+    def settle(self, session: SqliteSession, was: set[int], at: Attribution) -> dict[str, Any]:
+        """After a user changed an account, inside that same action: what became a move goes to
+        Between your accounts, and what no longer is one goes to Income or waits for the next
+        import. ``was`` is :meth:`moves` before the change. What :meth:`unsettle` needs."""
+        now = self.moves(session)
+        accounts = session.bank_accounts()
+        own = [a.iban for a in accounts if a.iban]
+        cats = {c.key: c for c in session.categories()}
+        changed = sorted(now ^ was)
+        placed = session.placed(changed)
+        before: dict[str, Any] = {}
+        for item_id in changed:
+            p = placed.get(item_id)
+            found = session.bank_transaction(item_id)
+            if found is None or (p is not None and p.source in CHOSEN):
+                continue
+            tx = found[0]
+            key = OWN if item_id in now or to_own(tx.payee_iban, own) else None
+            if key is None and (tx.amount_minor > 0 or tx.type in EARNED):
+                key = INCOME
+            if p is not None and key == next(k for k, c in cats.items() if c.id == p.category_id):
+                continue
+            before[str(item_id)] = None if p is None else [p.category_id, p.source, p.reason]
+            session.unplace(item_id)
+            if key is not None:
+                session.place(Placed(item_id, cats[key].id, key, None), at)
+        return before
+
+    @staticmethod
+    def unsettle(session: SqliteSession, before: Mapping[str, Any], at: Attribution) -> None:
+        """Put each payment back where it was, unless a user has placed it since."""
+        placed = session.placed([int(i) for i in before])
+        for raw, was in before.items():
+            item_id = int(raw)
+            now = placed.get(item_id)
+            if now is not None and now.source in CHOSEN:
+                continue
+            session.unplace(item_id)
+            if was is not None:
+                session.place(Placed(item_id, int(was[0]), str(was[1]), was[2]), at)
+
     # ── placing after an import (CAT-002, CAT-003) ─────────────────────────
     def after_import(self, _added: list[int]) -> None:
         """Every payment without a category gets one: rules first, then the model."""
@@ -270,15 +374,25 @@ class CategoryService:
 
     def place_all(self, reason: str, only_wrong: bool = False) -> int:
         """Give every payment without a category one, and place again what a rule wrongly took for
-        a payment between the user's own accounts; with ``only_wrong``, just those (CAT-005)."""
+        a payment between the user's own accounts, or what turns out to be one (CAT-006); with
+        ``only_wrong``, just the wrongly taken (CAT-005)."""
         with self._session() as session:
             accounts = session.bank_accounts()
-            own = [a.iban for a in accounts]
+            own = [a.iban for a in accounts if a.iban]
             txs = [tx for a in accounts for tx in session.bank_transactions(a.id)]
             placed = session.placed([tx.item_id for tx in txs])
             rules = session.category_rules()
             cats = {c.id: c for c in session.categories()}
-        wrong = self._not_own(txs, placed, own)
+            moved = self._moves(session, accounts, txs, self._apart(placed, cats))
+        wrong = self._not_own(txs, placed, own) - moved
+        if not only_wrong:  # the other half of a move came in later (CAT-006.a)
+            wrong |= {
+                i
+                for i in moved
+                if (p := placed.get(i)) is not None
+                and p.source not in CHOSEN
+                and cats[p.category_id].key != OWN
+            }
         done = placed.keys() - wrong
         todo = [tx for tx in txs if tx.item_id not in done]
         if only_wrong:
@@ -295,7 +409,15 @@ class CategoryService:
         rest: list[Transaction] = []
         for tx in todo:
             kind = kinds.get((tx.account_id, group_key(tx.payee, tx.payee_iban) or "", tx.currency))
-            payment = Payment(tx.item_id, tx.amount_minor, tx.payee, tx.payee_iban, kind)
+            payment = Payment(
+                tx.item_id,
+                tx.amount_minor,
+                tx.payee,
+                tx.payee_iban,
+                kind,
+                tx.item_id in moved,
+                tx.type in EARNED,
+            )
             got = place(payment, own, rule_keys_to)
             if got is None:
                 rest.append(tx)
@@ -367,11 +489,15 @@ class CategoryService:
         placed: list[int] = []
         made: list[int] = []
         again = [int(i) for i in call.inputs.get("again", [])]
-        before: dict[str, int] = {}
+        before: dict[str, Any] = {}
         for item_id, was in session.placed(again).items():
             found = session.bank_transaction(item_id)
-            if found is not None and found[0].scope_id == call.scope_id and was.source == "own":
-                before[str(item_id)] = was.category_id
+            if (
+                found is not None
+                and found[0].scope_id == call.scope_id
+                and was.source not in CHOSEN
+            ):
+                before[str(item_id)] = [was.category_id, was.source, was.reason]
                 session.unplace(item_id)
         for p in call.inputs.get("placements", []):
             item_id = int(p["item_id"])
@@ -402,9 +528,9 @@ class CategoryService:
         session: SqliteSession = call.session
         for item_id in result.get("placed", []):
             session.unplace(int(item_id))
-        was: Mapping[str, int] = result.get("before") or {}
-        for item_id, category_id in was.items():
-            session.place(Placed(int(item_id), int(category_id), "own", None), call.at)
+        before: Mapping[str, Any] = result.get("before") or {}
+        for item_id, was in before.items():
+            session.place(Placed(int(item_id), int(was[0]), str(was[1]), was[2]), call.at)
         for category_id in result.get("made", []):
             if not session.category_in_use(int(category_id)):
                 session.remove_category(int(category_id))

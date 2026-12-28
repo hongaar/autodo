@@ -46,6 +46,8 @@ APART: tuple[tuple[str, str], ...] = ((INCOME, "Income"), (OWN, "Between your ac
 
 FIXED_ORIGIN, MODEL_ORIGIN, USER_ORIGIN = "fixed", "model", "user"
 SOURCES = ("own", "rule", "plan", "income", "model", "user")
+CHOSEN = ("user", "rule")
+"""Sources that follow what a user said, which autodo never overrides (CAT-004, CAT-006)."""
 PLAN_KINDS: Mapping[str, str] = {
     "energy": "energy",
     "phone": "phone",
@@ -95,6 +97,10 @@ class Payment:
     counterparty_iban: str | None
     plan_kind: str | None = None
     """The kind of the plan it is a payment of, if any (SUB-011)."""
+    moved: bool = False
+    """A move between own accounts that has no IBAN to show it (CAT-006)."""
+    earned: bool = False
+    """Interest or a dividend, by what its source says (CAT-007)."""
 
 
 def to_own(iban: str | None, own_ibans: Iterable[str]) -> bool:
@@ -106,12 +112,17 @@ def to_own(iban: str | None, own_ibans: Iterable[str]) -> bool:
 def place(
     payment: Payment, own_ibans: Iterable[str], rules: Mapping[str, str]
 ) -> tuple[str, str] | None:
-    """The category key and source the first rule gives, or ``None`` for the model (CAT-002)."""
+    """The category key and source the first rule gives, or ``None`` for the model (CAT-002,
+    CAT-006, CAT-007)."""
     if to_own(payment.counterparty_iban, own_ibans):
         return OWN, "own"
     for key in rule_keys(payment.counterparty, payment.counterparty_iban):
         if key in rules:
             return rules[key], "rule"
+    if payment.moved:
+        return OWN, "own"
+    if payment.earned:
+        return INCOME, "income"
     kind = payment.plan_kind
     if payment.minor < 0 and kind is not None and kind in PLAN_KINDS:
         return PLAN_KINDS[kind], "plan"

@@ -21,7 +21,7 @@ Every action applied or proposed through an acting tool SHALL be recorded with: 
 - **THEN** the call SHALL fail as `reason required`, and nothing SHALL be applied or recorded
 
 ### Requirement: ACT-002 States
-An action SHALL be in one of the states `proposed`, `approved`, `applied`, `failed`, `rejected`, `undone` or `stale`. The only transitions SHALL be: `proposed` to `approved`, `rejected` or `stale`; `approved` to `applied` or `failed`; `applied` to `undone`. An action applied directly starts at `applied` or `failed`. Any other transition SHALL be refused and change nothing. An `internal` tool that fails SHALL leave no partial change. A failed action SHALL keep the error.
+An action SHALL be `proposed`, `approved`, `applied`, `failed`, `rejected`, `dismissed`, `undone` or `stale`. Its only transitions SHALL be: `proposed` to `approved`, `rejected`, `dismissed` or `stale`; `approved` to `applied` or `failed`; `applied` to `undone`; `rejected` or `dismissed` back to `proposed`. One applied directly starts at `applied` or `failed`. Any other SHALL be refused. A failing `internal` tool SHALL leave no partial change, and the action SHALL keep the error.
 
 #### Scenario: ACT-002.a Approving twice
 - **GIVEN** a proposal that a user approved and that was applied
@@ -77,7 +77,7 @@ An `applied` action of an `internal` or `external_reversible` tool SHALL offer U
 - **THEN** the action SHALL stay `applied` and the undo SHALL be refused
 
 ### Requirement: ACT-008 Proposals are questions on Today
-Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area, with the tool's name code and the action's reason. For a reversible tool the card SHALL be a `question` whose answers approve or reject it (ACT-003). For an `external_irreversible` tool it SHALL be a `do` card that opens the action's details, where approving says it cannot be undone. A `stale` action SHALL leave Today. There SHALL be no other place in the app to decide on proposals.
+Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area, with the tool's name code and the action's reason. For a reversible tool the card SHALL be a `question` whose answers approve or reject it (ACT-003), or say not now (ACT-023). For an `external_irreversible` tool it SHALL be a `do` card that opens the action's details, where approving says it cannot be undone. A `stale` action SHALL leave Today. There SHALL be no other place in the app to decide on proposals.
 
 #### Scenario: ACT-008.a A reversible proposal is answered on the card
 - **GIVEN** a proposed `example.rename` action in `Household` with the reason `the scan has no name`
@@ -282,3 +282,11 @@ for the fetch or added the statement.
 - **GIVEN** a payment fetched when `alex` picked the areas of a new bank connection, and one from a statement file `alex` added
 - **WHEN** a user asks for their histories
 - **THEN** the first step of each SHALL name autodo and the area, the first as fetched from the bank and the second as read from a statement
+
+### Requirement: ACT-023 Not now
+A user SHALL be able to say not now to a `proposed` action. It SHALL become `dismissed` and its tool SHALL NOT run. The audit log SHALL say so, but no episode SHALL be recorded (ACT-014), and it SHALL count neither for nor against acting on its own (AUT-006). Taking it back SHALL make the action `proposed` again.
+
+#### Scenario: ACT-023.a Not now teaches nothing
+- **GIVEN** a `memory.change` proposal in `Example BV`
+- **WHEN** `alex` says not now to it
+- **THEN** the action SHALL be `dismissed`, the audit log SHALL show it with actor `user:alex`, `Example BV` SHALL have no new episode, and the next `memory-update` run SHALL have nothing to do

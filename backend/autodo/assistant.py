@@ -61,6 +61,7 @@ ACTION_IS: dict[State, str] = {
     State.APPLIED: "this action is applied",
     State.FAILED: "this action is failed",
     State.REJECTED: "this action is rejected",
+    State.DISMISSED: "this action is dismissed",
     State.UNDONE: "this action is undone",
     State.STALE: "this action is stale",
 }
@@ -164,8 +165,9 @@ def _when(action: Action) -> datetime:
 
 
 def _kept(action: Action) -> bool | None:
-    """Whether an action counts as kept for AUT-006; ``None`` while it is undecided."""
-    if action.state is State.PROPOSED:
+    """Whether an action counts as kept for AUT-006; ``None`` while it is undecided,
+    also after a not now (ACT-023)."""
+    if action.state in (State.PROPOSED, State.DISMISSED):
         return None
     if action.level == Level.SUGGEST.value:
         return action.state is State.APPLIED and not action.edited
@@ -705,6 +707,41 @@ class AssistantService:
             )
             self._learn(session, action, Outcome.REJECTED, at)
 
+    def dismiss(self, by: str, action_id: int) -> None:
+        """A user says not now: the proposal goes, and nothing is learned from it (ACT-023)."""
+        action = self.action(action_id)
+        tool = self.tools.get(action.tool)
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            if not session.transition(action_id, State.PROPOSED, State.DISMISSED, at):
+                raise ActionRefused(self._not_open(self.action(action_id)))
+            if tool is not None and tool.dismissed is not None:
+                tool.dismissed(
+                    Call(tool.name, action.inputs, action.scope_id, at.actor, session, at)
+                )
+            session.add_event(
+                at,
+                "action",
+                "action.dismissed",
+                {"tool": self._code(action.tool), "action": action_id},
+                str(action_id),
+            )
+
+    def reopen(self, by: str, action_id: int) -> None:
+        """A user takes back a rejection or a not now: the proposal waits again (BRF-011)."""
+        action = self.action(action_id)
+        if action.state not in (State.REJECTED, State.DISMISSED):
+            raise ActionRefused(self._not_open(action))
+        tool = self.tools.get(action.tool)
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            if not session.transition(action_id, action.state, State.PROPOSED, at):
+                raise ActionRefused(self._not_open(self.action(action_id)))
+            if tool is not None and tool.reopened is not None:
+                tool.reopened(
+                    Call(tool.name, action.inputs, action.scope_id, at.actor, session, at)
+                )
+
     def undo(self, by: str, action_id: int) -> None:
         """Run a tool's inverse with the action's result (ACT-005)."""
         action = self.action(action_id)
@@ -984,7 +1021,7 @@ class AssistantService:
             a
             for a in found
             if a.level == Level.SUGGEST.value
-            and a.state is not State.PROPOSED
+            and a.state not in (State.PROPOSED, State.DISMISSED)
             and (since is None or _when(a) > since)
         ]
         asked.sort(key=_when, reverse=True)

@@ -119,19 +119,14 @@ spec(
   },
 );
 
-spec(["SEB-008.a", "SEB-008.b"], "no account to read says why and what to do", async () => {
-  const back = render(<TestApp at="/office/connections?bank_error=no_accounts" />);
+spec(["SEB-010.a"], "no account to read says why and what to do", async () => {
+  render(<TestApp at="/office/connections?bank_error=no_accounts" />);
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("only the accounts you linked");
   expect(within(alert).getByRole("link", { name: "Open Enable Banking" })).toHaveAttribute(
     "href",
     "https://enablebanking.com/cp/",
   );
-  back.unmount();
-  render(<TestApp at="/office/connections?bank_error=no_iban" />);
-  const noIban = await screen.findByRole("alert");
-  expect(noIban).toHaveTextContent("have no IBAN");
-  expect(within(noIban).queryByRole("link")).not.toBeInTheDocument();
 });
 
 test("a pasted address that gave no accounts says to link them", async () => {

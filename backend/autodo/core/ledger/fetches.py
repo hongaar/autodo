@@ -18,7 +18,8 @@ from typing import Any, cast
 
 from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.ledger.money import to_text
-from autodo.ports.statements import Balance, Entry, Statement
+from autodo.ports.banks import BankAccount
+from autodo.ports.statements import EVERYDAY, INVESTMENTS, Balance, Entry, Statement
 
 KIND = "autodo-bank-fetch"
 SOURCE_PREFIX = "bank:"
@@ -51,6 +52,7 @@ def _entry(e: Entry) -> dict[str, Any]:
         "counterparty_iban": e.counterparty_iban,
         "description": e.description,
         "ref": e.ref,
+        "type": e.type,
     }
 
 
@@ -60,16 +62,20 @@ def document(
     adapter: str,
     version: str,
     fetched_at: datetime,
-    accounts: Sequence[tuple[str, str, date, Balance, Sequence[Entry], bytes]],
+    accounts: Sequence[tuple[BankAccount, date | None, Balance, Sequence[Entry], bytes]],
 ) -> bytes:
-    """The fetch document: per account ``(iban, currency, since, balance, entries, raw)``."""
+    """The fetch document: per account ``(account, since, balance, entries, raw)``."""
     listed: list[dict[str, Any]] = []
-    for iban, currency, since, balance, entries, raw in accounts:
+    for account, since, balance, entries, raw in accounts:
         listed.append(
             {
-                "iban": iban,
-                "currency": currency,
-                "since": since.isoformat(),
+                "iban": account.iban,
+                "reference": account.reference,
+                "number": account.number,
+                "name": account.name,
+                "account_kind": account.kind,
+                "currency": account.currency,
+                "since": None if since is None else since.isoformat(),
                 "closing": {"amount_minor": balance.amount_minor, "on": balance.on.isoformat()},
                 "entries": [_entry(e) for e in entries],
                 "bank_answer": json.loads(raw),
@@ -117,6 +123,7 @@ def read(data: bytes) -> Fetch:
                 e.get("counterparty_iban"),
                 str(e.get("description") or ""),
                 e.get("ref"),
+                e.get("type"),
             )
             for e in cast("list[dict[str, Any]]", a.get("entries") or [])
         )
@@ -132,6 +139,10 @@ def read(data: bytes) -> Fetch:
                 opening=Balance(closing_minor - total, currency, _day(a.get("since")) or on),
                 closing=Balance(closing_minor, currency, on),
                 entries=entries,
+                reference=str(a.get("reference") or ""),
+                number=str(a.get("number") or ""),
+                name=str(a.get("name") or ""),
+                kind=str(a.get("account_kind") or EVERYDAY),
             )
         )
     return Fetch(
@@ -157,6 +168,17 @@ class FetchOff(LedgerRejected):
         )
 
 
+class FetchCurrency(LedgerRejected):
+    """A fetch that holds an entry in another currency than the account's (LED-035.b)."""
+
+    def __init__(self, account: str, currency: str) -> None:
+        self.account = account
+        self.currency = currency
+        super().__init__(
+            f"the fetch of {account} holds a payment in {currency}, which is not its currency"
+        )
+
+
 def base_after(balance: Balance, entries: Sequence[Entry]) -> int:
     """The balance the next fetch starts from: ``balance`` less the entries booked on or after
     its day, since the next fetch asks for that day again."""
@@ -169,8 +191,15 @@ def check_fetch(
     since: date | None,
     balance: Balance,
     entries: Sequence[Entry],
+    kind: str = EVERYDAY,
 ) -> None:
-    """The fetch adds up to the last one (LED-029); the first fetch sets the start."""
+    """The fetch adds up to the last one (LED-029); the first fetch sets the start. An investment
+    account's value follows the market, so it only has to be in one currency (LED-034, LED-035)."""
+    if kind == INVESTMENTS:
+        for e in entries:
+            if e.currency != balance.currency:
+                raise FetchCurrency(account, e.currency)
+        return
     if base_minor is None or since is None:
         return
     counted = sum(e.amount_minor for e in entries if e.booked >= since)

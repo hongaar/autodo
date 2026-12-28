@@ -201,7 +201,7 @@ def test_an_address_that_answers_another_request(rig: Rig) -> None:
     assert rig.banks.connections() == []
 
 
-@pytest.mark.spec("SEB-008.a")
+@pytest.mark.spec("SEB-010.a")
 def test_accounts_not_linked_at_enable_banking(rig: Rig) -> None:
     current, savings = _two_accounts(rig)
     current.linked = savings.linked = False
@@ -216,7 +216,7 @@ def test_accounts_not_linked_at_enable_banking(rig: Rig) -> None:
     assert [link.iban for link in rig.connect("Fakebank").links] == [current.iban]
 
 
-@pytest.mark.spec("SEB-008.a")
+@pytest.mark.spec("SEB-010.a")
 def test_renewing_without_accounts_changes_nothing(rig: Rig) -> None:
     current, savings = _two_accounts(rig)
     rig.set_up()
@@ -229,15 +229,89 @@ def test_renewing_without_accounts_changes_nothing(rig: Rig) -> None:
     assert before.session_id in rig.eb.sessions
 
 
-@pytest.mark.spec("SEB-008.b")
-def test_only_accounts_without_an_iban(rig: Rig) -> None:
-    rig.eb.with_bank("Fakebank", Account("Dollar balance", iban="", currency="USD"))
+def _currencies(rig: Rig) -> tuple[Account, Account]:
+    current = Account("Current account", transactions=[Tx("-12.50", "2026-12-10")])
+    dollars = Account(
+        "Dollar balance", iban="", currency="USD", transactions=[Tx("40.00", "2026-12-11")]
+    )
+    rig.eb.with_bank("Fakebank", current, dollars)
     rig.set_up()
-    url = rig.banks.start("alex", "Fakebank", "NL", BACK)
-    with pytest.raises(ActionRefused) as refused:
-        rig.banks.finish("alex", rig.eb.sign_in(url))
-    assert refused.value.code == "no_iban"
-    assert rig.banks.connections() == [] and len(rig.eb.closed) == 1
+    return current, dollars
+
+
+def _held(rig: Rig) -> dict[str, tuple[str, int | None, list[int]]]:
+    """Per account in the ledger, by currency: its name, balance and transactions."""
+    ledger = rig.instance.ledger
+    return {
+        a.currency: (
+            a.name,
+            a.balance_minor,
+            [t.amount_minor for t in ledger.transactions(a.id)],
+        )
+        for a in ledger.accounts([rig.area("Household")])
+    }
+
+
+@pytest.mark.spec("SEB-009.a")
+def test_a_currency_balance_without_an_iban(rig: Rig) -> None:
+    _current, dollars = _currencies(rig)
+    made = rig.connect("Fakebank")
+    link = next(lk for lk in made.links if lk.currency == "USD")
+    assert (link.iban, link.reference, link.name) == ("", dollars.hash, "Dollar balance")
+    assert link.last4, "the end of the number the bank gives"
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert _held(rig) == {
+        "EUR": ("Current account", 98750, [-1250]),
+        "USD": ("Dollar balance", 104000, [4000]),
+    }
+
+
+@pytest.mark.spec("SEB-009.b")
+def test_renewing_finds_the_accounts_again(rig: Rig) -> None:
+    rig.eb.new_ids = True
+    current, dollars = _currencies(rig)
+    made = rig.connect("Fakebank")
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    url = rig.banks.start("alex", "Fakebank", "NL", BACK, connection_id=made.id)
+    renewed = rig.banks.finish("alex", rig.eb.sign_in(url))
+    assert [lk.uid for lk in renewed.links] == [current.uid, dollars.uid]
+    assert [(lk.id, lk.key, lk.scope_id) for lk in renewed.links] == [
+        (lk.id, lk.key, rig.area("Household")) for lk in made.links
+    ]
+    current.transactions.append(Tx("-7.50", "2026-12-16"))
+    dollars.transactions.append(Tx("5.00", "2026-12-16"))
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert {c: (minor, sorted(txs)) for c, (_, minor, txs) in _held(rig).items()} == {
+        "EUR": (98000, [-1250, -750]),
+        "USD": (104500, [500, 4000]),
+    }
+
+
+@pytest.mark.spec("LED-008.c")
+def test_two_accounts_without_an_iban(rig: Rig) -> None:
+    rig.eb.with_bank(
+        "Fakebank",
+        Account("Dollars", iban="", currency="USD", transactions=[Tx("40.00", "2026-12-15")]),
+        Account("Pounds", iban="", currency="GBP", transactions=[Tx("30.00", "2026-12-15")]),
+    )
+    rig.set_up()
+    rig.connect("Fakebank")
+    for _ in range(2):
+        assert rig.run()[0] is JobStatus.SUCCEEDED
+    assert _held(rig) == {
+        "USD": ("Dollars", 104000, [4000]),
+        "GBP": ("Pounds", 103000, [3000]),
+    }
+
+
+@pytest.mark.spec("LED-033.a", "SEB-009.a")
+def test_the_bank_marks_an_account_as_savings(rig: Rig) -> None:
+    rig.eb.with_bank("Fakebank", Account("Saver", iban="", kind="SVGS"), Account("Current"))
+    rig.set_up()
+    rig.connect("Fakebank")
+    assert rig.run()[0] is JobStatus.SUCCEEDED
+    kinds = {a.name: a.kind for a in rig.instance.ledger.accounts()}
+    assert kinds == {"Saver": "savings", "Current": "everyday"}
 
 
 @pytest.mark.spec("SEB-007.a")

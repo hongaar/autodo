@@ -103,6 +103,7 @@ from autodo.adapters.web.api.contracts.office import (
     OlderAsk,
     OlderConfirm,
     OlderCount,
+    OtherCurrency,
     OtherData,
     OtherDataList,
     PaperChoice,
@@ -839,12 +840,12 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
         banks=[
             Bank(
                 id=f"bank:{a.id}",
-                last4=a.iban[-4:],
+                last4=a.last4,
                 area=areas.area_of(a.scope_id),
                 last_statement=a.balance_on,
             )
             for a in instance.ledger.accounts()
-            if (a.iban, a.currency) not in fetched
+            if (a.key, a.currency) not in fetched
         ],
         ai=AiState(
             model=ai_choice(instance, settings.model, False, uses),
@@ -1084,7 +1085,7 @@ def bank_row(
             BankLine(
                 id=link.id,
                 name=link.name,
-                last4=link.iban[-4:],
+                last4=link.last4,
                 currency=link.currency,
                 area=None if link.scope_id is None else area_of(link.scope_id),
                 business=link.business,
@@ -1096,6 +1097,9 @@ def bank_row(
         state=status.state,  # pyright: ignore[reportArgumentType]
         reason=status.reason,  # pyright: ignore[reportArgumentType]
         off=off,
+        other=None
+        if status.account is None or status.off_currency is None
+        else OtherCurrency(account=status.account, currency=status.off_currency),
     )
 
 

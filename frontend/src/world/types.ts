@@ -108,6 +108,21 @@ export interface WorldAccount {
   name: string;
   last4: string;
   balance: number;
+  kind: "everyday" | "savings";
+}
+
+/** A savings or investment account kept by hand (NW-011). */
+export interface WorldHandAccount {
+  id: string;
+  area: AreaKey;
+  name: string;
+  kind: "savings" | "investments";
+  value: number;
+  on: string;
+  /** What was put in up to that day. */
+  put: number;
+  /** Whose payments go there. */
+  payee: string;
 }
 
 export interface WorldPayment {
@@ -228,6 +243,7 @@ export interface World {
   inbox: WorldInboxFile[];
   folders: WorldFolder[];
   accounts: WorldAccount[];
+  handAccounts: WorldHandAccount[];
   payments: WorldPayment[];
   limits: WorldLimit[];
   subscriptions: WorldSubscription[];

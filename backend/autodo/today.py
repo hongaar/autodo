@@ -27,6 +27,7 @@ from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.mail.offers import named_site, same_site, step_actions
 from autodo.core.mail.reading import site
 from autodo.core.mail.triage import LABEL, MAIL_EXTRACT_ACTIONS, MARK_READ, MOVE
+from autodo.core.memory.update import PATTERNS
 from autodo.core.reconciliation import PAYS
 from autodo.core.todos import words as wd
 from autodo.core.todos.how import TODO_HOW, how_input
@@ -38,6 +39,7 @@ from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
 from autodo.ports.todos import ActionKind, CardDetails, StepAction, Todo, TodoState
 from autodo.receipt import per_place, start_of_yesterday
+from autodo.scopes import MEMORY_CHANGE
 from autodo.todos import ActionRefused as TodoGone
 from autodo.todos import Choice
 
@@ -47,7 +49,7 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
 
 LATER, DONE, ANSWER, DROP, SKIP = "later", "done", "answer", "drop", "skip"
-YES, NO = "yes", "no"
+YES, NO, NOT_NOW = "yes", "no", "not_now"
 PLACES: dict[str, Place] = {"mail": "mail", "document": "papers", "transaction": "money"}
 """The place an item of a kind lives in, for a card's sources."""
 MAIL_REVIEW = 200
@@ -399,6 +401,7 @@ class TodayService:
         v = group[0]
         about = {i for g in group for i in g.action.context_items}
         about |= {i for g in group for i in rules.items_named(g.action.inputs)}
+        learned = v.action.tool == MEMORY_CHANGE and v.facts.get("case") in PATTERNS
         return Card(
             card_id,
             "question",
@@ -407,7 +410,8 @@ class TodayService:
             v.action.reason or None,
             None,
             v.action.created_at,
-            answers=(Answer(YES), Answer(NO)),
+            answers=(Answer(YES), Answer(NOT_NOW if learned else NO)),
+            can_drop=not learned,
             stamp="noted",
             proposal=Proposal(v.code, v.facts),
             goes_to=None if mail is None else ("mail", str(mail)),
@@ -976,6 +980,8 @@ class TodayService:
         elif kind == "action":
             if answer == YES:
                 instance.assistant.approve(user, int(key))
+            elif answer == NOT_NOW:
+                instance.assistant.dismiss(user, int(key))
             else:
                 instance.assistant.reject(user, int(key))
             self._remember(user, card_id, ANSWER, answer=answer)
@@ -1144,10 +1150,8 @@ class TodayService:
         if action.state is State.APPLIED:
             assistant.undo(user, action_id)
             return
-        if action.state is State.REJECTED:
-            at = self.instance.attribution(f"user:{user}")
-            with self.instance.store.session() as session:
-                session.transition(action_id, State.REJECTED, State.PROPOSED, at)
+        if action.state in (State.REJECTED, State.DISMISSED):
+            assistant.reopen(user, action_id)
             return
         raise AssistantRefused("this answer can no longer be undone")
 

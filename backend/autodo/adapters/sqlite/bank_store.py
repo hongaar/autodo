@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import delete, insert, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.banks import BankConnection, BankLink
+from autodo.ports.banks import BankAccount, BankConnection, BankLink
 from autodo.ports.store import Attribution
 
 if TYPE_CHECKING:
@@ -42,6 +42,9 @@ def _link(m: Any) -> BankLink:
         None if m["base_minor"] is None else int(m["base_minor"]),
         None if m["base_day"] is None else date.fromisoformat(m["base_day"]),
         _at(m["last_fetch_at"]),
+        str(m["reference"]),
+        str(m["number"]),
+        str(m["kind"]),
     )
 
 
@@ -129,25 +132,20 @@ class BankStoreMixin:
         assert key is not None  # noqa: S101 - an insert always has one
         return int(key[0])
 
-    def add_bank_link(
-        self,
-        connection_id: int,
-        uid: str,
-        iban: str,
-        currency: str,
-        name: str,
-        business: bool,
-        scope_id: int | None,
-    ) -> int:
+    def add_bank_link(self, connection_id: int, a: BankAccount) -> int:
+        """An account of a connection, left out until it has an area (SEB-007)."""
         result = self.c.execute(
             insert(t.bank_link).values(
                 connection_id=connection_id,
-                uid=uid,
-                iban=iban,
-                currency=currency,
-                name=name,
-                business=int(business),
-                scope_id=scope_id,
+                uid=a.uid,
+                iban=a.iban,
+                currency=a.currency,
+                name=a.name,
+                business=int(a.business),
+                scope_id=None,
+                reference=a.reference,
+                number=a.number,
+                kind=a.kind,
             )
         )
         key = result.inserted_primary_key
@@ -228,6 +226,10 @@ class BankStoreMixin:
             .where(t.bank_connection.c.id == connection_id)
             .values(removed_at=_ts(at), session_id=None, secret=None)
         )
+
+    def set_bank_link_uid(self, link_id: int, uid: str) -> None:
+        """The id a new permission gives the same account (SEB-009)."""
+        self.c.execute(update(t.bank_link).where(t.bank_link.c.id == link_id).values(uid=uid))
 
     def set_bank_link_scope(self, link_id: int, scope_id: int | None) -> None:
         self.c.execute(

@@ -292,6 +292,9 @@ class ScopeStoreMixin:
     def delete_item(self, item_id: int, at: datetime) -> None:
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(deleted_at=_ts(at)))
 
+    def rename_item(self, item_id: int, title: str) -> None:
+        self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
+
     def restore_item(self, item_id: int) -> None:
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(deleted_at=None))
 
@@ -669,6 +672,14 @@ class ScopeStoreMixin:
             update(t.memory_proposal)
             .where(t.memory_proposal.c.id == proposal_id)
             .values(status=status, decided_by=by.actor, decided_at=_ts(by.at))
+        )
+
+    def reopen_proposal(self, proposal_id: int) -> None:
+        """A decision on it was undone: it waits again (BRF-011)."""
+        self.c.execute(
+            update(t.memory_proposal)
+            .where(t.memory_proposal.c.id == proposal_id)
+            .values(status="pending", decided_by=None, decided_at=None)
         )
 
     def set_proposal_action(self, proposal_id: int, action_id: int) -> None:

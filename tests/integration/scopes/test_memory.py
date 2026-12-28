@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from autodo.core.assistant.today import Card
+from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome, Source
 from autodo.scopes import LOW_CONFIDENCE, ActionRefused
 from tests.fixtures.llm import Rig
@@ -181,6 +183,110 @@ def test_a_rule_in_the_wrong_language_is_not_asked(rig: Rig) -> None:
     assert s.memory(bv.id).proposals == []
     rig.instance.run_job("memory-update")
     assert [p.proposal.text for p in s.memory(bv.id).proposals] == [dutch]
+
+
+@pytest.mark.spec("LNG-015.c")
+def test_a_rule_begun_in_english_is_not_asked_in_dutch(rig: Rig) -> None:
+    rig.instance.set_language("alex", "nl")
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    seen = [episode(rig, bv.id), episode(rig, bv.id)]
+
+    def said(text: str) -> dict[str, Any]:
+        rule = {"op": "add_rule", "text": text, "reason": "Je borg ze op.", "episode_ids": seen}
+        return {"language": "nl", **proposals(rule)}
+
+    dutch = "Ik berg meldingen van Example Shop op."
+    local = rig.model("local-a", said("I put meldingen van Example Shop opgeborgen."), said(dutch))
+    rig.add("local-a", "local")
+    assert "1 waiting" in rig.instance.run_job("memory-update").message
+    assert s.memory(bv.id).proposals == []
+    rig.instance.run_job("memory-update")
+    assert [p.proposal.text for p in s.memory(bv.id).proposals] == [dutch]
+    for request in local.received:
+        assert "`Ik berg nieuwsbrieven" in request.instructions
+        assert "`I put" not in request.instructions
+
+
+@pytest.mark.spec("MEM-018.a")
+def test_a_doubted_rule_is_not_asked(rig: Rig) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    seen = [episode(rig, bv.id), episode(rig, bv.id)]
+
+    def rule(text: str, sure: bool, confidence: float) -> dict[str, Any]:
+        found = {"op": "add_rule", "text": text, "reason": "Seen", "episode_ids": seen}
+        return {**found, "sure": sure, "confidence": confidence}
+
+    rig.model(
+        "local-a",
+        proposals(rule("Doubted", False, 0.9), rule("Low", True, 0.6), rule(RULE, True, 0.9)),
+    )
+    rig.add("local-a", "local")
+    message = rig.instance.run_job("memory-update").message
+    assert message == "1 proposal from 1 scope, 2 invalid proposals dropped"
+    assert [p.proposal.text for p in s.memory(bv.id).proposals] == [RULE]
+    assert len([c for c in rig.instance.today.report().cards if c.proposal]) == 1
+
+
+def _card(rig: Rig) -> Card:
+    [card] = [c for c in rig.instance.today.report().cards if c.proposal]
+    return card
+
+
+@pytest.mark.spec("ACT-023.a")
+def test_not_now_teaches_nothing(rig: Rig) -> None:
+    bv, _ = _with_proposal(rig)
+    rig.instance.run_job("memory-update")
+    s = svc(rig)
+    before = s.memory(bv).episodes
+    card = _card(rig)
+    rig.instance.today.answer("alex", card.id, "not_now")
+    action = rig.instance.assistant.action(int(card.id.partition(":")[2]))
+    assert action.state is State.DISMISSED
+    assert any(
+        e.actor == "user:alex" and line(e).startswith("action.dismissed") for e in events(rig)
+    )
+    assert s.memory(bv).episodes == before
+    outcome = rig.instance.run_job("memory-update")
+    assert outcome.message == "nothing to do: no scope has new episodes"
+
+
+@pytest.mark.spec("BRF-031.a")
+def test_not_now_and_undo(rig: Rig) -> None:
+    bv, _ = _with_proposal(rig)
+    rig.instance.run_job("memory-update")
+    s, today = svc(rig), rig.instance.today
+    card = _card(rig)
+    assert [a.id for a in card.answers] == ["yes", "not_now"] and not card.can_drop
+    today.answer("alex", card.id, "not_now")
+    assert not [c for c in today.report().cards if c.proposal]
+    assert s.memory(bv).proposals == [] and s.memory(bv).rules == []
+    today.undo("alex", card.id)
+    assert _card(rig).id == card.id
+    today.answer("alex", card.id, "yes")
+    assert [r.text for r in s.memory(bv).rules] == [RULE]
+
+
+@pytest.mark.spec("BRF-031.c")
+@pytest.mark.parametrize("op", ["add_fact", "remove_rule"])
+def test_other_proposals_keep_their_no(rig: Rig, op: str) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV")
+    rule = s.add_rule("alex", bv.id, "Invoices belong here")
+    found = {"op": op, "text": "You shop at Example Shop", "reason": "Seen"}
+    target = rule if op == "remove_rule" else None
+    ids = [episode(rig, bv.id)]
+    rig.model("local-a", proposals({**found, "target_id": target, "episode_ids": ids}))
+    rig.add("local-a", "local")
+    rig.instance.run_job("memory-update")
+    card = _card(rig)
+    assert [a.id for a in card.answers] == ["yes", "no"]
+    # A no that is taken back can still be answered with yes (BRF-011).
+    rig.instance.today.answer("alex", card.id, "no")
+    rig.instance.today.undo("alex", card.id)
+    rig.instance.today.answer("alex", card.id, "yes")
+    assert not [c for c in rig.instance.today.report().cards if c.proposal]
 
 
 @pytest.mark.spec("MEM-005.b")

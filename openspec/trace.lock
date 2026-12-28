@@ -262,6 +262,12 @@
       },
       "text": "d269e394155ed0df"
     },
+    "ACT-023.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_not_now_teaches_nothing": "851be83fa81d259b"
+      },
+      "text": "6f12e082e740c894"
+    },
     "API-002.a": {
       "tests": {
         "tests/integration/web_api/test_web_api.py::test_no_session": "e26e5e403ef24128"
@@ -1542,9 +1548,9 @@
     },
     "BRF-018.b": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "6aa87bca8ddc3734"
+        "tests/e2e/whole/test_dutch.py::test_a_learned_rule_says_what_each_answer_does": "13d8828777626b29"
       },
-      "text": "655b997106ac20d3"
+      "text": "7ad6f0249da67ae8"
     },
     "BRF-018.c": {
       "tests": {
@@ -1729,6 +1735,24 @@
         "tests/integration/test_todo_buttons.py::test_a_choice_has_no_not_needed": "1ba07df68021835a"
       },
       "text": "0948c2636d63ee20"
+    },
+    "BRF-031.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_not_now_and_undo": "6feb0c926770cf34"
+      },
+      "text": "56b111d13799260e"
+    },
+    "BRF-031.b": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::Not now on a learned rule says nothing is learned": "521cb520c2d18fd1"
+      },
+      "text": "0867c181eec713aa"
+    },
+    "BRF-031.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_other_proposals_keep_their_no": "96b5fc485b42e647"
+      },
+      "text": "3c7fb33dbc3f0c3f"
     },
     "BUD-001.a": {
       "tests": {
@@ -2085,6 +2109,42 @@
         "tests/integration/test_payees.py::test_placed_again_without_a_model": "8e560d4bd8edc269"
       },
       "text": "168e1939789dd490"
+    },
+    "CAT-006.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_the_other_half_comes_later": "326ec6e2938b4bdf"
+      },
+      "text": "673d01fc0326a836"
+    },
+    "CAT-006.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_two_could_fit": "dd6a5f6a4e5a364b"
+      },
+      "text": "3229cfa50af2f448"
+    },
+    "CAT-006.c": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_everyday_accounts_are_not_paired": "57f03213534347ae"
+      },
+      "text": "7afdb903911b78ee"
+    },
+    "CAT-006.d": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_payments_to_an_account_by_hand": "e99611e32346da58"
+      },
+      "text": "613141a058222635"
+    },
+    "CAT-006.e": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_a_users_choice_stays": "8041975c8c899b52"
+      },
+      "text": "bb5e5b0485105fb1"
+    },
+    "CAT-007.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_interest_and_dividends_are_income": "0f6997353437842b"
+      },
+      "text": "8ecf291409901b2d"
     },
     "CFG-007.a": {
       "tests": {
@@ -5322,6 +5382,12 @@
       },
       "text": "befda790d84f09bc"
     },
+    "LED-008.c": {
+      "tests": {
+        "tests/integration/test_banks.py::test_two_accounts_without_an_iban": "fe1f0ba517e6d336"
+      },
+      "text": "fb02006ed6552507"
+    },
     "LED-009.a": {
       "tests": {
         "tests/unit/test_ledger_money.py::test_debits_and_credits_in_minor_units": "a83a581cb1844156"
@@ -5404,7 +5470,8 @@
     "LED-016.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_household_only": "d577fddce8946f39"
+        "tests/integration/test_money.py::test_household_only": "d577fddce8946f39",
+        "tests/integration/test_savings_accounts.py::test_an_added_account_is_no_change_in_worth": "a27227ba895eb1db"
       },
       "text": "e52c708a0b053728"
     },
@@ -5428,6 +5495,12 @@
         "tests/integration/test_money.py::test_four_states": "4d4df42f1bc8feaf"
       },
       "text": "0c99ecb743b30b11"
+    },
+    "LED-018.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_savings_in_a_business_need_no_paper": "15fedca3545b01ae"
+      },
+      "text": "868c89c39607a0d5"
     },
     "LED-019.a": {
       "tests": {
@@ -5456,7 +5529,7 @@
     },
     "LED-022.a": {
       "tests": {
-        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "6518a5cf492fd06c",
+        "frontend/src/screens/money/money.test.tsx::How so unfolds a figure, the account picker narrows the payments, a payment opens": "b115bb5f6ef54da6",
         "tests/e2e/test_money_browser.py::test_how_so_one_account_and_a_payment": "376c46ec767d2e70"
       },
       "text": "83e46f1bfa6dfb5e"
@@ -5518,9 +5591,9 @@
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "05f927cd31dfde93"
+        "tests/integration/test_money.py::test_money_never_pays": "ae9c662bdbca756c"
       },
-      "text": "59abc6b540a0f0ff"
+      "text": "9fc876c0c64dad23"
     },
     "LED-025.a": {
       "tests": {
@@ -5647,6 +5720,70 @@
         "tests/integration/test_money.py::test_in_short_says_something_or_is_not_there": "843fe13603ed3317"
       },
       "text": "8dd83916ef3b8307"
+    },
+    "LED-033.a": {
+      "tests": {
+        "tests/integration/test_banks.py::test_the_bank_marks_an_account_as_savings": "e8d6dcdd708567cf",
+        "tests/integration/test_savings_accounts.py::test_the_bank_says_it_is_savings": "3ec255cc29541888"
+      },
+      "text": "ba5a6eee204f2f1c"
+    },
+    "LED-033.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::a bank account gets a name and a kind": "1fb141a07c9143bb",
+        "tests/integration/test_money.py::test_a_bank_account_changed_through_the_api": "b379d9256ac73824",
+        "tests/integration/test_savings_accounts.py::test_changed_by_a_user": "3aa258dfdc539f1e"
+      },
+      "text": "785b3c7d516add31"
+    },
+    "LED-034.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_the_market_moved": "33e7c5bb6902beaa"
+      },
+      "text": "050c3041d5f8bb6d"
+    },
+    "LED-035.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_a_dividend_corrected": "1af2927488f98170"
+      },
+      "text": "ec4d61016a447885"
+    },
+    "LED-035.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_another_currency": "276612b9369f0a1d"
+      },
+      "text": "658a007f1ffbe5b4"
+    },
+    "LED-036.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_what_savings_did": "a9e0bd677228cb60"
+      },
+      "text": "f0a0561728cd8039"
+    },
+    "LED-036.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_what_investments_did": "d9a3932d39548f63"
+      },
+      "text": "b558b0140f94f499"
+    },
+    "LED-036.c": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_older_deposits": "521c6f311f0e5615"
+      },
+      "text": "57db50e57458a515"
+    },
+    "LED-037.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::the picker groups the accounts by kind, and one says what it did": "28deb4ecb3d92698",
+        "tests/e2e/test_money_browser.py::test_an_account_added_by_hand_and_undone": "3a57fa67ebb586a6"
+      },
+      "text": "80bc91efc3b29259"
+    },
+    "LED-037.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_a_move_is_listed_once": "643700f91be75ad8"
+      },
+      "text": "c92faab0c726770a"
     },
     "LLM-001.a": {
       "tests": {
@@ -6180,6 +6317,12 @@
       },
       "text": "e5b8fe64dc955a0d"
     },
+    "LNG-015.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_rule_begun_in_english_is_not_asked_in_dutch": "5d5d783841af94c8"
+      },
+      "text": "1a6db490daa8460f"
+    },
     "LNG-016.a": {
       "tests": {
         "tests/integration/test_words.py::test_every_deadline_has_a_label_in_each_language": "66858858ece15d9e",
@@ -6538,6 +6681,12 @@
         "tests/integration/scopes/test_memory.py::test_a_dropped_area_question_teaches_nothing": "5491d3b316555c35"
       },
       "text": "5addfee43fe3e104"
+    },
+    "MEM-018.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_doubted_rule_is_not_asked": "330e0437e812ddd6"
+      },
+      "text": "ed78f8d20d61e78a"
     },
     "MIN-001.a": {
       "tests": {
@@ -7724,6 +7873,51 @@
       },
       "text": "be326600701c8c6c"
     },
+    "NW-011.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::an account is added by hand, and undone": "053514057b0e68ad",
+        "tests/e2e/test_money_browser.py::test_an_account_added_by_hand_and_undone": "3a57fa67ebb586a6",
+        "tests/integration/test_money.py::test_an_account_by_hand_through_the_api": "96e5fac0731d1a57",
+        "tests/integration/test_savings_accounts.py::test_an_account_by_hand_added_and_undone": "9cc797c84a310dc5"
+      },
+      "text": "c8c3ef7f8e65add7"
+    },
+    "NW-011.b": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_earlier_payments_count_too": "dfac3ab20437053e"
+      },
+      "text": "0902e1aee912ceb2"
+    },
+    "NW-012.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_moved_in_since": "2000838a4d013dbb"
+      },
+      "text": "0a62d959ffa0042a"
+    },
+    "NW-012.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::the value of an account by hand is updated, and undone": "ec54f17937cd27a9",
+        "tests/integration/test_money.py::test_an_account_by_hand_through_the_api": "96e5fac0731d1a57",
+        "tests/integration/test_savings_accounts.py::test_an_updated_value": "9bf4bf68f955f587"
+      },
+      "text": "1a8e6ee2455dd8a9"
+    },
+    "NW-012.c": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_no_todo_about_an_old_value": "5b9ea00e93a47f18"
+      },
+      "text": "b315a88feeef2aa9"
+    },
+    "NW-013.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::an account by hand is removed, and brought back": "39d982ff04e584a6",
+        "tests/e2e/test_money_browser.py::test_an_account_added_by_hand_and_undone": "3a57fa67ebb586a6",
+        "tests/integration/test_money.py::test_an_account_by_hand_through_the_api": "96e5fac0731d1a57",
+        "tests/integration/test_savings_accounts.py::test_changed_and_undone": "fc17d0bb734c6c09",
+        "tests/integration/test_savings_accounts.py::test_removed_and_brought_back": "52f7e16eff5c2fe3"
+      },
+      "text": "e6e79fb586b8bd1b"
+    },
     "REC-001.a": {
       "tests": {
         "tests/integration/test_reconciliation.py::test_only_invoices_and_receipts_in_the_same_currency_are_paid": "88b1252e98c19bf8"
@@ -7830,6 +8024,12 @@
         "tests/integration/test_reconciliation.py::test_linking_by_hand_across_scopes": "577737602c7956a0"
       },
       "text": "e4fb83e23fea98ec"
+    },
+    "REC-010.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_interest_that_equals_a_bill": "3bb381d05b2c496a"
+      },
+      "text": "47eeec41a2fca5aa"
     },
     "RED-001.a": {
       "tests": {
@@ -8714,6 +8914,12 @@
       },
       "text": "1380a72b4644f8ea"
     },
+    "SCM-003.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_a_savings_accounts_statement": "b03cb77a333667ad"
+      },
+      "text": "98e0b249dd5ed634"
+    },
     "SCP-002.a": {
       "tests": {
         "tests/integration/scopes/test_areas.py::test_a_scope_in_use_is_not_removed": "f033e9e72d2f1584"
@@ -9019,20 +9225,26 @@
       },
       "text": "7137a2b584e32c78"
     },
-    "SEB-008.a": {
+    "SEB-009.a": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::no account to read says why and what to do": "9d03dc6daf5f8057",
+        "tests/integration/test_banks.py::test_a_currency_balance_without_an_iban": "b14796c67d8570f1",
+        "tests/integration/test_banks.py::test_the_bank_marks_an_account_as_savings": "e8d6dcdd708567cf"
+      },
+      "text": "633a00ddafa85b1a"
+    },
+    "SEB-009.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_renewing_finds_the_accounts_again": "0880370a0a867264"
+      },
+      "text": "fa229880b9630277"
+    },
+    "SEB-010.a": {
+      "tests": {
+        "frontend/src/screens/office/Bank.test.tsx::no account to read says why and what to do": "d209e2545894a637",
         "tests/integration/test_banks.py::test_accounts_not_linked_at_enable_banking": "4b7dc09fc94bc781",
         "tests/integration/test_banks.py::test_renewing_without_accounts_changes_nothing": "a9177c860a6af36e"
       },
-      "text": "36001eea7e3c275b"
-    },
-    "SEB-008.b": {
-      "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::no account to read says why and what to do": "9d03dc6daf5f8057",
-        "tests/integration/test_banks.py::test_only_accounts_without_an_iban": "05d65a6532b0cda4"
-      },
-      "text": "4a7ad403c35b4b30"
+      "text": "6a0b60fc0a5478df"
     },
     "SET-001.a": {
       "tests": {
@@ -10427,7 +10639,7 @@
     },
     "SUB-010.a": {
       "tests": {
-        "tests/integration/test_money.py::test_money_never_pays": "05f927cd31dfde93",
+        "tests/integration/test_money.py::test_money_never_pays": "ae9c662bdbca756c",
         "tests/integration/test_subscriptions.py::test_only_internal_effects": "108fa37c90d4e08b"
       },
       "text": "76b58bcb9a7dce46"
@@ -10549,6 +10761,12 @@
         "tests/integration/test_subscriptions.py::test_its_todos_follow_the_name": "8c60c2b36d77d597"
       },
       "text": "02c71d7dcd21e1cb"
+    },
+    "SUB-020.a": {
+      "tests": {
+        "tests/integration/test_savings_accounts.py::test_a_monthly_deposit_is_no_subscription": "7ab3b7f12622ac24"
+      },
+      "text": "8b21888d3e27a069"
     },
     "TDO-001.a": {
       "tests": {

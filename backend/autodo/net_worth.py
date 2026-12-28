@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -37,6 +37,7 @@ from autodo.core.net_worth import (
 )
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
+from autodo.hand_accounts import HandAccounts
 from autodo.ports.fx_rates import Rate
 from autodo.ports.net_worth import Balance, Holding, Valuation
 
@@ -110,6 +111,8 @@ class Line:
     stale: bool
     statement_row: int | None = None
     filename: str | None = None
+    number: str | None = None
+    """A bank account's IBAN, or the number its bank shows."""
     payout_minor: int | None = None
     payout_from: date | None = None
 
@@ -160,6 +163,7 @@ class HoldingView:
 class NetWorthService:
     def __init__(self, instance: Instance) -> None:
         self.instance = instance
+        self.by_hand = HandAccounts(instance)
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -168,7 +172,11 @@ class NetWorthService:
 
     # ── the module and its tools (NW-001, NW-007) ───────────────────────────
     def module(self) -> Module:
-        return Module(MODULE, DESCRIPTION, tools=(self._add_tool(), self._record_tool()))
+        return Module(
+            MODULE,
+            DESCRIPTION,
+            tools=(self._add_tool(), self._record_tool(), *self.by_hand.tools()),
+        )
 
     def _add_tool(self) -> Tool:
         return Tool(
@@ -413,10 +421,15 @@ class NetWorthService:
             holdings = session.holdings(ids)
             valuations = session.valuations([h.id for h in holdings]) if holdings else []
         accounts = tuple(self._account_line(b, names, day) for b in balances)
+        worths = self.by_hand.worths(holdings, day)
         by_holding: dict[int, list[Valuation]] = {}
         for v in valuations:
             by_holding.setdefault(v.holding_id, []).append(v)
         lines = [self._holding_line(h, by_holding.get(h.id, []), names, day) for h in holdings]
+        lines = [
+            replace(line, minor=worths[line.id].minor) if line.id in worths else line
+            for line in lines
+        ]
         counted = [(a.currency, a.minor) for a in accounts if a.minor is not None]
         counted += [
             (line.currency, signed(line.kind, line.minor))
@@ -478,13 +491,14 @@ class NetWorthService:
             b.account_id,
             b.scope_id,
             names.get(b.scope_id, "?"),
-            b.iban,
+            b.name or b.number,
             b.currency,
             b.balance_minor,
             b.on,
             b.on is not None and is_stale(b.on, day),
             statement_row=b.statement_row,
             filename=b.filename,
+            number=b.number or None,
         )
 
     @staticmethod

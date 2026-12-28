@@ -23,7 +23,7 @@ from autodo.adapters.banks.guard import Allowed, NotAllowed
 from autodo.adapters.net.onehost import Refused
 from autodo.core.ledger.money import MoneyRejected, to_minor
 from autodo.ports.banks import BankAccount, BankError, BankRefused, BankUnreachable, Fetched
-from autodo.ports.statements import Balance, Entry
+from autodo.ports.statements import EVERYDAY, SAVINGS, Balance, Entry
 
 NAME = "enable-banking"
 VERSION = "enable-banking-1"
@@ -87,8 +87,6 @@ class Session:
     bank: Bank
     valid_until: datetime
     accounts: tuple[BankAccount, ...]
-    skipped: int = 0
-    """How many accounts the bank gave without an IBAN or currency."""
 
 
 def _obj(value: object) -> dict[str, Any]:
@@ -122,21 +120,27 @@ def _moment(value: object) -> datetime:
 
 
 def account_of(raw: object) -> BankAccount | None:
-    """An account from a ``POST /sessions`` answer; one without an IBAN can't be matched, so it
-    is skipped."""
+    """An account from a ``POST /sessions`` answer. One without an IBAN is known by its
+    ``identification_hash``, which stays the same between sessions while ``uid`` does not
+    (SEB-009); one with neither can't be told apart later, so it is skipped."""
     a = _obj(raw)
     uid = _text(a.get("uid"))
-    iban = _text(_obj(a.get("account_id")).get("iban"))
+    ids = _obj(a.get("account_id"))
+    iban = (_text(ids.get("iban")) or "").replace(" ", "").upper()
+    reference = "" if iban else _text(a.get("identification_hash")) or ""
     currency = _text(a.get("currency"))
-    if uid is None or iban is None or currency is None:
+    if uid is None or currency is None or not (iban or reference):
         return None
-    name = _text(a.get("name")) or _text(a.get("product")) or ""
+    name = _text(a.get("details")) or _text(a.get("product")) or _text(a.get("name")) or ""
     return BankAccount(
         uid=uid,
-        iban=iban.replace(" ", "").upper(),
+        iban=iban,
         currency=currency.upper(),
         name=name,
         business=a.get("usage") == "ORGA",
+        reference=reference,
+        number="" if iban else _text(_obj(ids.get("other")).get("identification")) or "",
+        kind=SAVINGS if a.get("cash_account_type") == "SVGS" else EVERYDAY,
     )
 
 
@@ -282,30 +286,27 @@ class EnableBanking:
         if sid is None:
             raise BankError("Enable Banking opened no session")
         aspsp = _obj(answer.get("aspsp"))
-        given = _list(answer.get("accounts"))
-        accounts = tuple(a for a in map(account_of, given) if a)
+        accounts = tuple(a for a in map(account_of, _list(answer.get("accounts"))) if a)
         return Session(
             id=sid,
             bank=Bank(str(aspsp.get("name", "")), str(aspsp.get("country", ""))),
             valid_until=_moment(_obj(answer.get("access")).get("valid_until")),
             accounts=accounts,
-            skipped=len(given) - len(accounts),
         )
 
     def close_session(self, session_id: str) -> None:
         self._call("DELETE", f"/sessions/{session_id}")
 
-    def fetch(self, account: BankAccount, since: date) -> Fetched:
+    def fetch(self, account: BankAccount, since: date | None) -> Fetched:
         """The booked balance and booked transactions from ``since`` to the balance's date."""
         today = self._today or date.today()
         balances = self._call("GET", f"/accounts/{account.uid}/balances")
         balance = balance_of(balances, today)
         pages: list[object] = []
         raw_transactions: list[object] = []
-        params: dict[str, str] = {
-            "date_from": since.isoformat(),
-            "date_to": balance.on.isoformat(),
-        }
+        params = {"date_to": balance.on.isoformat()}
+        if since is not None:
+            params["date_from"] = since.isoformat()
         for _ in range(MAX_PAGES):
             page = _obj(self._call("GET", f"/accounts/{account.uid}/transactions", params=params))
             pages.append(page)

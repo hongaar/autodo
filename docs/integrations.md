@@ -29,6 +29,10 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
   so for each business account. Revolut Business goes through its own API instead.
 - A permission lasts at most 180 days; autodo puts a renewal card on Today two weeks ahead. Background fetches
   are limited to about four a day per account, so autodo fetches once a night, plus Fetch now.
+- An account without an IBAN (a savings pot, a currency balance) is kept by its `identification_hash`, which stays
+  the same after a renewal; `uid` does not. `cash_account_type` `SVGS` makes it a savings account.
+- Which accounts a bank passes on is up to the bank: PSD2 covers payment accounts, so many savings accounts and
+  every investment account stay out. Those are kept by hand on the Money screen (NW-011).
 
 ## Cloud storage (ADR 0017)
 - **Proton Drive:** the official **Proton Drive CLI**, a standalone binary pinned in the image. Its session lives

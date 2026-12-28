@@ -421,6 +421,7 @@ function bankStart(): BankConnectionRow[] {
       state: "fine",
       reason: null,
       off: null,
+      other: null,
     },
     {
       id: 2,
@@ -434,6 +435,7 @@ function bankStart(): BankConnectionRow[] {
       state: "fine",
       reason: null,
       off: null,
+      other: null,
     },
   ];
 }
@@ -473,6 +475,7 @@ function newBank(name: string, how: "sign_in" | "key"): BankConnectionRow {
     state: "fine",
     reason: null,
     off: null,
+    other: null,
   };
   bank.connections.push(made);
   return made;

@@ -907,9 +907,21 @@ bank_account = Table(
     Column("created_at", Text, nullable=False),
     Column("created_by", Text, nullable=False),
     Column("deleted_at", Text),
+    Column("reference", Text, nullable=False, server_default=text("''")),
+    Column("number", Text, nullable=False, server_default=text("''")),
+    Column("name", Text, nullable=False, server_default=text("''")),
+    Column("given_name", Text),
+    Column("kind", Text, nullable=False, server_default=text("'everyday'")),
+    Column("earlier_minor", Integer, nullable=False, server_default=text("0")),
     sqlite_strict=True,
 )
-Index("ux_bank_account", bank_account.c.iban, bank_account.c.currency, unique=True)
+Index(
+    "ux_bank_account",
+    bank_account.c.iban,
+    bank_account.c.reference,
+    bank_account.c.currency,
+    unique=True,
+)
 
 bank_statement = Table(
     "bank_statement",
@@ -947,6 +959,7 @@ bank_transaction = Table(
     Column("counterparty_iban", Text),
     Column("description", Text, nullable=False),
     Column("bank_ref", Text),
+    Column("entry_type", Text),
     sqlite_strict=True,
 )
 Index(
@@ -1058,6 +1071,18 @@ holding = Table(
     Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
     Column("kind", Text, nullable=False),
     Column("currency", Text, nullable=False),
+    Column("account_kind", Text),
+    Column("put_minor", Integer),
+    Column("put_on", Text),
+    sqlite_strict=True,
+)
+
+holding_payee = Table(
+    "holding_payee",
+    metadata,
+    Column("holding_id", Integer, ForeignKey("holding.item_id"), primary_key=True),
+    Column("payee_key", Text, primary_key=True),
+    Column("name", Text, nullable=False),
     sqlite_strict=True,
 )
 
@@ -1278,6 +1303,9 @@ bank_link = Table(
     Column("base_minor", Integer),
     Column("base_day", Text),
     Column("last_fetch_at", Text),
+    Column("reference", Text, nullable=False, server_default=text("''")),
+    Column("number", Text, nullable=False, server_default=text("''")),
+    Column("kind", Text, nullable=False, server_default=text("'everyday'")),
     sqlite_strict=True,
 )
 Index("ix_bank_link_connection", bank_link.c.connection_id)

@@ -54,6 +54,10 @@ class Account:
     transactions: list[Tx] = field(default_factory=lambda: [])
     balance: str | None = None
     """A balance to report instead of the one the transactions add up to."""
+    kind: str = "CACC"
+    """Enable Banking's ``cash_account_type``."""
+    hash: str = field(default_factory=lambda: f"hash-{next(_ids)}")
+    """The identification that stays the same between sessions."""
     linked: bool = True
     """Whether it is linked to the application at Enable Banking, which leaves out the rest."""
 
@@ -83,6 +87,8 @@ class FakeEnableBanking(httpx2.BaseTransport):
     closed: list[str] = field(default_factory=lambda: [])
     _codes: dict[str, str] = field(default_factory=lambda: {})
     down: bool = False
+    new_ids: bool = False
+    """Whether every sign-in gives the accounts new ids, as the real one does."""
 
     def with_bank(self, name: str, *accounts: Account) -> FakeEnableBanking:
         self.accounts[name] = list(accounts)
@@ -145,6 +151,9 @@ class FakeEnableBanking(httpx2.BaseTransport):
             bank = self._codes.pop(code, None)
             if bank is None:
                 return httpx2.Response(422, json={"message": "WRONG_AUTHORIZATION_CODE"})
+            if self.new_ids:
+                for a in self.accounts.get(bank, []):
+                    a.uid = f"acc-{next(_ids)}"
             sid = f"00000000-0000-4000-8000-{next(_ids):012d}"
             self.sessions[sid] = bank
             accounts = [
@@ -152,7 +161,9 @@ class FakeEnableBanking(httpx2.BaseTransport):
                     "uid": a.uid,
                     "account_id": {"iban": a.iban}
                     if a.iban
-                    else {"other": {"identification": a.uid}},
+                    else {"other": {"identification": f"FAKE{a.hash[-4:]:0>8}"}},
+                    "identification_hash": a.hash,
+                    "cash_account_type": a.kind,
                     "currency": a.currency,
                     "name": a.name,
                     "usage": a.usage,

@@ -857,6 +857,16 @@ class ScopeService:
         session: SqliteSession = call.session
         session.decide_proposal(int(call.inputs["proposal_id"]), "rejected", call.at)
 
+    @staticmethod
+    def _proposal_dismissed(call: Call) -> None:
+        session: SqliteSession = call.session
+        session.decide_proposal(int(call.inputs["proposal_id"]), "dismissed", call.at)
+
+    @staticmethod
+    def _proposal_reopened(call: Call) -> None:
+        session: SqliteSession = call.session
+        session.reopen_proposal(int(call.inputs["proposal_id"]))
+
     def _describe_proposal(self, call: Call) -> dict[str, str]:
         proposal_id = int(call.inputs["proposal_id"])
         with self._session() as session:
@@ -930,6 +940,8 @@ class ScopeService:
                 inverse=self._undo_proposal,
                 still_applies=self._proposal_stale,
                 rejected=self._proposal_rejected,
+                dismissed=self._proposal_dismissed,
+                reopened=self._proposal_reopened,
                 describe=self._describe_proposal,
             ),
             Tool(
@@ -1080,7 +1092,8 @@ class ScopeService:
             return f"!{exc}"
         if not isinstance(outcome, Answered):
             return None
-        if outcome.wrong_language:
+        language = self.instance.language()
+        if outcome.wrong_language or mu.begun_in_other_language(outcome.output, language):
             return None
         proposals, dropped = mu.parse_proposals(
             outcome.output,
@@ -1089,6 +1102,7 @@ class ScopeService:
             {e["id"]: about[e["id"]] for e in episodes},
             found.name,
             {e.id for e in new if mu.is_area_answer(e)},
+            self.instance.llm.gateway.threshold_pm(),
         )
         at = self._at(actor)
         made: list[tuple[int, str]] = []

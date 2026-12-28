@@ -27,7 +27,14 @@ from autodo.core.ledger.payees import payee
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.ports.ledger import Account, Trace, Transaction
-from autodo.ports.statements import Entry, Statement, StatementError, StatementSource
+from autodo.ports.statements import (
+    ACCOUNT_KINDS,
+    Entry,
+    Statement,
+    StatementError,
+    StatementSource,
+)
+from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -36,6 +43,8 @@ if TYPE_CHECKING:
 
 DESCRIPTION = "Ledger: bank accounts and their transactions, from bank statement files."
 IMPORT = "ledger.import_statement"
+CHANGE_ACCOUNT = "ledger.change_account"
+NAME_MAX = 120
 TRANSACTION_KIND = "transaction"
 MAX_FILE = 20 * 1024 * 1024
 """The largest statement file accepted (20 MiB; a year of daily statements is far smaller)."""
@@ -202,7 +211,7 @@ class LedgerService:
 
     # ── the module and its tool (LED-014) ───────────────────────────────────
     def module(self) -> Module:
-        return Module("ledger", DESCRIPTION, tools=(self._tool(),))
+        return Module("ledger", DESCRIPTION, tools=(self._tool(), self._change_tool()))
 
     def _tool(self) -> Tool:
         return Tool(
@@ -230,6 +239,84 @@ class LedgerService:
             describe=lambda call: {"name": str(call.inputs.get("filename", ""))},
             after=self._after,
         )
+
+    # ── a user's say about an account (LED-033, LED-036) ────────────────────
+    def _change_tool(self) -> Tool:
+        return Tool(
+            CHANGE_ACCOUNT,
+            "Changes an account's name, its kind, and what was put in before its first payment.",
+            {
+                "type": "object",
+                "properties": {
+                    "account_id": {"type": "integer", "minimum": 1},
+                    "name": {"type": "string", "maxLength": NAME_MAX},
+                    "kind": {"enum": list(ACCOUNT_KINDS)},
+                    "earlier": {"type": "integer", "minimum": 0},
+                },
+                "required": ["account_id", "name", "kind"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._run_change,
+            module="ledger",
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._undo_change,
+            describe=self._describe_change,
+        )
+
+    @staticmethod
+    def _describe_change(call: Call) -> dict[str, str | None]:
+        session: SqliteSession = call.session
+        found = session.bank_account(int(call.inputs["account_id"]))
+        return {"name": str(call.inputs["name"]) or (found and (found.called or found.last4))}
+
+    def _run_change(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        old = session.bank_account(int(call.inputs["account_id"]))
+        if old is None or old.scope_id != call.scope_id:
+            raise LedgerRejected("there is no such account")
+        was = self.instance.categories.moves(session)
+        name = " ".join(str(call.inputs["name"]).split())
+        given = None if name in ("", old.name) else name
+        earlier = int(call.inputs.get("earlier") or 0)
+        session.change_bank_account(old.id, given, str(call.inputs["kind"]), earlier)
+        return {
+            "account_id": old.id,
+            "was": [old.given, old.kind, old.earlier_minor],
+            "before": self.instance.categories.settle(session, was, call.at),
+        }
+
+    def _undo_change(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        categories = self.instance.categories
+        was = categories.moves(session)
+        given, kind, earlier = result["was"]
+        session.change_bank_account(int(result["account_id"]), given, str(kind), int(earlier))
+        categories.settle(session, was, call.at)
+        categories.unsettle(session, result.get("before") or {}, call.at)
+
+    def change_account(
+        self, by: str, account_id: int, name: str, kind: str, earlier: int = 0
+    ) -> int:
+        """Name an account and set its kind; the action's id, for Undo."""
+        found = self.account(account_id)
+        if found is None:
+            raise ActionRefused("there is no such account")
+        done = self.instance.assistant.request(
+            CHANGE_ACCOUNT,
+            found.scope_id,
+            {"account_id": account_id, "name": name, "kind": kind, "earlier": earlier},
+            actor=f"user:{by}",
+        )
+        if done.error or done.action_id is None:
+            raise ActionRefused(done.error or "that did not work")
+        return done.action_id
+
+    def undo_change(self, by: str, action_id: int) -> None:
+        if self.instance.assistant.action(action_id).tool != CHANGE_ACCOUNT:
+            raise ActionRefused("that is not a change of an account")
+        self.instance.assistant.undo(by, action_id)
 
     def _import(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
@@ -265,7 +352,7 @@ class LedgerService:
                 account_id,
                 {
                     "account_id": account_id,
-                    "iban": statement.iban,
+                    "iban": statement.label,
                     "currency": statement.currency,
                     "scope_id": scope_id,
                     "new": 0,
@@ -303,7 +390,7 @@ class LedgerService:
                         entry.description,
                         statement.iban,
                     )
-                    title = who.name or entry.description or statement.iban
+                    title = who.name or entry.description or statement.label
                     item_id = session.add_item(
                         scope_id,
                         TRANSACTION_KIND,
@@ -359,12 +446,12 @@ class LedgerService:
     @staticmethod
     def _account(session: SqliteSession, call: Call, statement: Statement) -> tuple[int, int, bool]:
         """The account's id and scope; an unknown account goes to the chosen scope (LED-008)."""
-        found = session.bank_account_row(statement.iban, statement.currency)
+        found = session.bank_account_row(statement.iban, statement.reference, statement.currency)
         if found is None:
-            made = session.add_bank_account(
-                call.scope_id, statement.iban, statement.currency, call.at
-            )
+            made = session.add_bank_account(call.scope_id, statement, call.at)
             return made, call.scope_id, True
+        if statement.name:
+            session.name_bank_account(found.id, statement.name)
         if found.deleted:
             session.revive_bank_account(found.id, call.scope_id)
             return found.id, call.scope_id, True

@@ -3,11 +3,12 @@
 export interface Account {
   /** ``bank:<n>`` for a bank account, ``holding:<n>`` for a holding. */
   id: string;
+  /** A ``holding`` with an ``account_kind`` is an account kept by hand. */
   kind: "bank" | "holding";
   area: number | null;
-  /** A holding's name; ``None`` for a bank account, which is known by its number. */
+  /** What a user or the bank calls it, or a holding's name; ``None`` without one. */
   name: string | null;
-  /** The last four characters of a bank account's IBAN. */
+  /** The last four characters of a bank account's IBAN, or of the number its bank shows. */
   number: string | null;
   /** The latest balance or value; ``None`` before any. */
   balance: Money | null;
@@ -15,6 +16,24 @@ export interface Account {
   /** The bank connection that reads the account; ``None`` for statement files, whose latest statement is of ``on`` (LED-030). */
   fetched_from: string | null;
   fetched_at: string | null;
+  /** ``None`` for a holding that is not an account. */
+  account_kind: "everyday" | "savings" | "investments" | null;
+  /** For a savings or investment account. */
+  did: Did | null;
+  /** By hand: whose payments go there. */
+  payees: PayeeRef[];
+}
+
+/** A savings or investment account by hand (NW-011). */
+export interface AddAccount {
+  name: string;
+  kind: "savings" | "investments";
+  area: number;
+  value: Money;
+  on: string;
+  /** What was put in so far, in minor units of ``value``'s currency. */
+  put?: number | null;
+  payees?: PayeeRef[];
 }
 
 export interface Answer {
@@ -36,8 +55,10 @@ export interface BankSays {
   description: string;
   counterparty: string | null;
   booked: string;
-  /** The account's number: the last four characters of its IBAN. */
+  /** The last four characters of its account's number, or empty without one. */
   account: string;
+  /** What that account is called, if anything. */
+  account_name: string | null;
 }
 
 /** The payments of its area with the same other side, going the same way (LED-032). */
@@ -123,6 +144,17 @@ export interface Cause {
   until: string | null;
 }
 
+/** The name and kind of an account (LED-033, NW-013). */
+export interface ChangeAccount {
+  /** Empty takes a user's name for a bank account away. */
+  name: string;
+  kind: "everyday" | "savings" | "investments";
+  /** By hand: what was put in so far. For an investment account a bank or broker gives: what was put in before the first payment (LED-036). */
+  put?: number | null;
+  /** By hand only. */
+  payees?: PayeeRef[];
+}
+
 /** A paper a payment may be linked to (LED-026). */
 export interface Choice {
   paper: Link;
@@ -139,6 +171,25 @@ export interface Choices {
 export interface ChoicesQuery {
   /** A part of a paper's title. */
   narrow?: string;
+}
+
+/** What a savings or investment account did (LED-036), or one kept by hand (NW-012). */
+export interface Did {
+  /** This calendar year, like ``dividends``. */
+  interest: Money;
+  dividends: Money;
+  /** Moved in less moved out, this calendar year. */
+  moved: Money;
+  /** What was put in so far, for an investment account, or one by hand when the user said. */
+  put_in: Money | null;
+  /** Its value less what was put in; below zero when it is down. */
+  up: Money | null;
+  /** The part of ``put_in`` from before the first payment, as a user gave it. */
+  earlier: Money | null;
+  /** By hand: the value the user gave, on the account's ``on``. */
+  given: Money | null;
+  /** By hand: what was moved in since then. */
+  added: Money;
 }
 
 /** The answer of a change that returns nothing else. */
@@ -208,6 +259,21 @@ export interface PaidPaper {
   paper: Link;
   /** ``unique``: the only candidate on both ends, same counterparty (REC-005); ``by_hand``: a person linked it. */
   how: "unique" | "by_hand" | "other";
+}
+
+/** A payee whose payments go to an account by hand (NW-011). */
+export interface PayeeRef {
+  key: string;
+  name: string;
+}
+
+export interface Payees {
+  payees: PayeeRef[];
+}
+
+export interface PayeesQuery {
+  /** A part of a payee's name. */
+  narrow?: string;
 }
 
 export interface PaymentDetail {
@@ -321,6 +387,8 @@ export interface PlanDetail {
   since: string | null;
   /** The last four characters of the account it is paid from. */
   account: string;
+  /** What that account is called, if anything. */
+  account_name: string | null;
   /** The payment before the newest, for Went up. */
   previous: Money | null;
   /** Its question or todo from Today, answered right here. */
@@ -397,6 +465,12 @@ export interface SetTerms {
   fixed_until: string | null;
   notice?: string | null;
   device_paid_off?: string | null;
+}
+
+/** What an account by hand was worth on a day (NW-012). */
+export interface SetValue {
+  value: Money;
+  on: string;
 }
 
 /** What went out this calendar month (BUD-001, BUD-003): the sentence and its rows. */
@@ -526,6 +600,36 @@ export interface Endpoints {
     body: SetLimit;
     answer: Pressed;
   };
+  "money.payees": {
+    params: undefined;
+    query: PayeesQuery;
+    body: undefined;
+    answer: Payees;
+  };
+  "money.add_account": {
+    params: undefined;
+    query: undefined;
+    body: AddAccount;
+    answer: Pressed;
+  };
+  "money.change_account": {
+    params: { account: string | number };
+    query: undefined;
+    body: ChangeAccount;
+    answer: Pressed;
+  };
+  "money.set_value": {
+    params: { account: string | number };
+    query: undefined;
+    body: SetValue;
+    answer: Pressed;
+  };
+  "money.remove_account": {
+    params: { account: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Pressed;
+  };
   "money.undo": {
     params: undefined;
     query: undefined;
@@ -551,5 +655,10 @@ export const endpoints = {
   "money.categories": { method: "GET", path: "/money/categories" },
   "money.category": { method: "POST", path: "/money/payments/{payment}/category" },
   "money.limit": { method: "POST", path: "/money/limits" },
+  "money.payees": { method: "GET", path: "/money/payees" },
+  "money.add_account": { method: "POST", path: "/money/accounts" },
+  "money.change_account": { method: "POST", path: "/money/accounts/{account}" },
+  "money.set_value": { method: "POST", path: "/money/accounts/{account}/value" },
+  "money.remove_account": { method: "POST", path: "/money/accounts/{account}/remove" },
   "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

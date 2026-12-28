@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
 
-from autodo.ports.statements import Balance, Entry
+from autodo.ports.statements import EVERYDAY, Balance, Entry
 
 
 class BankError(Exception):
@@ -31,17 +31,29 @@ class BankRefused(BankError):
 @dataclass(frozen=True, slots=True)
 class BankAccount:
     uid: str
-    """The provider's own id for the account."""
+    """The provider's own id for the account, which may change with a new permission."""
     iban: str
+    """Empty for an account without one; ``reference`` then tells it apart (LED-008)."""
     currency: str
     name: str
     business: bool = False
+    reference: str = ""
+    """How the provider identifies an account without an IBAN, the same after renewing."""
+    number: str = ""
+    """The number the bank shows for an account without an IBAN, if any."""
+    kind: str = EVERYDAY
+    """The kind the bank gives it (LED-033)."""
+
+    @property
+    def key(self) -> str:
+        return self.iban or self.reference
 
 
 @dataclass(frozen=True, slots=True)
 class Fetched:
     balance: Balance
-    """The booked balance the bank reports, with its date."""
+    """The booked balance the bank reports, with its date; for an investment account its total
+    value (LED-034)."""
     entries: tuple[Entry, ...]
     """Booked entries only, oldest first."""
     raw: bytes
@@ -53,7 +65,10 @@ class BankSource(Protocol):
     version: str
     host: str
 
-    def fetch(self, account: BankAccount, since: date) -> Fetched: ...
+    def fetch(self, account: BankAccount, since: date | None) -> Fetched:
+        """Booked entries from ``since``; ``None``, for the first fetch of an investment account,
+        is everything the source has (LED-035)."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,9 +88,30 @@ class BankLink:
     or after its day, which the next fetch asks for again (LED-029)."""
     base_day: date | None
     last_fetch_at: datetime | None
+    reference: str = ""
+    number: str = ""
+    kind: str = EVERYDAY
+
+    @property
+    def key(self) -> str:
+        """What tells the account apart, with its currency (LED-008)."""
+        return self.iban or self.reference
+
+    @property
+    def last4(self) -> str:
+        return (self.iban or self.number)[-4:]
 
     def account(self) -> BankAccount:
-        return BankAccount(self.uid, self.iban, self.currency, self.name, self.business)
+        return BankAccount(
+            self.uid,
+            self.iban,
+            self.currency,
+            self.name,
+            self.business,
+            self.reference,
+            self.number,
+            self.kind,
+        )
 
 
 @dataclass(frozen=True, slots=True)

@@ -31,6 +31,7 @@ from autodo.core.todos.rules import CREATE, DONE
 from autodo.core.todos.words import FROM_BANK
 from autodo.ledger import IMPORT
 from autodo.ports.banks import (
+    BankAccount,
     BankConnection,
     BankError,
     BankLink,
@@ -38,6 +39,7 @@ from autodo.ports.banks import (
     BankSource,
     BankUnreachable,
 )
+from autodo.ports.statements import INVESTMENTS
 from autodo.ports.todos import TodoState
 from autodo.settings.region import time_zone
 
@@ -125,16 +127,20 @@ class Status:
     state: str
     """``fine``, ``needs_you`` or ``ended``."""
     reason: str | None
-    """``off`` (the fetch did not add up), ``refused``, ``unreachable``, ``failed``, ``ends``,
-    ``ended``."""
+    """``off`` (the fetch did not add up), ``currency`` (a payment in another currency than the
+    account's), ``refused``, ``unreachable``, ``failed``, ``ends``, ``ended``."""
     off_minor: int | None = None
     off_currency: str | None = None
+    account: str | None = None
+    """For ``currency``: the account whose fetch held a payment in ``off_currency``."""
 
 
 def error_code(exc: Exception) -> str:
     """How a failed fetch is kept on its connection: a code, with the difference for ``off``."""
     if isinstance(exc, fetches.FetchOff):
         return f"off {exc.minor} {exc.currency}"
+    if isinstance(exc, fetches.FetchCurrency):
+        return f"currency {exc.currency} {exc.account}"
     if isinstance(exc, BankRefused):
         return "refused"
     if isinstance(exc, BankUnreachable):
@@ -290,7 +296,7 @@ class BankService:
     def finish(self, by: str, address: str) -> BankConnection:
         """The return address, from the browser or pasted (SEB-002.a, .b); a state autodo did
         not make in the last 30 minutes is refused before any session is opened (SEB-002.c). A
-        permission without an account to read is ended again (SEB-008)."""
+        permission without an account to read is ended again (SEB-010)."""
         query = parse_qs(urlsplit(address.strip()).query)
         state = (query.get("state") or [""])[0]
         code = (query.get("code") or [""])[0]
@@ -312,13 +318,12 @@ class BankService:
             raise ActionRefused(str(exc), "provider") from None
         if not session_made.accounts:
             self._close(api, session_made.id)
-            if session_made.skipped:
-                raise ActionRefused("the bank gave no account with an IBAN", "no_iban")
             raise ActionRefused("Enable Banking passed on no accounts", "no_accounts")
         attribution = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             if renewing is not None:
                 session.renew_bank_connection(renewing, session_made.id, session_made.valid_until)
+                self._same_accounts(session, renewing, session_made.accounts)
                 connection_id = renewing
                 code_ = "bank.renewed"
             else:
@@ -332,9 +337,7 @@ class BankService:
                     attribution,
                 )
                 for a in session_made.accounts:
-                    session.add_bank_link(
-                        connection_id, a.uid, a.iban, a.currency, a.name, a.business, None
-                    )
+                    session.add_bank_link(connection_id, a)
                 code_ = "bank.connected"
             facts = {"bank": _bank, "until": session_made.valid_until.date().isoformat()}
             session.add_event(attribution, "bank", code_, facts, _bank)
@@ -343,6 +346,22 @@ class BankService:
         if renewing is not None:
             self._settle_renewal(made)
         return made
+
+    @staticmethod
+    def _same_accounts(
+        session: SqliteSession, connection_id: int, accounts: Sequence[BankAccount]
+    ) -> None:
+        """A new permission gives the accounts new ids: each keeps its area, matched by what tells
+        it apart, and one that is new to the connection is left out until it has an area
+        (SEB-005.b, SEB-009.b)."""
+        found = session.bank_connection(connection_id)
+        known = {(lk.key, lk.currency): lk for lk in (found.links if found else ())}
+        for a in accounts:
+            link = known.get((a.key, a.currency))
+            if link is None:
+                session.add_bank_link(connection_id, a)
+            elif link.uid != a.uid:
+                session.set_bank_link_uid(link.id, a.uid)
 
     def connect_revolut(self, by: str, key: str) -> BankConnection:
         """A read-only key, checked by listing the accounts first (SRB-001)."""
@@ -362,9 +381,7 @@ class BankService:
                 REVOLUT, REVOLUT_NAME, "", None, key, None, attribution
             )
             for a in accounts:
-                session.add_bank_link(
-                    connection_id, a.uid, a.iban, a.currency, a.name, a.business, None
-                )
+                session.add_bank_link(connection_id, a)
             session.add_event(attribution, "bank", "bank.connected", {"bank": REVOLUT_NAME}, None)
             made = session.bank_connection(connection_id)
         assert made is not None  # noqa: S101 - made above
@@ -416,6 +433,9 @@ class BankService:
             if code == "off" and rest:
                 minor, _, currency = rest.partition(" ")
                 return Status("needs_you", "off", int(minor), currency)
+            if code == "currency" and rest:
+                currency, _, account = rest.partition(" ")
+                return Status("needs_you", code, None, currency, account)
             return Status("needs_you", code)
         until = connection.valid_until
         if until is not None and until - self._now() <= RENEW_LEAD:
@@ -475,14 +495,24 @@ class BankService:
     def _fetch(self, connection: BankConnection, now: datetime, by: str | None) -> None:
         source = self._source(connection)
         today = now.date()
-        by_scope: dict[int, list[tuple[BankLink, date, Any]]] = {}
+        by_scope: dict[int, list[tuple[BankLink, date | None, Any]]] = {}
+        kinds = {(a.key, a.currency): a.kind for a in self.instance.ledger.accounts()}
         for link in connection.links:
             if link.scope_id is None:
                 continue
-            since = link.base_day or today - timedelta(days=FIRST_FETCH_DAYS)
+            since = link.base_day
+            if since is None and link.kind != INVESTMENTS:
+                since = today - timedelta(days=FIRST_FETCH_DAYS)
             got = source.fetch(link.account(), since)
-            account = f"the account ending in {link.iban[-4:]}"
-            fetches.check_fetch(account, link.base_minor, link.base_day, got.balance, got.entries)
+            kind = kinds.get((link.key, link.currency), link.kind)
+            fetches.check_fetch(
+                f"the account ending in {link.last4}" if link.iban else link.name or link.last4,
+                link.base_minor,
+                link.base_day,
+                got.balance,
+                got.entries,
+                INVESTMENTS if INVESTMENTS in (kind, link.kind) else kind,
+            )
             by_scope.setdefault(link.scope_id, []).append((link, since, got))
         objects = ObjectStore(self.instance.backend, self.instance.keys)
         for scope_id, fetched in sorted(by_scope.items()):
@@ -492,10 +522,7 @@ class BankService:
                 source.name,
                 source.version,
                 now,
-                [
-                    (lk.iban, lk.currency, since, g.balance, g.entries, g.raw)
-                    for lk, since, g in fetched
-                ],
+                [(lk.account(), since, g.balance, g.entries, g.raw) for lk, since, g in fetched],
             )
             sha = objects.put(doc)
             label = fetches.read(doc).label
@@ -595,10 +622,10 @@ class BankService:
 def links_by_account(
     connections: Sequence[BankConnection],
 ) -> dict[tuple[str, str], BankConnection]:
-    """Which connection reads each account, by IBAN and currency (LED-030)."""
+    """Which connection reads each account, by what tells it apart and its currency (LED-030)."""
     found: dict[tuple[str, str], BankConnection] = {}
     for c in connections:
         for link in c.links:
             if link.scope_id is not None:
-                found[(link.iban, link.currency)] = c
+                found[(link.key, link.currency)] = c
     return found
