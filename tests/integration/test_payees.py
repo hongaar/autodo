@@ -80,6 +80,23 @@ def test_found_by_the_shops_name(cats: Cats) -> None:
     assert [(h.item_id, h.title) for h in hits] == [(made, "LUNCHROOM ABC")]
 
 
+@pytest.mark.spec("LED-031.e")
+def test_card_payments_that_all_start_the_same(cats: Cats) -> None:
+    def says(n: int, amount: str, shop: str) -> str:
+        return f"CARD-100000000{n} Card transaction of {amount} EUR issued by {shop} EXAMPLETOWN"
+
+    market, _ = cats.statement(
+        Entry("-69.59", "2026-12-06", None, description=says(1, "69.59", "Example Market")),
+        Entry("-12.00", "2026-12-06", None, description=says(2, "12.00", "Example Bakery")),
+    )
+    view = MoneyView(cats.instance)
+    rows = view.payments(None).rows
+    assert {r.transaction.payee for r in rows} == {"Example Market", "Example Bakery"}
+    opened = view.opened(market)
+    assert opened is not None and opened.before is not None
+    assert opened.before.count == 1
+
+
 # ── SUB-018 ─────────────────────────────────────────────────────────────────────
 MONTHS = ("2026-09-18", "2026-10-18", "2026-11-18")
 
