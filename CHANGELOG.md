@@ -2,6 +2,26 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.7.0 (2026-12-28)
+
+### New
+- autodo now reads the calendar file that comes with an invitation or booking, so the appointment lands at exactly the right time. When the organiser moves or cancels it, the event on your Calendar follows.
+- Money now knows savings and investment accounts, also those without an IBAN. It shows the interest or how much an investment is up, and counts moves between your own accounts as neither spending nor income. You can add an account your bank doesn't pass on yourself.
+- You can connect Trading 212 with a read-only key. Money then shows what your investments are worth, what you put in and your dividends, and fetches them every night. Giving a connection a new key now keeps its accounts and areas, for Revolut Business too.
+
+### Better
+- Papers shows only folders that hold a paper. The first folders of a new area now take over the names your other areas already use.
+- On a phone, the find field now sits at the top of the page, next to your picture, and the coloured dot at its start switches areas. The row makes room as you scroll down and is back as soon as you scroll up. With a keyboard, Tab now passes the find field; Find opens once you type.
+- autodo only asks about a new rule when it is sure of it, and a question no longer mixes English and Dutch. "Not now" takes the place of "No" there: the question goes away and autodo learns nothing from it.
+- A todo that doesn't apply to you can now be closed with "Not needed", right beside its done button. autodo also no longer makes a todo of a reminder to cancel "if you can't come"; the appointment just goes on your calendar.
+
+### Fixed
+- The installed app's icon no longer has dark, jagged corners in the Windows taskbar. Your browser may ask to update the app's icon.
+- When a bank gives no accounts, autodo now says why instead of adding an empty connection. The one-time setup now tells you to link your accounts at Enable Banking.
+- Folders on Papers are all the same height, with names you can read. The list of payments no longer jumps when you open another one, "What happened" says that autodo fetched a payment, and the field for a monthly limit can be seen again.
+- On a phone, "Put it away" on a mail no longer shows through the bar at the bottom.
+- On a phone, a Back office page no longer scrolls sideways when a stamp such as "Up to date" or "Saved" appears.
+
 ## 1.6.0 (2026-12-27)
 
 ### New
