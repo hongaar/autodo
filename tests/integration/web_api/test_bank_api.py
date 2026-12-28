@@ -1,8 +1,8 @@
 """Bank connections in the Office API (CON-023 to CON-025, SEB-001.a, SEB-002.a, SEB-003.c,
-SRB-001.b, LED-030.a).
+SRB-001.b, ST2-001, LED-030.a).
 
-Enable Banking and Revolut Business are fakes; every IBAN is made at runtime with the bank code
-``FAKE``.
+Enable Banking, Revolut Business and Trading 212 are fakes; every IBAN is made at runtime
+with the bank code ``FAKE``.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
-from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, Tx
+from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, FakeTrading212, Tx
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053
@@ -82,9 +82,9 @@ def test_one_list_of_banks(site: Site, app: TestClient) -> None:
     found = ok(send(app, "GET", "/connections/bank/banks"))
     assert found["ready"]
     names = [b["name"] for b in found["banks"]]
-    assert names == ["Fakebank", "Revolut Business", "Testbank"]
+    assert names == ["Fakebank", "Revolut Business", "Testbank", "Trading 212"]
     assert "Enable Banking" not in str(found)
-    assert [b["how"] for b in found["banks"]] == ["sign_in", "key", "sign_in"]
+    assert [b["how"] for b in found["banks"]] == ["sign_in", "key", "sign_in", "key"]
 
 
 @pytest.mark.spec("SEB-001.a")
@@ -116,7 +116,9 @@ def test_connect_and_list(site: Site, app: TestClient) -> None:
     assert [a["area"] for a in row["accounts"]] == [household(site)] * 2
     assert row["last_fetch"].startswith("2026-12-16T03:10")
     assert row["until"].startswith("2027-06-14")
-    made = ok(send(app, "POST", "/connections/bank/key", {"key": rev.key}))
+    made = ok(
+        send(app, "POST", "/connections/bank/key", {"bank": "Revolut Business", "key": rev.key})
+    )
     area = {str(made["accounts"][0]["id"]): household(site)}
     ok(send(app, "PUT", f"/connections/bank/{made['id']}/areas", {"areas": area}))
     file_only = Statement(
@@ -191,10 +193,38 @@ def test_autodo_fetched_the_payment_you_asked_for(site: Site, app: TestClient) -
 def test_a_refused_key(site: Site, app: TestClient) -> None:
     _, rev = fakes(site)
     rev.accounts = [Account("Main")]
-    answer = send(app, "POST", "/connections/bank/key", {"key": "wrong-key-0000"})
+    answer = send(
+        app, "POST", "/connections/bank/key", {"bank": "Revolut Business", "key": "wrong-key-0000"}
+    )
     assert answer.status_code == 422
     assert answer.json()["error"]["fields"] == {"key": "key_refused"}
     assert ok(send(app, "GET", "/connections"))["bank_connections"] == []
+
+
+@pytest.mark.spec("ST2-001.a", "ST2-001.c")
+def test_connect_trading212(site: Site, app: TestClient) -> None:
+    nets = site.instance.options.bank_networks
+    assert nets is not None
+    fake = nets["trading212"]
+    assert isinstance(fake, FakeTrading212)
+    fake.invested = "100.00"
+    body = {"bank": "Trading 212", "key": fake.key, "secret": fake.secret}
+    fake.denied = {"/history/dividends"}
+    answer = send(app, "POST", "/connections/bank/key", body)
+    assert answer.status_code == 422
+    assert answer.json()["error"]["fields"] == {"key": "key_dividends"}
+    fake.denied = set()
+    made = ok(send(app, "POST", "/connections/bank/key", body))
+    assert (made["how"], made["until"]) == ("key", None)
+    area = {str(made["accounts"][0]["id"]): household(site)}
+    row = ok(send(app, "PUT", f"/connections/bank/{made['id']}/areas", {"areas": area}))
+    assert row["state"] == "fine"
+    changed = ok(send(app, "POST", "/connections/bank/key", {**body, "connection": made["id"]}))
+    assert changed["id"] == made["id"]
+    [account] = ok(app.get("/api/money"))["accounts"]
+    assert (account["name"], account["number"]) == ("Trading 212", "0468")
+    said = str(ok(send(app, "GET", "/connections"))) + str(changed)
+    assert fake.key not in said and fake.secret not in said
 
 
 def test_a_return_address_that_answers_nothing(site: Site, app: TestClient) -> None:

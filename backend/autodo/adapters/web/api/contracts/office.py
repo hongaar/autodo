@@ -334,7 +334,7 @@ class BankConnectionRow(Model):
     id: int
     bank: str
     how: Literal["sign_in", "key"]
-    """Signed in at the bank, or a key (Revolut Business)."""
+    """Signed in at the bank, or a key (Revolut Business, Trading 212)."""
     accounts: list[BankLine]
     last_fetch: datetime | None
     until: datetime | None
@@ -385,7 +385,13 @@ class BankAddress(Model):
 
 
 class BankKey(Model):
+    bank: str
+    """The bank or broker the key is for, by its name in the list."""
     key: str
+    secret: str = ""
+    """The key's secret, where there is one (Trading 212)."""
+    connection: int | None = None
+    """Changing this connection's key."""
 
 
 class BankAreas(Model):

@@ -1,8 +1,9 @@
 # Banks
 
-How to connect your bank, so I fetch your payments every night: most banks in Europe, and Revolut Business.
+How to connect your bank, so I fetch your payments every night: most banks in Europe, Revolut
+Business, and Trading 212.
 
-I can only look. I can never pay, transfer or change anything at your bank. A bank that is not in the list still
+I can only look. I can never pay, transfer, trade or change anything at your bank. A bank that is not in the list still
 works with statement files.
 
 ## Connect a bank {#connect}
@@ -12,6 +13,7 @@ In the Back office, under **Connections**, **Connect a bank**. Find your bank in
 - Most banks: you sign in at your bank, in a new tab, as you do in your bank app, and allow autodo to look for
   180 days. The first time, there is a [one-time setup](#setup) before that.
 - **Revolut Business**: you paste a [read-only key](#revolut).
+- **Trading 212**: you paste a [read-only key and its secret](#trading212).
 
 Then you pick the area of each account, or **Leave out** for one I may not look at. I fetch the payments of the
 last two years at once, and after that every night between 2 and 6 in the morning. **Fetch now** fetches at any
@@ -44,7 +46,8 @@ yet: Enable Banking leaves out every account you did not link there. Open your a
 ## Savings and investments {#savings}
 
 I read savings accounts and pots your bank passes on, also when they have no IBAN. Many banks leave out savings
-accounts, and none passes on investments. Add those yourself: in **Money**, open the list of accounts and press
+accounts, and none passes on investments. [Trading 212](#trading212) you can connect here. Add the others
+yourself: in **Money**, open the list of accounts and press
 **Add an account**. Tell me what it is worth and which payments go there. I then count it in, and treat those
 payments as moves between your own accounts, not as spending.
 
@@ -57,6 +60,24 @@ If I took a savings account for an everyday one, choose it in the same list and 
 1. In Revolut Business, open **Settings**, then **APIs**, then **API Console**, and make an API key named
    `autodo`. Tick only the read permissions: accounts and transactions.
 2. Paste it in autodo. I check it straight away. It is kept locked, and I never show it.
+
+## Trading 212 {#trading212}
+
+For an Invest or Stocks ISA account. Trading 212 does not offer this for CFD accounts.
+
+1. In the Trading 212 app, switch to your Invest account. Open **Settings**, then **API (Beta)**, and make a key
+   named `autodo`. Tick only **account data**, **dividend history** and **transaction history**. Leave everything
+   about orders off.
+2. Trading 212 shows the key and its secret. Copy both at once: it shows the secret only this time.
+3. Paste both in autodo. I check them straight away and say so when a permission is missing. They are kept
+   locked, and I never show them.
+
+Money then shows what the account is worth, cash included, what you put in, how much it is up, and its dividends.
+Dividends and interest count as income. Money you move there from your own accounts counts as neither spending nor
+income. I don't show each stock apart, and I can never buy, sell or take money out.
+
+When you make a new key later, press **Change** in the row under Connections, then **Change the key**. Your
+account and its area stay as they are.
 
 ## Renew every 180 days {#renew}
 

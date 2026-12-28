@@ -171,7 +171,7 @@ from autodo.adapters.web.phone import phone_code as phone_code_of_settings
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.adapters.web.returns import without_session
 from autodo.assistant import LOCKED, NEVER, KindRow
-from autodo.banks import REVOLUT, links_by_account
+from autodo.banks import KEYED, links_by_account
 from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
@@ -1067,7 +1067,7 @@ def add_service(
     return Added(id=service_id(made), state="fine")
 
 
-# ── bank connections (CON-023 to CON-025, SEB, SRB) ─────────────────────────────
+# ── bank connections (CON-023 to CON-025, SEB, SRB, ST2) ─────────────────────────────
 def bank_row(
     instance: Instance, c: BankConnection, area_of: Callable[[int], int | None] = lambda s: s
 ) -> BankConnectionRow:
@@ -1080,7 +1080,7 @@ def bank_row(
     return BankConnectionRow(
         id=c.id,
         bank=c.bank,
-        how="key" if c.adapter == REVOLUT else "sign_in",
+        how="key" if c.adapter in KEYED else "sign_in",
         accounts=[
             BankLine(
                 id=link.id,
@@ -1122,7 +1122,7 @@ def bank_choices(_user: _deps.User, instance: Inst) -> BankChoices:
     return BankChoices(
         banks=[
             BankChoice(
-                name=c.name, country=c.country, how="key" if c.adapter == REVOLUT else "sign_in"
+                name=c.name, country=c.country, how="key" if c.adapter in KEYED else "sign_in"
             )
             for c in instance.banks.choices()
         ],
@@ -1182,9 +1182,9 @@ def bank_came_back(request: Request, user: _deps.Visitor, instance: Inst) -> Res
 
 @router.post("/connections/bank/key", response_model=BankConnectionRow)
 def bank_key(body: BankKey, user: _deps.User, instance: Inst) -> BankConnectionRow:
-    """Revolut Business with a read-only key, checked first (SRB-001)."""
+    """A bank or broker with a read-only key, checked first (SRB-001, ST2-001)."""
     try:
-        made = instance.banks.connect_revolut(user, body.key)
+        made = instance.banks.connect_key(user, body.bank, body.key, body.secret, body.connection)
     except BankActionRefused as exc:
         raise ApiError(422, "invalid", {"key": exc.code}) from None
     return bank_row(instance, made)

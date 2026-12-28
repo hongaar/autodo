@@ -451,7 +451,9 @@ function newBank(name: string, how: "sign_in" | "key"): BankConnectionRow {
     how,
     accounts:
       how === "key"
-        ? [{ id: id * 10 + 1, name: "Main", last4: "7702", currency: "EUR", area: null, business: true }]
+        ? name === "Trading 212"
+          ? [{ id: id * 10 + 1, name, last4: "0468", currency: "EUR", area: null, business: false }]
+          : [{ id: id * 10 + 1, name: "Main", last4: "7702", currency: "EUR", area: null, business: true }]
         : [
             {
               id: id * 10 + 1,
@@ -1230,6 +1232,7 @@ export const mock: Mocks<Endpoints> = {
       { name: "Fakebank", country: "NL", how: "sign_in" },
       { name: "Revolut Business", country: "", how: "key" },
       { name: "Testbank", country: "NL", how: "sign_in" },
+      { name: "Trading 212", country: "", how: "key" },
     ],
     ready: bank.ready,
   }),
@@ -1256,7 +1259,9 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.bank_key": ({ body }) => {
     if (body.key.trim() === "wrong-key") throw new ApiError(422, "invalid", { key: "key_refused" });
-    return newBank("Revolut Business", "key");
+    if (body.key.trim() === "half-key") throw new ApiError(422, "invalid", { key: "key_dividends" });
+    if (body.connection) return structuredClone(bankById(String(body.connection)));
+    return newBank(body.bank, "key");
   },
   "office.bank_areas": ({ params, body }) => {
     const found = bankById(String(params.connection));

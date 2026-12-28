@@ -18,7 +18,7 @@ export type BankSheet =
   | { bank: "setup"; name: string; country: string }
   | { bank: "signing"; name: string; country: string; renew?: number }
   | { bank: "areas"; connection: number }
-  | { bank: "key" }
+  | { bank: "key"; name: string; connection?: number }
   | { bank: "file" }
   | { bank: "change"; connection: number }
   | { bank: "renew"; connection: number };
@@ -26,6 +26,8 @@ export type BankSheet =
 const LEAVE_OUT = "out";
 const ENABLE_BANKING = "https://enablebanking.com/cp/";
 const REVOLUT = "https://business.revolut.com/";
+/** The broker whose key comes with a secret, by its name in the list of banks. */
+const TRADING212 = "Trading 212";
 
 /** The Bank group (CON-023, CON-024): each connection with its accounts, areas, last fetch and, when it
  * signs in at the bank, the end of its permission; then the accounts read only from statement files. */
@@ -75,7 +77,7 @@ export function BankGroup({
       ? fetched === c.id
         ? t("bank.fetched_now")
         : t("bank.fetched", { day: f.day(c.last_fetch), time: f.time(c.last_fetch) })
-      : t("bank.first_fetch");
+      : t(c.bank === TRADING212 ? "bank.t212.first_fetch" : "bank.first_fetch");
     if (!c.until) return when;
     const ends = t(c.state === "ended" ? "bank.ended_on" : "bank.ends_on", { day: f.day(c.until) });
     return `${when} · ${ends}`;
@@ -131,7 +133,7 @@ export function BankGroup({
               ) : (
                 c.how === "key" &&
                 c.reason === "refused" && (
-                  <Button kind="act" onClick={() => open({ bank: "key" })}>
+                  <Button kind="act" onClick={() => open({ bank: "key", name: c.bank, connection: c.id })}>
                     {t("bank.change_key")}
                   </Button>
                 )
@@ -212,7 +214,9 @@ export function BankSheetView({
         />
       );
     case "key":
-      return <Key open={open} onClose={onClose} />;
+      return (
+        <Key bank={sheet.name} connection={sheet.connection} open={open} onClose={onClose} onDone={onDone} />
+      );
     case "file":
       return <File open={open} onClose={onClose} />;
     case "areas":
@@ -235,7 +239,7 @@ function Choose({ open, onClose }: { open: (sheet: BankSheet) => void; onClose: 
     (choices.data?.banks ?? []).map((b) => b.name).filter((n, i, all) => all.indexOf(n) !== i),
   );
   const choose = (b: BankChoice) => {
-    if (b.how === "key") open({ bank: "key" });
+    if (b.how === "key") open({ bank: "key", name: b.name });
     else if (choices.data?.ready) open({ bank: "signing", name: b.name, country: b.country });
     else open({ bank: "setup", name: b.name, country: b.country });
   };
@@ -585,18 +589,21 @@ function Areas({
   const t = useT();
   const { picks, setPicks, body } = useAreaPicks(connection);
   const [saving, whileSaving] = useBusy();
+  const broker = connection.bank === TRADING212;
   const count = Object.values(picks).filter((v) => v !== LEAVE_OUT).length;
   const save = async () => {
     await api.call("office.bank_areas", { params: { connection: String(connection.id) }, body });
     onDone();
   };
   return (
-    <Opened title={t("bank.areas.title")} onClose={onClose}>
+    <Opened title={t(broker ? "bank.t212.areas.title" : "bank.areas.title")} onClose={onClose}>
       <div className={styles.form} data-bank-sheet="areas">
         <p>
-          {connection.accounts.length === 1
-            ? t("bank.areas.line.one", { bank: connection.bank })
-            : t("bank.areas.line", { count: connection.accounts.length, bank: connection.bank })}
+          {broker
+            ? t("bank.t212.areas.line")
+            : connection.accounts.length === 1
+              ? t("bank.areas.line.one", { bank: connection.bank })
+              : t("bank.areas.line", { count: connection.accounts.length, bank: connection.bank })}
         </p>
       </div>
       <Group>
@@ -625,37 +632,72 @@ function Areas({
   );
 }
 
-/** Revolut Business with a read-only key, checked at once (SRB-001). */
-function Key({ open, onClose }: { open: (sheet: BankSheet) => void; onClose: () => void }) {
+/** A bank or broker with a read-only key, checked at once (SRB-001, ST2-001). With ``connection`` the new
+ * key takes the place of that connection's. */
+function Key({
+  bank,
+  connection,
+  open,
+  onClose,
+  onDone,
+}: {
+  bank: string;
+  connection?: number;
+  open: (sheet: BankSheet) => void;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const t = useT();
+  const broker = bank === TRADING212;
   const [key, setKey] = useState("");
-  const [refused, setRefused] = useState(false);
+  const [secret, setSecret] = useState("");
+  const [refused, setRefused] = useState<string | null>(null);
   const [saving, whileSaving] = useBusy();
   const check = async (event: FormEvent) => {
     event.preventDefault();
-    setRefused(false);
+    setRefused(null);
     try {
-      const made = await api.call("office.bank_key", { body: { key } });
-      open({ bank: "areas", connection: made.id });
+      const made = await api.call("office.bank_key", {
+        body: { bank, key, secret, connection: connection ?? null },
+      });
+      if (connection !== undefined) onDone();
+      else open({ bank: "areas", connection: made.id });
     } catch (error) {
-      if (error instanceof ApiError) setRefused(true);
+      if (error instanceof ApiError) setRefused(error.fields.key ?? "key_refused");
       else throw error;
     }
   };
+  const why = (code: string) => {
+    if (code === "provider" || code === "key_other") return t(`bank.key.refused.${code}`, { bank });
+    if (!broker) return t("bank.key.refused");
+    if (code === "key_account" || code === "key_dividends" || code === "key_transactions")
+      return t(`bank.t212.refused.${code}`);
+    return t("bank.t212.refused");
+  };
   return (
-    <Opened title={t("bank.key.title")} onClose={onClose}>
+    <Opened
+      title={t(connection === undefined ? "bank.key.title" : "bank.key.change_title", { bank })}
+      onClose={onClose}
+    >
       <form
         className={styles.form}
         data-bank-sheet="key"
         onSubmit={(event) => void whileSaving(() => check(event))}
       >
-        <p>{t("bank.key.one")}</p>
-        <p>{t("bank.key.two")}</p>
-        <a className={styles.pageLink} href={REVOLUT} target="_blank" rel="noopener noreferrer">
-          {t("bank.key.open")}
-        </a>
-        <a className={styles.pageLink} href={DOCS.revolutKey} {...docsLink} data-docs>
-          {t("docs.how")}
+        <p>{t(broker ? "bank.t212.one" : "bank.key.one")}</p>
+        <p>{t(broker ? "bank.t212.two" : "bank.key.two")}</p>
+        {!broker && (
+          <a className={styles.pageLink} href={REVOLUT} target="_blank" rel="noopener noreferrer">
+            {t("bank.key.open")}
+          </a>
+        )}
+        <a
+          className={styles.pageLink}
+          href={broker ? DOCS.trading212Key : DOCS.revolutKey}
+          {...docsLink}
+          data-docs
+        >
+          {t(broker ? "bank.t212.open" : "docs.how")}
         </a>
         <label>
           {t("bank.key.field")}
@@ -668,12 +710,30 @@ function Key({ open, onClose }: { open: (sheet: BankSheet) => void; onClose: () 
             onChange={(e) => setKey(e.target.value)}
           />
         </label>
-        {refused && <p role="alert">{t("bank.key.refused")}</p>}
+        {broker && (
+          <label>
+            {t("bank.t212.secret")}
+            <input
+              className={styles.field}
+              name="secret"
+              type="password"
+              autoComplete="new-password"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+          </label>
+        )}
+        {refused && <p role="alert">{why(refused)}</p>}
         <div className={styles.links}>
-          <Button kind="act" type="submit" disabled={!key.trim()} busy={saving}>
+          <Button kind="act" type="submit" disabled={!key.trim() || (broker && !secret.trim())} busy={saving}>
             {t("bank.key.check")}
           </Button>
-          <Button kind="plain" onClick={() => open({ bank: "choose" })}>
+          <Button
+            kind="plain"
+            onClick={() =>
+              open(connection === undefined ? { bank: "choose" } : { bank: "change", connection })
+            }
+          >
             {t("bank.back")}
           </Button>
         </div>
@@ -722,7 +782,9 @@ function Change({
     <Opened title={connection.bank} onClose={onClose}>
       <div className={styles.form} data-bank-sheet="change">
         <p>
-          {connection.until ? t("bank.change.until", { day: f.day(connection.until) }) : t("bank.change.key")}
+          {connection.until
+            ? t("bank.change.until", { day: f.day(connection.until) })
+            : t(connection.bank === TRADING212 ? "bank.t212.change" : "bank.change.key")}
         </p>
       </div>
       <Group name={t("bank.accounts")}>
@@ -745,7 +807,10 @@ function Change({
             {t("bank.renew_now")}
           </Button>
         ) : (
-          <Button kind="plain" onClick={() => open({ bank: "key" })}>
+          <Button
+            kind="plain"
+            onClick={() => open({ bank: "key", name: connection.bank, connection: connection.id })}
+          >
             {t("bank.change_key")}
           </Button>
         )}

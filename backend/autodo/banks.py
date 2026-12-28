@@ -1,12 +1,14 @@
 """Bank connections on an instance: connect, fetch, renew, remove (sources/enable-banking,
-sources/revolut-business, CON-023 to CON-025).
+sources/revolut-business, sources/trading212, CON-023 to CON-025).
 
 A bank connection reads one bank's accounts through its adapter: Enable Banking for the banks on its
-list (with the person's own application, SEB-001), Revolut Business with a read-only key (SRB-001).
+list (with the person's own application, SEB-001), Revolut Business (SRB-001) and
+Trading 212 (ST2-001) with a read-only key.
 Each account picks its area or is left out (SEB-007). A fetch asks each connected account for its
 booked balance and booked entries since the last fetch, checks it adds up (LED-029) and imports it
 through the ledger's own tool as one fetch document per area (LED-027). Nothing here moves money:
-the adapters only read, and refuse anything else before sending (SEB-004, SRB-003).
+the adapters only read, and refuse anything else before sending (SEB-004, SRB-003,
+ST2-003).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 import logging
 import re
 import secrets as random
+from base64 import b64encode
 from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -48,6 +51,7 @@ if TYPE_CHECKING:
 
     from autodo.adapters.banks.enable_banking import Bank, EnableBanking
     from autodo.adapters.banks.revolut_business import RevolutBusiness
+    from autodo.adapters.banks.trading212 import Trading212
     from autodo.adapters.sqlite.store import SqliteSession
     from autodo.instance import Instance
 
@@ -68,6 +72,10 @@ NIGHT = (2, 6)
 ENABLE_BANKING = "enable-banking"
 REVOLUT = "revolut-business"
 REVOLUT_NAME = "Revolut Business"
+TRADING212 = "trading212"
+TRADING212_NAME = "Trading 212"
+KEYED = {REVOLUT: REVOLUT_NAME, TRADING212: TRADING212_NAME}
+"""The adapters that take a read-only key, with the name each has in the list of banks."""
 SIGN_IN_MAX_AGE = timedelta(minutes=30)
 CONSENT_DAYS = 180
 FIRST_FETCH_DAYS = 730
@@ -166,14 +174,24 @@ class BankService:
         return None if nets is None else nets.get(adapter)
 
     def register_secrets(self) -> None:
-        """Keep the private key and every Revolut key out of logs and pages (CON-003)."""
+        """Keep the private key and every read-only key out of logs and pages (CON-003)."""
         with self._session() as session:
             app = session.bank_app(ENABLE_BANKING)
             found = session.bank_secrets()
         if app is not None:
             secrets.register(app[1])
         for key in found:
-            secrets.register(key)
+            self._hide(key)
+
+    @staticmethod
+    def _hide(key: str) -> None:
+        """A stored key is one text; with a secret, the two on a line each and the form in which
+        they are sent."""
+        parts = key.split("\n")
+        for part in parts:
+            secrets.register(part)
+        if len(parts) > 1:
+            secrets.register(b64encode(":".join(parts).encode()).decode())
 
     # ── adapters ────────────────────────────────────────────────────────────
     def _enable_banking(self) -> EnableBanking:
@@ -190,13 +208,22 @@ class BankService:
 
         return RevolutBusiness(key, self._net(REVOLUT), self._now().date())
 
+    def _trading212(self, key: str) -> Trading212:
+        from autodo.adapters.banks.trading212 import Trading212
+
+        name, _, secret = key.partition("\n")
+        return Trading212(name, secret, self._net(TRADING212), self._now().date())
+
+    def _keyed(self, adapter: str, key: str) -> RevolutBusiness | Trading212:
+        return self._trading212(key) if adapter == TRADING212 else self._revolut(key)
+
     def _source(self, connection: BankConnection) -> BankSource:
-        if connection.adapter == REVOLUT:
+        if connection.adapter in KEYED:
             with self._session() as session:
                 key = session.bank_secret(connection.id)
             if key is None:
-                raise BankRefused("the key is gone; connect Revolut Business again")
-            return self._revolut(key)
+                raise BankRefused(f"the key is gone; connect {connection.bank} again")
+            return self._keyed(connection.adapter, key)
         return self._enable_banking()
 
     # ── setting up Enable Banking (SEB-001) ─────────────────────────────────
@@ -239,8 +266,8 @@ class BankService:
 
     # ── the list of banks (CON-025) ─────────────────────────────────────────
     def choices(self) -> list[Choice]:
-        """Every bank to choose from, Revolut Business among them, by name."""
-        listed: list[Choice] = [Choice(REVOLUT_NAME, "", REVOLUT)]
+        """Every bank to choose from, those that take a key among them, by name."""
+        listed: list[Choice] = [Choice(name, "", adapter) for adapter, name in KEYED.items()]
         if self.setup().ready:
             listed += self._live_banks()
         else:
@@ -272,7 +299,7 @@ class BankService:
             return Bank(same[0].name, same[0].country)
         raise ActionRefused(f"{name} is not on the list of banks", "not_listed")
 
-    # ── connecting (SEB-002, SRB-001) ───────────────────────────────────────
+    # ── connecting (SEB-002, SRB-001, ST2-001) ───────────────────────────────────────
     def start(
         self, by: str, name: str, country: str, back: str, connection_id: int | None = None
     ) -> str:
@@ -363,27 +390,50 @@ class BankService:
             elif link.uid != a.uid:
                 session.set_bank_link_uid(link.id, a.uid)
 
-    def connect_revolut(self, by: str, key: str) -> BankConnection:
-        """A read-only key, checked by listing the accounts first (SRB-001)."""
-        key = key.strip()
-        if not key:
-            raise ActionRefused("paste the key from Revolut Business", "key_empty")
+    def connect_key(
+        self, by: str, bank: str, key: str, secret: str = "", connection_id: int | None = None
+    ) -> BankConnection:
+        """A read-only key, checked by reading the accounts first (SRB-001, ST2-001). With
+        ``connection_id`` it replaces that connection's key, for the same accounts."""
+        adapter = next((a for a, name in KEYED.items() if name == bank), None)
+        if adapter is None:
+            raise ActionRefused(f"{bank} does not take a key", "not_listed")
+        key, secret = key.strip(), secret.strip()
+        if not key or (adapter == TRADING212 and not secret):
+            raise ActionRefused(f"paste the key from {bank}", "key_empty")
+        if adapter == TRADING212:
+            key = f"{key}\n{secret}"
+        old = None if connection_id is None else self.connection(connection_id)
+        if old is not None and old.adapter != adapter:
+            raise ActionRefused("no such bank connection", "not_found")
         try:
-            accounts = self._revolut(key).accounts()
-        except BankRefused:
-            raise ActionRefused("Revolut refused the key", "key_refused") from None
+            accounts = self._keyed(adapter, key).accounts()
+        except BankRefused as exc:
+            missing = getattr(exc, "permission", None)
+            code = f"key_{missing}" if missing else "key_refused"
+            raise ActionRefused(secrets.redact(str(exc)), code) from None
         except BankError as exc:
-            raise ActionRefused(str(exc), "provider") from None
-        secrets.register(key)
+            raise ActionRefused(secrets.redact(str(exc)), "provider") from None
+        self._hide(key)
         attribution = self.instance.attribution(f"user:{by}")
         with self._session() as session:
-            connection_id = session.add_bank_connection(
-                REVOLUT, REVOLUT_NAME, "", None, key, None, attribution
-            )
-            for a in accounts:
-                session.add_bank_link(connection_id, a)
-            session.add_event(attribution, "bank", "bank.connected", {"bank": REVOLUT_NAME}, None)
-            made = session.bank_connection(connection_id)
+            if old is None:
+                made_id = session.add_bank_connection(
+                    adapter, bank, "", None, key, None, attribution
+                )
+                for a in accounts:
+                    session.add_bank_link(made_id, a)
+                code = "bank.connected"
+            else:
+                known = {(link.key, link.currency) for link in old.links}
+                if known.isdisjoint((a.key, a.currency) for a in accounts):
+                    raise ActionRefused("the key belongs to another account", "key_other")
+                made_id = old.id
+                session.set_bank_secret(made_id, key)
+                self._same_accounts(session, made_id, accounts)
+                code = "bank.key_changed"
+            session.add_event(attribution, "bank", code, {"bank": bank}, None)
+            made = session.bank_connection(made_id)
         assert made is not None  # noqa: S101 - made above
         return made
 
@@ -451,7 +501,7 @@ class BankService:
             return False
         return any(any(link.scope_id is not None for link in c.links) for c in self.connections())
 
-    # ── fetching (SEB-003, SRB-002, LED-027, LED-029) ───────────────────────
+    # ── fetching (SEB-003, SRB-002, ST2-002, LED-027, LED-029) ───────────────────────
     def fetch_all(self) -> str:
         """The nightly ``bank-fetch``: every connection whose permission has not ended."""
         done, failed, messages = 0, 0, list[str]()

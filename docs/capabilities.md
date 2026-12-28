@@ -63,6 +63,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
 | `sources/enable-banking` | SEB | living | #311 (change `bank-api-sources`) |
 | `sources/revolut-business` | SRB | living | #311 (change `bank-api-sources`) |
+| `sources/trading212` | ST2 | living | #604 (change `trading212-source`) |
 | `accounting/reconciliation` | REC | living | 7 (change `reconcile-invoices`) |
 | `accounting/vat-reporting` | VAT | living | 7 (change `vat-return`) |
 | `finance/net-worth` | NW | living | 7 (change `net-worth`) |
@@ -84,7 +85,6 @@ that picks one up confirms its path and prefix here.
 | Path | Prefix |
 |---|---|
 | `sources/triodos` | STR |
-| `sources/trading212` | ST2 |
 | `sources/peaks` | SPK |
 | `sources/pensions` | SPE |
 | `sources/manual-assets` | SMA |

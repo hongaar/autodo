@@ -1,6 +1,7 @@
-"""What the bank adapters send, and nothing else (SEB-004, SRB-003, CON-023.b).
+"""What the bank adapters send, and nothing else (SEB-004, SRB-003, ST2-003,
+CON-023.b).
 
-The network is a fake Enable Banking and a fake Revolut Business; no request leaves the test.
+The network is a fake Enable Banking, Revolut Business and Trading 212; no request leaves the test.
 """
 
 from __future__ import annotations
@@ -13,9 +14,10 @@ import pytest
 from autodo.adapters.banks.enable_banking import EnableBanking, make_key_pair, signed_token
 from autodo.adapters.banks.guard import Allowed, NotAllowed
 from autodo.adapters.banks.revolut_business import ALLOWED, HOST, RevolutBusiness
+from autodo.adapters.banks.trading212 import Trading212
 from autodo.adapters.net.onehost import Refused
-from autodo.ports.banks import BankError, BankRefused
-from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, Tx
+from autodo.ports.banks import BankError, BankRefused, BankUnreachable
+from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, FakeTrading212, Tx
 
 APP_ID = "1a2b3c4d-0000-4000-8000-000000000001"
 
@@ -105,6 +107,11 @@ def test_bank_adapters_reach_only_their_host() -> None:
     assert fake.requests == []
     assert api.host == "api.enablebanking.com"
     assert RevolutBusiness("k").host == "b2b.revolut.com"
+    broker, t212 = _trading212()
+    with t212._client() as http, pytest.raises(Refused):  # pyright: ignore[reportPrivateUsage]
+        http.get("https://other.example.net/api/v0/equity/account/summary")
+    assert broker.requests == []
+    assert t212.host == "live.trading212.com"
 
 
 def test_enable_banking_unreachable_is_a_bank_error() -> None:
@@ -146,3 +153,60 @@ def test_revolut_refused_key() -> None:
     fake, _ = _revolut()
     with pytest.raises(BankRefused, match="refused the key"):
         RevolutBusiness("wrong-key-0000", fake).accounts()
+
+
+def _trading212() -> tuple[FakeTrading212, Trading212]:
+    fake = FakeTrading212(invested="2900.123456", cash={"availableToTrade": "250.40"})
+    fake.move("DEPOSIT", "3000.00", "2026-11-01")
+    fake.payout("6.40", "2026-12-01")
+    fake.payout("-1.40", "2026-12-02")
+    return fake, Trading212(fake.key, fake.secret, fake, today=date(2026, 12, 16), wait=_never)
+
+
+def _never(seconds: float) -> None:
+    raise AssertionError(f"waited {seconds} seconds")
+
+
+@pytest.mark.spec("ST2-003.a")
+def test_trading212_only_reads() -> None:
+    fake, api = _trading212()
+    [account] = api.accounts()
+    fetched = api.fetch(account, None)
+    assert [(e.type, e.amount_minor, e.counterparty) for e in fetched.entries] == [
+        ("deposit", 300000, "Trading 212"),
+        ("dividend", 640, "Example Corp"),
+        ("dividend", -140, "Example Corp"),
+    ]
+    assert fetched.balance.amount_minor == 315052
+    assert b"2900.123456" in fetched.raw
+    with api._client() as http:  # pyright: ignore[reportPrivateUsage]
+        with pytest.raises(NotAllowed):
+            http.post("/api/v0/equity/orders/market", json={"ticker": "EXMPL", "quantity": 1})
+        with pytest.raises(NotAllowed):
+            http.get("/api/v0/equity/orders")
+    assert {(r.method, r.url.path) for r in fake.requests} == {
+        ("GET", "/api/v0/equity/account/summary"),
+        ("GET", "/api/v0/equity/history/transactions"),
+        ("GET", "/api/v0/equity/history/dividends"),
+    }
+
+
+def test_trading212_reads_an_oldest_first_history_to_its_end() -> None:
+    fake, api = _trading212()
+    [account] = api.accounts()
+    for i in range(120):
+        fake.payout("0.10", f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}")
+    fake.payouts.reverse()  # the fake lists its rows from the last one
+    fake.payouts.insert(0, fake.payouts.pop())
+    fetched = api.fetch(account, date(2026, 12, 8))
+    assert [e.amount_minor for e in fetched.entries] == [640, -140]
+
+
+def test_trading212_gives_up_when_the_limit_stays() -> None:
+    fake, _ = _trading212()
+    waited: list[float] = []
+    api = Trading212(fake.key, fake.secret, fake, wait=waited.append)
+    fake.limited = set(range(1, 1000))
+    with pytest.raises(BankUnreachable, match="wait too long"):
+        api.accounts()
+    assert sum(waited) <= 600
