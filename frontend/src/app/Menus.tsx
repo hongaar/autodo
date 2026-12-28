@@ -28,6 +28,8 @@ export function useMenu() {
     menu.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // It closes the menu only, not also the screen the menu is on (Find).
+        event.preventDefault();
         setOpen(false);
         button.current?.focus();
       }
@@ -43,10 +45,10 @@ export function useMenu() {
       const target = event.target as Node;
       if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
     };
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
     window.addEventListener("mousedown", outside);
     return () => {
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("mousedown", outside);
     };
   }, [open]);
@@ -77,8 +79,9 @@ export function Popup({
   );
 }
 
-/** The area switch (UIX-026): the area in view with its colour dot; opens All areas and the areas. */
-export function AreaSwitch() {
+/** The area switch (UIX-026): the area in view with its colour dot; opens All areas and the areas. `inField`: it starts
+ * the phone's find field, where the dot stands for the area and its name is for assistive technology. */
+export function AreaSwitch({ inField = false }: { inField?: boolean }) {
   const t = useT();
   const { shell, area, several, chooseArea, areaById, stock } = useShell();
   const { open, setOpen, button, menu, close } = useMenu();
@@ -86,7 +89,7 @@ export function AreaSwitch() {
   const current = areaById(area);
   if (!several) return null;
   return (
-    <div className={styles.switch} data-area-switch>
+    <div className={`${styles.switch} ${inField ? styles.inField : ""}`} data-area-switch>
       <button
         type="button"
         ref={button}
@@ -98,7 +101,7 @@ export function AreaSwitch() {
       >
         <span className={styles.dot} data-dot={stock} aria-hidden="true" />
         <span className="visually-hidden">{t("area.switch")}: </span>
-        {current?.name ?? t("area.all")}
+        <span className={inField ? "visually-hidden" : undefined}>{current?.name ?? t("area.all")}</span>
         <svg
           aria-hidden="true"
           width="12"

@@ -6,6 +6,7 @@
   "place.papers": "Papieren",
   "place.money": "Geld",
   "find.placeholder": "Zoek of vraag",
+  "find.placeholder.area": "Zoek in {area}, of vraag",
   "find.placeholder.mail": "Zoek in mail, of vraag",
   "find.placeholder.papers": "Zoek in papieren, of vraag",
   "find.placeholder.money": "Zoek in geld, of vraag",

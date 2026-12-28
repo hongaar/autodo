@@ -160,6 +160,19 @@ test("the phone has five tabs and the find field; Mail, Papers and Money are ico
   expect(screen.getByRole("searchbox", { name: "Find or ask" })).toBeInTheDocument();
 });
 
+test("on a phone the area switch starts the find field; with one area the magnifying glass does", async () => {
+  const several = render(<TestApp at="/" />);
+  const field = await screen.findByRole("search");
+  expect(await within(field).findByRole("button", { name: /Area/ })).toBeInTheDocument();
+  expect(field.querySelector("svg circle")).toBeNull();
+  several.unmount();
+  answerWithOneArea();
+  render(<TestApp at="/" />);
+  await waitFor(() => expect(document.documentElement.dataset.stock).toBe("mint"));
+  expect(screen.getByRole("search").querySelector("svg circle")).not.toBeNull();
+  expect(screen.getByRole("searchbox", { name: "Find or ask" })).toBeInTheDocument();
+});
+
 test("the rail on a wide screen marks the place and scopes the find field", async () => {
   setWide(true);
   render(<TestApp at="/money" />);

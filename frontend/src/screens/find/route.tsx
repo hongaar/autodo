@@ -619,7 +619,7 @@ function Find() {
 
   return (
     <section className={styles.find} aria-labelledby="find-title">
-      <div className={styles.head} data-first-line>
+      <div className={styles.head}>
         <h1 id="find-title" className={wide ? "visually-hidden" : styles.title}>
           {t("find.title")}
         </h1>

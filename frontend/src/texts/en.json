@@ -6,6 +6,7 @@
   "place.papers": "Papers",
   "place.money": "Money",
   "find.placeholder": "Find or ask",
+  "find.placeholder.area": "Find in {area}, or ask",
   "find.placeholder.mail": "Find in mail, or ask",
   "find.placeholder.papers": "Find in papers, or ask",
   "find.placeholder.money": "Find in money, or ask",

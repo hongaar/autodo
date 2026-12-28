@@ -192,7 +192,7 @@ export function Mail() {
   const counts = data?.counts;
   return (
     <section className={styles.mail}>
-      <Title first>{t("place.mail")}</Title>
+      <Title>{t("place.mail")}</Title>
       {counts && <State needs={counts.needs_you} reading={counts.for_reading} waiting={counts.waiting} />}
       <div className={styles.tabs}>
         <FilterRow<Folder>

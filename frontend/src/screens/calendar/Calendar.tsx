@@ -327,7 +327,7 @@ export function Calendar() {
   const current = openEvent ?? changing;
   return (
     <div className={`${styles.calendar} ${wide ? styles.wide : styles.phone}`} data-screen="calendar">
-      <div className={styles.top} data-first-line>
+      <div className={styles.top}>
         <Title>{t("place.calendar")}</Title>
         {wide && <WeekHead week={week} wide onWeek={(key) => go(null, key)} />}
         <div className={styles.topActions} data-top-actions>

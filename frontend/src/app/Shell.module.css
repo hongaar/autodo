@@ -1,4 +1,4 @@
-/* The phone: area switch and avatar on top, the bottom bar with five tabs and the find field. */
+/* The phone: the find field and your picture on top, the bottom bar with five tabs. */
 .phone {
   position: relative;
   display: flex;
@@ -6,43 +6,31 @@
   min-height: var(--screen);
 }
 
+/* It lies over what opens on the page (8 at most) and leaves as you scroll down (UIX-038). In use, it stays. */
 .top {
+  position: sticky;
+  z-index: 9;
+  top: 0;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px var(--gutter) 0;
+  gap: 12px;
+  padding: 12px var(--gutter) 10px;
+  background: var(--paper);
+  transition: transform var(--quick) var(--ease);
 }
 
-/* With one area there is no area switch, and your picture still sits on the right (UIX-027). */
-.top .you {
-  margin-left: auto;
+.top[data-away]:not(:focus-within) {
+  transform: translateY(-100%);
+}
+
+.top > form {
+  flex: 1;
+  min-width: 0;
 }
 
 .main {
   flex: 1;
-  padding: 12px var(--gutter) 24px;
-}
-
-/* With one area your picture shares the page's first line instead of taking a row of its own. The page says which
-   line that is with `data-first-line`; it keeps clear of the picture. */
-.oneArea .top {
-  position: absolute;
-  z-index: 10;
-  top: 0;
-  right: 0;
-}
-
-.oneArea .main {
-  padding-top: 12px;
-}
-
-.oneArea [data-first-line] {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--control);
-  margin-top: 0;
-  padding-right: calc(var(--control) + 12px);
+  padding: 6px var(--gutter) 24px;
 }
 
 /* Over the buttons that lie on a card (1), under a small menu that opens on the page (5 and up). */
@@ -52,7 +40,6 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   padding: 12px 16px;
   background: var(--bar);
   color: var(--bar-text);
@@ -89,11 +76,6 @@
   background: var(--bar-text);
   color: var(--bar);
   font-weight: 500;
-}
-
-.bar form {
-  background: var(--bar-text);
-  color: var(--bar);
 }
 
 /* Wide: the rail on the left, the find field on top of the page. */
@@ -286,6 +268,22 @@
   border: none;
   background: transparent;
   cursor: pointer;
+}
+
+/* At the start of the find field: the dot and its arrow, with a line between them and the words. */
+.inField .switchButton {
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 10px 0 14px;
+  border-radius: 14px 0 0 14px;
+}
+
+.inField::after {
+  content: "";
+  position: absolute;
+  inset: 12px 0 12px auto;
+  border-right: 1.5px solid currentColor;
+  opacity: 0.25;
 }
 
 .dot {
