@@ -7,7 +7,8 @@ class Component extends DCLogic {
       { id: 'biz', kind: 'everyday', area: 'Business', name: 'Business account', sub: 'Revolut Business · ends in 7702 · fetched today 03:10', bal: 7914.02, change: 180 },
       { id: 'sav', kind: 'savings', area: 'Household', name: 'Savings', sub: 'Fakebank · ends in 0937 · fetched today 03:10', bal: 21500, change: 300, interest: 286.4, moved: 2900 },
       { id: 'tax', kind: 'savings', area: 'Business', name: 'Tax savings', sub: 'Fakebank · no IBAN · fetched today 03:10', bal: 1284, change: 300, interest: 9.12, moved: 1200 },
-      { id: 'inv', kind: 'investments', area: 'Household', name: 'Investments', bal: 14200, change: 200, hand: true, on: '1 Dec', put: 12000, from: 'Broker Noord' },
+      { id: 'inv', kind: 'investments', area: 'Household', name: 'Investments', bal: 14200, change: 200, hand: true, on: '30 Nov', given: 14000, since: 200, put: 12000, from: 'Broker Noord' },
+      { id: 'stk', kind: 'investments', area: 'Household', name: 'Stocks', sub: 'Fakebroker · fetched today 03:10', bal: 3150.4, change: 60, put: 2800, paid: 41.2 },
       ...s.addedAcc
     ].map((a) => ({ ...a, ...(s.accEdits[a.id] || {}) })).map((a) => (a.hand ? { ...a, sub: 'By hand · value of ' + a.on } : a));
   }
@@ -32,7 +33,8 @@ class Component extends DCLogic {
       { id: 'inleg', cat: 'own', catFrom: 'hand', area: 'Household', acc: 'cur', who: 'Broker Noord', date: '1 Dec', amt: -200, state: 'none', what: 'To your investments', why: '', says: 'Monthly deposit', filed: 'Household.' },
       { id: 'spaar-in', opens: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'sav', who: 'Current account', date: '1 Dec', amt: 300, state: 'none', what: 'From your current account', why: '', says: 'Transfer', filed: 'Household.' },
       { id: 'inleg-in', opens: 'inleg', cat: 'own', catFrom: 'hand', area: 'Household', acc: 'inv', who: 'Current account', date: '1 Dec', amt: 200, state: 'none', what: 'From your current account', why: '', says: 'Monthly deposit', filed: 'Household.' },
-      { id: 'rente', cat: 'interest', catFrom: 'interest', area: 'Household', acc: 'sav', who: 'Interest', date: '30 Nov', amt: 24.8, state: 'none', what: '', why: '', says: 'Interest November', filed: 'Household.' },
+      { id: 'rente', cat: 'income', catFrom: 'interest', area: 'Household', acc: 'sav', who: 'Interest', date: '30 Nov', amt: 24.8, state: 'none', what: '', why: '', says: 'Interest November', filed: 'Household.' },
+      { id: 'dividend', cat: 'income', catFrom: 'dividend', area: 'Household', acc: 'stk', who: 'Dividend', date: '4 Dec', amt: 6.4, state: 'none', what: 'Example Fund', why: '', says: 'Dividend Example Fund', filed: 'Household.' },
       { id: 'salary', cat: 'income', catFrom: 'income', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
@@ -123,7 +125,7 @@ class Component extends DCLogic {
   /** Categories (#22): a fixed list to start, kept as data, so a new one can join (made by the AI model or by you). */
   catList(s) {
     const fixed = [['housing', 'Housing'], ['energy', 'Energy and water'], ['phone', 'Phone and internet'], ['groceries', 'Groceries'], ['eatout', 'Eating out'], ['transport', 'Transport'], ['insurance', 'Insurance'], ['health', 'Health'], ['children', 'Children'], ['shopping', 'Shopping'], ['leisure', 'Leisure'], ['taxes', 'Taxes'], ['gifts', 'Gifts and giving'], ['office', 'Office and supplies'], ['software', 'Software and services'], ['other', 'Other']];
-    return [...fixed.map(([id, name]) => ({ id, name })), { id: 'pets', name: 'Pets', isNew: true }, ...(s.added || []).map((name) => ({ id: 'my-' + name.toLowerCase(), name, isNew: true })), { id: 'income', name: 'Income', apart: true }, { id: 'interest', name: 'Interest', apart: true }, { id: 'own', name: 'Between your accounts', apart: true }];
+    return [...fixed.map(([id, name]) => ({ id, name })), { id: 'pets', name: 'Pets', isNew: true }, ...(s.added || []).map((name) => ({ id: 'my-' + name.toLowerCase(), name, isNew: true })), { id: 'income', name: 'Income', apart: true }, { id: 'own', name: 'Between your accounts', apart: true }];
   }
   catName(id, s) { const c = this.catList(s).find((x) => x.id === id); return c ? c.name : 'Not sorted yet'; }
   catOf(m, s) { return s.recat[m.id] || m.cat; }
@@ -194,7 +196,8 @@ class Component extends DCLogic {
       new: 'None of the categories fit, so I made a new one.',
       none: 'I couldn’t sort this one.',
       hand: 'It moved between your own accounts, so it is not spending. You said payments to Broker Noord go to your investments.',
-      interest: 'Money in on a savings account that you did not move there yourself. It does not count as income.',
+      interest: 'Money in on a savings account that you did not move there yourself, so it is interest. Interest is income.',
+      dividend: 'A dividend from your investments. Dividends are income.',
       own: 'It moved between your own accounts, so it is not spending.',
       income: 'Money in. It doesn’t count as going out.'
     })[open.catFrom];
@@ -271,19 +274,19 @@ class Component extends DCLogic {
   accSumVals(s, eur) {
     const a = s.acc ? this.accounts().find((x) => x.id === s.acc) : null;
     if (!a) return { accSum: false, accHand: false, hasGain: false, accSaidOn: false };
-    const inv = a.kind === 'investments', up = a.bal - (a.put || 0);
+    const inv = a.kind === 'investments' || a.hand, up = a.bal - (a.put || 0);
     return {
       accSum: true, accHand: !!a.hand, hasFigure: a.kind !== 'everyday',
       accFigure: inv ? (up < 0 ? '− ' : '+ ') + eur(Math.abs(up)) : eur(a.interest || 0),
-      accText: a.kind === 'everyday' ? '' : inv ? 'since you started. You put in ' + eur(a.put || 0) + ', and it was worth ' + eur(a.bal) + ' on ' + a.on + '.'
-        : a.hand ? 'interest this year. It held ' + eur(a.bal) + ' on ' + a.on + '.' : 'interest this year. You also moved in ' + eur(a.moved) + ' yourself.',
+      accText: a.kind === 'everyday' ? '' : inv || a.hand ? 'since you started. You put in ' + eur(a.put || 0) + '.' + (a.paid ? ' It paid out ' + eur(a.paid) + ' in dividends this year.' : '') + (a.hand ? ' You said it was worth ' + eur(a.given ?? a.bal) + ' on ' + a.on + (a.since ? ', and I added the ' + eur(a.since) + ' you moved in since.' : '.') : '')
+        : 'interest this year. You also moved in ' + eur(a.moved) + ' yourself.',
       changeAcc: () => this.openAcc('change', a), updateAcc: () => this.openAcc('value', a),
       accSaidOn: !!s.accSaid, accSaidText: s.accSaid ? s.accSaid.text : '', undoAcc: () => this.put({ ...s.accSaid.prev, accSaid: null })
     };
   }
   openAcc(mode, a) {
     const n = (x) => x == null ? '' : x.toFixed(2).replace('.', ',');
-    this.put({ accSheet: mode, accOpen: false, open: null, sub: null, closing: false, form: a ? { name: a.name, kind: a.kind, area: a.area, value: n(a.bal), put: n(a.put), from: a.from || '', on: '9 Dec 2026' } : { name: '', kind: 'savings', area: s0(this.cur().area), value: '', put: '', from: '', on: '9 Dec 2026' } });
+    this.put({ accSheet: mode, accOpen: false, open: null, sub: null, closing: false, form: a ? { name: a.name, kind: a.kind, area: a.area, value: n(a.bal), put: n(a.put), earlier: n(a.earlier), from: a.from || '', on: '9 Dec 2026' } : { name: '', kind: 'savings', area: s0(this.cur().area), value: '', put: '', from: '', on: '9 Dec 2026' } });
     function s0(x) { return x === 'Business' ? 'Business' : 'Household'; }
   }
   accSheetVals(s, eur, ink, night) {
@@ -297,17 +300,17 @@ class Component extends DCLogic {
     const hand = m === 'add' || !!(a && a.hand);
     return {
       isAcc: !!m, accTitle: m === 'add' ? 'Add an account' : m === 'value' ? 'Update the value' : 'Change this account',
-      accIntro: m === 'add' ? 'For savings or investments your bank connection doesn’t show. You tell me what they are worth, and I count them in.' : m === 'value' ? (a ? a.name : '') + ' was worth ' + (a ? eur(a.bal) : '') + ' on ' + (a ? a.on : '') + '. I keep the earlier values.' : 'The kind decides how I treat its money. Savings and investments never need papers.',
-      showNames: m === 'add' || m === 'change', showValue: m === 'add' || m === 'value', showFrom: hand && m !== 'value', showPut: hand && m !== 'value' && f.kind === 'investments',
-      fName: f.name || '', fValue: f.value || '', fPut: f.put || '', fOn: f.on || '', setName2: set('name'), setValue: set('value'), setPut: set('put'), setOn: set('on'),
+      accIntro: m === 'add' ? 'For savings or investments your bank connection doesn’t show. You tell me what they are worth, and I count them in.' : m === 'value' ? (a ? a.name : '') + ' was worth ' + (a ? eur(a.given ?? a.bal) : '') + ' on ' + (a ? a.on : '') + '. I keep the earlier values.' : 'The kind decides how I treat its money. Savings and investments never need papers.',
+      showNames: m === 'add' || m === 'change', showValue: m === 'add' || m === 'value', showFrom: hand && m !== 'value', showPut: hand && m !== 'value', showEarlier: m === 'change' && !hand && f.kind === 'investments',
+      fName: f.name || '', fValue: f.value || '', fPut: f.put || '', fEarlier: f.earlier || '', setEarlier: set('earlier'), fOn: f.on || '', setName2: set('name'), setValue: set('value'), setPut: set('put'), setOn: set('on'),
       kindPicks: [...(hand ? [] : [['everyday', 'Everyday']]), ['savings', 'Savings'], ['investments', 'Investments']].map(([id, n]) => chip('kind', id, n)),
       showArea: m === 'add', areaPicks: ['Household', 'Business'].map((n) => chip('area', n, n)),
       fromPicks: ['Broker Noord', 'Spaarbank Zuid', 'De Kleine Beer', 'Eneco'].map((n) => chip('from', n, n)),
       saveLabel: m === 'add' ? 'Add it' : 'Save',
       saveAcc: () => {
         if (m === 'add') { const id = 'my-' + (s.addedAcc.length + 1), name = (f.name || '').trim() || 'Holiday savings'; return done(name + ' is added.', { addedAcc: [...s.addedAcc, { id, name, kind: f.kind, area: f.area, bal: num(f.value), change: 0, interest: 0, moved: 0, hand: true, on, put: num(f.put), from: f.from }], acc: id }); }
-        if (m === 'value') return done(a.name + ' was worth ' + eur(num(f.value)) + ' on ' + on + '.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), bal: num(f.value), on } } });
-        done('Saved.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), name: f.name, kind: f.kind, ...(hand ? { put: num(f.put), from: f.from } : {}) } } });
+        if (m === 'value') return done(a.name + ' was worth ' + eur(num(f.value)) + ' on ' + on + '.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), bal: num(f.value), given: num(f.value), since: 0, on } } });
+        done('Saved.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), name: f.name, kind: f.kind, ...(hand ? { put: num(f.put), from: f.from } : f.kind === 'investments' ? { put: (a.put || 0) - (a.earlier || 0) + num(f.earlier), earlier: num(f.earlier) } : {}) } } });
       }
     };
   }
