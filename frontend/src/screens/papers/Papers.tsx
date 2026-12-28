@@ -406,7 +406,7 @@ function Home({ changes }: { changes: Changes }) {
   };
   return (
     <div className={styles.papers} ref={dealt}>
-      <Title first>{t("place.papers")}</Title>
+      <Title>{t("place.papers")}</Title>
       <p className={styles.summary} data-summary>
         {empty
           ? t("papers.no_papers")
@@ -463,7 +463,7 @@ function Folder({ id, changes }: { id: string; changes: Changes }) {
   const back = view?.parent ? `/papers/folders/${view.parent.id}` : "/papers";
   return (
     <div className={styles.papers} ref={dealt}>
-      <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back data-first-line>
+      <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back>
         <BackMark />
         {view?.parent?.name ?? t("papers.all_folders")}
       </Link>

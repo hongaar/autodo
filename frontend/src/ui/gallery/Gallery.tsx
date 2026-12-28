@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useT } from "../../app/i18n";
+import { AreaSwitch } from "../../app/Menus";
 import { useShell } from "../../app/shell-state";
 import type { EventLine, Week } from "../../screens/calendar/contract";
 import { Switch } from "../../screens/calendar/FeedSheet";
@@ -516,6 +517,9 @@ function Pieces({ theme }: { theme: string }) {
 
       <Label>Find or ask</Label>
       <FindField place="mail" />
+
+      <Label>Find or ask on a phone: from a second area on, the area switch starts the field</Label>
+      <FindField areas={<AreaSwitch inField />} />
 
       <Label>The steps of an answer, with the model's thinking folded</Label>
       <Steps

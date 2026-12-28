@@ -194,9 +194,12 @@ def test_on_a_phone(app: App, browser: Browser) -> None:
         # A place shown as its icon keeps its name for assistive technology only.
         assert (word["width"] <= 1) is (at > 1), name
         expect(tabs.nth(at).locator("svg")).to_have_count(1 if at > 1 else 0)
-    expect(page.get_by_role("searchbox", name="Find or ask")).to_be_visible()
     box = places.bounding_box()
     assert box is not None and box["y"] > PHONE["height"] / 2
+    field = page.get_by_role("searchbox", name="Find or ask").bounding_box()
+    menu = page.get_by_role("button", name="Your menu").bounding_box()
+    assert field and menu
+    assert field["y"] < 60 and field["x"] + field["width"] <= menu["x"]
     context.close()
 
 
@@ -214,6 +217,92 @@ def test_the_tabs_fit_a_small_phone(app: App, browser: Browser, width: int, size
         assert box["width"] >= 44 and box["height"] >= 44, box
         assert box["x"] >= 0 and box["x"] + box["width"] <= width, box
         assert tab.evaluate("a => a.scrollWidth <= a.clientWidth"), box
+    field = page.locator("[data-find-field]").bounding_box()
+    menu = page.get_by_role("button", name="Your menu").bounding_box()
+    assert field and menu
+    assert field["x"] >= 0 and field["x"] + field["width"] <= menu["x"]
+    assert menu["x"] + menu["width"] <= width
+    context.close()
+
+
+TOP_ROW = "() => document.querySelector('[data-phone-top]').getBoundingClientRect().bottom"
+
+
+@pytest.mark.spec("UIX-038.a")
+def test_the_top_row_leaves_and_comes_back(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport={"width": 390, "height": 600})
+    page = log_in(context, app.url, "/mail")
+    expect(page.locator("[data-mail-row]").first).to_be_visible()
+    # More mail than fits, whatever the site holds.
+    page.evaluate("() => { document.querySelector('[data-page]').style.minHeight = '3000px'; }")
+    top = page.evaluate(TOP_ROW)
+    assert top > 60
+    page.evaluate("() => window.scrollTo(0, 400)")
+    page.wait_for_function(f"() => ({TOP_ROW})() <= 0")
+    page.evaluate("() => window.scrollBy(0, -60)")
+    page.wait_for_function(f"(top) => ({TOP_ROW})() === top", arg=top)
+    context.close()
+
+
+@pytest.mark.spec("UIX-038.b")
+def test_the_top_row_stays_while_it_is_used(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport={"width": 390, "height": 600})
+    page = log_in(context, app.url, "/mail")
+    expect(page.locator("[data-mail-row]").first).to_be_visible()
+    page.evaluate("() => { document.querySelector('[data-page]').style.minHeight = '3000px'; }")
+    page.get_by_role("button", name="Area").click()
+    page.evaluate("() => window.scrollTo(0, 400)")
+    expect(page.locator("[data-phone-top]")).to_have_attribute("data-away", "true")
+    page.wait_for_function(SETTLED)
+    assert page.evaluate(TOP_ROW) > 60
+    expect(page.get_by_role("menuitemradio", name="Business")).to_be_in_viewport()
+    # Closed again, the row makes room.
+    page.get_by_role("heading", name="Mail", exact=True).evaluate(
+        "() => document.activeElement.blur()"
+    )
+    page.wait_for_function(f"() => ({TOP_ROW})() <= 0")
+    context.close()
+
+
+@pytest.mark.spec("UIX-039.a")
+def test_the_area_switch_starts_the_find_field(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport=PHONE)
+    page = log_in(context, app.url)
+    switch = page.locator("[data-find-field]").get_by_role("button", name="Area")
+    switch.click()
+    page.get_by_role("menuitemradio", name="Household").click()
+    expect(switch).to_have_accessible_name("Area: Household")
+    expect(switch.locator("[data-dot]")).to_have_attribute("data-dot", "mint")
+    expect(page.get_by_role("searchbox", name="Find in Household, or ask")).to_be_visible()
+    expect(page.locator("[data-find-field]")).to_contain_text("Find in Household, or ask")
+    page.get_by_role("link", name="Mail", exact=True).click()
+    expect(page.get_by_role("searchbox", name="Find in mail, or ask")).to_be_visible()
+    context.close()
+
+
+@pytest.mark.spec("SRH-022.a")
+@pytest.mark.parametrize("viewport", [PHONE, WIDE], ids=["phone", "wide"])
+def test_the_tab_key_passes_the_find_field(
+    app: App, browser: Browser, viewport: dict[str, int]
+) -> None:
+    context = new_context(browser, viewport=viewport)
+    page = log_in(context, app.url)
+    expect(page.locator("[data-screen=today]")).to_be_visible()
+    field = page.locator("[data-find-field] input")
+    for _ in range(20):
+        page.keyboard.press("Tab")
+        if field.evaluate("(it) => it === document.activeElement"):
+            break
+    expect(field).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(field).not_to_be_focused()
+    expect(page.locator("[data-screen=today]")).to_be_visible()
+    page.keyboard.press("Shift+Tab")
+    expect(field).to_be_focused()
+    page.keyboard.type("e")
+    page.wait_for_url("**/find?q=e")
+    expect(field).to_have_value("e")
+    expect(field).to_be_focused()
     context.close()
 
 
@@ -264,19 +353,6 @@ def test_your_menu_opens_inside_a_phone_screen(app: App, browser: Browser, sever
     page = log_in(context, app.url)
     expect(page.get_by_role("button", name="Area")).to_have_count(1 if several else 0)
     button = page.get_by_role("button", name="Your menu")
-    if not several:
-        for at in ("/mail", "/papers", "/money", "/calendar", "/find", "/receipt", "/"):
-            page.goto(f"{app.url}{at}")
-            first = page.locator("[data-first-line]")
-            expect(first).to_have_count(1)
-            page.wait_for_function(SETTLED)
-            line, picture = first.bounding_box(), button.bounding_box()
-            assert line and picture
-            middle = picture["y"] + picture["height"] / 2
-            assert line["y"] < middle < line["y"] + line["height"], f"{at}: beside the first line"
-            for child in first.locator("a, button").all():
-                box = child.bounding_box()
-                assert box and box["x"] + box["width"] <= picture["x"], f"{at}: clear of it"
     button.click()
     page.wait_for_function(SETTLED)
     for found in (button, page.get_by_role("menu", name="Your menu")):

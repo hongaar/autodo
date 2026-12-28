@@ -3,6 +3,7 @@ import {
   type ReactNode,
   type RefObject,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useT } from "../app/i18n";
+import { useShell } from "../app/shell-state";
 import styles from "./FindField.module.css";
 
 /** What Find does with the field while it is open: typing, Enter and Clear (SRH-017). */
@@ -69,14 +71,17 @@ export function useFindField(driver: FindDriver): Pick<Field, "text" | "setText"
 
 /**
  * The find-or-ask field (screens.md 7). Outside Find, focusing it opens Find, scoped to the place it is in
- * ("Find in mail, or ask"); in Find, the same field stays put and Find drives it.
+ * ("Find in mail, or ask"); in Find, the same field stays put and Find drives it. On a phone `areas`, the area switch,
+ * starts the field in place of the magnifying glass, and the field names the area in view where it names no place.
  */
 export function FindField({
   place,
   finding = false,
+  areas,
 }: {
   place?: "mail" | "papers" | "money";
   finding?: boolean;
+  areas?: ReactNode;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -85,7 +90,16 @@ export function FindField({
   const [own, setOwn] = useState("");
   const text = shared ? shared.text : own;
   const setText = shared ? shared.setText : setOwn;
-  const placeholder = t(place ? `find.placeholder.${place}` : "find.placeholder");
+  const { area, areaById } = useShell();
+  const inArea = areas ? areaById(area)?.name : undefined;
+  const hint = place
+    ? t(`find.placeholder.${place}`)
+    : inArea
+      ? t("find.placeholder.area", { area: inArea })
+      : t("find.placeholder");
+  // Where the whole hint does not fit, ", or ask" goes.
+  const comma = hint.lastIndexOf(",");
+  const parts = comma < 0 ? [hint] : [hint.slice(0, comma), hint.slice(comma)];
   // Focusing the field opens Find at once, with the recent chats and things to try. The field stays focused, with
   // the caret where it was. Find's Close goes back to this screen (SRH-017).
   const go = (q: string) => {
@@ -97,12 +111,26 @@ export function FindField({
       state: { from: `${location.pathname}${location.search}` },
     });
   };
+  // Someone going through the page with the Tab key passes the field: then Find opens at the first letter.
+  const byTab = useRef(false);
+  const waits = useRef(false);
+  useEffect(() => {
+    const pressed = (event: Event) => {
+      byTab.current = event instanceof KeyboardEvent && event.key === "Tab";
+    };
+    window.addEventListener("keydown", pressed, true);
+    window.addEventListener("pointerdown", pressed, true);
+    return () => {
+      window.removeEventListener("keydown", pressed, true);
+      window.removeEventListener("pointerdown", pressed, true);
+    };
+  }, []);
   // Find hands its driver over once it is open; read it when the field is used, not when it is drawn.
   const driver = () => (finding ? (shared?.driver.current ?? null) : null);
   return (
     <form
       role="search"
-      className={styles.form}
+      className={`${styles.form} ${areas ? styles.withAreas : ""}`}
       data-find-field
       onSubmit={(event) => {
         event.preventDefault();
@@ -111,41 +139,60 @@ export function FindField({
         else go(text.trim());
       }}
     >
-      <svg
-        className={styles.icon}
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      >
-        <circle cx="9" cy="9" r="5.5" />
-        <path d="M13.5 13.5 17 17" />
-      </svg>
-      <input
-        ref={(input) => {
-          if (shared) shared.input.current = input;
-        }}
-        name="q"
-        type="search"
-        className={styles.field}
-        placeholder={placeholder}
-        aria-label={finding ? t("find.field") : placeholder}
-        autoComplete="off"
-        value={text}
-        onFocus={() => {
-          if (!finding) go(text.trim());
-        }}
-        onChange={(event) => {
-          const next = event.target.value;
-          const find = driver();
-          if (find) find.change(next);
-          else setText(next);
-        }}
-      />
+      {areas ?? (
+        <svg
+          className={styles.icon}
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <circle cx="9" cy="9" r="5.5" />
+          <path d="M13.5 13.5 17 17" />
+        </svg>
+      )}
+      <span className={styles.words}>
+        {!text && (
+          <span className={styles.hint} aria-hidden="true">
+            {parts.map((part) => (
+              <span key={part}>{part}</span>
+            ))}
+          </span>
+        )}
+        <input
+          ref={(input) => {
+            if (shared) shared.input.current = input;
+          }}
+          name="q"
+          type="search"
+          className={styles.field}
+          aria-label={finding ? t("find.field") : hint}
+          autoComplete="off"
+          value={text}
+          onFocus={() => {
+            waits.current = byTab.current;
+            if (!finding && !waits.current) go(text.trim());
+          }}
+          onClick={() => {
+            if (!finding && waits.current) go(text.trim());
+            waits.current = false;
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            const find = driver();
+            if (find) find.change(next);
+            else {
+              setText(next);
+              if (waits.current) go(next.trim());
+              waits.current = false;
+            }
+          }}
+        />
+      </span>
       {finding && text && (
         <button type="button" className={styles.clear} onClick={() => driver()?.clear()}>
           {t("find.clear")}

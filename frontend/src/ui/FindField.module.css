@@ -11,7 +11,8 @@
   color: var(--ink);
 }
 
-.form:focus-within {
+/* Not when the area switch in it has focus: that shows its own. */
+.form:has(.field:focus) {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
@@ -20,9 +21,50 @@
   flex: none;
 }
 
-.field {
+/* The area switch starts the field, up to its edge. */
+.withAreas {
+  gap: 0;
+  padding-left: 0;
+}
+
+.withAreas :is(.field, .hint) {
+  padding-left: 12px;
+}
+
+.words {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+/* What the field is for, until something is typed. One line: a last part that does not fit wraps out of sight. */
+.hint {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  height: 24px;
+  margin: auto 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 24px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.hint span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
   min-height: 44px;
   padding: 0;
   border: none;
@@ -36,9 +78,9 @@
   outline: none;
 }
 
-.field::placeholder {
-  color: inherit;
-  opacity: 0.8;
+/* Find has its own Clear. */
+.field::-webkit-search-cancel-button {
+  display: none;
 }
 
 .clear {

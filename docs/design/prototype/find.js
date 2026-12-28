@@ -53,7 +53,7 @@ class Component extends DCLogic {
       ['When does the car need its inspection?', '9 Dec'], ['Is the dishwasher still under warranty?', '5 Dec'], ['What did daycare cost in November?', '3 Dec'], ['Which bills are still open?', '28 Nov'],
       ['How much VAT do I owe this quarter?', '21 Nov'], ['When did we last pay the water board?', '14 Nov']];
   }
-  cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, all: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, all: false, area: 'Everything', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); setTimeout(() => this.put({ open: null, closing: false }), 240); }
   match(q) {
@@ -88,16 +88,19 @@ class Component extends DCLogic {
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
-    const paper = night ? '#121750' : '#FFDDE4', sheet = night ? '#1C2370' : '#FFF6F7', ink = night ? '#FFDDE4' : '#1F2DBA';
+    const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' }, sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
+    const strong = { Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' };
+    const paper = night ? '#121750' : stocks[s.area], sheet = night ? '#1C2370' : sheets[s.area], ink = night ? '#FFDDE4' : '#1F2DBA';
     const href = (g) => ({ Mail: 'Mail', Papers: 'Papers', Money: 'Money' }[g] || 'Today') + ('__WIDE__' === 'yes' ? 'Wide' : '') + '.dc.html';
     const words = s.q.toLowerCase().split(/\s+/).filter(Boolean);
     const typing = words.length > 0 && !s.asked;
-    const hit = (it) => words.every((w) => (it.title + ' ' + it.hay).toLowerCase().includes(w));
+    const areaOf = (it) => (/Business|Tax savings| paid | due /.test(it.sub) ? 'Business' : 'Household');
+    const hit = (it) => (s.area === 'Everything' || areaOf(it) === s.area) && words.every((w) => (it.title + ' ' + it.hay).toLowerCase().includes(w));
     const found = typing ? this.items().filter(hit) : [];
     const groups = ['People and things', 'Mail', 'Papers', 'Money'].map((g) => {
       const all = found.filter((it) => it.g === g);
       return { name: g, isPeople: g === 'People and things', isOther: g !== 'People and things', more: all.length > 3 ? 'and ' + (all.length - 3) + ' more' : '', hasMore: all.length > 3,
-        rows: all.slice(0, 3).map((it) => ({ strip: /Business|Tax savings| paid | due /.test(it.sub) ? '#4A9DFF' : '#2FC27D', title: it.title, sub: it.sub, href: href(g), ring: s.open === it.g + it.title ? ink : 'transparent', open: () => this.put({ open: it.g + it.title, closing: false }), isOpen: s.person === it.title, label: s.person === it.title ? 'Less' : 'What I know', facts: (it.facts || []).map(([k, v]) => ({ k, v })), toggle: () => this.put({ person: s.person === it.title ? null : it.title }) })) };
+        rows: all.slice(0, 3).map((it) => ({ strip: s.area === 'Everything' ? strong[areaOf(it)] : 'transparent', title: it.title, sub: it.sub, href: href(g), ring: s.open === it.g + it.title ? ink : 'transparent', open: () => this.put({ open: it.g + it.title, closing: false }), isOpen: s.person === it.title, label: s.person === it.title ? 'Less' : 'What I know', facts: (it.facts || []).map(([k, v]) => ({ k, v })), toggle: () => this.put({ person: s.person === it.title ? null : it.title }) })) };
     }).filter((g) => g.rows.length);
     const op = s.open ? this.items().find((it) => it.g + it.title === s.open) : null;
     const known = this.answers();
@@ -121,6 +124,8 @@ class Component extends DCLogic {
     });
     return {
       paper, sheet, ink, line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)', hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
+      topScroll: (e) => this.topScroll(e), shutMenu: (e) => { e.currentTarget.closest('details').open = false; }, hint: s.area === 'Everything' ? 'Find or ask' : 'Find in ' + s.area + ', or ask',
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ longLabel: label === 'Everything' ? 'All areas' : label, strong: strong[label], weight: s.area === label ? 600 : 400, on: s.area === label, pick: () => this.put({ area: label }) })),
       q: s.q, type: (e) => this.put({ q: e.target.value, asked: null, turns: [], open: null }), key: (e) => { if (e.key === 'Enter') this.ask(this.cur().q); },
       clear: () => this.put({ q: '', asked: null, turns: [], person: null }), hasQ: s.q.length > 0,
       isEmpty: !s.q && !s.asked, isTyping: typing, groups, noHits: typing && groups.length === 0 && words.length < 2,

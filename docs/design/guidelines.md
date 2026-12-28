@@ -32,7 +32,7 @@ from Today unless something there is broken.
 its own paper colour (section 4), so you can see which one you are in without reading.
 
 The filter is small, because most people stay in "All areas": one switch that shows the current area with a
-colour dot (top left on the phone, above your name in the rail on desktop) and opens a list of three. In All
+colour dot (at the start of the find field on the phone, above your name in the rail on desktop) and opens a list of three. In All
 areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
 `#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
 lines of Put away, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
@@ -353,8 +353,9 @@ Hover never changes size or position, so nothing under the pointer moves.
 ### Layout
 - Phone first. One column, 20px gutters. The bottom bar holds five tabs (Today and Calendar as words, then
   Mail, Papers and Money as their icon: envelope, paper file, coins. The icons take the words' colour; the current
-  tab is a filled pill, where an icon also shows its yellow layer) and the find-or-ask field, with the same padding above
-  the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
+  tab is a filled pill, where an icon also shows its yellow layer). On top of the page sit the find-or-ask field and
+  your picture. That row leaves as you scroll down, comes back as soon as you scroll up, and stays while it is in use.
+  Top-level places have no "back to Today" link; only a page opened from Today
   ("Put away") has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Calendar, Mail, Papers, Money, and at the bottom the area

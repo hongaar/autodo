@@ -34,6 +34,7 @@ def QR(px):
     return f'<svg role="img" aria-label="The code to scan" width="{px}" height="{px}" viewBox="-1 -1 23 23" style="background: #fff; border-radius: 6px"><g fill="#121750">{finder(0,0)}{finder(14,0)}{finder(0,14)}{mods}</g></svg>'
 HISTJS = open("history.js").read()
 ASKJS = open("ask.js").read()
+TOPJS = open("top.js").read()
 STEPJS = open("step.js").read()
 I_HIST = 'clock-counter-clockwise'; I_WARN = 'warning'
 def histrow(var):
@@ -374,6 +375,8 @@ def page(title, body, w, h, js=None, props=None, views=None):
     js = (js or logic).replace("__STATE__", start)
     if "histVals" in js:
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + HISTJS, 1)
+    if "this.topScroll(" in js:
+        js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + TOPJS, 1)
     if "this.step(" in js:
         js = js.replace("class Component extends DCLogic {", "class Component extends DCLogic {\n" + STEPJS, 1)
     if js and "this.askVals(" in js:
@@ -411,7 +414,7 @@ def board(name, title, group, body, w, h, js=None, props=None, views=None):
     open(f"{out}/{name}.dc.html", "w").write(page(title, body, w, h, js, props, views))
     BOARDS.append({"file": f"{name}.dc.html", "title": title, "group": group, "w": w, "h": h})
 SEARCH='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>'
-def bottombar(cur=None, find='Find anything, or ask'):
+def bottombar(cur=None):
     on = 'background: {{barText}}; color: {{bar}}; border-radius: 10px; font-weight: 500'
     def it(label, href, icon=None):
         """A place: a word, or its icon, which takes the words' colour and shows its light layer when current."""
@@ -421,7 +424,7 @@ def bottombar(cur=None, find='Find anything, or ask'):
             look = f'--il: currentColor; --io: {1 if cur == label else 0}'
             return f'<a href="{href}" aria-label="{label}" {ac}style="flex: 0 0 48px; display: flex; align-items: center; justify-content: center; text-decoration: none; {look}; {st}">{ico(icon, 24)}</a>'
         return f'<a href="{href}" {ac}style="flex: 1 1 0; text-decoration: none; text-align: center; padding: 13px 0; {st}">{label}</a>'
-    return f"""<div style="padding: 14px 20px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
+    return f"""<div style="padding: 12px 20px 14px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
     <nav aria-label="Main" style="display: flex; gap: 6px; align-items: stretch; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
       {it("Today","Today.dc.html")}
       {it("Calendar","Calendar.dc.html")}
@@ -429,42 +432,63 @@ def bottombar(cur=None, find='Find anything, or ask'):
       {it("Papers","Papers.dc.html",I_PAPER)}
       {it("Money","Money.dc.html",I_MONEY)}
     </nav>
-    <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
-      {SEARCH}
-      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
-      <input type="text" placeholder="{find}" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
-    </label>
   </div>"""
 # Your picture (the drawn stand-in, as in Your profile): the rail foot and the phone's menu button (UIX-027).
 FACE='<svg aria-hidden="true" viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg>'
+CHEV='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'
+def areaitems(fg):
+    return f"""<sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+          <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: {fg}; border: 0; padding: 10px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: {{{{area.strong}}}}"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
+        </sc-for>"""
+def phonemenu():
+    """Your menu on a phone: your picture, top right, the same on every place (UIX-027)."""
+    return f"""<details style="position: relative">
+      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
+      <div class="a-in" style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 7; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+        <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
+        <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+        <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+      </div>
+    </details>"""
+def searchtop(hint=None, field=None):
+    """The top row of a phone screen (UIX-025, UIX-026): the find field with the area switch at its start, then your menu.
+    `hint` names the place; without one the field names the area in view. `field` is Find's own, live field.
+    The row scrolls away with the page and comes back on scrolling up (top.js)."""
+    look = "flex: 1 1 0; min-width: 0; min-height: 48px; box-sizing: border-box; display: flex; align-items: center; font-size: 16px"
+    words = hint or '<sc-for list="{{areas}}" as="area" hint-placeholder-count="1"><sc-if value="{{area.on}}" hint-placeholder-val="{{true}}">{{area.find}}</sc-if></sc-for>'
+    inside = field or f'<a href="Find.dc.html" style="{look}; text-decoration: none; padding-left: 12px; white-space: nowrap; overflow: hidden"><span style="opacity: .8">{words}</span></a>'
+    return f"""<div data-top style="position: sticky; top: 0; z-index: 7; padding: 12px 20px 10px; display: flex; align-items: center; gap: 12px; background: {{{{paper}}}}; transition: transform .25s cubic-bezier(.2,.7,.2,1), background-color .4s">
+      <div style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; background: {{{{sheet}}}}; border-radius: 14px; padding-right: 8px; transition: background-color .4s">
+        <details style="position: relative; flex: none">
+          <summary aria-label="Which area" style="list-style: none; cursor: pointer; padding: 0 10px 0 14px; min-height: 48px; box-sizing: border-box; display: flex; align-items: center; gap: 7px">
+            <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="1"><sc-if value="{{{{area.on}}}}" hint-placeholder-val="{{{{true}}}}"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: {{{{area.strong}}}}"></span></sc-if></sc-for>{CHEV}
+          </summary>
+          <div class="a-in" onClick="{{{{shutMenu}}}}" style="position: absolute; left: 0; top: 100%; margin-top: 6px; z-index: 6; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
+            {areaitems("{{ink}}")}
+          </div>
+        </details>
+        <span aria-hidden="true" style="flex: none; width: 1.5px; height: 24px; background: currentColor; opacity: .25"></span>
+        {inside}
+      </div>
+      {phonemenu()}
+    </div>"""
+PAGE='<div class="scroll" onScroll="{{topScroll}}" style="flex: 1 1 0; min-height: 0; overflow-y: auto; position: relative">'  # the whole page scrolls, its top row with it
 FONT="font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1"
 phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    <div style="display: flex; gap: 6px">
-      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
-        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
-      </sc-for>
-    </div>
-    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; padding: 0; overflow: hidden; display: flex">{FACE}</button>
-  </div>
-  <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
-      <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
-      <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
-      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
-    </div>
-  </sc-if>
+  {PAGE}
+    {searchtop()}
   <div style="padding: 14px 24px 0; display: flex; flex-direction: column; gap: 8px">
     <div style="{M}">Wed 9 Dec · today's report</div>
     {headline(44,6)}
     <p class="{{{{subCls}}}}" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
   </div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+  <div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
     <div style="display: flex; flex-direction: column">
       {cards(18,15)}
     </div>
     {todayevents(16,'Calendar.dc.html')}
     {prose(16,'Receipt.dc.html')}
+  </div>
   </div>
   {bottombar("Today")}
   <sc-if value="{{{{sheetOpen}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -554,24 +578,9 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
 </div>'''
 
 # ---------------------------------------------------------------- areas: a small switch, and a coloured edge on each card in All
-CHEV='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'
-def areaitems(fg):
-    return f"""<sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
-          <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: {fg}; border: 0; padding: 10px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: {{{{area.strong}}}}"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
-        </sc-for>"""
 def areaswitch(fg):
     return f"""<button onClick="{{{{toggleAreas}}}}" aria-haspopup="true" aria-expanded="{{{{areaOpen}}}}" style="background: transparent; color: {fg}; border: 0; padding: 8px 4px; min-height: 40px; display: flex; align-items: center; gap: 7px; {M}"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{areaDot}}}}"></span>{{{{areaLabel}}}}{CHEV}</button>"""
-topareaswitch = areaswitch  # Today's switch; Mail defines its own areaswitch below
-i=phone.index('    <div style="display: flex; gap: 6px">\n      <sc-for list="{{areas}}" as="area"'); j=phone.index("    </div>\n",i)+len("    </div>\n")
-qphone=phone[:i]+f"""    <div style="position: relative">
-      {areaswitch("{{ink}}")}
-      <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div class="a-in" style="position: absolute; left: -4px; top: 100%; z-index: 6; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
-        {areaitems("{{ink}}")}
-        </div>
-      </sc-if>
-    </div>
-"""+phone[j:]
+qphone=phone
 card='<div style="position: relative; background: {{sheet}}; outline: 2px solid {{card.ring}};'
 assert card in qphone and card in wide
 strip='<div style="position: relative; background: {{sheet}}; border-left: 6px solid {{card.strip}}; outline: 2px solid {{card.ring}};'
@@ -614,20 +623,6 @@ def areapick(fg, pos):
         {areaitems("{{ink}}")}
       </div>
     </details>"""
-def phonemenu():
-    """Your menu on a phone: your picture, top right, the same on every place (UIX-027)."""
-    return f"""<details style="position: relative">
-      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
-      <div class="a-in" style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 7; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
-        <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
-        <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
-        <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
-      </div>
-    </details>"""
-def chips():
-    return f"""<div style="display: flex">
-      {areapick("{{ink}}", "left: -4px; top: 100%")}
-    </div>"""
 def rail(today_href, cur='Today'):
     def item(label, href, cur):
         extra='aria-current="page" ' if cur else ''
@@ -703,18 +698,17 @@ def daylist(px):
       <a href="#" style="font-size: 16px; padding: 10px 4px">Earlier days</a>
     </div>"""
 rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    {chips()}
-    {phonemenu()}
-  </div>
+  {PAGE}
+    {searchtop()}
   <div style="padding: 6px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <a href="Today.dc.html" style="align-self: flex-start; text-decoration: none; padding: 10px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Put away</h1>
     <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
   </div>
   <div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 10px">{tabs()}{hows()}</div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
+  <div style="padding: 16px 20px 20px">
     {daylist(16)}
+  </div>
   </div>
   {bottombar()}
 </div>"""
@@ -1055,19 +1049,18 @@ def mailbar(phone=False):
       </sc-if>
       </sc-if>"""
 mphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    {chips()}
-    {phonemenu()}
-  </div>
+  {PAGE}
+    {searchtop("Find in mail, or ask")}
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Mail</h1>
     <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
   </div>
   <div style="padding: 14px 20px 0">{mailtabs()}</div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
+  <div style="padding: 16px 20px 20px">
     {maillist(16,"Receipt.dc.html")}
   </div>
-  {bottombar("Mail","Find in mail, or ask")}
+  </div>
+  {bottombar("Mail")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openSubject}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">
@@ -1323,18 +1316,17 @@ def paperbody(panel, today, head=True):
       </div>
       {historypart(panel, before=paperfix())}"""
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    {chips()}
-    {phonemenu()}
-  </div>
+  {PAGE}
+    {searchtop("Find in papers, or ask")}
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Papers</h1>
     <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
   </div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
+  <div style="padding: 16px 20px 20px">
     {papershome(16, 2)}
   </div>
-  {bottombar("Papers","Find in papers, or ask")}
+  </div>
+  {bottombar("Papers")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">
@@ -1864,14 +1856,12 @@ def nostatement(px):
       </div>
     </sc-if>"""
 yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    {chips()}
-    {phonemenu()}
-  </div>
+  {PAGE}
+    {searchtop("Find in money, or ask")}
   <div style="padding: 18px 24px 0">
     <div style="display: flex; flex-direction: column; gap: 8px"><h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1><p style="margin: 0; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p></div>
   </div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 22px">
+  <div style="padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 22px">
     {nostatement(16).replace("__PAPERS__", "Papers.dc.html")}
     <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     {sentences(16)}
@@ -1879,7 +1869,8 @@ yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {moves(16)}
     </sc-if>
   </div>
-  {bottombar("Money","Find in money, or ask")}
+  </div>
+  {bottombar("Money")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openWho}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">
@@ -2209,32 +2200,17 @@ def eventbody(head=True):
         {quiet("closeEvent","Change")}{quiet("cancelOpen","Cancel it")}{quiet("removeOpen","Remove")}
       </div>"""
 cphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
-    <div style="position: relative">
-      {topareaswitch("{{ink}}")}
-      <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-        <div class="a-in" style="position: absolute; left: -4px; top: 100%; z-index: 6; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
-        {areaitems("{{ink}}")}
-        </div>
-      </sc-if>
-    </div>
-    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; padding: 0; overflow: hidden; display: flex">{FACE}</button>
-  </div>
-  <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 7; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
-      <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
-      <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
-      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
-    </div>
-  </sc-if>
+  {PAGE}
+    {searchtop()}
   <div style="padding: 8px 20px 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
     <h1 style="margin: 0; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
     <div style="display: flex; gap: 2px; align-items: center">{feedlink(icon=True)}<button aria-label="New event" title="New event" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{PLUS}</button></div>
   </div>
   <div style="padding: 10px 12px 0">{weekhead(False)}{THIS_LINK}</div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 18px">
+  <div style="padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 18px">
     {calnotes()}
     {weeklist(16)}
+  </div>
   </div>
   {bottombar("Calendar")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -2288,6 +2264,12 @@ board("CalendarWide", "Calendar, wide", "Calendar", cwide, 1280, 860, caljs, RPR
 
 # ---------------------------------------------------------------- find or ask
 findjs=open("find.js").read()
+def livefield():
+    """Find's own field, inside the phone's top row."""
+    return f"""<input type="text" aria-label="Find or ask" autoFocus="{{{{true}}}}" value="{{{{q}}}}" onChange="{{{{type}}}}" onKeyDown="{{{{key}}}}" placeholder="{{{{hint}}}}" style="border: 0; outline: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 0 0 12px">
+      <sc-if value="{{{{hasQ}}}}" hint-placeholder-val="{{{{false}}}}">
+        <button onClick="{{{{clear}}}}" aria-label="Clear" style="flex: none; background: transparent; color: {{{{ink}}}}; border: 0; width: 40px; height: 44px; display: flex; align-items: center; justify-content: center">{X}</button>
+      </sc-if>"""
 def findfield():
     return f"""<div style="display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 16px; padding: 0 8px 0 14px; min-height: 54px; box-sizing: border-box; transition: background-color .4s">
       {SEARCH}
@@ -2451,14 +2433,17 @@ def itembody(panel):
       <a href="{{{{openHref}}}}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>{{{{openGo}}}}</span>{ARROW}</a>
       <p style="margin: 0; font-size: 15px; line-height: 1.42">This is the short version. The whole thing, with what it is linked to and where I put it, is one step further.</p>"""
 fphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
-  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center">
-    <span style="{M}">Find or ask</span>
-    <a href="Today.dc.html" style="padding: 10px 0; font-size: 16px">Close</a>
+  {PAGE}
+    {searchtop(field=livefield())}
+    <div style="padding: 2px 20px 0; display: flex; justify-content: space-between; align-items: center">
+      <span style="{M}">Find or ask</span>
+      <a href="Today.dc.html" style="padding: 10px 0; font-size: 16px">Close</a>
+    </div>
+    <div style="padding: 12px 20px 28px">
+      {findbody(16)}
+    </div>
   </div>
-  <div style="padding: 8px 20px 0">{findfield()}</div>
-  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 20px 20px 28px">
-    {findbody(16)}
-  </div>
+  {bottombar()}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">

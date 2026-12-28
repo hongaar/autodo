@@ -12,6 +12,7 @@ kit (the component page at `/gallery`) is a board too.
 - `receipt.js`: the same for the receipt (lines, put back, kind tabs).
 - `step.js`: a step of How to do it with its buttons (Today, Mail, Papers).
 - `ask.js`: the question on Today about an item, on top of its side sheet (Mail, Papers, Calendar).
+- `top.js`: a phone screen's top row (find field, areas, your menu), which leaves with the page and comes back on scrolling up.
 - `mail.js`: the same for Mail (folders, a mail opened, read it and put it away, undo).
 - `papers.js`: the same for Papers (folders, years, a paper opened, adding one).
 - `money.js`: the same for Money (the sentences, accounts, in and out, a payment opened).
