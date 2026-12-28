@@ -20,6 +20,7 @@ from autodo.core.archive.fields import CONTRACT_TYPES, contract_kind
 from autodo.core.assistant.links import ABOUT, CONFIRMED, SUBJECT_KIND, LinkType
 from autodo.core.assistant.subjects import SubjectRejected, check_name
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.categories import OWN
 from autodo.core.scopes.modules import Module
 from autodo.core.subscriptions import (
     ACTIVE,
@@ -51,6 +52,7 @@ from autodo.core.todos.rules import CREATE, LEAD_MAX
 from autodo.find import amount_text
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.scopes import Source
+from autodo.ports.statements import EVERYDAY
 from autodo.ports.subscriptions import Subscription
 from autodo.scopes import ActionRefused
 
@@ -138,7 +140,31 @@ class SubscriptionService:
         """The active subscriptions in view, the dearest per month first."""
         with self._session() as session:
             found = [s for s in session.subscriptions(scope_ids) if s.state == ACTIVE]
+            found = self._not_moves(session, found)
         return sorted(found, key=lambda s: (-per_month(s.minor, s.cadence), s.called, s.item_id))
+
+    @staticmethod
+    def _not_moves(session: SqliteSession, subs: list[Subscription]) -> list[Subscription]:
+        """Without the ones on a savings or investment account, and the ones whose every payment
+        is between the user's own accounts (SUB-020)."""
+        own = session.category_by_key(OWN)
+        everyday = {a.id for a in session.bank_accounts() if a.kind == EVERYDAY}
+        moved: dict[int, dict[tuple[str | None, str], bool]] = {}
+        for account_id in {s.account_id for s in subs if s.account_id in everyday}:
+            txs = [t for t in session.bank_transactions(account_id) if t.amount_minor < 0]
+            placed = session.placed([t.item_id for t in txs])
+            groups = moved.setdefault(account_id, {})
+            for t in txs:
+                p = placed.get(t.item_id)
+                is_own = p is not None and own is not None and p.category_id == own.id
+                key = (group_key(t.payee, t.payee_iban), t.currency)
+                groups[key] = groups.get(key, True) and is_own
+        return [
+            s
+            for s in subs
+            if s.account_id is None
+            or (s.account_id in everyday and not moved[s.account_id].get((s.key, s.currency)))
+        ]
 
     def get(self, item_id: int) -> Subscription:
         with self._session() as session:
@@ -185,7 +211,8 @@ class SubscriptionService:
 
     # ── finding (SUB-002) ───────────────────────────────────────────────────
     @staticmethod
-    def _outgoing(session: SqliteSession, account_id: int) -> list[Payment]:
+    def _outgoing(session: SqliteSession, account_id: int, moves: set[int]) -> list[Payment]:
+        """What may come back: nothing between the user's own accounts (``moves``, SUB-020)."""
         return [
             Payment(
                 t.item_id,
@@ -197,16 +224,18 @@ class SubscriptionService:
                 group_key(t.counterparty, t.counterparty_iban),
             )
             for t in session.bank_transactions(account_id)
-            if t.amount_minor < 0
+            if t.amount_minor < 0 and t.item_id not in moves
         ]
 
-    def _changes(self, session: SqliteSession, account_id: int) -> list[Subscription | None]:
+    def _changes(
+        self, session: SqliteSession, account_id: int, moves: set[int]
+    ) -> list[Subscription | None]:
         """What finding would change in an account: a new or an updated subscription each."""
         account = session.bank_account(account_id)
-        if account is None:
+        if account is None or account.kind != EVERYDAY:
             return []
         changes: list[Subscription | None] = []
-        payments = self._outgoing(session, account_id)
+        payments = self._outgoing(session, account_id, moves)
         changes.extend(self._emptied(session, account_id, payments))
         for found in find(payments):
             old = self._known(session, account_id, found)
@@ -314,9 +343,10 @@ class SubscriptionService:
     def _find(self, account_ids: Sequence[int], reason: str) -> int:
         by_scope: dict[int, list[int]] = {}
         with self._session() as session:
+            moves = self.instance.categories.between_own(session)
             for account_id in account_ids:
                 account = session.bank_account(account_id)
-                if account is not None and self._changes(session, account_id):
+                if account is not None and self._changes(session, account_id, moves):
                     by_scope.setdefault(account.scope_id, []).append(account_id)
         for scope_id, ids in sorted(by_scope.items()):
             self.instance.assistant.request(FIND, scope_id, {"accounts": ids}, reason)
@@ -327,11 +357,12 @@ class SubscriptionService:
         made: list[int] = []
         changed: list[dict[str, Any]] = []
         facts = _empty_facts()
+        moves = self.instance.categories.between_own(session)
         for account_id in [int(a) for a in call.inputs.get("accounts", [])]:
             account = session.bank_account(account_id)
-            if account is None or account.scope_id != call.scope_id:
+            if account is None or account.scope_id != call.scope_id or account.kind != EVERYDAY:
                 continue
-            payments = self._outgoing(session, account_id)
+            payments = self._outgoing(session, account_id, moves)
             for new in self._emptied(session, account_id, payments):
                 old = session.subscription(new.item_id)
                 assert old is not None  # noqa: S101 - it was just listed
@@ -481,7 +512,8 @@ class SubscriptionService:
             return False
         with self._session() as session:
             account = session.bank_account(sub.account_id)
-            payments = self._outgoing(session, sub.account_id)
+            moves = self.instance.categories.between_own(session)
+            payments = self._outgoing(session, sub.account_id, moves)
         return account is not None and is_new(payments, sub.key, sub.cadence, account.added_on)
 
     def _mark(self, sub: Subscription) -> None:

@@ -83,9 +83,11 @@ export function BankGroup({
   const reason = (c: BankConnectionRow) =>
     c.reason === "off" && c.off
       ? t("bank.reason.off", { amount: f.money(c.off) })
-      : c.reason
-        ? t(`bank.reason.${c.reason}`)
-        : undefined;
+      : c.reason === "currency" && c.other
+        ? t("bank.reason.currency", { account: c.other.account, currency: c.other.currency })
+        : c.reason
+          ? t(`bank.reason.${c.reason}`)
+          : undefined;
   const renews = (c: BankConnectionRow) =>
     c.how === "sign_in" && (c.reason === "ends" || c.reason === "ended" || c.reason === "refused");
   return (
@@ -366,7 +368,7 @@ function Setup({
   );
 }
 
-/** Why connecting failed; accounts not linked yet are linked at Enable Banking (SEB-008.a). */
+/** Why connecting failed; accounts not linked yet are linked at Enable Banking (SEB-010.a). */
 export function BankRefused({ code }: { code: string }) {
   const t = useT();
   const line = useRef<HTMLParagraphElement>(null);

@@ -20,11 +20,14 @@ from autodo.adapters.sqlite import tables as t
 from autodo.core.memory.update import ADD_RULE
 from autodo.core.net_worth import ASSET, HOLDING_KIND
 from autodo.core.objects import ObjectStore
+from autodo.ports.banks import BankAccount
 from autodo.ports.categories import Limit
 from autodo.ports.inbox import InboxState
 from autodo.ports.llm import Attempt, ServiceFields
 from autodo.ports.mail import MailboxRecord
+from autodo.ports.net_worth import Payee
 from autodo.ports.scopes import MemorySummary, Outcome
+from autodo.ports.statements import INVESTMENTS
 from autodo.ports.store import Attribution, PhoneRecord
 from tools.world import fill as fill_world
 from tools.world import load
@@ -104,6 +107,8 @@ class _Seed:
         holding = self.item(s, HOLDING_KIND, "Synthetic savings")
         s.add_holding(holding, ASSET, "EUR")
         s.add_valuation(holding, date(2026, 11, 30), 100000, None, None, NOTE, None, USER, self.at)
+        broker = Payee("name:example broker", "Example Broker")
+        s.set_hand_account(holding, INVESTMENTS, 90000, date(2026, 11, 30), [broker])
         s.set_vat_period_length(scope, "quarter", self.by)
         s.add_vat_entry(scope, "2026-Q4", "1d", 1000, 210, self.by)
         transaction = int(_first(s, t.bank_transaction.c.item_id))
@@ -120,7 +125,8 @@ class _Seed:
             "enable-banking", "Fakebank", "NL", "s-1", None, until, self.by
         )
         iban = str(_first(s, t.bank_account.c.iban))
-        s.add_bank_link(bank, "acc-1", iban, "EUR", "Current account", False, scope)
+        link = s.add_bank_link(bank, BankAccount("acc-1", iban, "EUR", "Current account"))
+        s.set_bank_link_scope(link, scope)
         row = int(_first(s, t.bank_statement.c.id))
         s.add_entry_source(transaction, row, 1)
 

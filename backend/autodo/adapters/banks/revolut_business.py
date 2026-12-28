@@ -132,7 +132,7 @@ class RevolutBusiness:
             )
         return found
 
-    def fetch(self, account: BankAccount, since: date) -> Fetched:
+    def fetch(self, account: BankAccount, since: date | None) -> Fetched:
         """The account's balance now and its completed transactions since ``since`` (SRB-002)."""
         today = self._today or datetime.now(UTC).date()
         listed = [
@@ -143,7 +143,7 @@ class RevolutBusiness:
         balance = Balance(
             _minor(listed[0].get("balance", "0"), account.currency), account.currency, today
         )
-        start = datetime.combine(since, time.min, UTC).isoformat()
+        start = datetime.combine(since or date(2015, 1, 1), time.min, UTC).isoformat()
         end = datetime.combine(today + timedelta(days=1), time.min, UTC).isoformat()
         pages: list[object] = []
         transactions: list[dict[str, Any]] = []

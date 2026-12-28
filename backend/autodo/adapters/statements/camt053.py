@@ -136,8 +136,9 @@ class _Reader:
         sid = self.text(stmt, "Id") or str(number)
         label = f"statement {sid}"
         iban = (self.text(stmt, "Acct/Id/IBAN") or "").replace(" ", "").upper()
-        if not iban:
-            raise StatementError(f"{label} has no account IBAN")
+        reference = "" if iban else self.text(stmt, "Acct/Id/Othr/Id") or ""
+        if not (iban or reference):
+            raise StatementError(f"{label} has no account number")
         ccy = (self.text(stmt, "Acct/Ccy") or "").upper()
         opening = self.balance(stmt, _OPENING, f"the opening balance of {label}", ccy)
         ccy = ccy or opening.currency
@@ -151,7 +152,20 @@ class _Reader:
             entries.append(self.entry(ntry, position, ccy))
         start = _day(self.text(stmt, "FrToDt/FrDtTm"))
         end = _day(self.text(stmt, "FrToDt/ToDtTm"))
-        return Statement(iban, ccy, sid, start, end, opening, closing, tuple(entries)), position
+        found = Statement(
+            iban,
+            ccy,
+            sid,
+            start,
+            end,
+            opening,
+            closing,
+            tuple(entries),
+            reference=reference,
+            number=reference,
+            name=self.text(stmt, "Acct/Nm") or "",
+        )
+        return found, position
 
     def entry(self, ntry: Element, position: int, ccy: str) -> Entry:
         what = f"entry {position}"

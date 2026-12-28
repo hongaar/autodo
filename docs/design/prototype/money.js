@@ -1,12 +1,16 @@
 class Component extends DCLogic {
+  /** Accounts by kind: everyday, savings or investments. `hand`: added by hand, so its value is what you gave last. */
   accounts() {
+    const s = this.cur();
     return [
-      { id: 'cur', area: 'Household', name: 'Current account', sub: 'Fakebank · ends in 4821 · fetched today 03:10', bal: 3412.18, change: 140 },
-      { id: 'sav', area: 'Household', name: 'Savings', sub: 'Fakebank · ends in 0937 · fetched today 03:10', bal: 21500, change: 300 },
-      { id: 'inv', area: 'Household', name: 'Investments', sub: 'Broker Noord · value yesterday', bal: 14200, change: 200 },
-      { id: 'biz', area: 'Business', name: 'Business account', sub: 'Revolut Business · ends in 7702 · fetched today 03:10', bal: 7914.02, change: 180 },
-      { id: 'tax', area: 'Business', name: 'Tax savings', sub: 'Fakebank · ends in 7710 · statement of 8 Dec', bal: 1284, change: 300 }
-    ];
+      { id: 'cur', kind: 'everyday', area: 'Household', name: 'Current account', sub: 'Fakebank · ends in 4821 · fetched today 03:10', bal: 3412.18, change: 140 },
+      { id: 'biz', kind: 'everyday', area: 'Business', name: 'Business account', sub: 'Revolut Business · ends in 7702 · fetched today 03:10', bal: 7914.02, change: 180 },
+      { id: 'sav', kind: 'savings', area: 'Household', name: 'Savings', sub: 'Fakebank · ends in 0937 · fetched today 03:10', bal: 21500, change: 300, interest: 286.4, moved: 2900 },
+      { id: 'tax', kind: 'savings', area: 'Business', name: 'Tax savings', sub: 'Fakebank · no IBAN · fetched today 03:10', bal: 1284, change: 300, interest: 9.12, moved: 1200 },
+      { id: 'inv', kind: 'investments', area: 'Household', name: 'Investments', bal: 14200, change: 200, hand: true, on: '30 Nov', given: 14000, since: 200, put: 12000, from: 'Broker Noord' },
+      { id: 'stk', kind: 'investments', area: 'Household', name: 'Stocks', sub: 'Fakebroker · fetched today 03:10', bal: 3150.4, change: 60, put: 2800, paid: 41.2 },
+      ...s.addedAcc
+    ].map((a) => ({ ...a, ...(s.accEdits[a.id] || {}) })).filter((a) => !a.gone).map((a) => (a.hand ? { ...a, sub: 'By hand · value of ' + a.on } : a));
   }
   moves() {
     return [
@@ -26,6 +30,11 @@ class Component extends DCLogic {
       { id: 'dier', cat: 'pets', catFrom: 'new', area: 'Household', acc: 'cur', who: 'Dierenkliniek Oost', date: '4 Dec', amt: -64.5, state: 'none', what: '', why: '', says: 'Card payment, consult and vaccination', filed: 'Household.' },
       { id: 'unsorted', cat: null, catFrom: 'none', area: 'Household', acc: 'cur', who: 'QX Services 2231', date: '2 Dec', amt: -12.5, state: 'none', what: '', why: '', says: 'Card payment, terminal QX2231', filed: 'Household.' },
       { id: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'cur', who: 'Savings', date: '1 Dec', amt: -300, state: 'none', what: 'To your savings', why: '', says: 'Transfer to account ending in 0937', filed: 'Household.' },
+      { id: 'inleg', cat: 'own', catFrom: 'hand', area: 'Household', acc: 'cur', who: 'Broker Noord', date: '1 Dec', amt: -200, state: 'none', what: 'To your investments', why: '', says: 'Monthly deposit', filed: 'Household.' },
+      { id: 'spaar-in', opens: 'spaar', cat: 'own', catFrom: 'own', area: 'Household', acc: 'sav', who: 'Current account', date: '1 Dec', amt: 300, state: 'none', what: 'From your current account', why: '', says: 'Transfer', filed: 'Household.' },
+      { id: 'inleg-in', opens: 'inleg', cat: 'own', catFrom: 'hand', area: 'Household', acc: 'inv', who: 'Current account', date: '1 Dec', amt: 200, state: 'none', what: 'From your current account', why: '', says: 'Monthly deposit', filed: 'Household.' },
+      { id: 'rente', cat: 'income', catFrom: 'interest', area: 'Household', acc: 'sav', who: 'Interest', date: '30 Nov', amt: 24.8, state: 'none', what: '', why: '', says: 'Interest November', filed: 'Household.' },
+      { id: 'dividend', cat: 'income', catFrom: 'dividend', area: 'Household', acc: 'stk', who: 'Dividend', date: '4 Dec', amt: 6.4, state: 'none', what: 'Example Fund', why: '', says: 'Dividend Example Fund', filed: 'Household.' },
       { id: 'salary', cat: 'income', catFrom: 'income', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
@@ -186,6 +195,9 @@ class Component extends DCLogic {
       ai: 'I guessed this from the name and what the bank says.',
       new: 'None of the categories fit, so I made a new one.',
       none: 'I couldn’t sort this one.',
+      hand: 'It moved between your own accounts, so it is not spending. You said payments to Broker Noord go to your investments.',
+      interest: 'Money in on a savings account that you did not move there yourself, so it is interest. Interest is income.',
+      dividend: 'A dividend from your investments. Dividends are income.',
       own: 'It moved between your own accounts, so it is not spending.',
       income: 'Money in. It doesn’t count as going out.'
     })[open.catFrom];
@@ -243,7 +255,7 @@ class Component extends DCLogic {
     if (d && d.prev) decided[m.id] = d.prev; else delete decided[m.id];
     this.put({ decided });
   }
-  cur() { return { area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, subsOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, addingCat: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, names: {}, naming: false, newName: '', said2: null, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { accEdits: {}, addedAcc: [], accSheet: null, form: {}, accSaid: null, area: 'Everything', line: null, acc: null, cat: null, catListOpen: false, subsOpen: false, limiting: false, limits: {}, recat: {}, catSaid: {}, catPicking: false, addingCat: false, newCat: '', added: [], accOpen: false, open: null, sub: null, said: {}, names: {}, naming: false, newName: '', said2: null, dates: {}, terms: {}, terming: false, answeredSub: {}, dating: false, closing: false, flip: 0, answered: {}, decided: {}, linking: false, filter: '', ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   /** Brings In and out into view once a category is picked in Where it went: only its own scroll area moves. */
@@ -257,7 +269,54 @@ class Component extends DCLogic {
       root.scrollTo({ top, behavior: 'smooth' });
     });
   }
-  close() { const c = this.cur(); if (!c.open && !c.sub) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, dating: false, terming: false, naming: false, said2: null, catPicking: false, closing: false })); }
+  close() { const c = this.cur(); if (!c.open && !c.sub && !c.accSheet) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, sub: null, accSheet: null, dating: false, terming: false, naming: false, said2: null, catPicking: false, closing: false })); }
+  /** One savings or investment account in view: what it earned or is up, and for one by hand its value. */
+  accSumVals(s, eur) {
+    const a = s.acc ? this.accounts().find((x) => x.id === s.acc) : null;
+    const said = { accSaidOn: !!s.accSaid, accSaidText: s.accSaid ? s.accSaid.text : '', undoAcc: () => this.put({ ...s.accSaid.prev, accSaid: null }) };
+    if (!a) return { accSum: !!s.accSaid, accPicked: false, accHand: false, hasFigure: false, ...said };
+    const inv = a.kind === 'investments' || a.hand, up = a.bal - (a.put || 0);
+    return {
+      accSum: true, accPicked: true, accHand: !!a.hand, hasFigure: a.kind !== 'everyday',
+      accFigure: inv ? (up < 0 ? '− ' : '+ ') + eur(Math.abs(up)) : eur(a.interest || 0),
+      accText: a.kind === 'everyday' ? '' : inv || a.hand ? 'since you started. You put in ' + eur(a.put || 0) + '.' + (a.paid ? ' It paid out ' + eur(a.paid) + ' in dividends this year.' : '') + (a.hand ? ' You said it was worth ' + eur(a.given ?? a.bal) + ' on ' + a.on + (a.since ? ', and I added the ' + eur(a.since) + ' you moved in since.' : '.') : '')
+        : 'interest this year. You also moved in ' + eur(a.moved) + ' yourself.',
+      changeAcc: () => this.openAcc('change', a), updateAcc: () => this.openAcc('value', a),
+      ...said
+    };
+  }
+  openAcc(mode, a) {
+    const n = (x) => x == null ? '' : x.toFixed(2).replace('.', ',');
+    this.put({ accSheet: mode, accOpen: false, open: null, sub: null, closing: false, form: a ? { name: a.name, kind: a.kind, area: a.area, value: n(a.bal), put: n(a.put), earlier: n(a.earlier), from: a.from || '', on: '9 Dec 2026' } : { name: '', kind: 'savings', area: s0(this.cur().area), value: '', put: '', from: '', on: '9 Dec 2026' } });
+    function s0(x) { return x === 'Business' ? 'Business' : 'Household'; }
+  }
+  accSheetVals(s, eur, ink, night) {
+    const m = s.accSheet, f = s.form || {}, a = s.acc ? this.accounts().find((x) => x.id === s.acc) : null;
+    const set = (k) => (e) => this.put({ form: { ...this.cur().form, [k]: e.target.value } });
+    const chip = (k, id, name) => { const on = f[k] === id; return { name, on, weight: on ? 700 : 500, bg: on ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', fg: on && night ? '#FFF04D' : on ? '#1F2DBA' : ink, edge: on ? 'transparent' : 'color-mix(in srgb, ' + ink + ' 45%, transparent)', pick: () => this.put({ form: { ...f, [k]: on && k === 'from' ? '' : id } }) }; };
+    const num = (x) => parseFloat(String(x || '0').replace(/\./g, '').replace(',', '.')) || 0;
+    const prev = { accEdits: s.accEdits, addedAcc: s.addedAcc, acc: s.acc };
+    const on = (f.on || '9 Dec 2026').replace(/ \d{4}$/, '');
+    const done = (text, patch) => this.put({ ...patch, accSheet: null, accSaid: { text, prev }, flip: s.flip + 1 });
+    const hand = m === 'add' || !!(a && a.hand);
+    return {
+      isAcc: !!m, accTitle: m === 'add' ? 'Add an account' : m === 'value' ? 'Update the value' : 'Change this account',
+      accIntro: m === 'add' ? 'For savings or investments your bank connection doesn’t show. You tell me what they are worth, and I count them in.' : m === 'value' ? (a ? a.name : '') + ' was worth ' + (a ? eur(a.given ?? a.bal) : '') + ' on ' + (a ? a.on : '') + '. I keep the earlier values.' : 'The kind decides how I treat its money. Savings and investments never need papers.',
+      showNames: m === 'add' || m === 'change', showValue: m === 'add' || m === 'value', showFrom: hand && m !== 'value', showPut: hand && m !== 'value', showEarlier: m === 'change' && !hand && f.kind === 'investments',
+      fName: f.name || '', fValue: f.value || '', fPut: f.put || '', fEarlier: f.earlier || '', setEarlier: set('earlier'), fOn: f.on || '', setName2: set('name'), setValue: set('value'), setPut: set('put'), setOn: set('on'),
+      kindPicks: [...(hand ? [] : [['everyday', 'Everyday']]), ['savings', 'Savings'], ['investments', 'Investments']].map(([id, n]) => chip('kind', id, n)),
+      showArea: m === 'add', areaPicks: [['Household', '#2FC27D'], ['Business', '#4A9DFF']].map(([n, strong]) => ({ ...chip('area', n, n), strong })),
+      fromPicks: ['Broker Noord', 'Spaarbank Zuid', 'De Kleine Beer', 'Eneco'].filter((n) => n === f.from || n.toLowerCase().includes((f.find || '').toLowerCase())).map((n) => chip('from', n, n)),
+      fFind: f.find || '', setFind: set('find'), showRemove: m === 'change' && hand,
+      removeAcc: () => done(a.name + ' is removed.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), gone: true } }, acc: null }),
+      saveLabel: m === 'add' ? 'Add it' : 'Save',
+      saveAcc: () => {
+        if (m === 'add') { const id = 'my-' + (s.addedAcc.length + 1), name = (f.name || '').trim() || 'Holiday savings'; return done(name + ' is added.', { addedAcc: [...s.addedAcc, { id, name, kind: f.kind, area: f.area, bal: num(f.value), change: 0, interest: 0, moved: 0, hand: true, on, put: num(f.put), from: f.from }], acc: id }); }
+        if (m === 'value') return done(a.name + ' was worth ' + eur(num(f.value)) + ' on ' + on + '.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), bal: num(f.value), given: num(f.value), since: 0, on } } });
+        done('Saved.', { accEdits: { ...s.accEdits, [a.id]: { ...(s.accEdits[a.id] || {}), name: f.name, kind: f.kind, ...(hand ? { put: num(f.put), from: f.from } : f.kind === 'investments' ? { put: (a.put || 0) - (a.earlier || 0) + num(f.earlier), earlier: num(f.earlier) } : {}) } } });
+      }
+    };
+  }
   /** The opened payment's matches: Could it be? with Confirm and Not this, and Match a paper with its picker (#246). */
   // What happened to a payment (#450): how it came in, where autodo put it and why, what it matched, what you
   // did since. A step autodo learned from you says so; one it can undo has Put it back.
@@ -333,7 +392,7 @@ class Component extends DCLogic {
     add('subs', eur(monthly), 'goes out every month on ' + subs.length + ' things that come back.', [...subs].sort((a, b) => permonth(b) - permonth(a)).map((x) => [x.who + (x.what ? ', ' + x.what.toLowerCase() : '') + (x.per === 'month' ? '' : ', ' + eur(x.amt) + ' a ' + x.per), eur(permonth(x))]));
     add('worth', eur(worth), 'is what you have all together, ' + round(change) + ' more than a month ago.', accs.map((a) => [a.name, eur(a.bal)]));
     const accName = (id) => this.accounts().find((a) => a.id === id).name;
-    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc) && (!s.cat || String(this.catOf(m, s)) === s.cat));
+    const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (s.acc ? m.acc === s.acc : !m.opens) && (!s.cat || String(this.catOf(m, s)) === s.cat));
     const found = s.open ? this.moves().find((m) => m.id === s.open) : null;
     const open = found ? this.whoOf(found, s) : null;
     const sub = s.sub ? this.named(s).find((x) => x.id === s.sub) : null;
@@ -342,11 +401,12 @@ class Component extends DCLogic {
       paper, sheet, ink, hlText: night ? '#FFF04D' : '#1F2DBA', hl: night ? '#3B45C4' : '#FFF04D', catFilterBg: s.cat ? (night ? '#3B45C4' : '#FFF04D') : 'transparent', catFilterInk: s.cat ? (night ? '#FFF04D' : '#1F2DBA') : ink, act: night ? '#FFDDE4' : '#1F2DBA', actText: night ? '#1C2370' : '#FFF6F7', iconLine: night ? '#FFF04D' : 'currentColor', iconOp: night ? '0' : '1', solidLine: night ? 'currentColor' : '#FFF04D', solidOp: night ? '1' : '0', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0', isSpent: l.id === 'spent', notSpent: l.id !== 'spent', catRows: l.id === 'spent' ? sp.spent.catRows : [] })),
       ...sp,
-      accounts: [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }, ...accs].map((a) => ({ dot: a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : '#FF6F91', name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, weight: s.acc === a.id ? 700 : 500, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, flip: s.flip + 1 }) })),
+      accGroups: [[null, [{ id: null, name: 'All accounts', sub: accs.length + ' accounts', bal: worth, area: null }]], ...[['everyday', 'Everyday'], ['savings', 'Savings'], ['investments', 'Investments']].map(([kind, title]) => [title, accs.filter((a) => a.kind === kind)])].filter(([, list]) => list.length).map(([title, list]) => ({ title, titled: !!title, total: title ? eur(list.reduce((n, a) => n + a.bal, 0)) : '', rows: list.map((a) => ({ dot: a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : '#FF6F91', name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, weight: s.acc === a.id ? 700 : 500, bg: s.acc === a.id ? paper : 'transparent', pick: () => this.put({ acc: a.id, accOpen: false, accSaid: null, flip: s.flip + 1 }) })) })),
+      addAcc: () => this.openAcc('add', null), ...this.accSumVals(s, eur), ...this.accSheetVals(s, eur, ink, night),
       accOpen: !!s.accOpen, toggleAccs: () => this.put({ accOpen: !s.accOpen, catListOpen: false }),
       accName: s.acc ? accName(s.acc) : 'All accounts', accBal: eur(s.acc ? this.accounts().find((a) => a.id === s.acc).bal : worth),
       accDot: s.acc ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[this.accounts().find((a) => a.id === s.acc).area] : '#FF6F91',
-      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; const what = f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what; return { hasWhat: !!what, cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: this.whoOf(m, s).who, date: m.date, what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.id, sub: null, closing: false, linking: false, filter: '', catPicking: false }),
+      moves: moves.map((m) => { const f = this.fate(m, s); const d = s.decided[m.id]; const one = f.maybe.length === 1 ? this.papers().find((x) => x.id === f.maybe[0]) : null; const what = f.state === 'maybe' ? (one ? 'Could be: ' + one.short : f.maybe.length + ' papers could fit') : f.what; return { hasWhat: !!what, cat: this.catName(this.catOf(m, s), s), strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), who: this.whoOf(m, s).who, date: m.date, what, amt: eur(m.amt, true), weight: m.amt > 0 ? 600 : 400, needs: m.state === 'needs' || f.state === 'maybe', matched: f.state === 'matched', ring: s.open === m.id ? ink : 'transparent', open: () => this.put({ open: m.opens || m.id, sub: null, accSheet: null, closing: false, linking: false, filter: '', catPicking: false }),
         hasOne: !!one && (!d || d.kind === 'dismissed'), confirmOne: () => one && this.decide(m, 'confirmed', one.id), notOne: () => one && this.decide(m, 'dismissed', one.id),
         hasDone: !!d, doneWord: d ? ({ confirmed: 'Matched', linked: 'Linked', dismissed: 'Noted' })[d.kind] : '', doneSaid: d ? d.said : '', undoRow: () => this.undo(m) }; }),
       subRows: subs.map((x) => ({ strip: (s.area === 'Everything' ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[x.area] : 'transparent'), who: x.who, what: x.what, when: ({ month: 'every month', quarter: 'every quarter', year: 'every year' })[x.per] + ' · next ' + x.next, amt: eur(x.amt), tag: x.isNew ? 'New' : x.was ? 'Went up' : (x.cancel && x.per !== 'month') ? 'Cancel by ' + x.cancel.replace(/ \d{4}$/, '') : x.contract ? (x.contract.fixed ? 'Fixed until ' + x.contract.fixed.replace(/ \d{4}$/, '') : 'Runs on monthly') : '', hasTag: !!(x.isNew || x.was || (x.cancel && x.per !== 'month') || x.contract), ring: s.sub === x.id ? ink : 'transparent', open: () => this.put({ sub: x.id, open: null, closing: false, dating: false, terming: false, naming: false, said2: null }) })),

@@ -41,7 +41,16 @@ You chose accounts at your bank, but I say I got none. They are then most likely
 yet: Enable Banking leaves out every account you did not link there. Open your application at
 [Enable Banking](https://enablebanking.com/cp/), link the accounts, and connect the bank here again.
 
-I can only read accounts that have an IBAN. When none of them has one, I say so and connect nothing.
+## Savings and investments {#savings}
+
+I read savings accounts and pots your bank passes on, also when they have no IBAN. Many banks leave out savings
+accounts, and none passes on investments. Add those yourself: in **Money**, open the list of accounts and press
+**Add an account**. Tell me what it is worth and which payments go there. I then count it in, and treat those
+payments as moves between your own accounts, not as spending.
+
+Update the value whenever you like with **Update the value**. I never ask for it.
+
+If I took a savings account for an everyday one, choose it in the same list and press **Change this account**.
 
 ## Revolut Business {#revolut}
 

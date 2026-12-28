@@ -1,23 +1,11 @@
-import {
-  Fragment,
-  type RefObject,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { client } from "../../app/api";
-import { LanguageContext, useT } from "../../app/i18n";
+import { useT } from "../../app/i18n";
 import { Popup, useMenu } from "../../app/Menus";
 import { placePath } from "../../app/places";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { AreaMark } from "../../ui/AreaMark";
 import { Button, OpenLink } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Icon } from "../../ui/Icon";
@@ -33,82 +21,25 @@ import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
-import {
-  type Account,
-  type Money as Amount,
-  type CategoryRef,
-  type Choice,
-  type Endpoints,
-  endpoints,
-  type Maybe,
-  type PaymentDetail,
-  type PaymentRow,
-  type Payments,
-  type Plan,
-  type PlanContract,
-  type PlanDetail,
-  type Sentence,
-  type Spent,
-  type SpentLine,
+import { AccountPicker, AccountSheet, AccountView, type Asked, accountName, type Said } from "./Accounts";
+import type {
+  Account,
+  Money as Amount,
+  CategoryRef,
+  Choice,
+  Maybe,
+  PaymentDetail,
+  PaymentRow,
+  Payments,
+  Plan,
+  PlanContract,
+  PlanDetail,
+  Sentence,
+  Spent,
+  SpentLine,
 } from "./contract";
+import { api, typedMinor, useFormat } from "./format";
 import styles from "./Money.module.css";
-
-const api = client<Endpoints>(endpoints);
-
-/** Minor units as decimal text, without floats (P10): `-14210` in EUR is `"-142.10"`. */
-export function decimal(minor: number, digits: number): string {
-  const sign = minor < 0 ? "-" : "";
-  const text = String(Math.abs(minor)).padStart(digits + 1, "0");
-  return digits ? `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}` : `${sign}${text}`;
-}
-
-function useFormat() {
-  const language = useContext(LanguageContext);
-  return useMemo(() => {
-    const amount = (m: Amount, signed = false) => {
-      const format = new Intl.NumberFormat(language, {
-        style: "currency",
-        currency: m.currency,
-        signDisplay: signed ? "exceptZero" : "auto",
-      });
-      const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-      // A decimal string keeps every cent exact; Intl formats strings as decimals.
-      return format.format(decimal(m.minor, digits) as unknown as number);
-    };
-    const day = (iso: string, long = false) =>
-      new Intl.DateTimeFormat(language, {
-        day: "numeric",
-        month: long ? "long" : "short",
-        year: long ? "numeric" : undefined,
-        timeZone: "UTC",
-      }).format(new Date(`${iso}T00:00:00Z`));
-    /** The day of a moment, such as the last fetch, in the reader's own time zone. */
-    const dayOf = (moment: string) =>
-      new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(moment));
-    /** A rounded figure without cents, for what is usual and for limits. */
-    const whole = (m: Amount) => {
-      const format = new Intl.NumberFormat(language, {
-        style: "currency",
-        currency: m.currency,
-        maximumFractionDigits: 0,
-        minimumFractionDigits: 0,
-      });
-      const digits =
-        new Intl.NumberFormat(language, { style: "currency", currency: m.currency }).resolvedOptions()
-          .maximumFractionDigits ?? 2;
-      const unit = 10 ** digits;
-      return format.format(Math.round(m.minor / unit));
-    };
-    /** The day alone ("3 January"), or the month alone ("January"). */
-    const date = (iso: string, only?: "month") =>
-      new Intl.DateTimeFormat(language, {
-        day: only ? undefined : "numeric",
-        month: "long",
-        timeZone: "UTC",
-      }).format(new Date(`${iso}T00:00:00Z`));
-    return { amount, day, dayOf, whole, date };
-  }, [language]);
-}
 
 function sentenceText(s: Sentence, t: ReturnType<typeof useT>, f: ReturnType<typeof useFormat>): string {
   if (s.kind === "vat") return t("money.vat", { day: s.due ? f.day(s.due, true) : "" });
@@ -256,8 +187,8 @@ function Line({ sentence, accounts }: { sentence: Sentence; accounts: Account[] 
   const empty = (sentence.kind === "to_pay" || sentence.kind === "owed") && sentence.behind.length === 0;
   const name = (id: string | null, text: string) => {
     const found = accounts.find((a) => a.id === id);
-    if (found?.kind === "holding" && found.name) return found.name;
-    return id?.startsWith("bank:") || found?.kind === "bank" ? t("money.account", { number: text }) : text;
+    if (found) return accountName(found, t);
+    return id?.startsWith("bank:") ? t("money.account", { number: text }) : text;
   };
   if (empty) {
     return (
@@ -286,103 +217,6 @@ function Line({ sentence, accounts }: { sentence: Sentence; accounts: Account[] 
             </li>
           ))}
         </ul>
-      )}
-    </div>
-  );
-}
-
-function accountName(a: Account | undefined, t: ReturnType<typeof useT>): string {
-  if (!a) return "";
-  return a.kind === "holding" && a.name ? a.name : t("money.account", { number: a.number ?? "" });
-}
-
-/** Which account In and out shows: a pill on its heading line, not a card, with every account and its
- * balance in its list (LED-022). */
-export function AccountPicker({
-  accounts,
-  chosen,
-  onChoose,
-}: {
-  accounts: Account[];
-  chosen: string | null;
-  onChoose: (id: string | null) => void;
-}) {
-  const t = useT();
-  const f = useFormat();
-  const shell = useShell();
-  const { open, setOpen, button, menu, close } = useMenu();
-  const id = useId();
-  const banks = accounts.filter((a) => a.kind === "bank");
-  const current = banks.find((a) => a.id === chosen);
-  const total = (list: Account[]) => {
-    const [first] = list;
-    if (!first?.balance) return null;
-    const same = list.filter((a) => a.balance?.currency === first.balance?.currency);
-    return {
-      minor: same.reduce((sum, a) => sum + (a.balance?.minor ?? 0), 0),
-      currency: first.balance.currency,
-    };
-  };
-  const stock = (a: Account | undefined) => (a ? (shell.areaById(a.area)?.stock ?? "pink") : "pink");
-  const shown = current ? current.balance : total(banks);
-  if (banks.length === 0) return null;
-  const choices: (Account | undefined)[] = [undefined, ...banks];
-  return (
-    <div className={styles.picker} data-account-picker>
-      <button
-        type="button"
-        ref={button}
-        className={styles.pill}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        aria-label={`${t("money.accounts")}: ${current ? accountName(current, t) : t("money.all_accounts")}${shown ? `, ${f.amount(shown)}` : ""}`}
-        onClick={() => setOpen(!open)}
-      >
-        <AreaMark stock={stock(current)} />
-        <span>{current ? accountName(current, t) : t("money.all_accounts")}</span>
-        {shown && <span className={styles.pillAmount}>{f.amount(shown)}</span>}
-        <Icon name="caret-down" size={16} />
-      </button>
-      {open && (
-        <Popup id={id} label={t("money.accounts")} menu={menu} className={styles.accountMenu}>
-          {choices.map((a) => {
-            const on = (a?.id ?? null) === chosen;
-            const balance = a ? a.balance : total(banks);
-            return (
-              <button
-                key={a?.id ?? "all"}
-                type="button"
-                role="menuitemradio"
-                aria-checked={on}
-                className={styles.accountItem}
-                data-account={a?.id ?? "all"}
-                onClick={() => {
-                  onChoose(a?.id ?? null);
-                  close();
-                }}
-              >
-                <AreaMark stock={stock(a)} />
-                <span className={styles.accountText}>
-                  <span className={styles.who}>{a ? accountName(a, t) : t("money.all_accounts")}</span>
-                  <span className={styles.small}>
-                    {a
-                      ? a.fetched_from
-                        ? t("money.fetched", {
-                            bank: a.fetched_from,
-                            when: a.fetched_at ? f.dayOf(a.fetched_at) : t("money.not_yet"),
-                          })
-                        : a.on
-                          ? t("money.on_day", { day: f.day(a.on) })
-                          : t("money.no_balance")
-                      : t("money.accounts.count", { count: banks.length })}
-                  </span>
-                </span>
-                <span className={styles.amount}>{balance ? f.amount(balance) : ""}</span>
-              </button>
-            );
-          })}
-        </Popup>
       )}
     </div>
   );
@@ -454,14 +288,6 @@ export function CategoryFilter({
       )}
     </div>
   );
-}
-
-/** Minor units from what was typed: `450`, `450,50` or `450.5`; `undefined` when it is not an amount. */
-export function typedMinor(text: string, digits = 2): number | undefined {
-  const found = /^\s*(\d{1,9})(?:[.,](\d{1,2}))?\s*$/.exec(text);
-  if (!found) return undefined;
-  const cents = (found[2] ?? "").padEnd(digits, "0").slice(0, digits);
-  return Number(found[1]) * 10 ** digits + (cents ? Number(cents) : 0);
 }
 
 /** One category in view: what went out on it, what is usual, its limit, and setting one (BUD-002, BUD-004). */
@@ -778,6 +604,9 @@ function InAndOut({
   onChanged,
   place,
   matches,
+  said,
+  onUndo,
+  onAsk,
 }: {
   first: Payments;
   area: number | null;
@@ -792,6 +621,10 @@ function InAndOut({
   onChanged: () => unknown;
   place: RefObject<HTMLElement | null>;
   matches: Matches;
+  /** What was last done to an account, with its Undo. */
+  said: Said | undefined;
+  onUndo: () => unknown;
+  onAsk: (what: Asked) => void;
 }) {
   const t = useT();
   const [pages, setPages] = useState<Payments[]>([]);
@@ -816,8 +649,8 @@ function InAndOut({
   };
   const chosen = accounts.find((a) => a.id === account);
   const title = chosen
-    ? chosen.kind === "holding"
-      ? t("money.in_and_out.holding", { name: chosen.name ?? "" })
+    ? chosen.name
+      ? t("money.in_and_out.holding", { name: chosen.name })
       : t("money.in_and_out.account", { number: chosen.number ?? "" })
     : t("money.in_and_out");
   return (
@@ -832,8 +665,10 @@ function InAndOut({
           </span>
           <CategoryFilter spent={spent} chosen={category} onChoose={onCategory} />
         </span>
-        <AccountPicker accounts={accounts} chosen={account} onChoose={onChoose} />
+        <AccountPicker accounts={accounts} chosen={account} onChoose={onChoose} onAdd={() => onAsk("add")} />
       </div>
+      {said && <DoneLine stamp={said.stamp} text={said.text} onUndo={() => onUndo()} />}
+      {chosen && <AccountView account={chosen} onAsk={onAsk} />}
       {line && (
         <>
           <button
@@ -1364,7 +1199,9 @@ function PlanSheet({
       ? t("money.plan.why.up", { who: row.who, from: f.amount(p.previous), to: amount, per })
       : row.tag === "new"
         ? t("money.plan.why.new", { who: row.who, amount, per, since })
-        : t("money.plan.why", { who: row.who, amount, per, since, number: p.account });
+        : p.account_name
+          ? t("money.plan.why.named", { who: row.who, amount, per, since, name: p.account_name })
+          : t("money.plan.why", { who: row.who, amount, per, since, number: p.account });
   const opened = asks.openedCard("subscription", onClose);
   if (opened) return opened;
   const rename = (name: string) =>
@@ -1565,7 +1402,7 @@ function Payment({
             : t(`money.why.${row.state}`);
   const facts: [string, string][] = [
     [t("money.bank.day"), f.day(p.bank.booked, true)],
-    [t("money.bank.account"), t("money.account", { number: p.bank.account })],
+    [t("money.bank.account"), p.bank.account_name ?? t("money.account", { number: p.bank.account })],
     [
       t(row.amount.minor > 0 ? "money.bank.from" : "money.bank.to"),
       p.bank.counterparty ?? t("money.unknown"),
@@ -1826,10 +1663,14 @@ function Money() {
   const [seen, setSeen] = useState(shell.area);
   const moves = useRef<HTMLElement>(null);
   const [scroll, setScroll] = useState(0);
+  const [asked, setAsked] = useState<Asked>();
+  const [said, setSaid] = useState<Said>();
   if (seen !== shell.area) {
     setSeen(shell.area);
     setAccount(null);
     setCategory(null);
+    setAsked(undefined);
+    setSaid(undefined);
   }
   useEffect(() => {
     if (scroll) moves.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -1838,6 +1679,18 @@ function Money() {
   const close = useCallback(() => navigate("/money"), [navigate]);
   const matches = useMatches();
   const data = home.data;
+  const chosen = data?.accounts.find((a) => a.id === account);
+  const ask = (what: Asked) => {
+    if (opened) navigate("/money");
+    setAsked(what);
+  };
+  const undoAccount = async () => {
+    if (!said) return;
+    await api.call("money.undo", { body: { undo: said.undo } });
+    if (said.back !== undefined) setAccount(said.back);
+    setSaid(undefined);
+    await home.reload();
+  };
   return (
     <div className={styles.money}>
       <div className={styles.list}>
@@ -1895,15 +1748,37 @@ function Money() {
               spent={data.spent}
               open={payment}
               onOpen={(id) => navigate(`/money/${id}`)}
-              onChoose={setAccount}
+              onChoose={(id) => {
+                setAccount(id);
+                setSaid(undefined);
+              }}
               onCategory={setCategory}
               onChanged={home.reload}
               place={moves}
               matches={matches}
+              said={said}
+              onUndo={undoAccount}
+              onAsk={ask}
             />
           </>
         )}
       </div>
+      {asked && !opened && data && (asked === "add" || chosen) && (
+        <AccountSheet
+          key={asked}
+          asked={asked}
+          account={asked === "add" ? undefined : chosen}
+          accounts={data.accounts}
+          inArea={shell.area ?? (chosen ?? data.accounts.find((a) => a.account_kind === "everyday"))?.area}
+          onClose={() => setAsked(undefined)}
+          onDone={async (done, next) => {
+            await home.reload();
+            setSaid(done);
+            setAccount(next);
+            setAsked(undefined);
+          }}
+        />
+      )}
       {payment && (
         <Payment key={payment} id={payment} onClose={close} matches={matches} onChanged={home.reload} />
       )}

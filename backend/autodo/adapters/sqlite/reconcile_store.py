@@ -12,6 +12,7 @@ from sqlalchemy.orm import aliased
 from autodo.adapters.sqlite import tables as t
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.reconciliation import PAYABLE, PAYS, Doc, Tx
+from autodo.ports.statements import EVERYDAY
 from autodo.ports.store import Attribution
 
 if TYPE_CHECKING:
@@ -100,9 +101,11 @@ class ReconcileStoreMixin:
         rows = self.c.execute(
             select(t.bank_transaction, t.item.c.scope_id)
             .join(t.item, t.item.c.id == x.item_id)
+            .join(t.bank_account, t.bank_account.c.id == x.account_id)
             .where(
                 t.item.c.deleted_at.is_(None),
                 t.item.c.scope_id == scope_id,
+                t.bank_account.c.kind == EVERYDAY,  # REC-010
                 x.amount_minor.in_(signed),
                 ~_paying(x.item_id),
             )

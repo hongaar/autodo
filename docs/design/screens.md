@@ -218,6 +218,15 @@ It is a child of Today, not a place.
   name", "Not a subscription" and "It has stopped" ("I can't cancel anything for you"), and What happened (its area, when it was found). Each answer leaves a line with Undo.
   Another name shows everywhere, also on its payments; its sheet then says "Paid to <the bank's name>".
 - Under the title: "I can only look. I can't pay or move money." "In and out" has an account picker on its heading line: a pill (not a card) with "All accounts" or one account and its balance; its list shows each account with its area dot and balance, and picking one narrows the payments.
+- The list groups the accounts as Everyday, Savings and Investments, leaves out a group with nothing in it, and
+  ends with "Add an account". A savings account shows its interest this year in its summary. An investment account
+  shows how much it is up or down "since you started", what you put in and what it paid out in dividends. A move
+  between two of your own accounts is listed once.
+- "Add an account" is for savings or investments no bank connection shows: Name, Kind, Area (edged pills with the
+  area's colour square), Worth and On, What you put in so far, and "Which payments go there?" with the names you
+  paid. Such an account has "Update the value", "Change this account" and, in that sheet, "Remove this account".
+  An account from a bank has only "Change this account", with its name and kind. Each leaves a line with Undo.
+  autodo never asks for a new value.
 - Beside "In and out" a round filter button (funnel icon) lists "Every category", this month's categories
   with their amounts and last "Not sorted yet". It is always there, also before anything went out. A chosen category shows as a highlighted chip with × under the heading, with what went out
   on it this month, what is usual, its limit, and "Set a monthly limit" or "Change the limit" (an amount per
@@ -245,7 +254,7 @@ It is a child of Today, not a place.
 - The account menu says where each account's payments come from: "Fakebank, fetched 9 December" or its latest
   statement file.
 - No charts. Nothing on this screen reaches the bank: it changes only which papers a payment pays, its category,
-  the limits, and what you say about a subscription.
+  your accounts' names, kinds and values, the limits, and what you say about a subscription.
 
 ## 7. Find or ask
 ![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)
@@ -372,7 +381,7 @@ sections are a plain menu on the left.
   key; the one-time setup with its public key comes only before the first such bank. Then "Which area is each
   account for?": the area buttons with their colour, and "Leave out", per account; a business account says the
   free use counts as a trial there. When no account came back, nothing is connected and a line says why: link the
-  accounts at Enable Banking first (with "Open Enable Banking"), or none has an IBAN.
+  accounts at Enable Banking first (with "Open Enable Banking").
 
 **Areas**
 - One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and

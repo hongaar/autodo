@@ -142,9 +142,11 @@ export interface BankConnectionRow {
   /** When the permission at the bank ends; ``None`` for a key. */
   until: string | null;
   state: "fine" | "needs_you" | "ended";
-  reason: "off" | "refused" | "unreachable" | "failed" | "ends" | "ended" | null;
+  reason: "off" | "currency" | "refused" | "unreachable" | "failed" | "ends" | "ended" | null;
   /** How far a fetch was off the bank's balance, for ``off``. */
   off: Money | null;
+  /** What a fetch held in another currency, for ``currency``. */
+  other: OtherCurrency | null;
 }
 
 export interface BankKey {
@@ -629,6 +631,12 @@ export interface OlderCount {
   count: number;
   /** Bytes, all mailboxes together. */
   size: number;
+}
+
+/** An account whose fetch held a payment in another currency (LED-035). */
+export interface OtherCurrency {
+  account: string;
+  currency: string;
 }
 
 /** Another autodo's data in a cloud account (SHR-014), by its login names. */
