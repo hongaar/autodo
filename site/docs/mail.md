@@ -65,9 +65,11 @@ say so.
 
 ## Tidy this mailbox {#tidy}
 
-With **Tidy this mailbox** on, mail that doesn't need you moves out of your inbox, with a label. Everything
-I do there can be put back under **Put away**. It stays off until you turn it on, and needs a folder for that mail
-on the server: the archive, unless you name another one in the mailbox's settings.
+With **Tidy this mailbox** on, your inbox holds what isn't dealt with yet, and the archive holds what is.
+Newsletters and other mail you don't need go to the archive at once, with the label Noise. Everything else gets a
+label and stays in your inbox until you put it away in autodo, or finish its last todo. Then I mark it read and move
+it to the archive. Everything I do there can be put back under **Put away**. It stays off until you
+turn it on, and needs a folder for that mail on the server: the archive, unless you name another one in the mailbox's settings.
 
 ## When it doesn't work {#problems}
 

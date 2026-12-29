@@ -69,7 +69,7 @@ from autodo.core.todos.rules import (
 from autodo.core.tuning import joined
 from autodo.events import Source
 from autodo.ports.archive import Document
-from autodo.ports.assistant import Action, State
+from autodo.ports.assistant import ASSISTANT, Action, State
 from autodo.ports.mail import (
     CertificateInfo,
     CertificateNotTrusted,
@@ -86,6 +86,7 @@ from autodo.ports.mail import (
     MessageNotFound,
     NewMail,
     Triage,
+    Unreachable,
     Wait,
     WaitingAction,
     WriteAllowed,
@@ -94,6 +95,7 @@ from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.store import Facts
 from autodo.ports.todos import Todo, TodoState
 from autodo.scopes import LOW_CONFIDENCE, UNKNOWN_SCOPE
+from autodo.scopes import ActionRefused as UndoRefused
 from autodo.tuning import Entry, Sorted
 
 if TYPE_CHECKING:
@@ -103,6 +105,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 SWEEP_JOB = "mail-sweep"
 ACTOR = f"job:{SWEEP_JOB}"
+NOT_FOUND = str(MessageNotFound())
 NOT_HERE = "not reachable here"
 PAGE = 50
 DESCRIPTION = (
@@ -393,8 +396,6 @@ class MailService:
                     tidy.label_mode,
                     tidy.label_prefix,
                     tidy.completed_folder,
-                    tidy.folder_prefix,
-                    tidy.noise_folder,
                 )
             except Rejected as exc:
                 raise ActionRefused(str(exc)) from None
@@ -1055,7 +1056,11 @@ class MailService:
         return sum(1 for r in rows if r.folder is None and r.at >= since)
 
     def put_away(self, by: str, item_id: int) -> None:
-        """Read it, put it away: local to autodo, nothing goes to the mailbox (MTR-023, D3)."""
+        """Read it, put it away; its mailbox follows (MTR-023, MTR-063)."""
+        self._put_away(by, item_id)
+        self._inbox_follows([item_id])
+
+    def _put_away(self, by: str, item_id: int) -> None:
         found = self.shelved(item_id)
         if found.folder == sh.NEEDS_YOU:
             raise ShelfRefused("has_card")
@@ -1072,21 +1077,125 @@ class MailService:
         done: list[int] = []
         for item_id in dict.fromkeys(item_ids):
             try:
-                self.put_away(by, item_id)
+                self._put_away(by, item_id)
             except ActionRefused:
                 continue
             done.append(item_id)
+        self._inbox_follows(done)
         return done
 
     def take_back(self, by: str, item_id: int) -> None:
-        """Undo putting a mail away (MTR-023)."""
+        """Undo putting a mail away, in its mailbox too (MTR-023, MTR-063)."""
         mail = self._record(item_id)
         with self._session() as session:
             was = session.take_mail_back(item_id)
         if was:
+            try:
+                self._inbox_back(by, item_id)
+            except UndoRefused:
+                log.info("mail %s goes back to its inbox at the next check", item_id)
             self._audit(
                 by, "mail-taken-back", "mail.taken_back", {"title": mail.subject}, str(item_id)
             )
+
+    # ── the mailbox follows (MTR-063, MTR-064) ─────────────────────────────
+    def _inbox_follows(self, item_ids: list[int]) -> None:
+        """Move mail just put away out of its inbox. What fails here waits for the next check."""
+        wanted = set(item_ids)
+        for c in self.connections():
+            if not (c.tidy and self.here(c)):
+                continue
+            with self._session() as session:
+                due = [d for d in session.left_in_inbox(c.id) if d[0] in wanted]
+            if not due:
+                continue
+            run = _Run(c)
+            try:
+                with self.source.connect(c.settings()) as conn:
+                    run.caps = conn.capabilities()
+                with self._writing():
+                    for item_id, by in due:
+                        self._leave_inbox(run, item_id, by)
+            except MailError:
+                log.info("mail put away in %s moves at the next check", c.name)
+
+    def _catch_up(self, run: _Run) -> None:
+        """Mail put away or taken back while the server was away moves now. A refusal is said
+        once (MBX-008)."""
+        with self._session() as session:
+            due = session.left_in_inbox(run.connection.id)
+            back = session.left_out_of_inbox(run.connection.id)
+        for item_id, actor in back:
+            try:
+                self._inbox_back(actor.removeprefix("user:"), item_id)
+            except UndoRefused as exc:
+                run.failed += 1
+                run.errors.append(str(exc))
+                self._followed(item_id, False)
+        for item_id, by in due:
+            try:
+                self._leave_inbox(run, item_id, by)
+            except Unreachable:
+                return
+            except MailError as exc:
+                run.failed += 1
+                run.errors.append(str(exc))
+                self._followed(item_id, True)
+
+    def _leave_inbox(self, run: _Run, item_id: int, by: str) -> None:
+        """Mark a mail put away read and move it, as the user who put it away."""
+        assistant = self.instance.assistant
+        with self._session() as session:
+            found = session.triage(item_id)
+            ids = session.mail_action_ids(item_id)
+        if found is None:
+            return
+        for action in (assistant.action(i) for i in ids):
+            if action.state is State.PROPOSED and action.tool in (tr.MARK_READ, tr.MOVE):
+                assistant.dismiss(by, action.id)
+        scope_id = self.instance.scopes.item(item_id).scope_id
+        move = {"mail": item_id, "to": tr.COMPLETED}
+        actor = f"user:{by}"
+        try:
+            if not (found.seen or self._marked_read(item_id)):
+                self._request(
+                    run, tr.MARK_READ, scope_id, {"mail": item_id}, "", (), item_id, actor
+                )
+            if "MOVE" in run.caps:
+                self._request(run, tr.MOVE, scope_id, move, "", (), item_id, actor)
+        except MessageNotFound:
+            log.info("mail %s left the inbox in another mail app", item_id)
+        self._followed(item_id, True)
+
+    def _marked_read(self, item_id: int) -> bool:
+        with self._session() as session:
+            ids = session.mail_action_ids(item_id)
+        actions = [self.instance.assistant.action(i) for i in ids]
+        return any(a.tool == tr.MARK_READ and a.state is State.APPLIED for a in actions)
+
+    def _followed(self, item_id: int, done: bool) -> None:
+        with self._session() as session:
+            found = session.triage(item_id)
+            if found is not None and found.completed != done:
+                session.save_triage(dataclasses.replace(found, completed=done))
+
+    def _inbox_back(self, by: str, item_id: int) -> None:
+        """Undo what putting a mail away did in its mailbox, newest first."""
+        assistant = self.instance.assistant
+        with self._session() as session:
+            ids = session.mail_action_ids(item_id)
+            boxes = {loc.mailbox.upper() for loc in session.locations(item_id)}
+        for action in (assistant.action(i) for i in sorted(ids, reverse=True)):
+            if action.state is not State.APPLIED or action.actor == ASSISTANT:
+                continue
+            if action.tool == tr.MARK_READ or (action.tool == tr.MOVE and INBOX not in boxes):
+                try:
+                    assistant.undo(by, action.id)
+                except UndoRefused as exc:
+                    if NOT_FOUND not in str(exc):
+                        raise
+                    log.info("mail %s was moved in another mail app", item_id)
+        self._followed(item_id, False)
 
     def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
         found = parse.attachment(self.raw(item_id), index)
@@ -1150,15 +1259,11 @@ class MailService:
         label_mode: str,
         label_prefix: str,
         completed_folder: str,
-        folder_prefix: str,
-        noise_folder: str,
     ) -> None:
         """Save the mailbox action settings; turning tidying on checks the server first."""
         c = self._editable(connection_id)
         try:
-            fields = check_tidy(
-                label_mode, label_prefix, completed_folder, folder_prefix, noise_folder
-            )
+            fields = check_tidy(label_mode, label_prefix, completed_folder)
         except Rejected as exc:
             raise ActionRefused(str(exc)) from None
         changed = dataclasses.replace(
@@ -1166,8 +1271,6 @@ class MailService:
             label_mode=fields.label_mode,
             label_prefix=fields.label_prefix,
             completed_folder=fields.completed_folder,
-            folder_prefix=fields.folder_prefix,
-            noise_folder=fields.noise_folder,
         )
         if on:
             try:
@@ -1193,7 +1296,6 @@ class MailService:
                     "labels": fields.label_mode,
                     "prefix": fields.label_prefix or None,
                     "completed": fields.completed_folder,
-                    "noise": changed.noise_path,
                 },
                 c.name,
             )
@@ -1205,8 +1307,11 @@ class MailService:
         with self._session() as session:
             due = session.triage_due(c.id, tr.BATCH)
             waiting = session.waiting_actions(c.id)
-        if due or waiting:
+            moves = c.tidy and bool(session.left_in_inbox(c.id) or session.left_out_of_inbox(c.id))
+        if due or waiting or moves:
             with self._writing():
+                if moves:
+                    self._catch_up(run)
                 self._release_waiting(run, waiting)
                 for found in due:
                     self._triage_one(run, found)
@@ -1371,11 +1476,8 @@ class MailService:
             elif step.tool == tr.MARK_READ:
                 if found.seen:
                     continue
-            elif step.tool == tr.MOVE:
-                if "MOVE" not in run.caps:
-                    continue
-                if step.to == tr.NOISE_FOLDER and c.noise_path not in run.names:
-                    needs = c.noise_path
+            elif step.tool == tr.MOVE and "MOVE" not in run.caps:
+                continue
             if needs is not None:
                 self._wait(run, item_id, scope_id, step.tool, inputs, why, needs, calls)
                 continue
@@ -1390,9 +1492,10 @@ class MailService:
         why: str,
         calls: tuple[str, ...],
         item_id: int,
+        actor: str = ASSISTANT,
     ) -> None:
         done = self.instance.assistant.request(
-            tool, scope_id, inputs, why, call_ids=calls, context_items=(item_id,)
+            tool, scope_id, inputs, why, actor=actor, call_ids=calls, context_items=(item_id,)
         )
         if done.action_id is None:
             return
@@ -2015,22 +2118,24 @@ class MailService:
 
     # ── follow-up done: the mail is completed (MTR-012) ─────────────────────
     def todo_changed(self, todo_id: int, closed: bool) -> None:
-        """When the last todo of an action mail is closed, its mail is completed."""
+        """Closing a todo that puts its mail away completes the mail (MTR-012)."""
         if not closed:
             return
         todos = self.instance.todos
         for item_id in todos.followed_items(todo_id):
-            if all(t.closed for t in todos.following(item_id)):
-                self._complete(item_id)
+            self._complete(item_id)
 
     def _complete(self, item_id: int) -> None:
         with self._session() as session:
             found = session.triage(item_id)
             mail = session.get_mail(item_id)
             c = None if mail is None else session.get_mail_connection(mail.connection_id)
-        if found is None or mail is None or c is None:
+            boxes = {loc.mailbox.upper() for loc in session.locations(item_id)}
+        if found is None or mail is None or c is None or INBOX not in boxes:
             return
-        if found.category != tr.ACTION or found.completed or found.corrected:
+        if self.shelved(item_id).folder != sh.PUT_AWAY:
+            return
+        if found.completed or found.corrected:
             return
         if not (found.tidy and c.tidy and self.here(c)):
             return
@@ -2072,6 +2177,8 @@ class MailService:
         if not moves:
             return
         move = moves[-1]
+        if move.actor != ASSISTANT:
+            return
         at = self.instance.attribution(ACTOR)
         item = session.get_item(item_id)
         title = item.title if item else f"mail {item_id}"
@@ -2358,7 +2465,7 @@ class MailService:
 
     def _labels(self, session: SqliteSession) -> list[str]:
         names = [s.name for s in session.list_scopes()]
-        return [*names, tr.ACTION_LABEL, tr.DOCUMENT_LABEL]
+        return [*names, tr.ACTION_LABEL, tr.DOCUMENT_LABEL, tr.NOISE_LABEL]
 
     def _allowed(
         self, c: MailConnectionRecord, session: SqliteSession | None = None
@@ -2369,14 +2476,14 @@ class MailService:
                 return self._allowed(c, own)
         labels = self._labels(session)
         swept_boxes = {b.name for b in session.mailboxes_of(c.id)} | {INBOX}
-        targets = {INBOX, c.noise_path}
+        targets = {INBOX}
         attributes: set[str] = set()
         if c.completed_folder in SPECIAL_USE:
             attributes.add(c.completed_folder)
         else:
             targets.add(c.completed_folder)
         keywords: set[str] = set()
-        create = {c.noise_path}
+        create: set[str] = set()
         if c.label_mode == tr.LABEL_MAILBOXES:
             boxes = {c.label_prefix + label for label in labels}
             targets |= boxes
@@ -2461,8 +2568,11 @@ class MailService:
         def wrapped(call: Call) -> dict[str, Any]:
             try:
                 return run(call)
+            except MessageNotFound:
+                raise
             except MailError as exc:
-                raise MailError(secrets.redact(str(exc) or type(exc).__name__)) from None
+                kind = Unreachable if isinstance(exc, Unreachable) else MailError
+                raise kind(secrets.redact(str(exc) or type(exc).__name__)) from None
 
         return wrapped
 
@@ -2472,8 +2582,11 @@ class MailService:
         def wrapped(call: Call, result: Mapping[str, Any]) -> None:
             try:
                 undo(call, result)
+            except MessageNotFound:
+                raise
             except MailError as exc:
-                raise MailError(secrets.redact(str(exc) or type(exc).__name__)) from None
+                kind = Unreachable if isinstance(exc, Unreachable) else MailError
+                raise kind(secrets.redact(str(exc) or type(exc).__name__)) from None
 
         return wrapped
 
@@ -2529,9 +2642,7 @@ class MailService:
             writer.move(uid, home)
             session.remove_location(c.id, box, mail.item_id)
 
-    def _folder(self, writer: MailWriter, c: MailConnectionRecord, to: str) -> str:
-        if to == tr.NOISE_FOLDER:
-            return c.noise_path
+    def _folder(self, writer: MailWriter, c: MailConnectionRecord) -> str:
         found = completed_mailbox(writer.mailboxes(), c.completed_folder)
         if found is None:
             raise MailError(f"the completed folder {c.completed_folder} was not found")
@@ -2541,7 +2652,7 @@ class MailService:
         session, mail, c = self._target(call)
         loc = self._primary(session, mail, c)
         with self._writer(c, session) as writer:
-            target = self._folder(writer, c, str(call.inputs["to"]))
+            target = self._folder(writer, c)
             uid = self._find(writer, session, mail, loc)
             copied = writer.move(uid, target)
         session.remove_location(c.id, loc.mailbox, mail.item_id)
@@ -2557,7 +2668,9 @@ class MailService:
     def _move_back(self, call: Call, result: Mapping[str, Any]) -> None:
         session, mail, c = self._target(call)
         box, home = str(result["to"]), str(result["from"])
-        with self._writer(c, session) as writer:
+        allowed = self._allowed(c, session)  # and where it went, whatever the setting says now
+        allowed = dataclasses.replace(allowed, targets=allowed.targets | {box})
+        with self.source.write(c.settings(), allowed) as writer:
             selected = writer.select(box)
             known = result.get("uid") if selected.uidvalidity == result.get("uidvalidity") else None
             uid = writer.locate(known if isinstance(known, int) else None, mail.stable_id)
@@ -2593,7 +2706,7 @@ class MailService:
         if call.tool == tr.LABEL:
             return {"title": title, "label": str(call.inputs.get("label"))}
         if call.tool == tr.MOVE:
-            noise = call.inputs.get("to") == tr.NOISE_FOLDER
+            noise = call.inputs.get("to") == tr.AS_NOISE
             return {"case": "noise" if noise else "done", "title": title}
         return {"mailbox": str(call.inputs.get("mailbox")), "name": c.name if c else None}
 
@@ -2635,9 +2748,9 @@ class MailService:
             ),
             Tool(
                 tr.MOVE,
-                "Move a mail from the inbox to the completed folder or the noise folder. "
+                "Move a mail from the inbox to the completed folder. "
                 "Undo moves it back to the inbox.",
-                schema({"to": {"enum": [tr.COMPLETED, tr.NOISE_FOLDER]}}, ["to"]),
+                schema({"to": {"enum": [tr.COMPLETED, tr.AS_NOISE]}}, ["to"]),
                 run=self._guarded(self._move),
                 effect=Effect.EXTERNAL_REVERSIBLE,
                 inverse=self._guarded_inverse(self._move_back),
@@ -2645,7 +2758,7 @@ class MailService:
             ),
             Tool(
                 tr.CREATE,
-                "Create a label mailbox or the noise folder in a mailbox. It can't be undone, so "
+                "Create a label mailbox in a mailbox. It can't be undone, so "
                 "each one needs an approval.",
                 {
                     "type": "object",

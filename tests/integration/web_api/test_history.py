@@ -92,7 +92,7 @@ def test_the_label_and_the_folder_by_name(tmp_path: Path) -> None:
         client = log_in(site, app_client(site, fake_build(tmp_path / "built")))
         t.add()
         t.levels("act_with_undo")
-        t.decisions["Spring sale"] = ("fyi", 0.9, "a newsletter")
+        t.decisions["Spring sale"] = ("noise", 0.9, "a newsletter")
         t.decisions["Odd letter"] = ("action", 0.1, "hard to say")
         t.deliver("Spring sale", sender=NEWS)
         t.deliver("Odd letter", sender=OTHER)
@@ -102,7 +102,7 @@ def test_the_label_and_the_folder_by_name(tmp_path: Path) -> None:
             return steps(client, t.mail(subject).item_id)
 
         facts = [s["facts"] for s in story("Spring sale") if s["code"] == "action"]
-        assert {"name": "mail_label", "label": "Household"} in facts
+        assert {"name": "mail_label", "label": "Noise"} in facts
         assert {"name": "mail_move", "folder": "Archive"} in facts
         assert [s["code"] for s in story("Spring sale") if s["reason"]] == ["triaged"]
 
@@ -162,7 +162,7 @@ def test_put_back_and_back_again(tmp_path: Path) -> None:
 
         step = moved()
         assert (step["who"], step["how"], step["undo"]) == ("autodo", "own", "can")
-        assert where() == ["Noise"]
+        assert where() == ["Archive"]
         put = f"/api/history/{item}/{step['action']}"
         assert client.post(f"{put}/put-back", headers=H).status_code == 200
         assert moved()["undo"] == "done"
@@ -170,4 +170,4 @@ def test_put_back_and_back_again(tmp_path: Path) -> None:
         assert client.post(f"{put}/put-back", headers=H).status_code == 409
         assert client.post(f"{put}/undo", headers=H).status_code == 200
         assert moved()["undo"] == "can"
-        assert where() == ["Noise"]
+        assert where() == ["Archive"]

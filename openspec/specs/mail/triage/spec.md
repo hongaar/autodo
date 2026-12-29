@@ -72,17 +72,17 @@ Only mail imported from `INBOX` SHALL be categorised; mail only in the sent mail
 - **THEN** the first run SHALL triage the 50 oldest and its message SHALL say `20 waiting for triage`, and the second run SHALL triage the other 20
 
 ### Requirement: MTR-006 The end state of each category
-When mailbox actions are on (CON-012), a categorised `INBOX` mail SHALL lead to requests of the mailbox tools (MBX) for its scope, under that scope's autonomy (AUT-013): `noise`: mark read, move to the noise folder; `fyi`: scope label, mark read, move to the completed folder; `action`: scope label and `Action` label, left unread in `INBOX`; `document`: scope label and `Document` label, mark read, move to the completed folder.
+When mailbox actions are on (CON-012), a categorised `INBOX` mail SHALL lead to requests of the mailbox tools (MBX) for its scope, under that scope's autonomy (AUT-013): `noise`: `Noise` label, mark read, move to the completed folder; `fyi`: scope label; `action`: scope label and `Action` label; `document`: scope label and `Document` label. Mail that is not `noise` SHALL stay in `INBOX`, read or unread as it is, until it is put away (MTR-012, MTR-023).
 
 #### Scenario: MTR-006.a Noise
 - **GIVEN** mailbox actions on, `mail.mark_read` and `mail.move` at `act_with_undo` in `Household`
 - **WHEN** a mail in `Household` is triaged `noise`
-- **THEN** it SHALL be marked read and moved to the noise folder, and both actions SHALL be in the action log with the triage reason
+- **THEN** it SHALL be marked read and moved to the completed folder, and both actions SHALL be in the action log with the triage reason
 
 #### Scenario: MTR-006.b FYI and document
 - **GIVEN** mailbox actions on and every mailbox tool at `suggest` in `Household`
 - **WHEN** a mail in `Household` is triaged `fyi`, and another `document`
-- **THEN** the first SHALL have proposals for the label `Household`, mark read and the move to the completed folder, and the second the same plus the label `Document`
+- **THEN** the first SHALL have a proposal for the label `Household`, the second the same plus one for the label `Document`, and neither a proposal to mark it read or move it
 
 #### Scenario: MTR-006.c Action stays in the inbox
 - **GIVEN** mailbox actions on and every mailbox tool at `act_with_undo` in `Example BV`
@@ -103,7 +103,7 @@ The mail's pending mailbox proposals SHALL be replaced by those of the new categ
 stay; a user puts them back from the receipt (ACT-011).
 
 #### Scenario: MTR-008.a A corrected category
-- **GIVEN** a mail from `news@shop.example` triaged `noise` by a local model, with pending proposals to mark it read and move it to the noise folder
+- **GIVEN** a mail from `news@shop.example` triaged `noise` by a local model, with pending proposals to mark it read and move it to the completed folder
 - **WHEN** `alex` sets its category to `action`
 - **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the scope SHALL have an example of `mail.triage` with that sender, the mail's subject and `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
 
@@ -111,9 +111,9 @@ stay; a user puts them back from the receipt (ACT-011).
 The `mail-sweep` run message SHALL add, per connection, how many mails were triaged, how many wait for triage, and how many mailbox actions were applied, proposed and failed, leaving out counts of zero.
 
 #### Scenario: MTR-009.a Counts in the run message
-- **GIVEN** a connection `imap-test` with mailbox actions on, `mail.mark_read` at `act_with_undo` and `mail.move` at `suggest`
+- **GIVEN** a connection `imap-test` with mailbox actions on, `mail.mark_read` at `act_with_undo` and `mail.label` and `mail.move` at `suggest`
 - **WHEN** a run imports and triages 2 `noise` mails
-- **THEN** the run message SHALL be `imap-test: 2 new, 2 triaged, 2 actions applied, 2 proposed`
+- **THEN** the run message SHALL be `imap-test: 2 new, 2 triaged, 2 actions applied, 4 proposed`
 
 ### Requirement: MTR-010 Todos from action mail
 After a mail is categorised `action`, `mail-sweep` SHALL call `mail.extract_actions` (declared by the `mail` module, profile `identifiers_and_entities`, default policy) with the mail's summary (MTR-002) and the scope's context, and request each todo it returns (0 to 3) as `todo.create` following up the mail (TDO-003), with the answer's reason. With none, the mail SHALL keep `No todo:` and the reason. Its synthetic eval set SHALL hold at least 12 cases, 3 needing no todo.
@@ -163,20 +163,30 @@ After a mail is categorised `fyi`, `action` or `document`, each PDF, JPEG or PNG
 - **THEN** one document SHALL be filed, from the mail's text, and none from the logos
 
 ### Requirement: MTR-012 Followed-up action mail is completed
-When tidying is on (CON-012) and every todo that follows up an `action` mail is done or dismissed, the assistant SHALL request `mail.mark_read` and `mail.move` to the completed folder for it, under its scope's autonomy. Reopening a todo SHALL not move the mail back.
+When tidying is on (CON-012) and closing a todo puts the mail it follows up in `put_away` (MTR-021), the assistant SHALL request `mail.mark_read` and `mail.move` to the completed folder for it, under its scope's autonomy. Reopening a todo SHALL not move the mail back.
 
 #### Scenario: MTR-012.a The last todo is done
 - **GIVEN** an action mail in `INBOX` with two open todos, tidying on, and `mail.mark_read` and `mail.move` at `act_with_undo`
 - **WHEN** `alex` marks the first todo done, and then the second
 - **THEN** the mail SHALL stay unread in `INBOX` after the first, and be read in the completed folder after the second
 
+#### Scenario: MTR-012.b A mail for reading with a todo
+- **GIVEN** two `fyi` mails in `INBOX`, each with one open todo, tidying on, and `mail.mark_read` and `mail.move` at `act_with_undo`
+- **WHEN** `alex` marks the todo of the first done, and turns down the todo of the second
+- **THEN** the first mail SHALL be read in the completed folder, and the second SHALL be under `For reading` and still in `INBOX`
+
 ### Requirement: MTR-013 A mail moved back is a correction
-When a sweep finds in `INBOX` a mail that an applied `mail.move` had moved out of it, an episode `corrected` SHALL be recorded in its scope naming the mail and the move (MEM-003), and no mailbox action SHALL be requested for that mail again.
+When a sweep finds in `INBOX` a mail that an applied `mail.move` of the assistant had moved out of it, an episode `corrected` SHALL be recorded in its scope naming the mail and the move (MEM-003), and no mailbox action SHALL be requested for that mail again.
 
 #### Scenario: MTR-013.a Moved back from the noise folder
-- **GIVEN** a mail triaged `noise` and moved to the noise folder by an applied `mail.move`
+- **GIVEN** a mail triaged `noise` and moved to the completed folder by an applied `mail.move`
 - **WHEN** a user moves it back to `INBOX` in another mail app, and `mail-sweep` runs
 - **THEN** its scope SHALL get an episode `corrected` naming the mail, the mail SHALL be imported once only, and no new action SHALL be requested for it
+
+#### Scenario: MTR-013.b Moved back after the user put it away
+- **GIVEN** an `fyi` mail that `alex` put away, which moved it to the completed folder (MTR-063)
+- **WHEN** a user moves it back to `INBOX` in another mail app, and `mail-sweep` runs
+- **THEN** no episode `corrected` SHALL be recorded, and no new action SHALL be requested for it
 
 ### Requirement: MTR-014 Statements from mail
 When a mail is filed (MTR-011), each attachment that a statement source reads as a statement (CAMT.053, SCM-001; MT940, SMT-001) SHALL be requested as `ledger.import_statement` (LED-014) in the mail's scope. Attachments that no statement source reads SHALL be left to MTR-011 alone. `noise` mail and mail only placed (MTR-005) SHALL not be imported from.
@@ -283,7 +293,7 @@ The Mail API SHALL put every placed mail that is not `noise` in one folder: `nee
 #### Scenario: MTR-021.c Put away once its todos are done
 - **GIVEN** an `fyi` mail with two open todos, and an `fyi` mail with one open todo
 - **WHEN** `alex` completes one todo of the first mail, then its other todo, then reopens that one, and turns down the todo of the second mail
-- **THEN** the first mail SHALL be in `needs_you`, then in `put_away`, then in `needs_you` again, with no request to the mailbox tools, and the second mail SHALL be in `for_reading`
+- **THEN** the first mail SHALL be in `needs_you`, then in `put_away`, then in `needs_you` again, and the second mail SHALL be in `for_reading`
 
 ### Requirement: MTR-022 A mail, opened
 The Mail API SHALL return for one mail: sender, date, subject, area, the gist when there is one, the card on Today if any with its id and title, its text for reading (MIN-014, never as HTML), its attachments each with the paper it was filed as (MTR-011) if any, and where it was put and why: its scope, the labels and folder the mailbox tools applied, and the triage reason. It SHALL give a reply address and subject that start a reply in the user's own mail app.
@@ -299,12 +309,12 @@ The Mail API SHALL return for one mail: sender, date, subject, area, the gist wh
 - **THEN** the answer SHALL hold no gist
 
 ### Requirement: MTR-023 Read it, put it away
-A user SHALL be able to put away a mail in `for_reading`, which SHALL move it to `put_away`, change nothing in the mailbox, be recorded with the user as actor, and be undoable. A mail in `needs_you` SHALL NOT be put away from Mail; the request SHALL be refused as `has_card`.
+A user SHALL be able to put away a mail in `for_reading`, which SHALL move it to `put_away`, be recorded with the user as actor, and be undoable. The mailbox SHALL follow (MTR-063). A mail in `needs_you` SHALL NOT be put away from Mail; the request SHALL be refused as `has_card`.
 
 #### Scenario: MTR-023.a Put away and back
-- **GIVEN** the `fyi` mail `Weekly letter, group 5`
+- **GIVEN** the unread `fyi` mail `Weekly letter, group 5` in `INBOX`, tidying on, and every mailbox tool at `suggest`
 - **WHEN** `alex` puts it away, and then undoes that
-- **THEN** it SHALL first be in `put_away`, with no request to the mailbox tools, and then in `for_reading` again
+- **THEN** it SHALL first be in `put_away` and read in the completed folder, with both actions applied by `user:alex` and no proposal, and then in `for_reading` again and unread in `INBOX`
 
 #### Scenario: MTR-023.b A mail with a card stays
 - **GIVEN** the `action` mail `Renewal 2027` with an open todo
@@ -383,9 +393,9 @@ An opened mail SHALL show its text for reading as headings, paragraphs, lists an
 The Mail API SHALL move a mail to another area (SCP-006), undoable. Its pending mailbox proposals SHALL be rejected, and when mailbox actions are on (CON-012) the proposals of its category in the new area SHALL be requested under that area's autonomy (MTR-006). Mailbox actions already applied SHALL stay; a user puts them back from the receipt (ACT-011).
 
 #### Scenario: MTR-028.a Mailbox proposals follow the area
-- **GIVEN** mailbox actions on, a mail in `Household` triaged `fyi` with an applied label `Household` and pending proposals to mark it read and move it to the completed folder, and every mailbox tool at `suggest` in `Example BV`
+- **GIVEN** mailbox actions on, a mail in `Household` triaged `document` with an applied label `Household` and a pending proposal for the label `Document`, and every mailbox tool at `suggest` in `Example BV`
 - **WHEN** `alex` moves it to `Example BV`
-- **THEN** the two pending proposals SHALL be `rejected`, proposals for the label `Example BV`, mark read and the move to the completed folder SHALL be pending in `Example BV`, and the applied label `Household` SHALL stay
+- **THEN** the pending proposal SHALL be `rejected`, proposals for the labels `Example BV` and `Document` SHALL be pending in `Example BV`, and the applied label `Household` SHALL stay
 
 ### Requirement: MTR-029 Move to another area, from the opened mail
 With more than one area, an opened mail SHALL offer `Move to another area`: a line naming what goes along (SCP-016) and a button per other area that moves it at once, then a done line with `Undo`.
@@ -644,7 +654,7 @@ An opened mail in `for_reading` SHALL offer `Always put mail like this away` bes
 #### Scenario: MTR-044.a Learned, and undone
 - **GIVEN** the `fyi` mail `Weekly letter, group 5` in `INBOX` with no example yet, and `mail.move` at `act_with_undo`
 - **WHEN** `alex` presses `Always put mail like this away`, and then Undo
-- **THEN** the mail SHALL first be `noise`, in no folder, recorded as a correction, with an example of `mail.triage` holding `noise` and the mail moved to the noise folder, and then it SHALL be `fyi` under `For reading` again, with no example, and the move to the noise folder SHALL be undone
+- **THEN** the mail SHALL first be `noise`, in no folder, recorded as a correction, with an example of `mail.triage` holding `noise` and the mail moved to the completed folder, and then it SHALL be `fyi` under `For reading` again, with no example, and the move SHALL be undone, so it is in `INBOX`
 
 #### Scenario: MTR-044.b On the Mail screen
 - **GIVEN** the synthetic world
@@ -688,7 +698,7 @@ After `Nothing, put it away` (MTR-030) a mail is in no folder (MTR-021), so the 
 #### Scenario: MTR-047.a Nothing, and undone
 - **GIVEN** a mail in `INBOX` that needs review, with no example yet, and `mail.move` at `act_with_undo`
 - **WHEN** `alex` answers `Nothing, put it away`, and then presses Undo
-- **THEN** the mail SHALL first be `noise`, in no folder, with an example of `mail.triage` holding `noise` and the mail moved to the noise folder, and then it SHALL be under `Needs you` with its question and its card on Today again, with no example, and the move to the noise folder SHALL be undone
+- **THEN** the mail SHALL first be `noise`, in no folder, with an example of `mail.triage` holding `noise` and the mail moved to the completed folder, and then it SHALL be under `Needs you` with its question and its card on Today again, with no example, and the move SHALL be undone, so it is in `INBOX`
 
 #### Scenario: MTR-047.b Nothing, answered on the opened mail
 - **GIVEN** a mail that needs review, opened over Mail or over Today
@@ -846,3 +856,29 @@ At `Only clear requests`, `mail.extract_actions` SHALL be asked to make no todo 
 #### Scenario: MTR-062.a The eval set covers it
 - **WHEN** a developer runs the harness for `mail.extract_actions`
 - **THEN** its eval set SHALL hold, in Dutch and in English, a synthetic reminder that asks to cancel when the reader can't come, which needs an event and no todo
+
+### Requirement: MTR-063 The mailbox follows what is put away
+When tidying is on (CON-012), putting away a mail that is in `INBOX` (MTR-023) SHALL mark it read and move it to the completed folder, applied at once as the user's own actions (AUT-004), whatever the scope's autonomy. Undoing SHALL undo those actions too. With tidying off, nothing SHALL change in the mailbox.
+
+#### Scenario: MTR-063.a Tidying is off
+- **GIVEN** an `fyi` mail in `INBOX` of a connection with tidying off
+- **WHEN** `alex` puts it away
+- **THEN** it SHALL be in `put_away`, and the server SHALL have received no writing command
+
+### Requirement: MTR-064 Putting away when the mailbox can't follow
+Putting a mail away (MTR-023) SHALL never fail because of its mailbox. When the server can't be reached, the mailbox actions SHALL be applied on the next `mail-sweep` that reaches it, unless the mail was taken back before; the same SHALL hold for taking one back. A mail that is no longer in `INBOX` SHALL be put away without a mailbox action.
+
+#### Scenario: MTR-064.a The server can't be reached
+- **GIVEN** two `fyi` mails in `INBOX`, tidying on, and a mail server that is down
+- **WHEN** `alex` puts both away, takes the second back, and `mail-sweep` runs once the server is up again
+- **THEN** both SHALL have been in `put_away` at once, and after the run the first SHALL be read in the completed folder and the second SHALL be in `INBOX`
+
+#### Scenario: MTR-064.c Taken back while the server can't be reached
+- **GIVEN** an `fyi` mail that `alex` put away, read in the completed folder, and a mail server that is down
+- **WHEN** `alex` takes it back, and `mail-sweep` runs once the server is up again
+- **THEN** it SHALL have been in `for_reading` at once, and after the run be unread in `INBOX`
+
+#### Scenario: MTR-064.b Already moved out of the inbox
+- **GIVEN** an `fyi` mail that is in the completed folder and not in `INBOX`, and another that a user moved out of `INBOX` in another mail app after the last sweep
+- **WHEN** `alex` puts both away
+- **THEN** both SHALL be in `put_away`, neither SHALL have a failed action, and the server SHALL have received no `STORE` or `MOVE`

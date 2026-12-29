@@ -110,3 +110,41 @@ def test_pending_proposals_become_actions(tmp_path: Path) -> None:
             assert action.call_ids == ("c1",)
     finally:
         store.close()
+
+
+def test_moves_waiting_for_a_noise_folder_go_to_the_inbox_check(tmp_path: Path) -> None:
+    """Migration 0046: a move that waited for the noise folder no longer waits for it."""
+    from alembic import command
+    from alembic.config import Config
+
+    from autodo.adapters.sqlite.store import MIGRATIONS, create_cipher_engine
+
+    path = tmp_path / "autodo.db"
+    engine = create_cipher_engine(path, secrets.token_bytes(32))
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    with engine.connect() as c:
+        c.exec_driver_sql("PRAGMA foreign_keys = OFF")
+        c.commit()
+        with c.begin():
+            config.attributes["connection"] = c
+            command.upgrade(config, "0045")
+            for number, tool, box in ((1, "mail.move", "Noise"), (2, "mail.label", "Labels/A")):
+                columns = c.exec_driver_sql("PRAGMA table_info(action)").fetchall()
+                needed = {r[1]: 0 if r[2] == "INTEGER" else "{}" for r in columns if r[3]}
+                needed |= {"id": number, "tool": "mail.create_mailbox", "state": "proposed"}
+                c.exec_driver_sql(
+                    f"INSERT INTO action ({', '.join(needed)})"  # noqa: S608 - names of the schema
+                    f" VALUES ({', '.join('?' * len(needed))})",
+                    tuple(needed.values()),
+                )
+                c.exec_driver_sql(
+                    "INSERT INTO mail_waiting VALUES (?, 1, 1, 1, ?, '{}', 'why', ?, ?)",
+                    (number, tool, box, number),
+                )
+            command.upgrade(config, "0046")
+            states = c.exec_driver_sql("SELECT state FROM action ORDER BY id").scalars().all()
+            boxes = c.exec_driver_sql("SELECT mailbox FROM mail_waiting ORDER BY id").scalars()
+            assert list(states) == ["dismissed", "proposed"]
+            assert boxes.all() == ["INBOX", "Labels/A"]
+    engine.dispose()

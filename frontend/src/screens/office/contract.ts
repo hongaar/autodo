@@ -1042,8 +1042,6 @@ export interface TidyChange {
   label_mode: "keywords" | "label mailboxes" | "off";
   label_prefix?: string;
   completed_folder: string;
-  folder_prefix?: string;
-  noise_folder?: string;
 }
 
 /** Tidy this mailbox and its settings (CON-012). */
@@ -1053,8 +1051,6 @@ export interface Tidying {
   label_prefix: string;
   /** A folder name, or ``\Archive`` or ``\All`` for the one the server marks. */
   completed_folder: string;
-  folder_prefix: string;
-  noise_folder: string;
 }
 
 export interface TodosChoice {

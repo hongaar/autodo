@@ -521,12 +521,11 @@ def test_labels_and_folder_are_in_where(m: Mail) -> None:
         c.label_mode,
         c.label_prefix,
         c.completed_folder,
-        c.folder_prefix,
-        c.noise_folder,
     )
     t.levels("act_with_undo")
     t.deliver("Tidied note")
     t.sweep()
+    assert m.post(f"/api/mail/{m.id('Tidied note')}/put-away").json() == {"ok": True}
     found = m.client.get(f"/api/mail/{m.id('Tidied note')}").json()
     where = found["where"]
     assert where["labels"]
@@ -547,16 +546,24 @@ def test_noise_and_unknown_mail_are_not_found(m: Mail) -> None:
 @pytest.mark.spec("MTR-023.a")
 def test_put_away_and_back(m: Mail) -> None:
     t = m.t
+    (c,) = t.instance.mail.connections()
+    t.instance.mail.set_tidy("alex", c.id, True, "off", "", c.completed_folder)
     t.deliver(LETTER)
     t.sweep()
-    before = len(t.server.commands)
     mail = m.id(LETTER)
     assert m.post(f"/api/mail/{mail}/put-away").json() == {"ok": True}
     assert m.subjects("put_away") == [LETTER]
     assert m.subjects("for_reading") == []
+    assert t.server.message("INBOX", LETTER) is None
+    assert "\\Seen" in t.flags("Archive", LETTER)
+    assert {(a.tool, a.actor, a.state.value) for a in t.actions(LETTER)} == {
+        ("mail.mark_read", "user:alex", "applied"),
+        ("mail.move", "user:alex", "applied"),
+    }
     assert m.post(f"/api/mail/{mail}/undo").json() == {"ok": True}
     assert m.subjects("for_reading") == [LETTER]
-    assert len(t.server.commands) == before
+    assert t.server.message("Archive", LETTER) is None
+    assert "\\Seen" not in t.flags("INBOX", LETTER)
     with t.instance.store.session() as session:
         kinds = [(e.actor, e.kind) for e in session.list_events(0, 500) if e.subject == mail]
     assert ("user:alex", "mail-put-away") in kinds

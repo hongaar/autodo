@@ -31,8 +31,8 @@ READS = {
     "LOGOUT",
 }
 WRITES = {"SELECT", "UID STORE", "UID COPY", "UID MOVE", "CREATE"}
-LABEL_BOXES = TidyFields("label mailboxes", "Labels/", "\\Archive", "", "Noise")
-PROTON = TidyFields("label mailboxes", "Labels/", "\\Archive", "Folders/", "Noise")
+LABEL_BOXES = TidyFields("label mailboxes", "Labels/", "\\Archive")
+PROTON = TidyFields("label mailboxes", "Labels/", "\\Archive")
 
 
 @pytest.fixture
@@ -66,6 +66,7 @@ def _where(t: Triaged, subject: str) -> list[str]:
 def test_mailbox_actions_send_only_the_allowed_commands(t: Triaged) -> None:
     t.server.add_folder("Labels/Household")
     t.server.add_folder("Labels/Document")
+    t.server.add_folder("Labels/Noise")
     t.add(tidy_fields=LABEL_BOXES)
     t.levels("act_with_undo")
     t.decisions["Invoice"] = ("document", 0.9, "an invoice")
@@ -74,13 +75,14 @@ def test_mailbox_actions_send_only_the_allowed_commands(t: Triaged) -> None:
     t.deliver("Sale")
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED, text
+    t.put_away("Invoice")
     assert {a.tool for a in t.actions("Invoice")} == {LABEL, MARK_READ, MOVE}
     _undo_all(t, "Invoice", "Sale")
     assert set(t.server.names()) <= READS | WRITES
     assert {"UID STORE", "UID COPY", "UID MOVE"} <= set(t.server.names())
     assert sorted(t.server.subjects("INBOX")) == ["Invoice", "Sale"]
     assert t.flags("INBOX", "Invoice") == set() and t.flags("INBOX", "Sale") == set()
-    for name in ("Archive", "Noise", "Labels/Household", "Labels/Document"):
+    for name in ("Archive", "Labels/Noise", "Labels/Household", "Labels/Document"):
         assert t.server.subjects(name) == []
 
 
@@ -130,6 +132,8 @@ def test_already_read_mail_is_not_marked(t: Triaged) -> None:
     t.deliver("Read already", flags=("\\Seen",))
     t.sweep()
     assert t.by_tool("Read already", MARK_READ) == []
+    assert {a.tool for a in t.actions("Read already")} == {LABEL}
+    t.put_away("Read already")
     assert {a.tool for a in t.actions("Read already")} == {LABEL, MOVE}
 
 
@@ -166,9 +170,9 @@ def test_a_label_mailbox_and_undo(t: Triaged) -> None:
     t.server.add_folder("Labels/Household")
     t.add(tidy_fields=LABEL_BOXES)
     t.level(LABEL, "act_with_undo")
-    t.level(MOVE, "act_with_undo")
     t.deliver("Closed")
     t.sweep()
+    t.put_away("Closed")
     assert t.server.subjects("Labels/Household") == ["Closed"]
     assert _where(t, "Closed") == ["Archive", "Labels/Household"]
     (label,) = t.by_tool("Closed", LABEL)
@@ -183,9 +187,9 @@ def test_a_label_mailbox_and_undo(t: Triaged) -> None:
 @pytest.mark.spec("MBX-005.a")
 def test_move_and_undo(t: Triaged) -> None:
     t.add()
-    t.level(MOVE, "act_with_undo")
     t.deliver("Done")
     t.sweep()
+    t.put_away("Done")
     item_id = t.mail("Done").item_id
     assert _where(t, "Done") == ["Archive"]
     assert [loc.mailbox for loc in t.instance.mail.view(item_id).locations] == ["Archive"]
@@ -195,12 +199,25 @@ def test_move_and_undo(t: Triaged) -> None:
     assert [loc.mailbox for loc in t.instance.mail.view(item_id).locations] == ["INBOX"]
 
 
+@pytest.mark.spec("MBX-005.c")
+def test_undone_after_the_folder_changed(t: Triaged) -> None:
+    t.server.add_folder("Done")
+    c = t.add(tidy_fields=TidyFields("keywords", "", "Done"))
+    t.deliver("Filed")
+    t.sweep()
+    t.put_away("Filed")
+    assert _where(t, "Filed") == ["Done"]
+    t.instance.mail.set_tidy("alex", c.id, True, "keywords", "", "\\Archive")
+    (move,) = t.by_tool("Filed", MOVE)
+    t.instance.assistant.undo("alex", move.id)
+    assert _where(t, "Filed") == ["INBOX"]
+
+
 @pytest.mark.spec("MBX-005.b")
 def test_no_move_no_moves(tmp_path: Path) -> None:
     def make(context: ssl.SSLContext) -> ImapTestServer:
         server = ImapTestServer(capabilities=("IMAP4rev1", "STARTTLS", "UIDPLUS"), context=context)
         server.add_folder("Archive", "\\Archive")
-        server.add_folder("Noise")
         return server
 
     with _with(tmp_path, make) as t:
@@ -210,7 +227,7 @@ def test_no_move_no_moves(tmp_path: Path) -> None:
         t.deliver("Sale")
         t.sweep()
         assert t.by_tool("Sale", MOVE) == []
-        assert {a.tool for a in t.actions("Sale")} == {MARK_READ}
+        assert {a.tool for a in t.actions("Sale")} == {LABEL, MARK_READ}
         sent = [c.name for c in t.server.commands]
         assert "UID COPY" not in sent and "EXPUNGE" not in sent
         assert not any("\\Deleted" in c.args for c in t.server.commands if c.name == "UID STORE")
@@ -245,19 +262,18 @@ def test_a_missing_label_is_proposed_once(t: Triaged) -> None:
 
 @pytest.mark.spec("MBX-006.b")
 def test_nothing_is_created_outside_the_prefix(t: Triaged) -> None:
-    t.server.add_folder("Folders", "\\Noselect")
-    t.add(tidy_fields=TidyFields("keywords", "", "\\Archive", "Folders/", "Noise"))
-    t.level(MOVE, "act")
+    t.add(tidy_fields=LABEL_BOXES)
+    t.level(LABEL, "act")
     t.decisions["Sale"] = ("noise", 0.9, "a sale")
     t.deliver("Sale")
     t.sweep()
     (create,) = t.by_tool("Sale", CREATE)
-    assert create.inputs["mailbox"] == "Folders/Noise"
+    assert create.inputs["mailbox"] == "Labels/Noise"
     t.instance.assistant.approve("alex", create.id)
     created = [c.args for c in t.server.commands if c.name == "CREATE"]
-    assert created == ['"Folders/Noise"']
+    assert created == ['"Labels/Noise"']
     t.sweep()
-    assert t.server.subjects("Folders/Noise") == ["Sale"]
+    assert t.server.subjects("Labels/Noise") == ["Sale"]
 
 
 # ── the right message, or none (MBX-007) ────────────────────────────────────
@@ -265,6 +281,7 @@ def test_nothing_is_created_outside_the_prefix(t: Triaged) -> None:
 def test_a_renumbered_mailbox(t: Triaged) -> None:
     t.add()
     t.deliver("Keep")
+    t.decisions["Move me"] = ("noise", 0.9, "a sale")
     t.deliver("Move me")
     t.sweep()
     t.server.renumber("INBOX")
@@ -279,6 +296,7 @@ def test_a_renumbered_mailbox(t: Triaged) -> None:
 @pytest.mark.spec("MBX-007.b")
 def test_a_message_that_is_gone(t: Triaged) -> None:
     t.add()
+    t.decisions["Gone"] = ("noise", 0.9, "a sale")
     t.deliver("Gone")
     t.sweep()
     inbox = t.server.folders["INBOX"]
@@ -313,7 +331,7 @@ def test_from_triage_to_undo_on_a_bridge_like_server(tmp_path: Path) -> None:
     def make(context: ssl.SSLContext) -> ImapTestServer:
         server = bridge_like(context)
         server.add_folder("Labels/Household")
-        server.add_folder("Folders/Noise")
+        server.add_folder("Labels/Noise")
         return server
 
     with _with(tmp_path, make) as t:
@@ -325,8 +343,11 @@ def test_from_triage_to_undo_on_a_bridge_like_server(tmp_path: Path) -> None:
         t.deliver("Closed")
         status, text = t.sweep()
         assert status is JobStatus.SUCCEEDED, text
-        assert _where(t, "Sale") == ["Folders/Noise"]
-        assert "\\Seen" in t.flags("Folders/Noise", "Sale")
+        assert _where(t, "Sale") == ["Archive", "Labels/Noise"]
+        assert "\\Seen" in t.flags("Archive", "Sale")
+        assert _where(t, "Closed") == ["INBOX", "Labels/Household"]
+        assert t.flags("INBOX", "Closed") == set()
+        t.put_away("Closed")
         assert _where(t, "Closed") == ["Archive", "Labels/Household"]
         assert "\\Seen" in t.flags("Archive", "Closed")
         _undo_all(t, "Sale", "Closed")

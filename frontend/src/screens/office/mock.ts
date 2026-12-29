@@ -267,8 +267,6 @@ function mailbox(id: string): Editable {
     label_mode: id === "mail:2" ? ("keywords" as const) : ("label mailboxes" as const),
     label_prefix: id === "mail:3" ? "Labels/" : "",
     completed_folder: box.folder,
-    folder_prefix: id === "mail:3" ? "Folders/" : "",
-    noise_folder: "Noise",
   };
   return {
     id,
@@ -1199,7 +1197,7 @@ export const mock: Mocks<Endpoints> = {
     const id = String(params.connection);
     if (body.on && id === "mail:2" && body.completed_folder === "\\Archive")
       throw new ApiError(422, "refused");
-    state.tidy.set(id, { label_prefix: "", folder_prefix: "", noise_folder: "Noise", ...body });
+    state.tidy.set(id, { label_prefix: "", ...body });
     return ok;
   },
   "office.count_older": ({ body }) => {

@@ -1676,8 +1676,6 @@ def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
             label_mode=box.label_mode,  # pyright: ignore[reportArgumentType]
             label_prefix=box.label_prefix,
             completed_folder=box.completed_folder,
-            folder_prefix=box.folder_prefix,
-            noise_folder=box.noise_folder,
         ),
         older=Older(since=since, bringing_in=busy),
     )
@@ -1743,7 +1741,6 @@ def tidy(connection: str, body: TidyChange, user: _deps.User, instance: Inst) ->
     try:
         instance.mail.set_tidy(
             user, number, body.on, body.label_mode, body.label_prefix, body.completed_folder,
-            body.folder_prefix, body.noise_folder,
         )  # fmt: skip
     except MailRefused as exc:
         raise ApiError(422, "refused", {"tidy": str(exc)}) from None

@@ -145,7 +145,8 @@ It is a child of Today, not a place.
   underlined "Always put mail like this away": the mail becomes noise, autodo keeps it as an example, and one
   "Put away. I'll put mail like it away too." line has Undo. On a phone the two still share one row; the
   underlined one wraps in its own place when the row is narrow. A mail with a card cannot be put away from Mail;
-  that happens on the card.
+  that happens on the card. With "Tidy this mailbox" on, putting away also moves the mail out of the mailbox's
+  inbox, and Undo brings it back.
 - On the phone's ink action bar a solid button is the opposite surface: light, with the bar's colour for its
   words and the page's icon look (a line in the words' colour over the highlighter fill by day).
 - A card for reading has "Put it away" at its bottom right, a check and bold words: the same as on the opened mail,

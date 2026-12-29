@@ -184,7 +184,7 @@ def test_backfill_is_tidied_only_when_asked(t: Triaged) -> None:
         assert t.actions(f"Recent {i}") == []
     for i in range(3):
         tools = sorted(a.tool for a in t.actions(f"Older {i}"))
-        assert tools == [LABEL, MARK_READ, MOVE]
+        assert tools == [LABEL]
 
 
 @pytest.mark.spec("MTR-005.c")
@@ -214,10 +214,10 @@ def test_noise_is_read_and_moved(t: Triaged) -> None:
     t.deliver("Sale")
     t.sweep()
     assert t.server.message("INBOX", "Sale") is None
-    assert "\\Seen" in t.flags("Noise", "Sale")
+    assert "\\Seen" in t.flags("Archive", "Sale")
     actions = t.actions("Sale")
-    assert sorted(a.tool for a in actions) == [MARK_READ, MOVE]
-    assert all(a.state is State.APPLIED for a in actions)
+    assert sorted(a.tool for a in actions) == [LABEL, MARK_READ, MOVE]
+    assert all(a.state is State.APPLIED for a in actions if a.tool != LABEL)
     assert all(a.reason == "a shop newsletter" for a in actions)
 
 
@@ -237,12 +237,10 @@ def test_fyi_and_document_are_proposed(t: Triaged) -> None:
             (a.tool, str(a.inputs.get("label") or a.inputs.get("to") or "")) for a in found
         )
 
-    assert proposed("Closed") == [(LABEL, "Household"), (MARK_READ, ""), (MOVE, "completed")]
+    assert proposed("Closed") == [(LABEL, "Household")]
     assert proposed("Invoice") == [
         (LABEL, "Document"),
         (LABEL, "Household"),
-        (MARK_READ, ""),
-        (MOVE, "completed"),
     ]
     assert t.writes() == []
 
@@ -279,7 +277,7 @@ def test_correcting_the_category(t: Triaged) -> None:
     t.deliver("Misread")
     t.sweep()
     before = t.actions("Misread")
-    assert sorted(a.tool for a in before) == [MARK_READ, MOVE]
+    assert sorted(a.tool for a in before) == [LABEL, MARK_READ, MOVE]
     item_id = t.mail("Misread").item_id
     call_id = _triage(t, "Misread").call_id
     assert call_id is not None
@@ -359,10 +357,7 @@ def test_a_strict_noise_bar(t: Triaged) -> None:
     )
     tools = sorted(a.tool for a in t.actions("Weekly deals"))
     assert labels == ["Household"]
-    assert tools == sorted([LABEL, MARK_READ, MOVE])
-    assert [a.inputs.get("to") for a in t.actions("Weekly deals") if a.tool == MOVE] == [
-        "completed"
-    ]
+    assert tools == [LABEL]
     request = t.triage_requests[-1]
     assert "Answer noise only when you are sure; otherwise answer fyi." in request["guidance"]
 
@@ -393,7 +388,7 @@ def test_counts_in_the_run_message(t: Triaged) -> None:
     t.deliver("Promo 2")
     assert t.sweep() == (
         JobStatus.SUCCEEDED,
-        "imap-test: 2 new, 2 triaged, 2 actions applied, 2 proposed",
+        "imap-test: 2 new, 2 triaged, 2 actions applied, 4 proposed",
     )
 
 
@@ -416,7 +411,7 @@ def test_answer_nothing_and_undo(t: Triaged) -> None:
     assert mail.shelved(item_id).folder is None
     [example] = t.instance.tuning.examples(t.household, "mail.triage")
     assert (example.item_id, example.value) == (item_id, "noise")
-    assert t.server.message("Noise", bike) is not None
+    assert t.server.message("Archive", bike) is not None
     with pytest.raises(ActionRefused):
         mail.answer_nothing("alex", item_id)
 
@@ -427,7 +422,7 @@ def test_answer_nothing_and_undo(t: Triaged) -> None:
     assert mail.shelved(item_id).folder == "needs_you"
     assert f"mail:{item_id}" in [c.id for c in t.instance.today.cards(only_view=False)]
     assert t.instance.tuning.examples(t.household, "mail.triage") == []
-    assert t.server.message("Noise", bike) is None
+    assert t.server.message("Archive", bike) is None
     assert t.server.message("INBOX", bike) is not None
 
 
@@ -454,12 +449,12 @@ def test_always_put_mail_like_this_away_and_undo(t: Triaged) -> None:
     [example] = t.instance.tuning.examples(t.household, "mail.triage")
     assert (example.item_id, example.value) == (item_id, "noise")
     assert t.server.message("INBOX", "Weekly letter, group 5") is None
-    assert t.server.message("Noise", "Weekly letter, group 5") is not None
+    assert t.server.message("Archive", "Weekly letter, group 5") is not None
 
     mail.always_away_undo("alex", item_id, undo)
     assert _triage(t, "Weekly letter, group 5").category == "fyi"
     assert mail.shelved(item_id).folder == "for_reading"
     assert t.instance.tuning.examples(t.household, "mail.triage") == []
-    assert t.server.message("Noise", "Weekly letter, group 5") is None
+    assert t.server.message("Archive", "Weekly letter, group 5") is None
     undone = [a for a in t.actions("Weekly letter, group 5") if a.id not in undo.before]
     assert [a.state for a in undone if a.inputs.get("to") == "noise"] == [State.UNDONE]

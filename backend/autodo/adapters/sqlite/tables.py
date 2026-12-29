@@ -551,8 +551,6 @@ mail_connection = Table(
     Column("label_mode", Text, nullable=False, server_default=text("'keywords'")),
     Column("label_prefix", Text, nullable=False, server_default=text("''")),
     Column("completed_folder", Text, nullable=False, server_default=text("'\\Archive'")),
-    Column("folder_prefix", Text, nullable=False, server_default=text("''")),
-    Column("noise_folder", Text, nullable=False, server_default=text("'Noise'")),
     Column("keywords_ok", Integer),
     Column("webmail", Text, nullable=False, server_default=text("''")),
     sqlite_strict=True,

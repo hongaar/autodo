@@ -336,8 +336,6 @@ function Tidy({
   const [values, setValues] = useState<Record<string, string>>({
     label_prefix: box.tidy.label_prefix,
     completed_folder: box.tidy.completed_folder,
-    folder_prefix: box.tidy.folder_prefix,
-    noise_folder: box.tidy.noise_folder,
   });
   const [refused, setRefused] = useState(false);
   const field = (name: string, label: string, hint?: string) => (
@@ -362,8 +360,6 @@ function Tidy({
       label_mode: mode,
       label_prefix: values.label_prefix ?? "",
       completed_folder: values.completed_folder ?? "",
-      folder_prefix: values.folder_prefix ?? "",
-      noise_folder: values.noise_folder ?? "",
     };
     try {
       await api.call("office.tidy", { params: { connection: box.id }, body });
@@ -401,8 +397,6 @@ function Tidy({
         </Group>
         {field("label_prefix", t("tidy.label_prefix"))}
         {field("completed_folder", t("tidy.completed"), t("tidy.completed.hint"))}
-        {field("folder_prefix", t("tidy.folder_prefix"))}
-        {field("noise_folder", t("tidy.noise"))}
         {refused && <p role="alert">{t("tidy.refused")}</p>}
         <div className={styles.links}>
           <Button type="submit" kind="act" busy={saving}>

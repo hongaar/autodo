@@ -41,16 +41,20 @@ IMAP port (`info` in `bridge --cli`), and that the container was started with on
 
 ## Labels and folders per server
 
-| Server | Labels | Label prefix | Completed folder | Folder prefix |
-|---|---|---|---|---|
-| Proton Bridge | label mailboxes | `Labels/` | `\Archive` | `Folders/` |
-| Gmail | label mailboxes | (none) | `\All` | (none) |
-| Other IMAP | keywords | (none) | `\Archive` | (none) |
+| Server | Labels | Label prefix | Completed folder |
+|---|---|---|---|
+| Proton Bridge | label mailboxes | `Labels/` | `\Archive` |
+| Gmail | label mailboxes | (none) | `\All` |
+| Other IMAP | keywords | (none) | `\Archive` |
 
 `\Archive` and `\All` mean "the mailbox the server marks that way", so a localised name doesn't matter. Label
 mailboxes need `MOVE` and `UIDPLUS`; keywords need a server that keeps new keywords (`PERMANENTFLAGS` with `\*`).
 **Test** says which of these the server supports. A server without `MOVE` gets no moves at all: they are never
 emulated with copy and delete.
+
+With tidying on, only noise leaves `INBOX` when mail is sorted: it goes to the completed folder with the label
+`Noise`. Other mail gets its labels and stays, until it is put away in autodo or its last todo is closed. Mail put
+away while the server can't be reached moves at the next check.
 
 When backfilling, tick **Also tidy these** to sort and file the older mail too; otherwise it is only sorted.
 
