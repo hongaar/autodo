@@ -17,7 +17,7 @@ from tests.fixtures.folders import make_folders
 from tests.fixtures.followups import episodes, events
 from tests.fixtures.site import make_site
 from tests.fixtures.synthetic.pdf import pdf
-from tests.fixtures.triage import LABEL, MARK_READ, MOVE, Triaged, triaged
+from tests.fixtures.triage import Triaged, triaged
 from tests.integration.test_archive import ArchiveSite
 
 
@@ -121,20 +121,16 @@ def test_moving_to_an_area_that_does_not_exist_is_refused(s: ArchiveSite) -> Non
 # ── a mail to another area (MTR-028) ────────────────────────────────────────
 @pytest.mark.spec("MTR-028.a")
 def test_mailbox_proposals_follow_the_area(t: Triaged) -> None:
-    t.level(LABEL, "act")
-    t.decisions["Newsletter"] = ("fyi", 0.9, "for reading")
-    t.deliver("Newsletter")
+    t.decisions["Policy"] = ("document", 0.9, "a policy to keep")
+    t.deliver("Policy")
     t.sweep()
-    before = t.actions("Newsletter")
-    applied = [a for a in before if a.state is State.APPLIED]
-    pending = [a for a in before if a.state is State.PROPOSED]
-    assert [str(a.inputs.get("label")) for a in applied] == ["Household"]
-    assert sorted(a.tool for a in pending) == [MARK_READ, MOVE]
-    t.instance.mail.move_area("alex", t.mail("Newsletter").item_id, t.bv)
-    after = {a.id: a for a in t.actions("Newsletter")}
-    assert all(after[a.id].state is State.REJECTED for a in pending)
-    assert after[applied[0].id].state is State.APPLIED
-    new = [a for a in after.values() if a.id not in {b.id for b in before}]
-    assert sorted(a.tool for a in new) == sorted([LABEL, MARK_READ, MOVE])
+    asked = {str(a.inputs["label"]): a.id for a in t.actions("Policy")}
+    assert set(asked) == {"Household", "Document"}
+    t.instance.assistant.approve("alex", asked["Household"])
+    t.instance.mail.move_area("alex", t.mail("Policy").item_id, t.bv)
+    after = {a.id: a for a in t.actions("Policy")}
+    assert after[asked["Document"]].state is State.REJECTED
+    assert after[asked["Household"]].state is State.APPLIED
+    new = [a for a in after.values() if a.id not in asked.values()]
     assert all(a.state is State.PROPOSED and a.scope_id == t.bv for a in new)
-    assert [str(a.inputs["label"]) for a in new if a.tool == LABEL] == ["Example BV"]
+    assert sorted(str(a.inputs["label"]) for a in new) == ["Document", "Example BV"]

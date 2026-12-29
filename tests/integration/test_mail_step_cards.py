@@ -16,7 +16,7 @@ from tests.fixtures.triage import LABEL, MARK_READ, MOVE, Triaged, triaged
 def t(tmp_path: Path) -> Iterator[Triaged]:
     with triaged(tmp_path) as made:
         made.add()
-        made.decisions["School closed"] = ("fyi", 0.9, "the school is closed on Friday")
+        made.decisions["School closed"] = ("noise", 0.95, "the school is closed on Friday")
         made.deliver("School closed")
         made.sweep()
         made.instance.assistant.request(
