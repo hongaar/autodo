@@ -2,6 +2,16 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.7.1 (2026-12-29)
+
+### Better
+- A todo's card is calmer: press anywhere on it to open it. "Not needed" is on the opened todo. On a phone the find field now lines up with your picture.
+- Mail you still have to read now stays in your mailbox's inbox. It moves to the archive when you put it away in autodo or finish its last todo, and Undo brings it back. Newsletters and other mail you don't need go straight to the archive with a Noise label, instead of to a separate folder.
+- When nothing needs you, Today says so once instead of twice.
+
+### Fixed
+- Card payments that all read "Card transaction of … issued by" now show the shop you paid, also the ones already imported. They are no longer counted together as if they went to one payee.
+
 ## 1.7.0 (2026-12-28)
 
 ### New
