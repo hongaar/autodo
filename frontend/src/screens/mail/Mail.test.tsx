@@ -128,7 +128,7 @@ spec(
     );
     const todos = within(opened).getByRole("region", { name: "To do" });
     expect(within(todos).getByText("Sign the daycare renewal")).toBeInTheDocument();
-    await user.click(within(todos).getByRole("button", { name: /Show me how|How to sign/ }));
+    await user.click(within(todos).getByRole("button", { name: "Sign the daycare renewal" }));
     const todo = await screen.findByRole("region", { name: "Sign the daycare renewal" });
     expect(within(todo).getByRole("region", { name: "How to do it" })).toBeInTheDocument();
     await user.click(within(todo).getByRole("button", { name: "Back to the mail" }));

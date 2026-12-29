@@ -64,8 +64,9 @@ Colour says what a button does, so you can tell before you press:
 | On the card | What it does |
 |---|---|
 | **Solid ink** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
-| **Ink-edged** button with an arrow ("Payment details →", "Show me how →") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
-| The done words with a tick ("✓ It's done") | On a todo card, next to the edged button: finishes it without opening it. The card gets its stamp and leaves |
+| **Ink-edged** button with an arrow ("Look at the payments →", "Look at the mail →") | Opens what the card is about |
+| **The card itself**, on a todo card, with a small caret on its right | A press anywhere on it opens it: what to copy, read or do, and "Not needed" |
+| The done words with a tick ("✓ It's done") | On a todo card: finishes it without opening it. The card gets its stamp and leaves |
 | "Later" with an alarm clock, beside the done words | A press shows "Tomorrow", "In three days" and "Next week" in a small panel under it, and a press on one of those puts the card off until then. A second press, Escape or a press elsewhere closes the panel. Holding or hovering does nothing |
 
 The done words and "Later" are plain words with an icon, side by side, no border. Buttons with a fill or an
@@ -74,8 +75,8 @@ edge come first on a card and the plain ones without a border last, so "Look at 
 card's bar works the same way, its choices opening upwards. The choices follow "Later" in the page, so the
 keyboard and a screen reader reach them.
 
-The words fit what the todo is: "How to renew it" with "I've renewed it", "What you asked" with "I've followed up".
-A todo whose title asks something never has "Show me how" and "It's done": it shows its answers, and an edged link to
+The words fit what the todo is: "I've renewed it", "I've followed up".
+A todo whose title asks something never opens as a card or has "It's done": it shows its answers, and an edged link to
 what it is about ("Look at the payments →"). "It's done" is for todos the person wrote themselves, or that say nothing
 better.
 
@@ -88,8 +89,8 @@ spinner.
 
 Solid ink always acts, an ink edge always opens, and an arrow always means a page. A step forward in a flow
 (Log in, Go on, Next) is solid ink with an arrow. The same holds inside a sheet or a full screen: the done
-button there is solid ink. A todo card opens first; "Later" stands beside that button,
-and its done words and "Not needed" on the line under it, all three as plain words with an icon.
+button there is solid ink. A todo card has two plain words with an icon, its done words and "Later", and the rest of
+the card opens it. "Not needed" is rare, so it is only on the opened card.
 
 ### A card, opened
 - **On a phone** an opened card fills the whole screen.
@@ -146,8 +147,8 @@ what puts something right (another folder, area or category, Remove, Not a subsc
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
   name underlined, where it lives in small mono, then › inside the app or ↗ outside it. The sources under an
   answer in Find or ask ("Where I got this") are the same rows; they open their item in place, beside the chat.
-- A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Later".
-  "Show me how" opens the todo in the same sheet, with "Back to the mail" above its title. A paper's todos
+- A mail's todos sit on the mail, each its Today card, with the done words and "Later".
+  A press on the card opens the todo in the same sheet, with "Back to the mail" above its title. A paper's todos
   sit on the paper the same way, and an event's todo on the event.
 - While Today asks something about an item, the same card is the first thing under In short on its sheet, under
   "A question for you", wherever the sheet is opened from. Answering it there answers it on Today, and leaves

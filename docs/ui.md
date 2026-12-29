@@ -64,7 +64,7 @@ Technical details.
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A todo on Today: a thing to do, with when and where |
 | snooze | Later, which gives Tomorrow, In three days and Next week |
-| dismiss | Not needed, beside a todo's done button; This isn't for me on a card that asks; on a todo from a mail, Don't make todos like this |
+| dismiss | Not needed, beside the done button of an opened todo; This isn't for me on a card that asks; on a todo from a mail, Don't make todos like this |
 | tuning | Improve this |
 | undo | Undo right after; Put it back under Put away |
 | action log | Put away |
@@ -232,7 +232,7 @@ of the answer on show, for what depends on what is shown and not on what was pre
 
 | Component | Use |
 |---|---|
-| `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas (`edge` gives it outright, for the gallery). A card that is one link or button across the whole card gets a caret on its right on its own |
+| `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas (`edge` gives it outright, for the gallery). A card that is one link or button across the whole card gets a caret on its right on its own. A card that opens and has buttons too gets its title in `Opener`, which reaches over the whole card, and its buttons in an element with `data-over` |
 | `Button`, `OpenLink` | Solid ink (does it), solid ink with an arrow (`go`: a step forward in a flow, such as Log in or Next), ink-edged (opens something), quiet (the rest); a link that opens a thing. Built on `Press` |
 | `Press` | The button under every button, for one with a look of its own (`Undo`, a card's done words). An `onClick` that waits on the server **returns its work** (`onClick={() => save()}`, never `void save()`): from the press on the button stays pressed in and faded and takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an arrow (UIX-037). Work that ends in a new answer waits for it: `await answer.reload()`. `busy` is for work that did not start on the button itself, such as a form's submit, with `useBusy()`. `FilterRow` takes its `onChange` the same way |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
@@ -261,7 +261,7 @@ of the answer on show, for what depends on what is shown and not on what was pre
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
 | `AreaMark` | A small rounded square in an area's colour, beside the area's name on a button that picks an area (Move, "Which area is the mail for?") |
-| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list and on the phone's menu button, `small` (32 px) next to your name in the rail |
+| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list, 48 px on the phone's menu button, as high as the find field, `small` (32 px) next to your name in the rail |
 
 **Four copies of one design, kept in sync.** How the app looks and moves lives in four places, and a change to
 one is a change to all of them, in the same pull request where it can be:

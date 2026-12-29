@@ -261,13 +261,20 @@
 }
 
 .avatar {
-  width: var(--control);
-  height: var(--control);
+  /* As high as the find field beside it, so their tops and bottoms line up. */
+  display: block;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border-radius: 50%;
   border: none;
   background: transparent;
   cursor: pointer;
+}
+
+.avatar > [data-avatar] {
+  width: 100%;
+  height: 100%;
 }
 
 /* At the start of the find field: the dot and its arrow, with a line between them and the words. */

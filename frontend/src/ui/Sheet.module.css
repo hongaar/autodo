@@ -42,7 +42,7 @@
 }
 
 @media (hover: hover) {
-  .card:not(.current):has(> a:only-of-type, > button:only-of-type):hover {
+  .card:not(.current):has(> a:only-of-type, > button:only-of-type, .opener):hover {
     border-color: color-mix(in srgb, var(--ink) 35%, transparent);
   }
 
@@ -80,6 +80,79 @@
 
 @media (hover: hover) {
   .card > :is(a, button):last-child:is(:first-child, :global(.visually-hidden) + *):hover::after {
+    transform: translateX(3px);
+  }
+}
+
+/* A card that opens and has buttons of its own (`Opener`): its title reaches over the whole card, with the same caret,
+   and the buttons (`data-over`) lie over it. Between them the card still opens. */
+.card:has(.opener) {
+  padding-right: 48px;
+}
+
+.opener {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opener::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-sheet) - 2px);
+}
+
+.opener::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: currentColor;
+  mask: url("./caret-right.svg") center / contain no-repeat;
+  transition: transform var(--quick) var(--ease);
+}
+
+/* Pressed, the card's ring turns full ink. The title doesn't dip: that would shrink its reach while it is pressed. */
+.card:has(.opener:active) {
+  border-color: var(--ink);
+}
+
+.opener:active:not(:disabled) {
+  transform: none;
+}
+
+.opener:focus-visible {
+  outline: none;
+}
+
+.opener:focus-visible::before {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.card [data-over] {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.card [data-over] > * {
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .opener:hover::after {
     transform: translateX(3px);
   }
 }

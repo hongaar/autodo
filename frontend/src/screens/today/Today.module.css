@@ -151,16 +151,12 @@
   align-items: center;
 }
 
-/* A todo card's done and Not needed: plain words with an icon, side by side, no border (#323, BRF-030). */
-.cardActions {
-  /* Its words, not its press area, line up with the card's. */
+/* Its plain words, not their press area, line up with the card's. */
+.steps > .cardAction:first-child {
   margin-left: -6px;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
 }
 
+/* Done and Later on a todo card: plain words with an icon, side by side, no border (#323). */
 .cardAction {
   display: inline-flex;
   align-items: center;
