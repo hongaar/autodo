@@ -234,16 +234,10 @@ class MailConnectionRecord:
     label_mode: str = "keywords"
     label_prefix: str = ""
     completed_folder: str = "\\Archive"
-    folder_prefix: str = ""
-    noise_folder: str = "Noise"
     keywords_ok: bool | None = None
     """Whether the server keeps keywords, as last seen; ``None`` before it was checked."""
     webmail: str = ""
     """Where its mail can be opened on the web: ``proton``, ``gmail`` or ``""`` (CON-022)."""
-
-    @property
-    def noise_path(self) -> str:
-        return self.folder_prefix + self.noise_folder
 
     def settings(self) -> ServerSettings:
         return ServerSettings(
@@ -347,7 +341,7 @@ class Triage:
     corrected: bool = False
     """A user moved it back after a move (MTR-013): nothing more is requested for it."""
     completed: bool = False
-    """Its follow-up moved it to the completed folder (MTR-012)."""
+    """Its mailbox followed when it was put away (MTR-012, MTR-063): not moved again."""
     answered: str | None = None
     """The category the model answered when a fallback replaced it (TUN-003, MTR-015)."""
     no_todo: str | None = None

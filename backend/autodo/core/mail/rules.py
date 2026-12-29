@@ -52,31 +52,24 @@ class TidyFields:
     label_mode: str = "keywords"
     label_prefix: str = ""
     completed_folder: str = "\\Archive"
-    folder_prefix: str = ""
-    noise_folder: str = "Noise"
 
 
 LABEL_MODES = ("keywords", "label mailboxes", "off")
 SPECIAL_USE = ("\\Archive", "\\All")
 
 
-def check_tidy(
-    label_mode: str, label_prefix: str, completed_folder: str, folder_prefix: str, noise: str
-) -> TidyFields:
+def check_tidy(label_mode: str, label_prefix: str, completed_folder: str) -> TidyFields:
     if label_mode not in LABEL_MODES:
         raise Rejected("choose how labels are kept: keywords, label mailboxes or off")
     completed = completed_folder.strip()
     if not completed:
         raise Rejected("enter the completed folder, for example \\Archive or Archive")
-    noise = noise.strip()
-    if not noise:
-        raise Rejected("enter a name for the noise folder, for example Noise")
-    for value in (label_prefix, completed, folder_prefix, noise):
+    for value in (label_prefix, completed):
         if any(ch in value for ch in '*%"\r\n') or (
             value.startswith("\\") and value not in SPECIAL_USE
         ):
             raise Rejected(f"{value} can't be used as a mailbox name")
-    return TidyFields(label_mode, label_prefix.strip(), completed, folder_prefix.strip(), noise)
+    return TidyFields(label_mode, label_prefix.strip(), completed)
 
 
 def completed_mailbox(mailboxes: list[Mailbox], completed: str) -> str | None:

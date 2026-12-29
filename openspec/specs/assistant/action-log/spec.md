@@ -121,7 +121,7 @@ The receipt API SHALL list, newest first and grouped by day, every action the as
 Actions of the same tool, in the same scope, applied in the same job run SHALL be one line with their number, and the line SHALL list the items they touched when asked. A line that groups actions SHALL be put back as a whole.
 
 #### Scenario: ACT-010.a Fourteen newsletters
-- **GIVEN** one `mail-sweep` run that moved 14 mails to the noise folder in `Household`
+- **GIVEN** one `mail-sweep` run that moved 14 mails to the completed folder in `Household`
 - **WHEN** a user opens the receipt
 - **THEN** there SHALL be one line with the number 14, and asking for them SHALL list the 14 mails
 
@@ -208,9 +208,9 @@ An action step SHALL say whether autodo did it on its own or after a user approv
 for that action alone while it can be undone (ACT-011), and an undo of that while it is put back (ACT-012).
 
 #### Scenario: ACT-017.a Put back and back again
-- **GIVEN** a mail that autodo moved to the `Noise` folder of the mailbox on its own
+- **GIVEN** a mail that autodo moved to the `Archive` folder of the mailbox on its own
 - **WHEN** `alex` puts that step back from the mail's history, and then undoes that
-- **THEN** the mail SHALL first be back in `INBOX` with the step marked put back, and then be in `Noise` again with the step offering Put it back
+- **THEN** the mail SHALL first be back in `INBOX` with the step marked put back, and then be in `Archive` again with the step offering Put it back
 
 ### Requirement: ACT-018 What happened on a sheet
 The side sheet of a mail, a paper, a todo, a calendar event, a payment and a subscription SHALL end with one section

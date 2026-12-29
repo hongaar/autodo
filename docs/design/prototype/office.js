@@ -409,7 +409,7 @@ class Component extends DCLogic {
           const fp = '4F:9A:31:C2:7E:05:D8:B6';
           const tidyRow = R({ id: 't-' + id, title: 'Tidy this mailbox',
             ...(tidy === 'busy' ? { line: 'Looking on ' + b.server + ' for the folder for mail that does not need you…', status: 'Checking…', busy: true }
-              : tidy === 'on' ? { line: 'Mail that doesn\'t need you moves to ' + (b.done || 'Done') + ', with a label. You can put it back from Put away.', status: 'On', ...(F('tidyNew:' + id) ? { stampText: 'Turned on' } : {}), links: [B('Its settings', open('tidy:' + id)), B('Turn off', () => setF('tidy:' + id, null))] }
+              : tidy === 'on' ? { line: 'Mail moves to ' + (b.done || 'Done') + ' once you are done with it, or at once when you don\'t need it. You can put it back from Put away.', status: 'On', ...(F('tidyNew:' + id) ? { stampText: 'Turned on' } : {}), links: [B('Its settings', open('tidy:' + id)), B('Turn off', () => setF('tidy:' + id, null))] }
               : tidy === 'no' ? { line: b.server + ' has no folder marked for mail that does not need you. Name the folder to use in its settings, then turn it on.', status: 'Off', warn: true, links: [B('Its settings', open('tidy:' + id))] }
               : { line: 'Off. I sort your mail here in autodo, and leave your mailbox as it is.', status: 'Off', links: [B('Turn on', () => { setF('tidy:' + id, 'busy'); setTimeout(() => this.put({ f: { ...this.cur().f, ['tidy:' + id]: b.done ? 'on' : 'no', ['tidyNew:' + id]: true } }), 1400); }), B('Its settings', open('tidy:' + id))] }) });
           const olderRow = R({ id: 'b-' + id, title: 'Older mail',
@@ -443,7 +443,7 @@ class Component extends DCLogic {
           return { title: 'Tidying ' + tb.title, lines: ['How I tidy your mailbox when Tidy this mailbox is on. The presets fill this in; change it only if your server differs.'],
             groups: [{ name: 'Labels', rows: [['labels', 'As label folders', 'Gmail and Proton Mail show labels as folders.'], ['keywords', 'As keywords', 'Most other mail servers.'], ['off', 'No labels', 'I only move done mail.']]
               .map(([v, t, l]) => R({ id: 'lm-' + id + v, title: t, line: l, ...(mode === v ? { status: 'In use' } : { actLabel: 'Use this', act: () => setF('lm:' + id, v) }) })) }],
-            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Mail that doesn\'t need you goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail you don\'t need goes to', 'Noise')],
+            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Mail that is done goes to', tb.done || '', 'A folder name, or empty for the one your server marks')],
             buttons: [{ label: 'Save', go: saveTo(id, 'tidySaved:' + id), primary: true }], back: back(id) };
         }
         const ob = box(k, 'back:');

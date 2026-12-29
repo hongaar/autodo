@@ -184,8 +184,6 @@ class Triaged:
                 f.label_mode,
                 f.label_prefix,
                 f.completed_folder,
-                f.folder_prefix,
-                f.noise_folder,
             )
         assert self.sweep()[0] is JobStatus.SUCCEEDED
         self.mark = len(self.server.commands)
@@ -230,6 +228,9 @@ class Triaged:
     def actions(self, subject: str) -> list[Action]:
         return list(self.instance.mail.view(self.mail(subject).item_id).actions)
 
+    def put_away(self, subject: str) -> None:
+        self.instance.mail.put_away("alex", self.mail(subject).item_id)
+
     def by_tool(self, subject: str, tool: str) -> list[Action]:
         return [a for a in self.actions(subject) if a.tool == tool]
 
@@ -244,12 +245,11 @@ def triaged(
     tmp_path: Path, server: ImapTestServer | None = None, cert: Tls | None = None
 ) -> Iterator[Triaged]:
     """An instance with scopes ``Household`` and ``Example BV``; by default the server has an
-    ``Archive`` marked ``\\Archive`` and a ``Noise`` folder."""
+    ``Archive`` marked ``\\Archive``."""
     cert = cert or tls()
     if server is None:
         server = ImapTestServer(context=cert.context)
         server.add_folder("Archive", "\\Archive")
-        server.add_folder("Noise")
     with running(server):
         rig = make_rig(tmp_path / "state", mail_source=ImapSource(cafile=cert.cafile(tmp_path)))
         scopes = rig.instance.scopes

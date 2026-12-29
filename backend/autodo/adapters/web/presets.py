@@ -61,7 +61,6 @@ class MailPreset:
     label_mode: str = "keywords"
     label_prefix: str = ""
     completed_folder: str = "\\Archive"
-    folder_prefix: str = ""
     """Mailbox action settings (CON-012); tidying itself stays off (CON-011.d)."""
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
@@ -69,9 +68,7 @@ class MailPreset:
     """Where its mail can be opened on the web (CON-022)."""
 
     def tidy(self) -> TidyFields:
-        return TidyFields(
-            self.label_mode, self.label_prefix, self.completed_folder, self.folder_prefix
-        )
+        return TidyFields(self.label_mode, self.label_prefix, self.completed_folder)
 
 
 MAIL_PRESETS: tuple[MailPreset, ...] = (
@@ -84,7 +81,6 @@ MAIL_PRESETS: tuple[MailPreset, ...] = (
         "label mailboxes",
         "Labels/",
         "\\Archive",
-        "Folders/",
         service=BRIDGE,
         webmail="proton",
     ),
@@ -97,7 +93,6 @@ MAIL_PRESETS: tuple[MailPreset, ...] = (
         "label mailboxes",
         "",
         "\\All",
-        "",
         webmail="gmail",
     ),
     MailPreset(

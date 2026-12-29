@@ -78,8 +78,6 @@ def _connection(row: Row[Any]) -> MailConnectionRecord:
         str(m["label_mode"]),
         str(m["label_prefix"]),
         str(m["completed_folder"]),
-        str(m["folder_prefix"]),
-        str(m["noise_folder"]),
         None if m["keywords_ok"] is None else bool(m["keywords_ok"]),
         str(m["webmail"]),
     )
@@ -196,8 +194,6 @@ def _tidy_values(tidy: TidyFields) -> dict[str, Any]:
         "label_mode": tidy.label_mode,
         "label_prefix": tidy.label_prefix,
         "completed_folder": tidy.completed_folder,
-        "folder_prefix": tidy.folder_prefix,
-        "noise_folder": tidy.noise_folder,
     }
 
 
@@ -665,6 +661,46 @@ class MailStoreMixin:
 
     def put_away_ids(self) -> set[int]:
         return {int(r[0]) for r in self.c.execute(select(t.mail_put_away.c.item_id))}
+
+    def left_in_inbox(self, connection_id: int) -> list[tuple[int, str]]:
+        """Mail put away whose message still waits in ``INBOX``, with who did it (MTR-064)."""
+        k = t.mail_triage.c
+        query = (
+            select(t.mail_put_away.c.item_id, t.mail_put_away.c.put_by)
+            .join(t.mail_triage, k.item_id == t.mail_put_away.c.item_id)
+            .join(t.mail_location, t.mail_location.c.item_id == t.mail_put_away.c.item_id)
+            .where(
+                k.connection_id == connection_id,
+                k.tidy == 1,
+                k.completed == 0,
+                k.corrected == 0,
+                func.upper(t.mail_location.c.mailbox) == "INBOX",
+            )
+            .distinct()
+            .order_by(t.mail_put_away.c.item_id)
+        )
+        return [(int(r[0]), str(r[1])) for r in self.c.execute(query)]
+
+    def left_out_of_inbox(self, connection_id: int) -> list[tuple[int, str]]:
+        """Mail taken back whose message is still where putting it away left it, with the
+        actor who put it there (MTR-064)."""
+        k = t.mail_triage.c
+        query = (
+            select(k.item_id, func.min(t.action.c.actor))
+            .join(t.mail_action, t.mail_action.c.item_id == k.item_id)
+            .join(t.action, t.action.c.id == t.mail_action.c.action_id)
+            .where(
+                k.connection_id == connection_id,
+                k.completed == 1,
+                k.corrected == 0,
+                t.action.c.tool.in_(("mail.move", "mail.mark_read")),
+                t.action.c.state == "applied",
+                t.action.c.actor.like("user:%"),
+                k.item_id.not_in(select(t.mail_put_away.c.item_id)),
+            )
+            .group_by(k.item_id)
+        )
+        return [(int(r[0]), str(r[1])) for r in self.c.execute(query)]
 
     def put_mail_away(self, item_id: int, at: datetime, by: str) -> None:
         self.c.execute(

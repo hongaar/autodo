@@ -183,7 +183,7 @@ Adding a mailbox SHALL offer the presets `Proton Bridge`, `Gmail` and `Other IMA
 
 #### Scenario: CON-011.d Presets fill in the mailbox action settings
 - **WHEN** the presets `Proton Bridge`, `Gmail` and `Other IMAP server` are read
-- **THEN** they SHALL hold label mode `label mailboxes`, label prefix `Labels/`, completed folder `\Archive` and folder prefix `Folders/`; then `label mailboxes`, no prefix and `\All`; then port `993`, `tls`, `keywords` and `\Archive`; and `Tidy this mailbox` SHALL be off in each
+- **THEN** they SHALL hold label mode `label mailboxes`, label prefix `Labels/` and completed folder `\Archive`; then `label mailboxes`, no prefix and `\All`; then port `993`, `tls`, `keywords` and `\Archive`; and `Tidy this mailbox` SHALL be off in each
 
 #### Scenario: CON-011.e Bridge not answering
 - **GIVEN** no candidate answers on port `1143`
@@ -191,7 +191,7 @@ Adding a mailbox SHALL offer the presets `Proton Bridge`, `Gmail` and `Other IMA
 - **THEN** the host field SHALL be empty
 
 ### Requirement: CON-012 Mailbox action settings
-A mail connection SHALL hold: `Tidy this mailbox` (off by default), the label mode (`keywords`, `label mailboxes` or `off`), the label prefix, the completed folder (by the attribute `\Archive` or `\All`, or by name), the folder prefix and the noise folder name (`Noise` by default). Turning tidying on SHALL be refused unless the completed folder is found on the server, and SHALL be audited. The connection check SHALL report label support, the completed folder and `MOVE`.
+A mail connection SHALL hold: `Tidy this mailbox` (off by default), the label mode (`keywords`, `label mailboxes` or `off`), the label prefix and the completed folder (by the attribute `\Archive` or `\All`, or by name). Turning tidying on SHALL be refused unless the completed folder is found on the server, and SHALL be audited. The connection check SHALL report label support, the completed folder and `MOVE`.
 
 #### Scenario: CON-012.a Tidying is off until turned on
 - **GIVEN** a new mail connection

@@ -221,7 +221,7 @@ def test_only_a_real_backup_is_a_line(rig: Rig) -> None:
 def test_fourteen_newsletters_are_one_line(rig: Rig) -> None:
     household = scope(rig)
     letters = [item(rig, household.id, f"Newsletter {n}") for n in range(14)]
-    in_a_run(rig, "mail-sweep", lambda: [file(rig, household.id, i, "Noise") for i in letters])
+    in_a_run(rig, "mail-sweep", lambda: [file(rig, household.id, i, "Archive") for i in letters])
     [line] = receipt(rig).lines()
     assert (line.count, line.undo) == (14, "can")
     assert [m.title for m in line.members] == [f"Newsletter {n}" for n in range(14)]

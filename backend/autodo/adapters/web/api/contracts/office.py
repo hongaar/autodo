@@ -635,8 +635,6 @@ class Tidying(Model):
     label_prefix: str
     completed_folder: str
     """A folder name, or ``\\Archive`` or ``\\All`` for the one the server marks."""
-    folder_prefix: str
-    noise_folder: str
 
 
 class Older(Model):
@@ -681,8 +679,6 @@ class TidyChange(Model):
     label_mode: Literal["keywords", "label mailboxes", "off"]
     label_prefix: str = ""
     completed_folder: str
-    folder_prefix: str = ""
-    noise_folder: str = "Noise"
 
 
 class OlderAsk(Model):

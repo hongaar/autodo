@@ -869,17 +869,17 @@ def test_the_gmail_preset(mail_site: MailSite) -> None:
 @pytest.mark.parametrize(
     ("preset", "expected"),
     [
-        ("proton-bridge", ("label mailboxes", "Labels/", "\\Archive", "Folders/")),
-        ("gmail", ("label mailboxes", "", "\\All", "")),
-        ("other", ("keywords", "", "\\Archive", "")),
+        ("proton-bridge", ("label mailboxes", "Labels/", "\\Archive")),
+        ("gmail", ("label mailboxes", "", "\\All")),
+        ("other", ("keywords", "", "\\Archive")),
     ],
 )
 def test_presets_fill_in_the_tidy_settings(
-    mail_site: MailSite, preset: str, expected: tuple[str, str, str, str]
+    mail_site: MailSite, preset: str, expected: tuple[str, str, str]
 ) -> None:
     assert mail_site.add("preset-mail", preset=preset).status_code == 200
     (c,) = mail_site.site.instance.mail.connections()
-    assert (c.label_mode, c.label_prefix, c.completed_folder, c.folder_prefix) == expected
+    assert (c.label_mode, c.label_prefix, c.completed_folder) == expected
     assert not c.tidy
 
 
@@ -939,7 +939,7 @@ def bare(tmp_path: Path) -> Iterator[Triaged]:
         yield t
 
 
-TIDY = ("keywords", "", "\\Archive", "", "Noise")
+TIDY = ("keywords", "", "\\Archive")
 
 
 @pytest.mark.spec("CON-012.a")

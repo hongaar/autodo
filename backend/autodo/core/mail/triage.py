@@ -2,7 +2,7 @@
 
 What a model is sent about a mail, the ``mail.triage`` workload, and which mailbox actions each
 category leads to. Nothing here knows IMAP or a store; label names come from scope names (data,
-P11) and two fixed category labels.
+P11) and three fixed category labels.
 """
 
 from __future__ import annotations
@@ -39,8 +39,9 @@ GIST_LIMIT = 160
 """A gist is one sentence of at most this many characters (MTR-020)."""
 BATCH = 50
 """At most this many mails are triaged per connection per run (MTR-005)."""
-ACTION_LABEL, DOCUMENT_LABEL = "Action", "Document"
-COMPLETED, NOISE_FOLDER = "completed", "noise"
+ACTION_LABEL, DOCUMENT_LABEL, NOISE_LABEL = "Action", "Document", "Noise"
+COMPLETED, AS_NOISE = "completed", "noise"
+"""Why a mail moves to the completed folder: it is dealt with, or it is noise."""
 MARK_READ, LABEL, MOVE, CREATE = (
     "mail.mark_read",
     "mail.label",
@@ -416,20 +417,18 @@ class Step:
 
 
 def plan(category: str, scope_label: str) -> list[Step]:
-    """The end state of a category, in the order the actions apply: labels, read, move."""
+    """What sorting asks of the mailbox, in the order it applies: labels, read, move.
+
+    Only noise leaves the inbox; other mail stays there until it is put away (MTR-063).
+    """
     if category == NOISE:
-        return [Step(MARK_READ), Step(MOVE, to=NOISE_FOLDER)]
+        return [Step(LABEL, NOISE_LABEL), Step(MARK_READ), Step(MOVE, to=AS_NOISE)]
     if category == FYI:
-        return [Step(LABEL, scope_label), Step(MARK_READ), Step(MOVE, to=COMPLETED)]
+        return [Step(LABEL, scope_label)]
     if category == ACTION:
         return [Step(LABEL, scope_label), Step(LABEL, ACTION_LABEL)]
     if category == DOCUMENT:
-        return [
-            Step(LABEL, scope_label),
-            Step(LABEL, DOCUMENT_LABEL),
-            Step(MARK_READ),
-            Step(MOVE, to=COMPLETED),
-        ]
+        return [Step(LABEL, scope_label), Step(LABEL, DOCUMENT_LABEL)]
     return []
 
 

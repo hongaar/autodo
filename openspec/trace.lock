@@ -115,9 +115,9 @@
     },
     "ACT-010.a": {
       "tests": {
-        "tests/integration/assistant/test_receipt.py::test_fourteen_newsletters_are_one_line": "3b248f5ca97a9369"
+        "tests/integration/assistant/test_receipt.py::test_fourteen_newsletters_are_one_line": "e6f9b0efed2e31b2"
       },
-      "text": "95187faeaedbd851"
+      "text": "5525f0af9fa18e25"
     },
     "ACT-011.a": {
       "tests": {
@@ -176,7 +176,7 @@
     },
     "ACT-015.c": {
       "tests": {
-        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "e7c2ce32499b0705"
+        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "3784f6bde565a9d8"
       },
       "text": "c443064ef53dbeef"
     },
@@ -194,9 +194,9 @@
     },
     "ACT-017.a": {
       "tests": {
-        "tests/integration/web_api/test_history.py::test_put_back_and_back_again": "43bc97a86277a8b4"
+        "tests/integration/web_api/test_history.py::test_put_back_and_back_again": "620f5f090a73e7da"
       },
-      "text": "0f4e25ed29cd4d24"
+      "text": "0c678d00f8401e65"
     },
     "ACT-018.a": {
       "tests": {
@@ -214,7 +214,7 @@
     "ACT-019.a": {
       "tests": {
         "frontend/src/screens/history/History.test.tsx::a day in a step reads as a day": "67620d6f3a9dbe74",
-        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "e7c2ce32499b0705"
+        "tests/integration/web_api/test_history.py::test_the_label_and_the_folder_by_name": "3784f6bde565a9d8"
       },
       "text": "42cc7d8e75d8daff"
     },
@@ -2178,7 +2178,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "ef1194af97b110b4",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "457e4d3d56af8f12",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
@@ -2712,7 +2712,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until its folder is named": "c3dd3fafe6971c22",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until its folder is named": "58bcb2fcb635c232",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -3340,9 +3340,9 @@
     },
     "CON-011.d": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_tidy_settings": "c8c97e4a4ea616ea"
+        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_tidy_settings": "ef2708e9dd88d797"
       },
-      "text": "50faa70d3aa89ec1"
+      "text": "568a6a1c58b08557"
     },
     "CON-011.e": {
       "tests": {
@@ -6400,7 +6400,7 @@
     },
     "MBX-001.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_mailbox_actions_send_only_the_allowed_commands": "f19e228eb36d5960"
+        "tests/integration/test_mailbox_actions.py::test_mailbox_actions_send_only_the_allowed_commands": "08b7f0313b64e38f"
       },
       "text": "31a6ffb2cfbe2a37"
     },
@@ -6431,7 +6431,7 @@
     },
     "MBX-003.b": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_already_read_mail_is_not_marked": "424674dffc04270d"
+        "tests/integration/test_mailbox_actions.py::test_already_read_mail_is_not_marked": "354989755114c631"
       },
       "text": "249b85f4c71924d9"
     },
@@ -6443,9 +6443,9 @@
     },
     "MBX-004.b": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_a_label_mailbox_and_undo": "59cbc47060f30fa9"
+        "tests/integration/test_mailbox_actions.py::test_a_label_mailbox_and_undo": "2ef2c7ce55213555"
       },
-      "text": "2598501c8fa19047"
+      "text": "583154fe349d5401"
     },
     "MBX-004.c": {
       "tests": {
@@ -6455,15 +6455,21 @@
     },
     "MBX-005.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_move_and_undo": "91aee3d1ac525e0c"
+        "tests/integration/test_mailbox_actions.py::test_move_and_undo": "7dc3781a0b3db461"
       },
-      "text": "1e7b9b7d5ea1abea"
+      "text": "83ef3e284e69c8a3"
     },
     "MBX-005.b": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_no_move_no_moves": "2e4413af83610bc6"
+        "tests/integration/test_mailbox_actions.py::test_no_move_no_moves": "3063956abc3bcccc"
       },
       "text": "a160d7f4609a7a75"
+    },
+    "MBX-005.c": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_undone_after_the_folder_changed": "b3c482fb82c6e7ee"
+      },
+      "text": "81f04f7c80f597bc"
     },
     "MBX-006.a": {
       "tests": {
@@ -6473,19 +6479,19 @@
     },
     "MBX-006.b": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_nothing_is_created_outside_the_prefix": "52858fc20c8766bd"
+        "tests/integration/test_mailbox_actions.py::test_nothing_is_created_outside_the_prefix": "2c5fbd3e3f968c62"
       },
-      "text": "ae2be4e456bc441b"
+      "text": "134c88682b141259"
     },
     "MBX-007.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_a_renumbered_mailbox": "c1ad2b638604b1b8"
+        "tests/integration/test_mailbox_actions.py::test_a_renumbered_mailbox": "0aec960061618f9c"
       },
       "text": "916c2830b9e61f63"
     },
     "MBX-007.b": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_a_message_that_is_gone": "65dbab8a3f6b76fc"
+        "tests/integration/test_mailbox_actions.py::test_a_message_that_is_gone": "a930e444515b016e"
       },
       "text": "71cf7a306d3029db"
     },
@@ -6497,9 +6503,9 @@
     },
     "MBX-009.a": {
       "tests": {
-        "tests/integration/test_mailbox_actions.py::test_from_triage_to_undo_on_a_bridge_like_server": "74d04e65ae774acb"
+        "tests/integration/test_mailbox_actions.py::test_from_triage_to_undo_on_a_bridge_like_server": "2d62c943945a4dcf"
       },
-      "text": "4f33518ab7ba1d85"
+      "text": "8afe04abc7c538b8"
     },
     "MEM-002.a": {
       "tests": {
@@ -7013,7 +7019,7 @@
     },
     "MTR-005.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_backfill_is_tidied_only_when_asked": "98b87801a1b160a6"
+        "tests/integration/test_mail_triage.py::test_backfill_is_tidied_only_when_asked": "1d5f3a918dab94b5"
       },
       "text": "b8b18ff9947c425d"
     },
@@ -7025,15 +7031,15 @@
     },
     "MTR-006.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_noise_is_read_and_moved": "25990017bb6fd0cc"
+        "tests/integration/test_mail_triage.py::test_noise_is_read_and_moved": "a0447f4d3b3db8e0"
       },
-      "text": "037ba4d1e6bafadd"
+      "text": "947ecf569b25d0d8"
     },
     "MTR-006.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_fyi_and_document_are_proposed": "a3ebac9f5c5b7e40"
+        "tests/integration/test_mail_triage.py::test_fyi_and_document_are_proposed": "beb99c9c45063105"
       },
-      "text": "5ebb3c53d6fba02c"
+      "text": "add2209939db5daa"
     },
     "MTR-006.c": {
       "tests": {
@@ -7050,15 +7056,15 @@
     "MTR-008.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "9593f7c7433f3ad8",
-        "tests/integration/test_mail_triage.py::test_correcting_the_category": "e42cbfc967193f9b"
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "6e8c3c1758dc6873"
       },
-      "text": "ed9e7e253f98ee72"
+      "text": "abd42e020aa98182"
     },
     "MTR-009.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_counts_in_the_run_message": "71e488dda8ee6a05"
+        "tests/integration/test_mail_triage.py::test_counts_in_the_run_message": "25005486be563cd5"
       },
-      "text": "d294a238edb1a2f3"
+      "text": "7ff495c2f037bba4"
     },
     "MTR-010.a": {
       "tests": {
@@ -7114,11 +7120,23 @@
       },
       "text": "baa8a8741cf97368"
     },
+    "MTR-012.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_a_mail_for_reading_with_a_todo": "17ff58935a3f6b69"
+      },
+      "text": "7cf2f260a3d27266"
+    },
     "MTR-013.a": {
       "tests": {
-        "tests/integration/test_mail_followups.py::test_moved_back_from_the_noise_folder": "bd9e5fa1663dcee2"
+        "tests/integration/test_mail_followups.py::test_moved_back_after_noise_was_moved": "473e5ed5526a45f3"
       },
-      "text": "613d81ee100df61f"
+      "text": "dc01d2e8c49e9325"
+    },
+    "MTR-013.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_moved_back_after_the_user_put_it_away": "17d748242f247243"
+      },
+      "text": "9aaa6d77226507d8"
     },
     "MTR-014.a": {
       "tests": {
@@ -7146,7 +7164,7 @@
     },
     "MTR-015.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "9703230d4e40ca06"
+        "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "616d4d5487952270"
       },
       "text": "02316d242e75e5e4"
     },
@@ -7224,7 +7242,7 @@
       "tests": {
         "tests/integration/web_api/test_mail_api.py::test_put_away_once_its_todos_are_done": "39d54f2a07c64aec"
       },
-      "text": "b53a47c47f84d119"
+      "text": "0f02e9224df3b09f"
     },
     "MTR-022.a": {
       "tests": {
@@ -7242,9 +7260,9 @@
     "MTR-023.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_put_away_and_back": "c3dd96dd9fecd6eb",
-        "tests/integration/web_api/test_mail_api.py::test_put_away_and_back": "8080669231d13c58"
+        "tests/integration/web_api/test_mail_api.py::test_put_away_and_back": "cf8630114967aa0b"
       },
-      "text": "2b0905e75039f453"
+      "text": "0b6c8da9a412e9be"
     },
     "MTR-023.b": {
       "tests": {
@@ -7308,7 +7326,7 @@
       "tests": {
         "tests/integration/test_move_area.py::test_mailbox_proposals_follow_the_area": "618b9fb13a0c06e5"
       },
-      "text": "b4790dc3aa24ea65"
+      "text": "3424d9aa4d04aaa4"
     },
     "MTR-029.a": {
       "tests": {
@@ -7570,10 +7588,10 @@
     },
     "MTR-044.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_always_put_mail_like_this_away_and_undo": "f878561fc6a852e7",
+        "tests/integration/test_mail_triage.py::test_always_put_mail_like_this_away_and_undo": "541577380e9dce6f",
         "tests/integration/web_api/test_mail_api.py::test_always_put_away_and_back": "e9aece8ba87d2edb"
       },
-      "text": "4c90d53b86dfcc04"
+      "text": "6d8ebf7093024ba4"
     },
     "MTR-044.b": {
       "tests": {
@@ -7615,10 +7633,10 @@
     },
     "MTR-047.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_answer_nothing_and_undo": "67298745b7f9264f",
+        "tests/integration/test_mail_triage.py::test_answer_nothing_and_undo": "841a3db4313923c9",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_answered_nothing_and_undone": "4f63dc1f64b8a721"
       },
-      "text": "da68e59b6cd7be4f"
+      "text": "c484b8607eafe42d"
     },
     "MTR-047.b": {
       "tests": {
@@ -7784,6 +7802,30 @@
         "tests/integration/test_mail_missed_appointment.py::test_the_eval_set_covers_what_is_only_asked_in_case": "888d207cafc3bbcf"
       },
       "text": "2951c4ea60152396"
+    },
+    "MTR-063.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_tidying_is_off": "b2615716e269857e"
+      },
+      "text": "1158c3a7e1edba68"
+    },
+    "MTR-064.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_the_server_is_down": "f630cbfa2272c4a7"
+      },
+      "text": "487712e3e67793f9"
+    },
+    "MTR-064.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_already_moved_out_of_the_inbox": "9c340699032dd281"
+      },
+      "text": "b964c0c0a8fdaadb"
+    },
+    "MTR-064.c": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_taken_back_while_the_server_is_down": "7bfac74151208432"
+      },
+      "text": "2fc4e798fb840ede"
     },
     "NW-001.a": {
       "tests": {

@@ -13,11 +13,12 @@ import pytest
 from autodo.core.archive.fields import FILE, FILED_FROM
 from autodo.core.jobs import JobStatus
 from autodo.ports.assistant import State
+from autodo.ports.mail import Unreachable
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import episodes, invoice_pdf
 from tests.fixtures.imap_server import Message
-from tests.fixtures.triage import MARK_READ, MOVE, Triaged, triaged
+from tests.fixtures.triage import LABEL, MARK_READ, MOVE, Triaged, triaged
 
 ROOF = "Quote for the new roof"
 PDF = "application/pdf"
@@ -183,18 +184,158 @@ def test_the_last_todo_is_done(t: Triaged) -> None:
     assert len([a for a in t.actions("Two things") if a.tool == MOVE]) == 1
 
 
+@pytest.mark.spec("MTR-012.b")
+def test_a_mail_for_reading_with_a_todo(t: Triaged) -> None:
+    t.add()
+    t.levels("act_with_undo")
+    for subject in ("Museum trip", "Bake sale"):
+        t.decisions[subject] = ("fyi", 0.9, "worth knowing")
+        t.gists[subject] = "It is on 17 December."
+        t.todos[subject] = ([(f"Note {subject}", "")], 0.9)
+        t.deliver(subject)
+    t.sweep()
+    [done] = t.instance.todos.following(t.mail("Museum trip").item_id)
+    [turned_down] = t.instance.todos.following(t.mail("Bake sale").item_id)
+    t.instance.todos.set_state("alex", done.item_id, TodoState.DONE)
+    t.instance.todos.set_state("alex", turned_down.item_id, TodoState.DISMISSED)
+    assert "\\Seen" in t.flags("Archive", "Museum trip")
+    assert t.server.message("INBOX", "Museum trip") is None
+    assert "\\Seen" not in t.flags("INBOX", "Bake sale")
+    assert t.instance.mail.shelved(t.mail("Bake sale").item_id).folder == "for_reading"
+
+
+# ── the mailbox follows what is put away (MTR-063, MTR-064) ─────────────────
+@pytest.mark.spec("MTR-063.a")
+def test_tidying_is_off(t: Triaged) -> None:
+    t.add(tidy=False)
+    t.deliver("Letter")
+    t.sweep()
+    t.put_away("Letter")
+    t.sweep()
+    assert t.instance.mail.shelved(t.mail("Letter").item_id).folder == "put_away"
+    assert t.writes() == []
+
+
+@pytest.mark.spec("MTR-064.a")
+def test_the_server_is_down(t: Triaged, monkeypatch: pytest.MonkeyPatch) -> None:
+    t.add()
+    t.deliver("First")
+    t.deliver("Second")
+    t.sweep()
+    mail = t.instance.mail
+    ids = [t.mail(s).item_id for s in ("First", "Second")]
+
+    def down(*_: object, **__: object) -> None:
+        raise Unreachable("connection refused")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(mail.source, "connect", down)
+        patched.setattr(mail.source, "write", down)
+        assert mail.put_all_away("alex", ids) == ids
+        assert [mail.shelved(i).folder for i in ids] == ["put_away"] * 2
+        mail.take_back("alex", ids[1])
+    assert t.writes() == []
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    assert "\\Seen" in t.flags("Archive", "First")
+    assert t.server.message("INBOX", "First") is None
+    assert "\\Seen" not in t.flags("INBOX", "Second")
+    moved = [a for a in t.actions("First") if a.tool in (MARK_READ, MOVE)]
+    assert {a.actor for a in moved} == {"user:alex"} and len(moved) == 2
+    t.sweep()
+    assert len([a for a in t.actions("First") if a.tool == MOVE]) == 1
+
+
+@pytest.mark.spec("MTR-064.c")
+def test_taken_back_while_the_server_is_down(t: Triaged, monkeypatch: pytest.MonkeyPatch) -> None:
+    t.add()
+    t.deliver("Letter")
+    t.sweep()
+    t.put_away("Letter")
+    item_id = t.mail("Letter").item_id
+
+    def down(*_: object, **__: object) -> None:
+        raise Unreachable("connection refused")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(t.instance.mail.source, "write", down)
+        t.instance.mail.take_back("alex", item_id)
+        assert t.instance.mail.shelved(item_id).folder == "for_reading"
+    assert t.server.message("Archive", "Letter") is not None
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    assert t.server.message("Archive", "Letter") is None
+    assert "\\Seen" not in t.flags("INBOX", "Letter")
+    t.sweep()
+    assert t.server.message("INBOX", "Letter") is not None
+
+
+def test_a_refused_move_is_said_once(t: Triaged) -> None:
+    t.add()
+    t.deliver("Stuck")
+    t.sweep()
+    t.server.refuse = {"UID MOVE"}
+    t.put_away("Stuck")
+    status, text = t.sweep()
+    assert status is JobStatus.FAILED and "refused by the test server" in text
+    assert t.sweep()[0] is JobStatus.SUCCEEDED
+
+
+@pytest.mark.spec("MTR-064.b")
+def test_already_moved_out_of_the_inbox(t: Triaged) -> None:
+    t.add()
+    t.deliver("Archived")
+    t.deliver("Just moved")
+    t.sweep()
+    mail = t.instance.mail
+    ids = [t.mail(s).item_id for s in ("Archived", "Just moved")]
+    t.put_away("Archived")
+    mail.take_back("alex", ids[0])
+    before = len(t.server.commands)
+    _move(t, "Archived", "INBOX", "Archive")
+    with t.instance.store.session() as session:
+        c = mail.connections()[0]
+        session.remove_location(c.id, "INBOX", ids[0])
+    _move(t, "Just moved", "INBOX", "Archive")
+    assert mail.put_all_away("alex", ids) == ids
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    assert [mail.shelved(i).folder for i in ids] == ["put_away"] * 2
+    assert not {"UID STORE", "UID MOVE"} & {x.name for x in t.server.commands[before:]}
+    actions = t.actions("Archived") + t.actions("Just moved")
+    assert all(a.state is not State.FAILED for a in actions)
+
+
+@pytest.mark.spec("MTR-013.b")
+def test_moved_back_after_the_user_put_it_away(t: Triaged) -> None:
+    t.add()
+    t.deliver("Letter")
+    t.sweep()
+    t.put_away("Letter")
+    before = [a.id for a in t.actions("Letter")]
+    _move(t, "Letter", "Archive", "INBOX")
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    mail = t.mail("Letter")
+    assert [e for e in episodes(t.instance, mail.scope_id) if e.item_id == mail.item_id] == []
+    assert [a.id for a in t.actions("Letter")] == before
+    assert t.server.message("INBOX", "Letter") is not None
+    t.instance.mail.take_back("alex", mail.item_id)
+    assert t.instance.mail.shelved(mail.item_id).folder == "for_reading"
+
+
 # ── moved back in another mail app (MTR-013) ────────────────────────────────
 @pytest.mark.spec("MTR-013.a")
-def test_moved_back_from_the_noise_folder(t: Triaged) -> None:
+def test_moved_back_after_noise_was_moved(t: Triaged) -> None:
     t.add()
     t.levels("act_with_undo")
     t.decisions["Sale"] = ("noise", 0.9, "a promotion")
     t.deliver("Sale")
     t.sweep()
-    assert t.server.message("Noise", "Sale") is not None
+    assert t.server.message("Archive", "Sale") is not None
     before = t.actions("Sale")
-    assert {a.tool for a in before if a.state is State.APPLIED} == {MARK_READ, MOVE}
-    _move(t, "Sale", "Noise", "INBOX")
+    assert {a.tool for a in before if a.state is State.APPLIED} == {LABEL, MARK_READ, MOVE}
+    _move(t, "Sale", "Archive", "INBOX")
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED, text
     mail = t.mail("Sale")

@@ -551,11 +551,11 @@ spec(["CFG-034.b"], "tidying refused until its folder is named", async () => {
   const details = await screen.findByRole("region", { name: "studio@example.com" });
   await user.click(await within(details).findByRole("switch"));
   expect(
-    await within(details).findByText(/couldn't find the folder for mail that doesn't need you/),
+    await within(details).findByText(/couldn't find the folder for mail that is done/),
   ).toBeInTheDocument();
   await user.click(within(details).getByRole("button", { name: "Its settings" }));
   const settings = await screen.findByRole("region", { name: "Tidying studio@example.com" });
-  const done = within(settings).getByLabelText("Mail that doesn't need you goes to");
+  const done = within(settings).getByLabelText("Mail that is done goes to");
   await user.clear(done);
   await user.type(done, "Done");
   await user.click(within(settings).getByRole("button", { name: "Save" }));
