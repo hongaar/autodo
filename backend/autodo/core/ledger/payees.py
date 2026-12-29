@@ -29,6 +29,14 @@ _BEA = re.compile(
     r"^(?:BEA|eCom|GEA),?\s+(?:Betaalpas|Apple Pay|Google Pay)\s+(?P<shop>.+?),\s*PAS\s?\d+",
     re.IGNORECASE,
 )
+_ISSUED_BY = re.compile(
+    r"^(?:CARD-\d+\s+)?Card transaction of [\d.,]+ [A-Z]{3} issued by (?P<shop>.+)$",
+    re.IGNORECASE,
+)
+_TOWN_MAX = 13
+"""Card networks cut the town of a card payment to this many characters."""
+_COMPANY = frozenset(("BV", "NV", "SL", "SLU", "SA", "AG", "AB", "AS", "SRL", "LTD", "LLC", "GMBH"))
+"""Company forms: capitals that belong to the name, not to the town."""
 _READER = re.compile(
     r"^(?:BCK|CCV|SUMUP|SQ|ZTL|PAYPAL|PP|IZ|NYX|WL|PAY\.nl)\s*\*\s*", re.IGNORECASE
 )
@@ -125,9 +133,27 @@ def _shop(raw: str) -> str | None:
     return _name(" ".join(words)) or _name(bare)
 
 
+def _without_town(raw: str) -> str:
+    """``raw`` without the town in capitals after it, as in ``Example Market EXAMPLETOWN``. A name
+    all in capitals stays whole, since nothing tells where the town starts."""
+    words = raw.split()
+    start = len(words)
+    while start > 1 and words[start - 1].isupper():
+        if len(" ".join(words[start - 1 :])) > _TOWN_MAX:
+            break
+        start -= 1
+    while start < len(words) and words[start] in _COMPANY:
+        start += 1
+    shop = words[:start]
+    return raw if all(w.isupper() for w in shop) else " ".join(shop)
+
+
 def card_shop(description: str) -> str | None:
     """The shop of a card payment, or ``None`` when the description isn't one."""
     text = " ".join(description.split())
+    issued = _ISSUED_BY.match(text)
+    if issued is not None:
+        return _shop(_without_town(issued.group("shop")))
     found = _TERMINAL.match(text) or _BEA.match(text)
     return None if found is None else _shop(found.group("shop").split(" - ")[0])
 
