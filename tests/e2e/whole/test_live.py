@@ -45,7 +45,7 @@ def test_an_open_sheet_stays(world: World) -> None:
     title = "Sign the daycare renewal"
     page.locator("[data-screen=today] [data-card]").filter(
         has=page.get_by_role("heading", name=title, exact=True)
-    ).get_by_role("button", name="How to sign").click()
+    ).get_by_role("button", name=title, exact=True).click()
     opened = page.get_by_role("region", name=title)
     opened.get_by_role("button", name="Improve this").click()
     choice = opened.get_by_role("button", name="No more todos from this sender")

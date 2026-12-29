@@ -55,7 +55,7 @@ spec(["BRF-010.a"], "a question is answered on the card", async () => {
   expect(within(card).queryByText(/Open it/)).toBeNull();
 });
 
-spec(["BRF-010.b"], "a thing to do opens, with its done words second", async () => {
+spec(["BRF-010.b"], "a thing to do opens by its title, with its done words and Later", async () => {
   resetTodayMock(only("vos"));
   render(<TestApp at="/" />);
   await screen.findByRole("heading", { name: /Studio Vos/ });
@@ -63,7 +63,7 @@ spec(["BRF-010.b"], "a thing to do opens, with its done words second", async () 
   const buttons = within(card)
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(buttons).toEqual(["Read the draft", "Later", "I've sent it", "Not needed"]);
+  expect(buttons).toEqual(["Studio Vos has not paid invoice 2026-031", "I've sent it", "Later"]);
 });
 
 spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async () => {
@@ -75,7 +75,7 @@ spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async
   const buttons = within(card)
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(buttons).toEqual(["Show me how", "Later", "I've booked it", "Not needed"]);
+  expect(buttons).toEqual(["Book the car inspection", "I've booked it", "Later"]);
   await user.click(within(card).getByRole("button", { name: "I've booked it" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Done");
 });
@@ -102,7 +102,7 @@ spec(["BRF-028.a"], "a choice on a todo's card has its answers and a link, and n
     .getAllByRole("button")
     .map((b) => b.textContent);
   expect(buttons.slice(0, 2)).toEqual(["Keep it", "I'll cancel it"]);
-  expect(buttons).not.toContain("Show me how");
+  expect(buttons).not.toContain("New subscription: Example Streaming. Keep it?");
   expect(buttons).not.toContain("It's done");
   expect(buttons).not.toContain("Not needed");
   expect(within(card).getByRole("link", { name: /Look at the payments/ })).toHaveAttribute(
@@ -386,12 +386,14 @@ spec(["BRF-011.d"], "this isn't for me is on a todo that asks for a choice", asy
   expect(await screen.findByText("Removed. I won't bring this one up again.")).toBeInTheDocument();
 });
 
-spec(["BRF-030.a"], "not needed closes a todo on its card, with undo", async () => {
+spec(["BRF-030.a"], "not needed closes a todo from its opened card, with undo", async () => {
   resetTodayMock(only("car"));
   render(<TestApp at="/" />);
   const user = userEvent.setup();
   await screen.findByRole("heading", { name: "Book the car inspection" });
-  await user.click(within(cardOf("Book the car inspection")).getByRole("button", { name: "Not needed" }));
+  await user.click(screen.getByRole("button", { name: "Book the car inspection" }));
+  const opened = await screen.findByRole("region", { name: "Book the car inspection" });
+  await user.click(within(opened).getByRole("button", { name: "Not needed" }));
   expect(await screen.findByText("Not needed: Book the car inspection.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo" }));
   expect(await screen.findByRole("heading", { name: "Book the car inspection" })).toBeInTheDocument();

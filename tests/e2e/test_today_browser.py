@@ -22,7 +22,7 @@ def test_today_is_where_the_app_opens(app: App, browser: Browser) -> None:
     page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
     page.get_by_role("button", name="Business", exact=True).click()
     expect(page.get_by_role("status").filter(has_text="Business.")).to_be_visible()
-    page.get_by_role("button", name="Payment details").click()
+    page.get_by_role("button", name="The dentist bill is due today", exact=True).click()
     opened = page.get_by_role("region", name="The dentist bill is due today")
     expect(opened.get_by_role("button", name="Copy: Account")).to_be_visible()
     opened.get_by_role("button", name="I've paid it").click()

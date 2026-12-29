@@ -1373,10 +1373,10 @@
     },
     "BRF-010.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a thing to do opens, with its done words second": "6e6ca3da0a374995",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "d7bc5762aff1fc6f"
+        "frontend/src/screens/today/today.test.tsx::a thing to do opens by its title, with its done words and Later": "2fef24e648a8be3a",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "f1c00a31baa08187"
       },
-      "text": "6d111a0a69a08d19"
+      "text": "97a00712f7914e73"
     },
     "BRF-010.c": {
       "tests": {
@@ -1387,9 +1387,9 @@
     },
     "BRF-010.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "b64f17f8064c013d"
+        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "087238ebb842bef3"
       },
-      "text": "ff108095a2db3950"
+      "text": "a888ec7ef7c6f13d"
     },
     "BRF-010.e": {
       "tests": {
@@ -1397,6 +1397,12 @@
         "tests/e2e/whole/test_today.py::test_later_on_a_touch_screen": "7b17ba2289b27831"
       },
       "text": "71d07aa1feab740a"
+    },
+    "BRF-010.f": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_a_press_anywhere_on_a_todo_card_opens_it": "b3d2e6e00debd4c0"
+      },
+      "text": "563c674a73ccf83a"
     },
     "BRF-011.a": {
       "tests": {
@@ -1422,7 +1428,7 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me is on a todo that asks for a choice": "10613369a64edf2a",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me is on a todo that asks for a choice": "ee732c177a7cdf2f",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "1264dd79960cdb20"
@@ -1430,7 +1436,7 @@
     "BRF-011.e": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "f4301ce3c33b6cc5"
       },
       "text": "9395123c558934b3"
     },
@@ -1438,7 +1444,7 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
-        "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "548a7ad9eb7d1814",
+        "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "c3c966e497f2b9b4",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "21c6ef7f641d218c"
@@ -1447,7 +1453,7 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "5bb4c916c7f3c622",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "d7bc5762aff1fc6f",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "f1c00a31baa08187",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "6c296c94c740d705"
       },
       "text": "27b7fd5d9e752ab7"
@@ -1682,30 +1688,30 @@
     },
     "BRF-028.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "abd92ddc692a22c0",
-        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "frontend/src/screens/today/today.test.tsx::a choice on a todo's card has its answers and a link, and no done words": "d1e84d141e6d8f35",
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "a93a714fec12f00f",
         "tests/integration/test_todo_buttons.py::test_keep_it_and_undo": "a51c4896581be994"
       },
-      "text": "9fdc31574be17a34"
+      "text": "6c8684da1a588c09"
     },
     "BRF-028.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "a93a714fec12f00f",
         "tests/integration/test_todo_buttons.py::test_keep_it_and_undo": "a51c4896581be994"
       },
       "text": "8cef3f07915a3207"
     },
     "BRF-028.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "2b5c9aaf313a8b26",
+        "tests/e2e/whole/test_daily.py::test_a_new_subscription_is_a_choice": "a93a714fec12f00f",
         "tests/integration/test_todo_buttons.py::test_i_will_cancel_it_and_undo": "ed078e719e6253b2"
       },
-      "text": "39f1c2ee29fb981d"
+      "text": "64aa8020c1201ad8"
     },
     "BRF-029.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::improve this: no more todos from the sender, and back": "f161c164ce506ea0",
-        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "8f8acd3256e4c0b7",
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "f3b32cfab69ac742",
         "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "9a2df6e0c944aad9"
       },
       "text": "6cb7707c7c30a5a3"
@@ -1713,20 +1719,20 @@
     "BRF-029.b": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::don't make todos like this, inside improve this": "01787d5506cec75c",
-        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "685c9d2ffdebb559"
+        "tests/e2e/whole/test_today.py::test_dont_make_todos_like_this": "f4301ce3c33b6cc5"
       },
       "text": "302ce8ef253ab9f3"
     },
     "BRF-030.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::not needed closes a todo on its card, with undo": "30acaca2f82842d7",
+        "frontend/src/screens/today/today.test.tsx::not needed closes a todo from its opened card, with undo": "796427b6f6a861e6",
         "tests/integration/test_mail_todos.py::test_not_needed_teaches_nothing_and_is_undone": "4dd50ac61527a292"
       },
-      "text": "6288eb4de185d423"
+      "text": "2f3ebc28e0863d6a"
     },
     "BRF-030.b": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_not_needed": "4359b36d95f84a50"
+        "tests/e2e/whole/test_today.py::test_not_needed": "8c77016c137295f1"
       },
       "text": "61c3c8bf40dcf518"
     },
@@ -7275,10 +7281,10 @@
     },
     "MTR-024.b": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145"
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "7cff742355bbab37",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "cb5c99049ba2a5c3"
       },
-      "text": "a1fe90a2474e3699"
+      "text": "8c2d4eb7b705d5f0"
     },
     "MTR-025.a": {
       "tests": {
@@ -7330,8 +7336,8 @@
     },
     "MTR-030.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "f6793db25341f7eb",
-        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "a3ec40d42cb70145",
+        "frontend/src/screens/mail/Mail.test.tsx::a mail shows its todo, which opens inside Mail and is done there": "7cff742355bbab37",
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "cb5c99049ba2a5c3",
         "tests/integration/web_api/test_mail_api.py::test_a_mails_todos_done_on_the_mail": "f0655201ecf8cc1e"
       },
       "text": "66a7c9d94946fe43"
@@ -7401,14 +7407,14 @@
     },
     "MTR-033.e": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "4afb5eaed94b6c63",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "87086b04f59f36ae",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "169957c679111264"
     },
     "MTR-033.f": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "4afb5eaed94b6c63",
+        "tests/e2e/whole/test_daily.py::test_one_to_do_section_after_its_todo_is_closed": "87086b04f59f36ae",
         "tests/integration/web_api/test_mail_api.py::test_a_todo_from_a_mail_whose_todo_is_closed": "ff3ef88f7a06e2b1"
       },
       "text": "40d7622d1e2c3f04"
@@ -7608,7 +7614,7 @@
     },
     "MTR-045.c": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "b57e09c272f86021"
+        "frontend/src/screens/mail/Mail.test.tsx::a todo that comes later says the day it comes on Today": "85b8ebbdeadbb72b"
       },
       "text": "9eb0346804dc7b85"
     },
@@ -11471,7 +11477,7 @@
     },
     "UIX-032.b": {
       "tests": {
-        "tests/e2e/whole/test_live.py::test_an_open_sheet_stays": "206a181ca7f7639f"
+        "tests/e2e/whole/test_live.py::test_an_open_sheet_stays": "6d950e35b1130635"
       },
       "text": "46b1337fbd24d135"
     },
@@ -11544,7 +11550,7 @@
     },
     "UIX-037.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_todo_in_a_sheet_stays_until_its_press_is_done": "dc92df25a83700ee"
+        "tests/e2e/whole/test_daily.py::test_a_todo_in_a_sheet_stays_until_its_press_is_done": "4cf4bdcc4bf91dae"
       },
       "text": "f25b0ae2d7b1ae26"
     },

@@ -59,10 +59,10 @@ These came out of the owner's feedback and apply everywhere.
 - Then the cards that need the person, most urgent first, at most three shown and "and N more" under them.
 - A card has a title, one line of why, and one next step:
   - a question is answered on the card with solid ink buttons ("Home", "Business");
-  - anything else has one ink-edged button that opens the card ("How to sign →", "Read the draft →", "Show me how →");
-    a todo card has its done words next to it as plain text with a tick ("✓ It's done");
+  - a todo opens with a press anywhere on its card, which has a small caret on its right. Its done words ("✓ It's
+    done") and "Later" are plain text on the card; "Not needed" is only on the opened card;
   - a todo that asks for a choice ("New subscription: … Keep it?") is a question: "Keep it", "I'll cancel it" and
-    "Look at the payments →". "I'll cancel it" turns the card into the todo "Cancel …", with "How to cancel →" and
+    "Look at the payments →". "I'll cancel it" turns the card into the todo "Cancel …", with
     "✓ I've cancelled it". Undo asks again.
 - A question that came from a mail has "Look at the mail →" beside its answers. It opens the mail in a side sheet
   over Today, so Today stays where it was.
@@ -120,8 +120,8 @@ It is a child of Today, not a place.
   wait by itself. With no answer after the days in Settings ("Follow up on mail you sent", 5 by default, or
   Off), a todo "Follow up: …" comes on Today and the mail moves to Needs you.
 - An opened mail shows: its sender, date and area and its subject at the top; "In short" (only when autodo
-  wrote a summary); its question from Today, the same card, answered right there; its todos, each a todo card with "Show me how →", its done words and "Later" ("Show me
-  how" opens the todo in the same sheet, with "Back to the mail" above its title, in place of the line with its kind and area); or, for a mail autodo was unsure
+  wrote a summary); its question from Today, the same card, answered right there; its todos, each its Today card, with its done words and "Later" (a press on it
+  opens the todo in the same sheet, with "Back to the mail" above its title, in place of the line with its kind and area); or, for a mail autodo was unsure
   of, "Which kind of mail is this?" with "Something to do", "For reading" and "Nothing, put it away"; for a
   mail autodo could not place surely, the Today card "Which area is the mail from … for?" with the areas as
   answers, its own last (another area moves it with its paper and todos, with Undo); or,
