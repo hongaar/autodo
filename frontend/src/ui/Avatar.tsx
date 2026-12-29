@@ -10,7 +10,7 @@ interface Props {
   name: string;
   /** The picture's address, or nothing for the initial. */
   picture?: string | null;
-  /** 72 px at the top of Your profile; 44 px in a list and on the phone's menu button. */
+  /** 72 px at the top of Your profile; 44 px in a list; the phone's menu button stretches it to 48 px, the find field's height. */
   big?: boolean;
   /** 32 px, next to your name at the foot of the rail (UIX-027). */
   small?: boolean;

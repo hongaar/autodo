@@ -159,11 +159,14 @@ def btn(kind, click, label, extra=""):
 def quiet(click,label,extra=""):
     return f'<button onClick="{{{{{click}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
 POP='<span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{sheet}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button tabindex="0" onClick="{{card.tomorrow}}" style="background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Tomorrow</button><button tabindex="0" onClick="{{card.threeDays}}" style="background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button tabindex="0" onClick="{{card.nextWeek}}" style="background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span>'
+# A todo card opens with a press anywhere on it (BRF-010): this lies over the card, its caret on the right; the done
+# words and Later lie over this. `X.` is the card.
+OPENS=f'<button aria-label="{{{{X.title}}}}" onClick="{{{{X.open}}}}" style="position: absolute; inset: 0; border: 0; border-radius: 18px; background: transparent; color: {{{{ink}}}}; padding: 0 18px 0 0; display: flex; align-items: center; justify-content: flex-end">{ico(I_NEXT, 16)}</button>'
 def cards(title_px, why_px, hover=False):
     laterpop = f'<span class="pop" style="position: absolute; left: 0; top: 100%; padding-top: 4px; z-index: 5">{POP}</span>'
     return f'''<sc-for list="{{{{cards}}}}" as="card" hint-placeholder-count="2">
         <div class="fold {{{{card.cls}}}}"><div>
-        <div style="position: relative; background: {{{{sheet}}}}; outline: 2px solid {{{{card.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+        <div style="position: relative; background: {{{{sheet}}}}; outline: 2px solid {{{{card.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px {{{{card.padRight}}}} 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
           <div style="display: flex; flex-direction: column; gap: 2px">
             <div style="font-weight: 600; font-size: {title_px}px; line-height: 1.25">{{{{card.title}}}}</div>
             <sc-if value="{{{{card.why}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -172,17 +175,14 @@ def cards(title_px, why_px, hover=False):
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
             <sc-if value="{{{{card.isTask}}}}" hint-placeholder-val="{{{{true}}}}">
-              {btn("ink","card.open","{{card.openLabel}}"+ico(I_GO, 17))}
+              {OPENS.replace("X.", "card.")}
+              <button class="h-pill" onClick="{{{{card.finish}}}}" style="position: relative; z-index: 1; margin-left: -6px; background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{card.doneLabel}}}}</button>
               <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
-                <span class="later" style="position: relative; display: flex">
+                <span class="later" style="position: relative; z-index: 1; display: flex">
                   <button tabindex="0" aria-haspopup="true" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">{ico(I_CLOCK, 17)}Later</button>
                   {laterpop}
                 </span>
               </sc-if>
-              <span data-closes style="display: flex; gap: 0 4px; align-items: center; flex-wrap: wrap">
-                <button class="h-pill" onClick="{{{{card.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{card.doneLabel}}}}</button>
-                <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}"><button class="h-pill" onClick="{{{{card.skip}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOSE, 17)}Not needed</button></sc-if>
-              </span>
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
               <sc-if value="{{{{ans.main}}}}" hint-placeholder-val="{{{{true}}}}">{btn("hl","ans.pick",SQ_ANS+"{{ans.label}}")}</sc-if>
@@ -443,7 +443,7 @@ def areaitems(fg):
 def phonemenu():
     """Your menu on a phone: your picture, top right, the same on every place (UIX-027)."""
     return f"""<details style="position: relative">
-      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
+      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 48px; height: 48px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
       <div class="a-in" style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 7; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
         <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
         <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
@@ -815,16 +815,15 @@ def doneline(word, text, undo):
             <button onClick="{{{{{undo}}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
           </div>"""
 TODOBTNS='<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">' \
-    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{td.openLabel}}}}{ico(I_GO, 17)}</button>' \
-    f'<sc-if value="{{{{td.canLater}}}}" hint-placeholder-val="{{{{true}}}}"><span class="later" style="position: relative; display: flex"><button tabindex="0" aria-haspopup="true" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Later</button><span class="pop" style="position: absolute; left: 0; top: 100%; padding-top: 4px; z-index: 5"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button tabindex="0" onClick="{{{{td.tomorrow}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Tomorrow</button><button tabindex="0" onClick="{{{{td.threeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button tabindex="0" onClick="{{{{td.nextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span></sc-if>' \
-    f'<span style="display: flex; gap: 0 4px; align-items: center; flex-wrap: wrap"><button class="h-pill" onClick="{{{{td.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{td.done}}}}</button>' \
-    f'<button class="h-pill" onClick="{{{{td.skip}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOSE, 17)}Not needed</button></span></div>'
+    + OPENS.replace("X.", "td.") + \
+    f'<button class="h-pill" onClick="{{{{td.finish}}}}" style="position: relative; z-index: 1; margin-left: -6px; background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{td.done}}}}</button>' \
+    f'<sc-if value="{{{{td.canLater}}}}" hint-placeholder-val="{{{{true}}}}"><span class="later" style="position: relative; z-index: 1; display: flex"><button tabindex="0" aria-haspopup="true" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Later</button><span class="pop" style="position: absolute; left: 0; top: 100%; padding-top: 4px; z-index: 5"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button tabindex="0" onClick="{{{{td.tomorrow}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Tomorrow</button><button tabindex="0" onClick="{{{{td.threeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button tabindex="0" onClick="{{{{td.nextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></span></sc-if></div>'
 def todopart(panel):
     """The todos of an opened mail: each one a card that opens it, with its own Done and Later (#323)."""
     return f"""<div data-todo-part style="display: flex; flex-direction: column; gap: 8px">
         {sec(I_TODO, "{{todoHead}}")}
         <sc-for list="{{{{openTodos}}}}" as="td" hint-placeholder-count="1">
-          <div style="background: {panel}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+          <div style="position: relative; background: {panel}; border-radius: 18px; padding: 12px 44px 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
             <sc-if value="{{{{td.live}}}}" hint-placeholder-val="{{{{true}}}}">
               <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; font-size: 18px; line-height: 1.25">{{{{td.title}}}}</span><span style="font-size: 15px; line-height: 1.3">{{{{td.why}}}}</span><sc-if value="{{{{td.laterTag}}}}" hint-placeholder-val="{{{{false}}}}"><span style="align-self: flex-start; margin-top: 4px; {M}; font-size: 11px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{{{{td.laterTag}}}}</span></sc-if></div>
               {TODOBTNS}

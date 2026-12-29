@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { useShell } from "../app/shell-state";
 import styles from "./Sheet.module.css";
 
@@ -23,6 +23,16 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   /** The edge's paper, given outright instead of looked up from `area`: the gallery shows it in any area. */
   edge?: string;
   children: ReactNode;
+}
+
+/** The press that opens a card with buttons of its own: the card's title, reaching over the whole card, with the
+ * caret on its right. The other buttons go in an element with `data-over`, which lies over it. */
+export function Opener({ children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={styles.opener} {...rest}>
+      {children}
+    </button>
+  );
 }
 
 /** A card or a row. In All areas it carries the coloured edge of its area, named for screen readers. A row that is

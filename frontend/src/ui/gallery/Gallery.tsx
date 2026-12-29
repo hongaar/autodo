@@ -297,7 +297,7 @@ function Pieces({ theme }: { theme: string }) {
       <GalleryCategories />
 
       <Label>
-        A todo with one thing to do: its done words and Not needed, Later beside the button that opens it
+        A todo with one thing to do: the whole card opens it, its done words and Later lie over it
       </Label>
       <CardView
         card={ONE_THING}
@@ -318,7 +318,7 @@ function Pieces({ theme }: { theme: string }) {
         presses={NO_PRESSES}
       />
 
-      <Label>A todo that asks for a choice: its answers in place of Show me how and the done words</Label>
+      <Label>A todo that asks for a choice: its answers and a link, and the card itself opens nothing</Label>
       <CardView
         card={CHOICE}
         today="2026-12-09"
@@ -790,7 +790,7 @@ const LEARNED: TodayCard = {
     },
   },
 };
-/** A todo with one thing to do: its done words, and Not needed (BRF-030). */
+/** A todo with one thing to do: its done words, and Not needed once it is opened (BRF-030). */
 const ONE_THING: TodayCard = {
   ...SHEET_QUESTION,
   id: "gallery-one-thing",

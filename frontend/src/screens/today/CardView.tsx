@@ -8,7 +8,7 @@ import { Button, OpenLink } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { Tag } from "../../ui/Pill";
 import { Press } from "../../ui/Press";
-import { Card as Sheet } from "../../ui/Sheet";
+import { Opener, Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
 import type { OnPress } from "../../ui/usePress";
 import type { Card } from "./contract";
@@ -104,9 +104,8 @@ export function useWhy(): (card: Card, today: string) => string {
   };
 }
 
-/** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
- * done words and Not needed (BRF-030) under it, plain with an icon like Later (#323). Buttons with a fill or an
- * edge come first. */
+/** One card with one next step (BRF-010): answers act here; anything else opens with a press anywhere on the card,
+ * and has its done words beside Later, plain with an icon (#323). Buttons with a fill or an edge come first. */
 export function CardView({
   card,
   today,
@@ -173,19 +172,14 @@ export function CardView({
     step = (
       <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
     );
-  } else {
-    step = (
-      <Button kind="open" onClick={() => presses.open(card)}>
-        {card.open_label ?? t("reply.show_me_how")}
-      </Button>
-    );
   }
   /** A proposal that came from a mail links to it beside its answers (BRF-023), a todo that asks for a
    * choice to what it is about (BRF-028). */
   const look = card.kind === "question" && card.answers.length > 0 && card.goes_to && (
     <OpenLink to={to(card.goes_to)}>{card.open_label ?? t(`today.open.${card.goes_to.place}`)}</OpenLink>
   );
-  const closes = !card.problem && !card.goes_to && card.kind === "do";
+  /** A thing to do without a place of its own: the card opens it, and its done words close it. */
+  const opens = !card.problem && !card.goes_to && card.kind === "do";
   return (
     <Sheet
       area={card.area}
@@ -195,7 +189,9 @@ export function CardView({
       data-kind={card.problem ? "problem" : card.kind}
     >
       <div className={styles.head}>
-        <h2 className={styles.cardTitle}>{title}</h2>
+        <h2 className={styles.cardTitle}>
+          {opens ? <Opener onClick={() => presses.open(card)}>{title}</Opener> : title}
+        </h2>
         {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
         {card.later && <Tag marked>{t("today.later_from", { date: shortDay(card.later, language) })}</Tag>}
       </div>
@@ -204,25 +200,17 @@ export function CardView({
           {t("today.still_fails")}
         </p>
       )}
-      <div className={styles.steps}>
+      <div className={styles.steps} data-over>
         {step}
         {look}
+        {opens && (
+          <Press className={styles.cardAction} data-closes onClick={() => presses.done(card)}>
+            <Icon name="check-circle" size={17} />
+            {card.done_label ?? t("today.done")}
+          </Press>
+        )}
         {card.can_later && !card.later && (
           <Later title={title} onLater={(until) => presses.later(card, until)} />
-        )}
-        {closes && (
-          <span className={styles.cardActions} data-closes>
-            <Press className={styles.cardAction} onClick={() => presses.done(card)}>
-              <Icon name="check-circle" size={17} />
-              {card.done_label ?? t("today.done")}
-            </Press>
-            {card.can_skip && (
-              <Press className={styles.cardAction} onClick={() => presses.skip(card)}>
-                <Icon name="x" size={17} />
-                {t("reply.not_needed")}
-              </Press>
-            )}
-          </span>
         )}
       </div>
       {leaving && (

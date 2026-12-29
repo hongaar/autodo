@@ -68,9 +68,8 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
     page = world.open()
     pick_area(page, "Business")
     vos = card(page, "Studio Vos has not paid invoice 2026-031")
-    expect(vos.get_by_role("button").nth(0)).to_have_text("Read the draft")
-    expect(vos.locator("[data-closes]").get_by_role("button")).to_have_text(
-        ["I've sent it", "Not needed"]
+    expect(vos.get_by_role("button")).to_have_text(
+        ["Studio Vos has not paid invoice 2026-031", "I've sent it", "Later"]
     )
     sent: list[str] = []
     page.on("request", lambda r: sent.append(f"{r.method} {r.url}") if r.method != "GET" else None)
@@ -90,7 +89,7 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
 def test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
-    card(page, title).get_by_role("button", name="How to sign").click()
+    card(page, title).get_by_role("button", name=title, exact=True).click()
     sheet = page.locator("[data-opened]")
     expect(sheet.locator("[data-opened-meta]")).to_have_text("To do · Household")
     sheet.get_by_role("button", name=f"Later: {title}").click()
@@ -209,7 +208,7 @@ def test_put_off_until_tomorrow(world: World) -> None:
 def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
-    card(page, title).get_by_role("button", name="How to sign").click()
+    card(page, title).get_by_role("button", name=title, exact=True).click()
     opened = page.get_by_role("region", name=title)
     expect(opened.get_by_role("heading", name="How to do it")).to_be_visible()
     opened.get_by_role("button", name="Improve this").click()
@@ -230,7 +229,7 @@ def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
 def test_dont_make_todos_like_this(world: World) -> None:
     page = world.open()
     title = "Sign the daycare renewal"
-    card(page, title).get_by_role("button", name="How to sign").click()
+    card(page, title).get_by_role("button", name=title, exact=True).click()
     opened = page.get_by_role("region", name=title)
     improve = opened.locator("[data-sheet-foot]")
     expect(improve.get_by_role("button", name="Improve this")).to_be_visible()
@@ -248,6 +247,43 @@ def test_dont_make_todos_like_this(world: World) -> None:
     expect(card(page, title)).to_have_count(0)
 
 
+@pytest.mark.spec("BRF-010.f")
+@pytest.mark.parametrize("phone", [False, True])
+def test_a_press_anywhere_on_a_todo_card_opens_it(world: World, phone: bool) -> None:
+    page = world.open()
+    if phone:
+        page.set_viewport_size({"width": 375, "height": 800})
+    title = "Sign the daycare renewal"
+    todo = card(page, title)
+    opened = page.locator("[data-opened-card]")
+    page.wait_for_function("document.getAnimations().every((a) => a.playState !== 'running')")
+    box = todo.bounding_box()
+    assert box
+    # On the caret, right of the buttons, and just above the bottom edge.
+    for at in ((box["width"] - 26, box["height"] / 2), (box["width"] - 60, box["height"] - 6)):
+        todo.click(position={"x": at[0], "y": at[1]})
+        expect(opened).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(opened).to_have_count(0)
+    todo.get_by_role("button", name=f"Later: {title}").click()
+    expect(todo.get_by_role("button", name="Tomorrow")).to_be_visible()
+    expect(opened).to_have_count(0)
+    page.keyboard.press("Escape")
+    todo.get_by_role("button", name=title, exact=True).focus()
+    page.keyboard.press("Enter")
+    expect(opened).to_be_visible()
+
+
+@pytest.mark.parametrize("path", ["/", "/calendar", "/mail"])
+def test_the_find_field_lines_up_with_your_picture(world: World, path: str) -> None:
+    page = world.open(path, viewport={"width": 390, "height": 844})
+    top = page.locator("[data-phone-top]")
+    field = top.locator("[data-find-field]").bounding_box()
+    picture = top.locator("[data-avatar]").bounding_box()
+    assert field and picture
+    assert (field["y"], field["height"]) == (picture["y"], picture["height"])
+
+
 @pytest.mark.spec("BRF-030.b")
 @pytest.mark.parametrize("phone", [False, True])
 def test_not_needed(world: World, phone: bool) -> None:
@@ -259,7 +295,9 @@ def test_not_needed(world: World, phone: bool) -> None:
     expect(cards(page).first).to_be_visible()
     if more.count():
         more.click()
-    card(page, "Water the plants").get_by_role("button", name="Show me how").click()
+    card(page, "Water the plants").get_by_role(
+        "button", name="Water the plants", exact=True
+    ).click()
     opened = page.get_by_role("region", name="Water the plants")
     expect(opened.get_by_role("button", name="Improve this")).to_have_count(0)
     expect(
