@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
-import { bankFetchOff, noBankYet, resetOfficeMock } from "./mock";
+import { bankRefused, noBankYet, resetOfficeMock } from "./mock";
 
 afterEach(() => {
   resetOfficeMock();
@@ -36,14 +36,18 @@ spec(["CON-023.a"], "the Bank group: connections with their accounts, areas and 
   expect(row("bank:1")).toHaveTextContent(/8 December/);
 });
 
-spec(["CON-024.a", "LED-029.b"], "a fetch that did not add up says Needs you with the reason", async () => {
-  bankFetchOff();
-  render(<TestApp at="/office/connections" />);
-  const fakebank = await findRow("bankc:1");
-  expect(within(fakebank).getByText("Needs you")).toBeInTheDocument();
-  expect(fakebank.querySelector("[data-bank-reason]")).toHaveAttribute("data-bank-reason", "off");
-  expect(fakebank).toHaveTextContent(/off the balance your bank gives, so I added nothing/);
-});
+spec(
+  ["CON-024.a"],
+  "a fetch the bank refused says Needs you with the reason, the other bank doesn't",
+  async () => {
+    bankRefused();
+    render(<TestApp at="/office/connections" />);
+    const fakebank = await findRow("bankc:1");
+    expect(within(fakebank).getByText("Needs you")).toBeInTheDocument();
+    expect(fakebank.querySelector("[data-bank-reason]")).toHaveAttribute("data-bank-reason", "refused");
+    expect(within(row("bankc:2")).queryByText("Needs you")).toBeNull();
+  },
+);
 
 spec(["SEB-003.c"], "Fetch now says when it was fetched", async () => {
   const user = userEvent.setup();

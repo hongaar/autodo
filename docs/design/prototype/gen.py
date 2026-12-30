@@ -1506,7 +1506,7 @@ def accbody(panel, head=True):
       <p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{accIntro}}}}</p>
       {when("showNames", field("Name", "fName", "setName2"))}
       {when("showNames", picks("Kind", "kindPicks"))}
-      {when("showInterest", picks("How interest comes in", "interestPicks", '<span style="font-size: 14px; line-height: 1.4">Some banks add interest to the balance without a payment. Then I work it out from the balance.</span>'))}
+      {when("showInterest", picks("How interest comes in", "interestPicks", '<span style="font-size: 14px; line-height: 1.4">If your bank adds interest to the balance without a payment, I work it out from the balance.</span>'))}
       {when("showArea", picks("Area", "areaPicks", mark=area))}
       {when("showValue", field("Worth, in €", "fValue", "setValue", "decimal"))}
       {when("showValue", field("On", "fOn", "setOn"))}

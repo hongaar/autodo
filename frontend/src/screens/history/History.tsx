@@ -1,6 +1,6 @@
 import { type ReactNode, useContext, useState } from "react";
 import { client } from "../../app/api";
-import { longDay } from "../../app/facts";
+import { longDay, moneyText } from "../../app/facts";
 import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { useClock, useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -103,6 +103,11 @@ export function stepText(
         ? t(`history.action.${name}.in`, { folder: named(t, f.folder ?? ""), label: f.label ?? "" })
         : t(`history.action.${name}`);
     }
+    case "interest.counted":
+      return t("history.interest", {
+        bank: f.bank ?? "",
+        amount: moneyText({ minor: Number(f.minor), currency: f.currency ?? "EUR" }, language),
+      });
     case "document.moved":
       return t("history.code.document.moved", { path: named(t, f.path ?? "") });
     case "mail.category": {

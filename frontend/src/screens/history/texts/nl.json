@@ -22,6 +22,7 @@
   "history.came.todo": "maakte hem, in het gebied {area}.",
   "history.came.event": "zette hem in je agenda, in het gebied {area}.",
   "history.came.transaction": "haalde hem op bij je bank en zette hem in het gebied {area}.",
+  "history.interest": "las het saldo bij {bank} en rekende daar {amount} rente uit.",
   "history.came.transaction.file": "las hem in uit een bankafschrift en zette hem in het gebied {area}.",
   "history.came.subscription": "zag het terugkomen en zette het in het gebied {area}.",
   "history.came.other": "voegde hem toe, in het gebied {area}.",

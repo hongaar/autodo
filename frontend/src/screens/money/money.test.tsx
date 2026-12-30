@@ -5,6 +5,9 @@ import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
 import { decimal, typedMinor } from "./format";
+import { balanceSays, resetBalances } from "./mock";
+
+afterEach(resetBalances);
 
 spec(
   ["LED-022.a"],
@@ -211,6 +214,82 @@ spec(["LED-033.b"], "a bank account gets a name and a kind", async () => {
   expect(
     await screen.findByRole("button", { name: /^Accounts: Account ending in 7702/ }),
   ).toBeInTheDocument();
+});
+
+const everyday = () => world.accounts.find((a) => a.last4 === "4821")?.id ?? "";
+
+spec(["LED-040.a"], "a difference is said at once, and asked about only later", async () => {
+  const user = userEvent.setup();
+  balanceSays(everyday(), { off: { amount: -500, since: "2026-12-08", asks: false } });
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /Account ending in 4821/);
+  expect(accountView()).toHaveTextContent(
+    /€5.00 less in this account than its payments explain, since .*This often settles by itself/,
+  );
+  expect(within(accountView()).queryByRole("button", { name: "It's interest" })).toBeNull();
+});
+
+spec(["LED-040.b", "LED-039.a"], "It's interest counts it as one line of the month", async () => {
+  const user = userEvent.setup();
+  balanceSays(everyday(), { off: { amount: 35, since: "2026-12-01", asks: true } });
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /Account ending in 4821/);
+  expect(accountView()).toHaveTextContent(/€0.35 more in this account .* What is it\?/);
+  await user.click(within(accountView()).getByRole("button", { name: "It's interest" }));
+  await waitFor(() => expect(accountView()).toHaveTextContent("€0.35 interest this year."));
+  expect(accountView().querySelector("[data-difference]")).toBeNull();
+  const line = await screen.findByRole("button", { name: /Interest, December/ });
+  expect(line).toHaveTextContent("So far");
+  expect(line).toHaveTextContent("€0.35");
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(accountView()).toHaveTextContent(/What is it\?/));
+  expect(screen.queryByRole("button", { name: /Interest, December/ })).toBeNull();
+});
+
+spec(
+  ["LED-040.c"],
+  "Use the bank's balance ends the difference without interest, and is undone",
+  async () => {
+    const user = userEvent.setup();
+    balanceSays(everyday(), { off: { amount: 2500, since: "2026-12-01", asks: true } });
+    render(<TestApp at="/money" />);
+    await pickAccount(user, /Account ending in 4821/);
+    await user.click(within(accountView()).getByRole("button", { name: "Use the bank's balance" }));
+    expect(await screen.findByText("I start again from your bank's balance.")).toBeInTheDocument();
+    await waitFor(() => expect(accountView().querySelector("[data-difference]")).toBeNull());
+    expect(accountView()).not.toHaveTextContent("interest");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(accountView()).toHaveTextContent("€25.00 more in this account"));
+  },
+);
+
+spec(["LED-039.b"], "a month's interest opens with how it was worked out", async () => {
+  const user = userEvent.setup();
+  balanceSays(everyday(), { way: "balance", interest: 30 });
+  render(<TestApp at="/money" />);
+  await user.click(await screen.findByRole("button", { name: /Interest, December/ }));
+  const sheet = await screen.findByRole("region", { name: "Interest, December" });
+  const how = sheet.querySelector("[data-interest-how]");
+  expect(how).toHaveTextContent("€3,412.18, on December 9");
+  expect(how).toHaveTextContent("€3,411.88 without interest");
+  expect(how).toHaveTextContent("€0.30, from December 1 to December 9");
+  expect(within(sheet).queryByText("Match a paper")).toBeNull();
+  await user.click(within(sheet).getByRole("button", { name: /What happened/ }));
+  expect(sheet).toHaveTextContent(
+    "read the balance at Example Bank and worked out €0.20 of interest from it.",
+  );
+});
+
+spec(["LED-038.d"], "how interest comes in is changed on the account", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await pickAccount(user, /Account ending in 4821/);
+  await user.click(await screen.findByRole("button", { name: "Change this account" }));
+  const sheet = await screen.findByRole("region", { name: "Change this account" });
+  expect(within(sheet).getByRole("radio", { name: "As a payment" })).toBeChecked();
+  await user.click(within(sheet).getByRole("radio", { name: "Only in the balance" }));
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(accountView()).toHaveTextContent("Your bank adds it to the balance"));
 });
 
 test("the account picker says when the bank was last read, or the statement's day", async () => {

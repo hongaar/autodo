@@ -40,6 +40,9 @@ ALLOWED: tuple[tuple[str, str], ...] = (
 )
 _BOOKED_FIRST = ("CLBD", "ITBD", "XPCD", "OPBD", "CLAV", "ITAV")
 MAX_PAGES = 200
+INTEREST_IN_BALANCE = frozenset({"Wise"})
+"""Banks that can add interest to the balance without a transaction (SEB-011), by the name Enable
+Banking gives them."""
 
 
 def make_key_pair() -> tuple[str, str]:

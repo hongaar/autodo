@@ -13,6 +13,7 @@ from pydantic import Field
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Link
+from autodo.adapters.web.api.contracts.history import Step
 from autodo.adapters.web.api.contracts.office import SubjectRef
 from autodo.adapters.web.api.contracts.today import Card
 
@@ -95,6 +96,19 @@ class Did(Model):
     """By hand: what was moved in since then."""
 
 
+InterestIn = Literal["payment", "balance"]
+"""How interest comes in: as a payment, or only in the balance (LED-038)."""
+
+
+class Difference(Model):
+    """What the bank's balance has more, or less, than an account's payments explain (LED-040)."""
+
+    amount: Money
+    since: date
+    asks: bool
+    """It has been there for a week, so the account asks what it is."""
+
+
 class Account(Model):
     id: str
     """``bank:<n>`` for a bank account, ``holding:<n>`` for a holding."""
@@ -118,6 +132,13 @@ class Account(Model):
     """For a savings or investment account."""
     payees: list[PayeeRef] = Field(default=[])
     """By hand: whose payments go there."""
+    difference: Difference | None = None
+    interest_in: InterestIn | None = None
+    """What a user said; ``None``: nothing yet, so as a payment."""
+    interest: Money | None = None
+    """This calendar year's interest from the balance; ``None`` without any (LED-039)."""
+    can_ask: bool = False
+    """Whether a bank connection reads it, so how its interest comes in can be said."""
 
 
 class Maybe(Model):
@@ -173,6 +194,9 @@ class PaymentRow(Model):
     """How often it comes back, when it is a payment of a subscription (SUB-008)."""
     category: CategoryRef | None = None
     """``None``: not sorted yet (CAT-003)."""
+    interest: Literal["growing", "whole"] | None = None
+    """Interest worked out from the balance: one line for the month of ``day``, ``growing`` until
+    that month is over (LED-039). Its ``id`` is ``interest:<account>:<YYYY-MM>``."""
 
 
 class Payments(Model):
@@ -302,6 +326,24 @@ class PaymentDetail(Model):
     """When its subscription is paid next; ``None`` when it isn't one's, or that day is gone."""
     before: Before | None = None
     """``None`` between the user's own accounts, or when the bank gave no name."""
+
+
+class InterestDetail(Model):
+    """A month's interest, opened: how it was worked out from the balance (LED-039.b)."""
+
+    row: PaymentRow
+    balance: Money
+    """What the bank last reported in that time."""
+    without: Money
+    """The same without this interest."""
+    start: date | None
+    """The day interest was counted before, or the account started."""
+    end: date
+    account: str
+    account_name: str | None
+    bank: str
+    steps: list[Step]
+    """The fetches it was worked out from, newest first."""
 
 
 class PlanPayment(Model):
@@ -442,6 +484,15 @@ class ChangeAccount(Model):
     put in before the first payment (LED-036)."""
     payees: list[PayeeRef] = Field(default=[], max_length=20)
     """By hand only."""
+    interest: InterestIn | None = None
+    """How interest comes in, for an account a bank connection reads; ``None`` leaves it."""
+
+
+class SayDifference(Model):
+    """What a difference is (LED-040): interest, or nothing to explain: start again from the
+    bank's balance."""
+
+    what: Literal["interest", "balance"]
 
 
 class SetValue(Model):
@@ -498,6 +549,14 @@ ENDPOINTS = [
         "money.change_account", "POST", "/money/accounts/{account}", Pressed, body=ChangeAccount
     ),
     Endpoint("money.set_value", "POST", "/money/accounts/{account}/value", Pressed, body=SetValue),
+    Endpoint(
+        "money.difference",
+        "POST",
+        "/money/accounts/{account}/difference",
+        Pressed,
+        body=SayDifference,
+    ),
+    Endpoint("money.interest", "GET", "/money/interest/{account}/{month}", InterestDetail),
     Endpoint("money.remove_account", "POST", "/money/accounts/{account}/remove", Pressed),
     Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

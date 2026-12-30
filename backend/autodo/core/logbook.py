@@ -38,6 +38,7 @@ FAMILIES: Mapping[str, Kind] = {
     "fx": SETTINGS,
     "hostnames": SETTINGS,
     "inbox": ITEMS,
+    "interest": ITEMS,
     "item": ITEMS,
     "lan": SETTINGS,
     "language": SETTINGS,

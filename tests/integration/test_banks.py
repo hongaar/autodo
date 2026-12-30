@@ -454,17 +454,9 @@ def test_a_fetch_that_does_not_add_up(rig: Rig) -> None:
     current.balance = "926.50"
     rig.clock.advance(days=1)
     rig.eb.today = date(2026, 12, 17)
-    status, message = rig.run()
-    assert status is JobStatus.FAILED
-    assert "ending in" in message and "0.05 EUR" in message
-    assert rig.transactions(current.iban) == []
-    status_now = rig.banks.status(rig.banks.connection(made.id))
-    assert (status_now.state, status_now.reason) == ("needs_you", "off")
-    assert (status_now.off_minor, status_now.off_currency) == (5, "EUR")
-    current.balance = None  # the bank sorts itself out; the next fetch tries again
-    rig.clock.advance(hours=1)
     assert rig.run()[0] is JobStatus.SUCCEEDED
     assert sorted(rig.transactions(current.iban)) == [-12345, 5000]
+    assert rig.balance(current.iban) == (92650, date(2026, 12, 17))
     assert rig.banks.status(rig.banks.connection(made.id)).state == "fine"
 
 

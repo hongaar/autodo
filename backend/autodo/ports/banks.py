@@ -84,8 +84,8 @@ class BankLink:
     business: bool
     scope_id: int | None
     base_minor: int | None
-    """The balance the next fetch starts from: the last booked balance less the entries booked on
-    or after its day, which the next fetch asks for again (LED-029)."""
+    """The balance every payment since is counted from: the booked balance of ``base_day`` less the
+    entries of that day, which the next fetch asks for again (LED-029)."""
     base_day: date | None
     last_fetch_at: datetime | None
     reference: str = ""

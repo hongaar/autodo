@@ -126,3 +126,11 @@ When a sign-in at a bank gives no account that can be connected, autodo SHALL co
 - **GIVEN** a fake Enable Banking where no account at `Fakebank` is linked to the application, so its session lists none
 - **WHEN** a user signs in at `Fakebank` and comes back
 - **THEN** no connection SHALL be stored or changed, the session SHALL be ended, and Connections SHALL say to link the accounts at Enable Banking, with a link there
+
+### Requirement: SEB-011 Banks that can add interest to the balance
+The Enable Banking adapter SHALL know which banks can add interest to the balance without a transaction, and say so of their accounts, so that Today asks about it (LED-041): `Wise`. About an account at any other bank Today SHALL NOT ask.
+
+#### Scenario: SEB-011.a Wise and another bank
+- **GIVEN** a fake Enable Banking with an account at `Wise` and one at `Fakebank`, each fetched once with `1000.00` `EUR`
+- **WHEN** the next day both have no transactions and a booked balance of `1000.35` `EUR`
+- **THEN** both SHALL have a difference of `0.35` `EUR` and no interest yet, and Today SHALL ask about the account at `Wise` only

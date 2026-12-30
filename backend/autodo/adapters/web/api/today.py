@@ -82,7 +82,14 @@ def card_of(c: Found) -> Card:
             else {"code": c.proposal.code, "facts": c.proposal.facts},
             "asks": None
             if c.asks is None
-            else {"kind": c.asks.kind, "one": c.asks.one, "other": c.asks.other},
+            else {
+                "kind": c.asks.kind,
+                "one": c.asks.one,
+                "other": c.asks.other,
+                "amount": None
+                if c.asks.amount is None
+                else {"minor": c.asks.amount[0], "currency": c.asks.amount[1]},
+            },
             "later": c.later,
         }
     )

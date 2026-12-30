@@ -238,7 +238,7 @@ of the answer on show, for what depends on what is shown and not on what was pre
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared), `look="tabs"` for the folders of a list, which scroll sideways on a phone and fade where they go on; a plain tag |
 | `AccountPicker` (Money) | A picker on a heading line: an outlined pill, never a card, opening a menu of choices with their area mark and amount, in groups with a heading each, and with `onAdd` an "Add an account" row last |
-| `AccountView` (Money) | One chosen account in short, under the heading line: its amount, what it earned or gained, where the amount comes from, and its buttons |
+| `AccountView` (Money) | One chosen account in short, under the heading line: its amount, what it earned or gained, where the amount comes from, what its payments do not explain (a box with two answers after a week), and its buttons |
 | `Choices` (Money) | A choice of a few in a sheet's form: edged pills, the chosen one highlighted. `mark` puts the area's colour square in front, for picking an area |
 | `CategoryFilter` (Money) | A round icon button beside a heading, highlighted while it narrows, opening a menu of choices with their amount |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |

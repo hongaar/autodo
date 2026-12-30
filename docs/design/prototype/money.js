@@ -445,7 +445,7 @@ class Component extends DCLogic {
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed', maybe: 'Needs you', nopaper: 'No paper yet' }[this.fate(open, s).state] : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
       factsHead: open && open.derived ? 'How I worked it out' : 'What the bank says',
-      openFacts: open && open.derived ? [['Balance', eur(open.derived.bal) + ', on 9 Dec'], ['Payments', eur(open.derived.bal - open.amt) + ' without interest'], ['Interest', eur(open.amt) + ', from 1 to 9 Dec'], ['Account', open.derived.name]].map(([k, v]) => ({ k, v })) : open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.bank || open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
+      openFacts: open && open.derived ? [['Balance', eur(open.derived.bal) + ', on 9 Dec'], ['Payments', eur(open.derived.bal - open.amt) + ' without interest'], ['Interest counted', eur(open.amt) + ', from 1 to 9 Dec'], ['Account', open.derived.name]].map(([k, v]) => ({ k, v })) : open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.bank || open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],
       openFiled: open ? open.filed : ''
     };
   }

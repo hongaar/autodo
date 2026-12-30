@@ -39,6 +39,8 @@ export interface WorldCard {
   copy: [string, string][];
   /** Which area the mail from this sender is for (MTR-034): the answers are area names. */
   asksArea?: string;
+  /** Whether what came into this account without a payment is interest (LED-041), in cents. */
+  asksInterest?: { account: string; bank: string; amount: number };
   /** The recipient of a drafted message, when the card has one. */
   draftTo?: string;
   /** For a proposal that came from a mail: that mail, linked beside the answers (BRF-023). */

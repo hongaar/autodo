@@ -228,6 +228,10 @@ It is a child of Today, not a place.
   paid. Such an account has "Update the value", "Change this account" and, in that sheet, "Remove this account".
   An account from a bank has only "Change this account", with its name and kind. Each leaves a line with Undo.
   autodo never asks for a new value.
+- An account whose balance its payments don't explain says how much and since when. After a week that line becomes
+  a box that asks "What is it?" with "It's interest" and "Use the bank's balance". Interest a bank adds to the
+  balance is one row a month, "Interest, December", with "So far" until the month is over; opened it shows how it was
+  worked out. Today asks about it once. "Change this account" says how interest comes in.
 - Beside "In and out" a round filter button (funnel icon) lists "Every category", this month's categories
   with their amounts and last "Not sorted yet". It is always there, also before anything went out. A chosen category shows as a highlighted chip with × under the heading, with what went out
   on it this month, what is usual, its limit, and "Set a monthly limit" or "Change the limit" (an amount per
@@ -373,8 +377,8 @@ sections are a plain menu on the left.
 - A group with nothing in it says so in one line. An empty Bank offers to connect a bank, and says a statement
   file put in Papers is read too.
 - Bank lists each connected bank with its accounts and their areas, "I can only look.", when it last fetched and
-  when the bank's permission ends, with "Fetch now", "Change" and "Remove"; a fetch that did not add up, a refused
-  permission or one about to end says why and needs you ("Renew", or "Change the key"). Below are accounts read
+  when the bank's permission ends, with "Fetch now", "Change" and "Remove"; a refused permission or one about
+  to end says why and needs you ("Renew", or "Change the key"). Below are accounts read
   only from statement files, then "Connect a bank".
 - "Connect a bank" opens one list with "Find your bank or broker": every bank and broker alike, without naming
   the service behind it, and "Your bank is not in the list?" with how to give statement files. Choosing a bank goes straight

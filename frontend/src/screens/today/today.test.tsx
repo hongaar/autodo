@@ -499,3 +499,28 @@ spec(["MTR-034.a"], "which area a mail is for, each answer with its area's colou
   expect(business.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("sky");
   expect(household.querySelector("[data-area-mark]")?.getAttribute("data-area-mark")).toBe("mint");
 });
+
+const { asksArea: _, ...plainQuestion } = werf;
+const interest: WorldCard = {
+  ...plainQuestion,
+  id: "interest:bank:1",
+  title: "",
+  why: "",
+  answers: ["Yes", "No"],
+  asksInterest: { account: "Euro balance", bank: "Example Bank", amount: 35 },
+};
+
+spec(["LED-041.a"], "asks once whether it is interest, and says what a yes does", async () => {
+  const user = userEvent.setup();
+  resetTodayMock([interest]);
+  render(<TestApp at="/" />);
+  const title = "Is this interest on your Example Bank account?";
+  await screen.findByRole("heading", { name: title });
+  const card = cardOf(title);
+  expect(card).toHaveTextContent("€0.35 came in on Euro balance without a payment");
+  expect(within(card).getByRole("button", { name: "No" })).toBeInTheDocument();
+  await user.click(within(card).getByRole("button", { name: "Yes, it's interest" }));
+  expect(
+    await screen.findByText(/I count the interest on Euro balance as income from now on/),
+  ).toBeInTheDocument();
+});

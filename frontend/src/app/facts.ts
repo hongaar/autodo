@@ -31,3 +31,26 @@ export function factValue(t: T, fact: Fact, language: Language): string {
   if (fact.day) return longDay(fact.day, language);
   return fact.value || t("fact.none_yet");
 }
+
+/** Minor units as decimal text, without floats (P10): `-14210` in EUR is `"-142.10"`. */
+export function decimal(minor: number, digits: number): string {
+  const sign = minor < 0 ? "-" : "";
+  const text = String(Math.abs(minor)).padStart(digits + 1, "0");
+  return digits ? `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}` : `${sign}${text}`;
+}
+
+/** An amount as a person writes it in that language, `€ 0,35`; `signed` puts a plus before what came in. */
+export function moneyText(
+  m: { minor: number; currency: string },
+  language: Language,
+  signed = false,
+): string {
+  const format = new Intl.NumberFormat(language, {
+    style: "currency",
+    currency: m.currency,
+    signDisplay: signed ? "exceptZero" : "auto",
+  });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  // A decimal string keeps every cent exact; Intl formats strings as decimals.
+  return format.format(decimal(m.minor, digits) as unknown as number);
+}

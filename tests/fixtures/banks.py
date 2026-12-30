@@ -76,7 +76,9 @@ class FakeEnableBanking(httpx2.BaseTransport):
     """``api.enablebanking.com`` for tests. ``public_pem`` checks each request's signature."""
 
     today: date = date(2026, 12, 16)
-    banks: dict[str, list[str]] = field(default_factory=lambda: {"NL": ["Fakebank", "Testbank"]})
+    banks: dict[str, list[str]] = field(
+        default_factory=lambda: {"NL": ["Fakebank", "Testbank", "Wise"]}
+    )
     accounts: dict[str, list[Account]] = field(default_factory=lambda: {})
     public_pem: str | None = None
     app_id: str | None = None

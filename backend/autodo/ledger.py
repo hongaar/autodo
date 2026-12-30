@@ -19,10 +19,12 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from autodo import interest
 from autodo.core import reasons as rs
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
+from autodo.core.ledger.interest import WAYS
 from autodo.core.ledger.payees import payee
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
@@ -244,7 +246,8 @@ class LedgerService:
     def _change_tool(self) -> Tool:
         return Tool(
             CHANGE_ACCOUNT,
-            "Changes an account's name, its kind, and what was put in before its first payment.",
+            "Changes an account's name, its kind, what was put in before its first payment, how "
+            "interest comes in, and what a difference with the bank's balance is.",
             {
                 "type": "object",
                 "properties": {
@@ -252,6 +255,8 @@ class LedgerService:
                     "name": {"type": "string", "maxLength": NAME_MAX},
                     "kind": {"enum": list(ACCOUNT_KINDS)},
                     "earlier": {"type": "integer", "minimum": 0},
+                    "interest": {"enum": list(WAYS)},
+                    "difference": {"enum": [interest.INTEREST, interest.SETTLE]},
                 },
                 "required": ["account_id", "name", "kind"],
                 "additionalProperties": False,
@@ -284,6 +289,13 @@ class LedgerService:
         return {
             "account_id": old.id,
             "was": [old.given, old.kind, old.earlier_minor],
+            "interest": interest.say(
+                session,
+                old,
+                call.inputs.get("interest"),
+                call.inputs.get("difference"),
+                call.at,
+            ),
             "before": self.instance.categories.settle(session, was, call.at),
         }
 
@@ -292,26 +304,50 @@ class LedgerService:
         categories = self.instance.categories
         was = categories.moves(session)
         given, kind, earlier = result["was"]
-        session.change_bank_account(int(result["account_id"]), given, str(kind), int(earlier))
+        account_id = int(result["account_id"])
+        session.change_bank_account(account_id, given, str(kind), int(earlier))
+        if "interest" in result:
+            interest.unsay(session, account_id, result["interest"], call.at)
         categories.settle(session, was, call.at)
         categories.unsettle(session, result.get("before") or {}, call.at)
 
     def change_account(
-        self, by: str, account_id: int, name: str, kind: str, earlier: int = 0
+        self,
+        by: str,
+        account_id: int,
+        name: str,
+        kind: str,
+        earlier: int = 0,
+        interest: str | None = None,
+        difference: str | None = None,
     ) -> int:
-        """Name an account and set its kind; the action's id, for Undo."""
+        """Name an account, set its kind and how interest comes in; the action's id, for Undo."""
         found = self.account(account_id)
         if found is None:
             raise ActionRefused("there is no such account")
+        inputs = {"account_id": account_id, "name": name, "kind": kind, "earlier": earlier}
+        said = {"interest": interest, "difference": difference}
         done = self.instance.assistant.request(
             CHANGE_ACCOUNT,
             found.scope_id,
-            {"account_id": account_id, "name": name, "kind": kind, "earlier": earlier},
+            {**inputs, **{k: v for k, v in said.items() if v is not None}},
             actor=f"user:{by}",
         )
         if done.error or done.action_id is None:
             raise ActionRefused(done.error or "that did not work")
         return done.action_id
+
+    def say_interest(
+        self, by: str, account_id: int, way: str | None = None, difference: str | None = None
+    ) -> int:
+        """How interest comes in, or what the account's difference is; its name and kind stay
+        (LED-040, LED-041)."""
+        found = self.account(account_id)
+        if found is None:
+            raise ActionRefused("there is no such account")
+        return self.change_account(
+            by, account_id, found.given or "", found.kind, found.earlier_minor, way, difference
+        )
 
     def undo_change(self, by: str, action_id: int) -> None:
         if self.instance.assistant.action(action_id).tool != CHANGE_ACCOUNT:
@@ -403,6 +439,8 @@ class LedgerService:
                 added.append(item_id)
                 summary["new"] += 1
                 handled.add(key)
+        if fetched:
+            self._count_interest(session, int(call.inputs["connection_id"]), per_account, call)
         facts = {
             "name": filename,
             "new": sum(int(a["new"]) for a in per_account.values()),
@@ -418,6 +456,19 @@ class LedgerService:
             "statements": rows,
             "created_accounts": created,
         }
+
+    @staticmethod
+    def _count_interest(
+        session: SqliteSession, connection_id: int, accounts: Mapping[int, Any], call: Call
+    ) -> None:
+        """What the fetch cannot explain, for accounts that get interest that way (LED-038)."""
+        connection = session.bank_connection(connection_id)
+        links = {(lk.key, lk.currency): lk for lk in (connection.links if connection else ())}
+        for account_id in accounts:
+            account = session.bank_account(account_id)
+            link = None if account is None else links.get((account.key, account.currency))
+            if account is not None and link is not None:
+                interest.count(session, account, link, call.at)
 
     @staticmethod
     def _twin(

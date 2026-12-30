@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import type { StampWord } from "../../ui/Stamp";
 import { Label, Prose } from "../../ui/Type";
+import type { OnPress } from "../../ui/usePress";
 import type { Account, Money as Amount, PayeeRef } from "./contract";
 import { api, typedMinor, useFormat } from "./format";
 import styles from "./Money.module.css";
@@ -18,6 +19,9 @@ const KINDS: Kind[] = ["everyday", "savings", "investments"];
 
 /** What is asked of an account in the side sheet (NW-011 to NW-013, LED-033). */
 export type Asked = "add" | "value" | "change";
+
+/** What a difference is: interest, or nothing to explain (LED-040). */
+export type Off = "interest" | "balance";
 
 /** What was done to an account, with its Undo. */
 export interface Said {
@@ -159,7 +163,16 @@ export function AccountPicker({
 
 /** The account in view: a savings account's interest or what an investment account is up, where its value comes
  * from when it is kept by hand, and changing it (LED-036, NW-012). */
-export function AccountView({ account, onAsk }: { account: Account; onAsk: (what: Asked) => void }) {
+export function AccountView({
+  account,
+  onAsk,
+  onSay,
+}: {
+  account: Account;
+  onAsk: (what: Asked) => void;
+  /** What a difference is (LED-040). */
+  onSay: OnPress<[Off]>;
+}) {
   const t = useT();
   const f = useFormat();
   const did = account.did;
@@ -185,6 +198,12 @@ export function AccountView({ account, onAsk }: { account: Account; onAsk: (what
           amount: positive(did.moved),
         }),
       );
+  } else if (!did && account.interest && account.interest_in === "balance") {
+    said.push(
+      <Fact key="interest" figure={f.amount(account.interest)}>
+        {t("money.acc.interest.balance")}
+      </Fact>,
+    );
   }
   if (did?.given && account.on) {
     const added = did.added.minor;
@@ -205,6 +224,7 @@ export function AccountView({ account, onAsk }: { account: Account; onAsk: (what
           ))}
         </p>
       )}
+      {account.difference && <DifferenceOf difference={account.difference} onSay={onSay} />}
       <div className={styles.decide}>
         {byHand && (
           <Button kind="open" onClick={() => onAsk("value")}>
@@ -215,6 +235,44 @@ export function AccountView({ account, onAsk }: { account: Account; onAsk: (what
           {t("money.acc.change")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** What the bank's balance has more or less than the payments explain (LED-040): how much and since when, and
+ * after a week what it is. */
+function DifferenceOf({
+  difference,
+  onSay,
+}: {
+  difference: NonNullable<Account["difference"]>;
+  onSay: OnPress<[Off]>;
+}) {
+  const t = useT();
+  const f = useFormat();
+  const { amount, since, asks } = difference;
+  const said = t(amount.minor > 0 ? "money.acc.off.more" : "money.acc.off.less", { day: f.date(since) });
+  const figure = f.amount({ ...amount, minor: Math.abs(amount.minor) });
+  if (!asks)
+    return (
+      <p className={styles.accountSaid} data-difference>
+        {figure} {said} {t("money.acc.off.settles")}
+      </p>
+    );
+  return (
+    <div className={`${styles.box} ${styles.difference}`} data-difference="asks">
+      <p className={styles.accountSaid}>
+        <Fact figure={figure}>
+          {said} {t("money.acc.off.what")}
+        </Fact>
+      </p>
+      <div className={styles.decide}>
+        <Button onClick={() => onSay("interest")}>{t("money.acc.off.interest")}</Button>
+        <Button kind="open" onClick={() => onSay("balance")}>
+          {t("money.acc.off.balance")}
+        </Button>
+      </div>
+      <p className={styles.missing}>{t("money.acc.off.missing")}</p>
     </div>
   );
 }
@@ -349,6 +407,8 @@ export function AccountSheet({
   const shown = (m: Amount | null | undefined) => (m ? f.plain(m) : "");
   const [name, setName] = useState(account?.name ?? "");
   const [kind, setKind] = useState<Kind>(account?.account_kind ?? "savings");
+  const cameIn = account?.interest_in ?? "payment";
+  const [interest, setInterest] = useState(cameIn);
   const [area, setArea] = useState(inArea ?? areas[0]?.id);
   const [worth, setWorth] = useState(add ? "" : shown(account?.balance));
   const [on, setOn] = useState(today());
@@ -359,6 +419,7 @@ export function AccountSheet({
   const [failed, setFailed] = useState(false);
   const sign = f.sign(currency);
   const names = asked !== "value";
+  const asksInterest = asked === "change" && !!account?.can_ask && kind !== "investments";
   const asksPut = names && (byHand || kind === "investments");
 
   const press = async (what: "save" | "remove", call: () => Promise<[Said, string | null]>) => {
@@ -412,7 +473,13 @@ export function AccountSheet({
       }
       const { undo } = await api.call("money.change_account", {
         params,
-        body: { name: called, kind, put: asksPut ? (typed ?? null) : null, payees: byHand ? payees : [] },
+        body: {
+          name: called,
+          kind,
+          put: asksPut ? (typed ?? null) : null,
+          payees: byHand ? payees : [],
+          interest: asksInterest && interest !== cameIn ? interest : null,
+        },
       });
       const text = t("money.acc.line.changed", { name: called || accountName(account, t) });
       return [{ stamp: "saved", text, undo }, params.account];
@@ -490,6 +557,19 @@ export function AccountSheet({
               on: k === kind,
             }))}
             onPick={(id) => setKind(id as Kind)}
+          />
+        )}
+        {asksInterest && (
+          <Choices
+            one
+            label={t("money.acc.interest_in")}
+            note={t("money.acc.interest_in.note")}
+            options={(["payment", "balance"] as const).map((way) => ({
+              id: way,
+              name: t(`money.acc.interest_in.${way}`),
+              on: way === interest,
+            }))}
+            onPick={(id) => setInterest(id === "balance" ? "balance" : "payment")}
           />
         )}
         {add && areas.length > 1 && (

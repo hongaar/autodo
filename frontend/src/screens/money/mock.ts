@@ -218,6 +218,7 @@ function row(p: WorldPayment): PaymentRow {
     maybe,
     every: plan?.every ?? null,
     category: categoryOf(p),
+    interest: null,
   };
 }
 
@@ -441,6 +442,13 @@ interface Hand {
   put: { minor: number; on: string } | null;
   payees: PayeeRef[];
 }
+interface FromBalance {
+  /** What no payment explains, in cents, and whether it asks what that is. */
+  off: { amount: number; since: string; asks: boolean } | null;
+  way: Account["interest_in"];
+  interest: number;
+}
+const NOTHING: FromBalance = { off: null, way: null, interest: 0 };
 interface Known {
   name: string | null;
   kind: NonNullable<Account["account_kind"]>;
@@ -451,6 +459,8 @@ interface Known {
 const accountsSaid: {
   hand: Hand[];
   known: Map<string, Known>;
+  /** What the bank's balance says that no payment does (LED-038 to LED-040). */
+  balance: Map<string, FromBalance>;
   undo: Map<string, () => void>;
   serial: number;
 } = {
@@ -464,9 +474,42 @@ const accountsSaid: {
     payees: [{ key: `name:${h.payee.toLowerCase()}`, name: h.payee }],
   })),
   known: new Map(),
+  balance: new Map(),
   undo: new Map(),
   serial: 0,
 };
+
+/** An account whose bank's balance has more or less than its payments, or interest in it. */
+export function balanceSays(account: string, said: Partial<FromBalance>): void {
+  accountsSaid.balance.set(account, { ...NOTHING, ...said });
+}
+
+export function resetBalances(): void {
+  accountsSaid.balance.clear();
+}
+
+function balanceOf(account: string): FromBalance {
+  return accountsSaid.balance.get(account) ?? NOTHING;
+}
+
+/** This month's interest of an account as its one line (LED-039). */
+function interestRow(a: WorldBank): PaymentRow {
+  return {
+    id: `interest:${a.id}:${world.today.slice(0, 7)}`,
+    account: a.id,
+    area: areaId(a.area),
+    who: null,
+    day: world.today,
+    matched: null,
+    amount: eur(balanceOf(a.id).interest),
+    state: "no_paper_needed",
+    on_today: false,
+    maybe: [],
+    every: null,
+    category: categories().find((c) => c.key === "income") ?? null,
+    interest: "growing",
+  };
+}
 
 type WorldBank = (typeof world.accounts)[number];
 
@@ -498,6 +541,7 @@ function bankAccount(a: WorldBank): Account {
   const put = kind === "investments" ? earlier + sum(true) : null;
   // One account comes from a bank connection, the others from statement files (LED-030).
   const fetched = a.last4 === "4821";
+  const { off, way, interest } = balanceOf(a.id);
   return {
     id: a.id,
     kind: "bank",
@@ -523,6 +567,10 @@ function bankAccount(a: WorldBank): Account {
             added: eur(0),
           },
     payees: [],
+    difference: off && { amount: eur(off.amount), since: off.since, asks: off.asks },
+    interest_in: way,
+    interest: way === "balance" ? eur(interest) : null,
+    can_ask: fetched,
   };
 }
 
@@ -552,6 +600,10 @@ function handAccount(h: Hand): Account {
       added: eur(added),
     },
     payees: h.payees,
+    difference: null,
+    interest_in: null,
+    interest: null,
+    can_ask: false,
   };
 }
 
@@ -565,14 +617,18 @@ function accountsIn(area: number | null | undefined): Account[] {
 
 /** Do it, and keep how to take it back. */
 function doing(change: () => void): { undo: string } {
-  const { known } = accountsSaid;
-  const before = { hand: structuredClone(accountsSaid.hand), known: new Map(known) };
+  const before = {
+    hand: structuredClone(accountsSaid.hand),
+    known: new Map(accountsSaid.known),
+    balance: new Map(accountsSaid.balance),
+  };
   change();
   accountsSaid.serial += 1;
   const undo = `account:${accountsSaid.serial}`;
   accountsSaid.undo.set(undo, () => {
     accountsSaid.hand = before.hand;
     accountsSaid.known = before.known;
+    accountsSaid.balance = before.balance;
   });
   return { undo };
 }
@@ -595,9 +651,16 @@ function payments(
     .filter((p) => p.area === null || inArea(p.area, area))
     .filter((p) => !account || p.account === account || goesTo(account, p))
     .filter((p) => category === null || (categoryOf(p)?.id ?? 0) === category)
+    .map(row)
+    .concat(
+      world.accounts
+        .filter((a) => balanceOf(a.id).interest && inArea(a.area, area) && (!account || a.id === account))
+        .map(interestRow)
+        .filter((r) => category === null || r.category?.id === category),
+    )
     .sort((a, b) => b.day.localeCompare(a.day));
   const more = Math.max(found.length - offset - PAGE, 0);
-  return { rows: found.slice(offset, offset + PAGE).map(row), more, next: more ? offset + PAGE : null };
+  return { rows: found.slice(offset, offset + PAGE), more, next: more ? offset + PAGE : null };
 }
 
 function paper(id: string, minor: number): Behind {
@@ -828,6 +891,7 @@ export const mock: Mocks<Endpoints> = {
       const id = String(params.account);
       if (world.accounts.some((a) => a.id === id)) {
         accountsSaid.known.set(id, { name: body.name || null, kind: body.kind, earlier: body.put ?? 0 });
+        if (body.interest) balanceSays(id, { ...balanceOf(id), way: body.interest });
         return;
       }
       const found = handOf(id);
@@ -836,6 +900,41 @@ export const mock: Mocks<Endpoints> = {
       found.payees = body.payees ?? [];
       found.put = body.put === null || body.put === undefined ? null : { minor: body.put, on: world.today };
     }),
+  "money.difference": ({ params, body }) =>
+    doing(() => {
+      const id = String(params.account);
+      const now = balanceOf(id);
+      if (body.what === "balance") balanceSays(id, { ...now, off: null });
+      else balanceSays(id, { off: null, way: "balance", interest: now.interest + (now.off?.amount ?? 0) });
+    }),
+  "money.interest": ({ params }) => {
+    const account = world.accounts.find((a) => a.id === String(params.account));
+    if (!account) throw new Error(`the world has no account ${params.account}`);
+    const { interest } = balanceOf(account.id);
+    const counted = (id: string, day: string, minor: number) => ({
+      id,
+      at: `${day}T03:10:00Z`,
+      who: "autodo",
+      code: "interest.counted",
+      facts: { minor: String(minor), currency: "EUR", bank: "Example Bank" },
+      reason: "",
+      learned: 0,
+      how: null,
+      undo: "never" as const,
+      action: null,
+    });
+    return {
+      row: interestRow(account),
+      balance: eur(account.balance),
+      without: eur(account.balance - interest),
+      start: "2026-12-01",
+      end: world.today,
+      account: account.last4,
+      account_name: calledOf(account),
+      bank: "Example Bank",
+      steps: [counted("i2", world.today, interest - 10), counted("i1", "2026-12-07", 10)],
+    };
+  },
   "money.set_value": ({ params, body }) =>
     doing(() => {
       handOf(params.account).values.push({ minor: body.value.minor, on: body.on });

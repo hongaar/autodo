@@ -13,15 +13,17 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from autodo.banks import links_by_account
 from autodo.categories import side
 from autodo.core.archive.folders import Tree
 from autodo.core.assistant.links import CONFIRMED, PROPOSED
-from autodo.core.categories import OWN
+from autodo.core.categories import INCOME, OWN
+from autodo.core.ledger.fetches import links_by_account
+from autodo.core.ledger.interest import ASK_AFTER_DAYS, BALANCE, Difference
 from autodo.core.ledger.moves import arrivals
 from autodo.core.reconciliation import MATCHER, PAYABLE, Status
 from autodo.core.subscriptions import MONTH, group_key, next_date, per_month, went_up
 from autodo.core.vat import Direction, Length, Period
+from autodo.interest import standings
 from autodo.net_worth import Line as WorthLine
 from autodo.ports.statements import DIVIDEND, EVERYDAY, INVESTMENTS
 from autodo.scopes import ActionRefused
@@ -34,7 +36,7 @@ if TYPE_CHECKING:
     from autodo.ports.assistant import Subject
     from autodo.ports.banks import BankConnection
     from autodo.ports.categories import Category, Placed
-    from autodo.ports.ledger import Account, Transaction
+    from autodo.ports.ledger import Account, Interest, Transaction
     from autodo.ports.net_worth import Payee
     from autodo.ports.subscriptions import Subscription
     from autodo.vat import Filer
@@ -127,6 +129,15 @@ class Holder:
     did: Did | None = None
     payees: tuple[Payee, ...] = ()
     """Who pays into it, for an account by hand (NW-011)."""
+    difference: Difference | None = None
+    """What its payments do not explain (LED-040)."""
+    asks: bool = False
+    """Whether that has been there long enough to ask what it is."""
+    interest_in: str | None = None
+    interest: int | None = None
+    """This year's interest from the balance; ``None`` without any (LED-039)."""
+    can_ask: bool = False
+    """Whether a bank connection reads it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +162,32 @@ class Row:
     category: Category | None = None
     placed: Placed | None = None
     """Why it is in its category (CAT-002 to CAT-004); ``None`` while not sorted yet."""
+
+
+@dataclass(frozen=True, slots=True)
+class InterestRow:
+    """A calendar month of interest worked out from an account's balance (LED-039)."""
+
+    account: Account
+    parts: tuple[Interest, ...]
+    """Oldest first, never empty."""
+    before: date | None
+    """The day interest was counted before these."""
+    category: Category | None
+    growing: bool
+    """The month is not over yet."""
+
+    @property
+    def day(self) -> date:
+        return self.parts[-1].day
+
+    @property
+    def minor(self) -> int:
+        return sum(p.minor for p in self.parts)
+
+    @property
+    def id(self) -> str:
+        return f"interest:{self.account.id}:{self.day:%Y-%m}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,7 +232,7 @@ class OpenedPlan:
 
 @dataclass(frozen=True, slots=True)
 class Page:
-    rows: tuple[Row, ...]
+    rows: tuple[Row | InterestRow, ...]
     more: int
     next: int | None
 
@@ -408,6 +445,23 @@ class MoneyView:
     def accounts(self, scope_ids: Sequence[int] | None) -> list[Holder]:
         ids = self._ids(scope_ids)
         reads = links_by_account(self.instance.banks.connections())
+        accounts = self.instance.ledger.accounts(ids)
+        today = self.today()
+        with self.instance.store.session() as session:
+            stands = {i: s for i, (_, s) in standings(session, accounts).items()}
+            counted = session.bank_interest([a.id for a in accounts])
+        from_balance: dict[int, int] = {}
+        for i in counted:
+            if i.day.year == today.year:
+                from_balance[i.account_id] = from_balance.get(i.account_id, 0) + i.minor
+
+        def off(a: Account) -> Difference | None:
+            return stands[a.id].difference if a.id in stands else None
+
+        def asks(a: Account) -> bool:
+            found = off(a)
+            return found is not None and (today - found.since).days >= ASK_AFTER_DAYS
+
         found = [
             Holder(
                 f"bank:{a.id}",
@@ -420,9 +474,14 @@ class MoneyView:
                 a.balance_on,
                 *_fetched(reads.get((a.key, a.currency)), a.key, a.currency),
                 a.kind,
-                self._did(a),
+                self._did(a, from_balance.get(a.id, 0)),
+                difference=off(a),
+                asks=asks(a),
+                interest_in=a.interest_in,
+                interest=from_balance.get(a.id, 0 if a.interest_in == BALANCE else None),
+                can_ask=a.id in stands and a.kind != INVESTMENTS,
             )
-            for a in self.instance.ledger.accounts(ids)
+            for a in accounts
         ]
         day = self.today()
         by_hand = self.instance.net_worth.by_hand
@@ -452,7 +511,7 @@ class MoneyView:
                 )
         return found
 
-    def _did(self, a: Account) -> Did | None:
+    def _did(self, a: Account, from_balance: int) -> Did | None:
         """Interest, dividends and moves of a savings or investment account (LED-036)."""
         if a.kind == EVERYDAY:
             return None
@@ -464,7 +523,7 @@ class MoneyView:
         if a.kind == INVESTMENTS:
             put_in = a.earlier_minor + sum(t.amount_minor for t in txs if t.item_id in moved)
         return Did(
-            sum(t.amount_minor for t in year if t.item_id not in moved) - dividends,
+            sum(t.amount_minor for t in year if t.item_id not in moved) - dividends + from_balance,
             dividends,
             sum(t.amount_minor for t in year if t.item_id in moved),
             put_in,
@@ -504,12 +563,67 @@ class MoneyView:
                 if ((p := placed.get(t.item_id)) and p[0].id == category)
                 or (p is None and category == UNSORTED)
             ]
-        transactions.sort(key=lambda t: (t.booked, t.item_id), reverse=True)
+        interest = [
+            r
+            for r in self.interest([a for a in accounts if account in (None, f"bank:{a.id}")])
+            if category is None or (r.category and r.category.id == category)
+        ]
+
+        def order(line: Transaction | InterestRow) -> tuple[date, int]:
+            if isinstance(line, InterestRow):
+                return line.day, 0
+            return line.booked, line.item_id
+
+        lines = sorted([*transactions, *interest], key=order, reverse=True)
         start = max(offset, 0)
-        page = transactions[start : start + PAGE]
-        more = max(len(transactions) - start - PAGE, 0)
-        rows = self._rows(page)
-        return Page(tuple(rows), more, start + PAGE if more else None)
+        page = lines[start : start + PAGE]
+        more = max(len(lines) - start - PAGE, 0)
+        rows = iter(self._rows([x for x in page if not isinstance(x, InterestRow)]))
+        shown = tuple(x if isinstance(x, InterestRow) else next(rows) for x in page)
+        return Page(shown, more, start + PAGE if more else None)
+
+    # ── interest from the balance (LED-039) ────────────────────────────────
+    def interest(self, accounts: Sequence[Account]) -> list[InterestRow]:
+        """One line per account and calendar month; a month that adds up to nothing has none."""
+        by_id = {a.id: a for a in accounts}
+        with self.instance.store.session() as session:
+            counted = session.bank_interest(list(by_id))
+            income = session.category_by_key(INCOME) if counted else None
+        this = f"{self.today():%Y-%m}"
+        months: dict[tuple[int, str], list[Interest]] = {}
+        for i in counted:
+            months.setdefault((i.account_id, f"{i.day:%Y-%m}"), []).append(i)
+        found: list[InterestRow] = []
+        last: dict[int, date] = {}
+        for (account_id, month), parts in months.items():
+            row = InterestRow(
+                by_id[account_id], tuple(parts), last.get(account_id), income, month >= this
+            )
+            last[account_id] = row.day
+            if row.minor:
+                found.append(row)
+        return found
+
+    def interest_of(self, account_id: int, month: str) -> InterestRow | None:
+        account = self.instance.ledger.account(account_id)
+        rows = [] if account is None else self.interest([account])
+        return next((r for r in rows if f"{r.day:%Y-%m}" == month), None)
+
+    def interest_start(self, row: InterestRow) -> date | None:
+        """The day the first of a month's interest was counted from: the one before it, or the
+        start of its account at the bank."""
+        if row.before is not None:
+            return row.before
+        first = row.parts[0].link_id
+        return next(
+            (
+                link.base_day
+                for c in self.instance.banks.connections()
+                for link in c.links
+                if link.id == first
+            ),
+            None,
+        )
 
     def _rows(self, transactions: Sequence[Transaction]) -> list[Row]:
         if not transactions:
@@ -716,6 +830,7 @@ __all__ = [
     "PAGE",
     "Figure",
     "Holder",
+    "InterestRow",
     "Maybe",
     "MoneyView",
     "Opened",

@@ -1,5 +1,6 @@
 import { useContext } from "react";
-import { LanguageContext, useT } from "../../app/i18n";
+import { moneyText } from "../../app/facts";
+import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { answerText, proposalText } from "../../app/sentence";
 import { useClock, useShell } from "../../app/shell-state";
@@ -74,6 +75,13 @@ export function useTitle(): (card: Card) => string {
         : card.title);
 }
 
+/** The words on an answer: the person's own, or what the kind of question says it does. */
+export function answerLabel(t: T, card: Card, answer: Card["answers"][number]): string {
+  if (answer.label) return answer.label;
+  if (card.asks?.kind === "interest" && answer.id === "yes") return t("answer.interest.yes");
+  return answerText(t, card.proposal, answer.id);
+}
+
 /** The stamp and line an answer leaves; Not now (BRF-031) is no answer to remember. */
 export function answerLine(
   t: ReturnType<typeof useT>,
@@ -81,8 +89,20 @@ export function answerLine(
   answer: string,
 ): { stamp: StampWord; text: string } {
   if (answer === "not_now") return { stamp: "removed", text: t("today.line.not_now") };
+  if (card.asks?.kind === "interest")
+    return { stamp: "noted", text: t(`today.line.interest.${answer}`, { one: card.asks.one }) };
   const label = card.answers.find((a) => a.id === answer)?.label;
   return { stamp: "noted", text: t("today.line.answered", { answer: label ?? t(`answer.${answer}`) }) };
+}
+
+/** What came in, or went off, without a payment (LED-041). */
+function interestWhy(t: T, asks: NonNullable<Card["asks"]>, language: Language): string {
+  if (!asks.amount) return "";
+  const { minor } = asks.amount;
+  return t(minor < 0 ? "today.why.interest.less" : "today.why.interest.more", {
+    one: asks.one,
+    amount: moneyText({ ...asks.amount, minor: Math.abs(minor) }, language),
+  });
 }
 
 /** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */
@@ -92,6 +112,7 @@ export function useWhy(): (card: Card, today: string) => string {
   const clock = useClock();
   return (card, today) => {
     if (card.why) return card.why;
+    if (card.asks?.kind === "interest") return interestWhy(t, card.asks, language);
     if (card.since) {
       const time = clock(new Date(card.since), language);
       const next = problemText(t, "today.problem.next", card, language);
@@ -145,7 +166,7 @@ export function CardView({
       return (
         <Button key={a.id} kind="act" disabled={busy} onClick={() => presses.answer(card, a.id)}>
           {mark && <AreaMark stock={mark} />}
-          {a.label ?? answerText(t, card.proposal, a.id)}
+          {answerLabel(t, card, a)}
         </Button>
       );
     });

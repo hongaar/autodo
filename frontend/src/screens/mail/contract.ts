@@ -41,11 +41,12 @@ export interface Answered {
   undo: AlwaysAway | null;
 }
 
-/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, which area the mail from ``one`` is for (MTR-034), or whether ``amount`` is interest on the account ``one`` at the bank ``other`` (LED-041); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same" | "area";
+  kind: "belongs_with" | "same" | "area" | "interest";
   one: string;
   other: string;
+  amount: Money | null;
 }
 
 export interface Attachment {
@@ -233,6 +234,12 @@ export interface MailRow {
   on_today_from: string | null;
   /** A mail the person sent: ``sender`` names its recipient (MTR-039). */
   sent: boolean;
+}
+
+/** An amount in integer minor units with its ISO 4217 currency (constitution: no floats). */
+export interface Money {
+  minor: number;
+  currency: string;
 }
 
 /** Move a mail to another area, with its open todos and papers (MTR-028, SCP-016). */

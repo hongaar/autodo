@@ -418,7 +418,6 @@ function bankStart(): BankConnectionRow[] {
       until: "2027-06-14T00:00:00Z",
       state: "fine",
       reason: null,
-      off: null,
       other: null,
     },
     {
@@ -432,7 +431,6 @@ function bankStart(): BankConnectionRow[] {
       until: null,
       state: "fine",
       reason: null,
-      off: null,
       other: null,
     },
   ];
@@ -474,7 +472,6 @@ function newBank(name: string, how: "sign_in" | "key"): BankConnectionRow {
     until: how === "key" ? null : "2027-06-14T00:00:00Z",
     state: "fine",
     reason: null,
-    off: null,
     other: null,
   };
   bank.connections.push(made);
@@ -493,10 +490,10 @@ export function noBankYet(): void {
   bank.connections = [];
 }
 
-/** Fakebank's last fetch did not add up (CON-024.a). */
-export function bankFetchOff(): void {
+/** Fakebank refused its last fetch (CON-024.a). */
+export function bankRefused(): void {
   const first = bank.connections[0];
-  if (first) Object.assign(first, { state: "needs_you", reason: "off", off: eur(5) });
+  if (first) Object.assign(first, { state: "needs_you", reason: "refused" });
 }
 
 /** A newer version is out, with the update that fits the install (REL-025, REL-026). */

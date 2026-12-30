@@ -54,10 +54,13 @@ class Ask:
     """What a question card asks about two things (LNG-002.e): the frontend writes the question in
     the person's language from these."""
 
-    kind: Literal["belongs_with", "same", "area"]
-    """``area``: which area the mail from ``one`` is for (MTR-034)."""
+    kind: Literal["belongs_with", "same", "area", "interest"]
+    """``area``: which area the mail from ``one`` is for (MTR-034). ``interest``: whether
+    ``amount`` is interest on the account ``one`` at the bank ``other`` (LED-041)."""
     one: str
     other: str
+    amount: tuple[int, str] | None = None
+    """Minor units and currency."""
 
 
 @dataclass(frozen=True, slots=True)

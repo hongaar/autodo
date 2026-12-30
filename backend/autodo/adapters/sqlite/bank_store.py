@@ -244,13 +244,24 @@ class BankStoreMixin:
             update(t.bank_link).where(t.bank_link.c.id == link_id).values(scope_id=scope_id)
         )
 
-    def set_bank_link_fetched(
-        self, link_id: int, base_minor: int, base_day: date, at: datetime
-    ) -> None:
+    def set_bank_link_fetched(self, link_id: int, at: datetime) -> None:
+        self.c.execute(
+            update(t.bank_link).where(t.bank_link.c.id == link_id).values(last_fetch_at=_ts(at))
+        )
+
+    def set_bank_link_start(self, link_id: int, base_minor: int, base_day: date) -> None:
+        """The balance everything since is counted from (LED-029)."""
         self.c.execute(
             update(t.bank_link)
             .where(t.bank_link.c.id == link_id)
-            .values(base_minor=base_minor, base_day=base_day.isoformat(), last_fetch_at=_ts(at))
+            .values(base_minor=base_minor, base_day=base_day.isoformat())
+        )
+
+    def move_bank_link_start(self, link_id: int, by_minor: int) -> None:
+        self.c.execute(
+            update(t.bank_link)
+            .where(t.bank_link.c.id == link_id)
+            .values(base_minor=t.bank_link.c.base_minor + by_minor)
         )
 
     # ── one transaction from two sources (LED-028) ──────────────────────────
