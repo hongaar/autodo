@@ -1,30 +1,17 @@
 import { useContext, useMemo } from "react";
 import { client } from "../../app/api";
+import { decimal, moneyText } from "../../app/facts";
 import { LanguageContext } from "../../app/i18n";
 import { type Money as Amount, type Endpoints, endpoints } from "./contract";
 
-export const api = client<Endpoints>(endpoints);
+export { decimal };
 
-/** Minor units as decimal text, without floats (P10): `-14210` in EUR is `"-142.10"`. */
-export function decimal(minor: number, digits: number): string {
-  const sign = minor < 0 ? "-" : "";
-  const text = String(Math.abs(minor)).padStart(digits + 1, "0");
-  return digits ? `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}` : `${sign}${text}`;
-}
+export const api = client<Endpoints>(endpoints);
 
 export function useFormat() {
   const language = useContext(LanguageContext);
   return useMemo(() => {
-    const amount = (m: Amount, signed = false) => {
-      const format = new Intl.NumberFormat(language, {
-        style: "currency",
-        currency: m.currency,
-        signDisplay: signed ? "exceptZero" : "auto",
-      });
-      const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-      // A decimal string keeps every cent exact; Intl formats strings as decimals.
-      return format.format(decimal(m.minor, digits) as unknown as number);
-    };
+    const amount = (m: Amount, signed = false) => moneyText(m, language, signed);
     const day = (iso: string, long = false) =>
       new Intl.DateTimeFormat(language, {
         day: "numeric",

@@ -601,6 +601,7 @@ qwide=qwide.replace(card,strip)
 TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("What happened to a todo", {"open": "daycare", "histOpen": {"todo:daycare": True}}), ("Improve this", {"open": "daycare", "change": True}), ("Steps with buttons", {"sit": "Rain today", "open": "vote"}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]}),
          ("Subscription cards", {"sit": "Clouding over", "more": True}), ("A subscription to cancel, opened", {"sit": "Clouding over", "more": True, "turned": {"spotify": True}, "open": "spotify"}),
+         ("Interest to confirm, once", {"asks": ["interest"]}),
          ("A follow-up on mail you sent", {"sit": "Rain today", "open": "followup"}),
          ("A new version", {"news": "launcher"}), ("A new version, waiting for the window", {"news": "launcher", "upd": True}),
          ("A new version on a NAS", {"news": "nas"}), ("A new version, from another device", {"news": "steps"})]
@@ -1466,6 +1467,19 @@ def accsum(px):
           <sc-if value="{{{{hasFigure}}}}" hint-placeholder-val="{{{{false}}}}">
           <p style="margin: 0; font-size: {px}px; line-height: 1.45"><span style="font-weight: 600; font-size: {px+4}px; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 0 5px; border-radius: 4px">{{{{accFigure}}}}</span> {{{{accText}}}}</p>
           </sc-if>
+          <sc-if value="{{{{offAsks}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div data-account-off style="background: {{{{sheet}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+            <p style="margin: 0; font-size: {px}px; line-height: 1.45"><span style="font-weight: 600; background: {{{{hl}}}}; color: {{{{hlText}}}}; padding: 0 5px; border-radius: 4px">{{{{offFigure}}}}</span> {{{{offText}}}} What is it?</p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <button onClick="{{{{offIsInterest}}}}" style="background: {{{{act}}}}; color: {{{{actText}}}}; border: 0; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">It’s interest</button>
+              <button onClick="{{{{offSettle}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Use the bank’s balance</button>
+            </div>
+            <p style="margin: 0; font-size: 14px; line-height: 1.4">Missing a payment? Give me a bank statement, and I add what isn’t there yet.</p>
+          </div>
+          </sc-if>
+          <sc-if value="{{{{offQuiet}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p data-account-off style="margin: 0; font-size: {px}px; line-height: 1.45">{{{{offFigure}}}} {{{{offText}}}} This often settles by itself.</p>
+          </sc-if>
           <sc-if value="{{{{accPicked}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap">
             <sc-if value="{{{{accHand}}}}" hint-placeholder-val="{{{{false}}}}">
               <button onClick="{{{{updateAcc}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px">Update the value</button>
@@ -1492,6 +1506,7 @@ def accbody(panel, head=True):
       <p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{accIntro}}}}</p>
       {when("showNames", field("Name", "fName", "setName2"))}
       {when("showNames", picks("Kind", "kindPicks"))}
+      {when("showInterest", picks("How interest comes in", "interestPicks", '<span style="font-size: 14px; line-height: 1.4">If your bank adds interest to the balance without a payment, I work it out from the balance.</span>'))}
       {when("showArea", picks("Area", "areaPicks", mark=area))}
       {when("showValue", field("Worth, in €", "fValue", "setValue", "decimal"))}
       {when("showValue", field("On", "fOn", "setOn"))}
@@ -1690,7 +1705,7 @@ def movebody(panel, today, head=True):
       </sc-if>
       {maybepart(panel)}
       <div style="display: flex; flex-direction: column; gap: 8px">
-        {sec(I_READ, "What the bank says")}
+        {sec(I_READ, "{{factsHead}}")}
         <div style="display: flex; flex-direction: column; gap: 5px">
           <sc-for list="{{{{openFacts}}}}" as="fact" hint-placeholder-count="4">
             <div style="display: flex; gap: 12px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span style="flex: 0 0 112px; opacity: .75">{{{{fact.k}}}}</span><span>{{{{fact.v}}}}</span></div>
@@ -1950,7 +1965,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A savings account", {"acc": "sav"}), ("An investment account by hand", {"acc": "inv"}), ("An investment account fetched for you", {"acc": "stk"}), ("Updating its value", {"acc": "inv", "accSheet": "value", "form": {"value": "14.650,00", "on": "9 Dec 2026"}}), ("Adding an account", {"accSheet": "add", "form": {"name": "Holiday savings", "kind": "savings", "area": "Household", "value": "2.500,00", "on": "9 Dec 2026", "from": "Spaarbank Zuid"}}), ("Changing an account", {"acc": "tax", "accSheet": "change", "form": {"name": "Tax savings", "kind": "savings", "area": "Business"}}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Match a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True, "fixOpen": {"move:groen": True}}), ("A new category", {"open": "dier"}), ("A payment not sorted yet", {"open": "unsorted"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("Giving it another name", {"sub": "hub", "naming": True, "newName": "Room Register", "fixOpen": {"sub:hub": True}}), ("A renamed subscription", {"sub": "hub", "names": {"hub": "Room Register"}}), ("A payment of a renamed one", {"open": "spotify", "names": {"spotify": "Music for the family"}}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("Picking an account", {"accOpen": True}), ("A savings account", {"acc": "sav"}), ("An investment account by hand", {"acc": "inv"}), ("An investment account fetched for you", {"acc": "stk"}), ("Updating its value", {"acc": "inv", "accSheet": "value", "form": {"value": "14.650,00", "on": "9 Dec 2026"}}), ("Adding an account", {"accSheet": "add", "form": {"name": "Holiday savings", "kind": "savings", "area": "Household", "value": "2.500,00", "on": "9 Dec 2026", "from": "Spaarbank Zuid"}}), ("Changing an account", {"acc": "tax", "accSheet": "change", "form": {"name": "Tax savings", "kind": "savings", "area": "Business"}}), ("A difference, just seen", {"acc": "eur", "accEdits": {"eur": {"inBalance": False, "name": "Second account", "sub": "Fakebank · ends in 3390 · fetched today 03:10", "off": {"amt": 0.35, "since": "yesterday"}}}}), ("A difference that stays", {"acc": "eur", "accEdits": {"eur": {"inBalance": False, "name": "Second account", "sub": "Fakebank · ends in 3390 · fetched today 03:10"}}}), ("Interest only in the balance", {"acc": "eur"}), ("That interest opened", {"acc": "eur", "open": "rente-eur"}), ("How interest comes in", {"acc": "eur", "accSheet": "change", "form": {"name": "Euro balance", "kind": "everyday", "area": "Household", "interest": "balance"}}), ("A payment opened", {"open": "eneco"}), ("What happened to a payment", {"open": "groen", "histOpen": {"move:groen": True}}), ("A payment with a question", {"open": "bakker"}), ("A payment that could be a bill", {"open": "linde"}), ("Two papers could fit", {"open": "parkeren"}), ("Match a paper", {"open": "coolblue", "linking": True}), ("Where it went", {"line": "spent"}), ("One category, with its limit", {"cat": "groceries"}), ("Over a limit", {"cat": "eatout"}), ("Picking a category to show", {"catListOpen": True}), ("Setting a limit", {"area": "Household", "cat": "transport", "limiting": True}), ("A payment's category", {"open": "groen"}), ("Changing a category", {"open": "groen", "catPicking": True, "fixOpen": {"move:groen": True}}), ("A new category", {"open": "dier"}), ("A payment not sorted yet", {"open": "unsorted"}), ("What comes back", {"line": "subs", "subsOpen": True}), ("A subscription that went up", {"sub": "netflix"}), ("A new subscription", {"sub": "spotify"}), ("Giving it another name", {"sub": "hub", "naming": True, "newName": "Room Register", "fixOpen": {"sub:hub": True}}), ("A renamed subscription", {"sub": "hub", "names": {"hub": "Room Register"}}), ("A payment of a renamed one", {"open": "spotify", "names": {"spotify": "Music for the family"}}), ("A yearly one with its dates", {"sub": "allianz"}), ("Setting the dates", {"sub": "transip", "dating": True}), ("An energy contract", {"sub": "eneco"}), ("A phone contract", {"sub": "vodafone"}), ("Changing the contract", {"sub": "vodafone", "terming": True}), ("No bank statement yet", {"empty": True})]
 board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
 board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 

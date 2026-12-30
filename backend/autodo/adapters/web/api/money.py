@@ -13,6 +13,7 @@ from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts._common import Link
+from autodo.adapters.web.api.contracts.history import Step
 from autodo.adapters.web.api.contracts.money import (
     Account,
     AddAccount,
@@ -24,6 +25,8 @@ from autodo.adapters.web.api.contracts.money import (
     ChangeAccount,
     Choice,
     Choices,
+    Difference,
+    InterestDetail,
     Left,
     LinkPaper,
     Maybe,
@@ -40,6 +43,7 @@ from autodo.adapters.web.api.contracts.money import (
     PlanDetail,
     PlanPayment,
     Pressed,
+    SayDifference,
     Sentence,
     SetCategory,
     SetDates,
@@ -58,9 +62,10 @@ from autodo.categories import Spending
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.ledger.money import to_text
 from autodo.core.reconciliation import MATCHER
+from autodo.history import AUTODO
 from autodo.instance import Instance
+from autodo.money import NO_PAPER_NEEDED, Figure, Holder, InterestRow, MoneyView, Page, Row
 from autodo.money import Before as Earlier
-from autodo.money import Figure, Holder, MoneyView, Page, Row
 from autodo.money import Plan as Found
 from autodo.ports.archive import Document
 from autodo.ports.categories import Category
@@ -176,6 +181,34 @@ def _account(holder: Holder, areas: _deps.Areas) -> Account:
         account_kind=holder.account_kind,  # type: ignore[arg-type]
         did=_did(holder),
         payees=[PayeeRef(key=p.key, name=p.name) for p in holder.payees],
+        difference=None
+        if holder.difference is None
+        else Difference(
+            amount=_money(holder.difference.minor, holder.currency),
+            since=holder.difference.since,
+            asks=holder.asks,
+        ),
+        interest_in=holder.interest_in,  # type: ignore[arg-type]
+        interest=None if holder.interest is None else _money(holder.interest, holder.currency),
+        can_ask=holder.can_ask,
+    )
+
+
+def _interest_row(row: InterestRow, areas: _deps.Areas, instance: Instance) -> PaymentRow:
+    """A month's interest among the payments (LED-039); the frontend names it."""
+    return PaymentRow(
+        id=row.id,
+        account=f"bank:{row.account.id}",
+        area=areas.area_of(row.account.scope_id),
+        who=None,
+        day=row.day,
+        matched=None,
+        amount=_money(row.minor, row.account.currency),
+        state=NO_PAPER_NEEDED,  # type: ignore[arg-type]
+        on_today=False,
+        maybe=[],
+        category=None if row.category is None else _category(instance, row.category),
+        interest="growing" if row.growing else "whole",
     )
 
 
@@ -244,7 +277,12 @@ def _choice(document: Document, amount: int, areas: _deps.Areas) -> Choice:
 
 
 def _page(page: Page, areas: _deps.Areas, instance: Instance) -> Payments:
-    rows = [_row(r, areas, instance) for r in page.rows]
+    rows = [
+        _interest_row(r, areas, instance)
+        if isinstance(r, InterestRow)
+        else _row(r, areas, instance)
+        for r in page.rows
+    ]
     return Payments(rows=rows, more=page.more, next=page.next)
 
 
@@ -315,6 +353,43 @@ def payment(
         folder=opened.folder,
         asks=asking_about(instance, payment, pays=False),
         choices=[_choice(d, t.amount_minor, areas) for d in opened.choices],
+    )
+
+
+@router.get("/money/interest/{account}/{month}", response_model=InterestDetail)
+def interest(
+    account: int, month: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
+) -> InterestDetail:
+    """A month's interest, opened: how it was worked out, and from which fetches (LED-039.b)."""
+    view = MoneyView(instance)
+    row = view.interest_of(account, month)
+    if row is None:
+        raise ApiError(404, "not_found")
+    last, currency = row.parts[-1], row.account.currency
+    return InterestDetail(
+        row=_interest_row(row, areas, instance),
+        balance=_money(last.balance_minor, currency),
+        without=_money(last.balance_minor - row.minor, currency),
+        start=view.interest_start(row),
+        end=row.day,
+        account=row.account.last4,
+        account_name=row.account.called,
+        bank=last.bank,
+        steps=[
+            Step(
+                id=f"interest:{p.id}",
+                at=p.fetched_at,
+                who=AUTODO,
+                code="interest.counted",
+                facts={"minor": str(p.minor), "currency": currency, "bank": p.bank},
+                reason="",
+                learned=0,
+                how=None,
+                undo="never",
+                action=None,
+            )
+            for p in reversed(row.parts)
+        ],
     )
 
 
@@ -559,7 +634,9 @@ def change_account(account: str, body: ChangeAccount, user: _deps.User, instance
     kind, key = _held(account)
     try:
         if kind == "bank":
-            action = instance.ledger.change_account(user, key, body.name, body.kind, body.put or 0)
+            action = instance.ledger.change_account(
+                user, key, body.name, body.kind, body.put or 0, body.interest
+            )
             return Pressed(undo=f"account:{action}")
         action = instance.net_worth.by_hand.change(
             user, key, body.name, body.kind, body.put, _payees(body.payees)
@@ -567,6 +644,19 @@ def change_account(account: str, body: ChangeAccount, user: _deps.User, instance
     except (ActionRefused, LinkRefused, InvalidInput):
         raise ApiError(409, "conflict") from None
     return Pressed(undo=f"hand:{action}")
+
+
+@router.post("/money/accounts/{account}/difference", response_model=Pressed)
+def say_difference(account: str, body: SayDifference, user: _deps.User, instance: Inst) -> Pressed:
+    """What a difference with the bank's balance is (LED-040)."""
+    kind, key = _held(account)
+    if kind != "bank":
+        raise ApiError(409, "conflict")
+    try:
+        action = instance.ledger.say_interest(user, key, difference=body.what)
+    except (ActionRefused, LinkRefused, InvalidInput):
+        raise ApiError(409, "conflict") from None
+    return Pressed(undo=f"account:{action}")
 
 
 @router.post("/money/accounts/{account}/value", response_model=Pressed)

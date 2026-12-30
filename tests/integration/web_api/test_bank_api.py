@@ -82,9 +82,9 @@ def test_one_list_of_banks(site: Site, app: TestClient) -> None:
     found = ok(send(app, "GET", "/connections/bank/banks"))
     assert found["ready"]
     names = [b["name"] for b in found["banks"]]
-    assert names == ["Fakebank", "Revolut Business", "Testbank", "Trading 212"]
+    assert names == ["Fakebank", "Revolut Business", "Testbank", "Trading 212", "Wise"]
     assert "Enable Banking" not in str(found)
-    assert [b["how"] for b in found["banks"]] == ["sign_in", "key", "sign_in", "key"]
+    assert [b["how"] for b in found["banks"]] == ["sign_in", "key", "sign_in", "key", "sign_in"]
 
 
 @pytest.mark.spec("SEB-001.a")
@@ -142,15 +142,17 @@ def test_a_refused_fetch_needs_you(site: Site, app: TestClient) -> None:
     eb, _ = fakes(site)
     current = Account("Current account", opening="1000.00")
     eb.with_bank("Fakebank", current)
-    set_up(app)
+    setup = set_up(app)
     row = connect(site, app)
     current.transactions.append(Tx("-123.45", "2026-12-17"))
-    current.balance = "876.50"
+    current.balance = "876.50"  # a difference, which is no reason to say so
     site.clock.now = datetime(2026, 12, 16, 9, 10, tzinfo=UTC)
     eb.today = datetime(2026, 12, 17, tzinfo=UTC).date()
     after = ok(send(app, "POST", f"/connections/bank/{row['id']}/fetch"))
-    assert (after["state"], after["reason"]) == ("needs_you", "off")
-    assert after["off"] == {"minor": 5, "currency": "EUR"}
+    assert (after["state"], after["reason"]) == ("fine", None)
+    eb.public_pem, eb.app_id = setup["first"]["public_key"], "another"  # not accepted any more
+    refused = ok(send(app, "POST", f"/connections/bank/{row['id']}/fetch"))
+    assert (refused["state"], refused["reason"]) == ("needs_you", "refused")
 
 
 @pytest.mark.spec("SEB-003.c")

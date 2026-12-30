@@ -4,8 +4,8 @@ A fetch of a bank connection is kept as one JSON document: per account the booke
 booked balance the bank reported, and the bank's own answers as they came (P4). It is imported
 through the same tool as a statement file, so idempotency, the batch, the trace and undo are the
 ledger's own. Each account becomes one :class:`Statement` whose opening balance is the closing
-balance less its entries; whether the fetch adds up to the last one is checked before it is kept
-(:func:`check_fetch`), since a fetch asks again for the day the last one ended on.
+balance less its entries; whether it adds up to the fetches before it is worked out afterwards
+(:mod:`autodo.core.ledger.interest`).
 """
 
 from __future__ import annotations
@@ -17,9 +17,8 @@ from datetime import date, datetime
 from typing import Any, cast
 
 from autodo.core.ledger.entries import LedgerRejected
-from autodo.core.ledger.money import to_text
-from autodo.ports.banks import BankAccount
-from autodo.ports.statements import EVERYDAY, INVESTMENTS, Balance, Entry, Statement
+from autodo.ports.banks import BankAccount, BankConnection
+from autodo.ports.statements import EVERYDAY, Balance, Entry, Statement
 
 KIND = "autodo-bank-fetch"
 SOURCE_PREFIX = "bank:"
@@ -155,19 +154,6 @@ def read(data: bytes) -> Fetch:
     )
 
 
-class FetchOff(LedgerRejected):
-    """A fetch that does not add up to the last one (LED-029.b)."""
-
-    def __init__(self, account: str, minor: int, currency: str) -> None:
-        self.minor = minor
-        self.currency = currency
-        shown = to_text(minor, currency)
-        super().__init__(
-            f"the fetch of {account} does not add up: it is {shown} {currency} off the balance "
-            "the bank gives"
-        )
-
-
 class FetchCurrency(LedgerRejected):
     """A fetch that holds an entry in another currency than the account's (LED-035.b)."""
 
@@ -179,30 +165,26 @@ class FetchCurrency(LedgerRejected):
         )
 
 
-def base_after(balance: Balance, entries: Sequence[Entry]) -> int:
-    """The balance the next fetch starts from: ``balance`` less the entries booked on or after
-    its day, since the next fetch asks for that day again."""
+def start_after(balance: Balance, entries: Sequence[Entry]) -> int:
+    """The balance everything after a fetch is counted from: ``balance`` less the entries booked on
+    or after its day, since the next fetch asks for that day again."""
     return balance.amount_minor - sum(e.amount_minor for e in entries if e.booked >= balance.on)
 
 
-def check_fetch(
-    account: str,
-    base_minor: int | None,
-    since: date | None,
-    balance: Balance,
-    entries: Sequence[Entry],
-    kind: str = EVERYDAY,
-) -> None:
-    """The fetch adds up to the last one (LED-029); the first fetch sets the start. An investment
-    account's value follows the market, so it only has to be in one currency (LED-034, LED-035)."""
-    if kind == INVESTMENTS:
-        for e in entries:
-            if e.currency != balance.currency:
-                raise FetchCurrency(account, e.currency)
-        return
-    if base_minor is None or since is None:
-        return
-    counted = sum(e.amount_minor for e in entries if e.booked >= since)
-    difference = base_minor + counted - balance.amount_minor
-    if difference:
-        raise FetchOff(account, abs(difference), balance.currency)
+def check_currency(account: str, balance: Balance, entries: Sequence[Entry]) -> None:
+    """An investment account's fetch is in one currency (LED-035.b)."""
+    for e in entries:
+        if e.currency != balance.currency:
+            raise FetchCurrency(account, e.currency)
+
+
+def links_by_account(
+    connections: Sequence[BankConnection],
+) -> dict[tuple[str, str], BankConnection]:
+    """Which connection reads each account, by what tells it apart and its currency (LED-030)."""
+    found: dict[tuple[str, str], BankConnection] = {}
+    for c in connections:
+        for link in c.links:
+            if link.scope_id is not None:
+                found[(link.key, link.currency)] = c
+    return found

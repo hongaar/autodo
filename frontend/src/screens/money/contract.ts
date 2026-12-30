@@ -22,6 +22,13 @@ export interface Account {
   did: Did | null;
   /** By hand: whose payments go there. */
   payees: PayeeRef[];
+  difference: Difference | null;
+  /** What a user said; ``None``: nothing yet, so as a payment. */
+  interest_in: "payment" | "balance" | null;
+  /** This calendar year's interest from the balance; ``None`` without any (LED-039). */
+  interest: Money | null;
+  /** Whether a bank connection reads it, so how its interest comes in can be said. */
+  can_ask: boolean;
 }
 
 /** A savings or investment account by hand (NW-011). */
@@ -43,11 +50,12 @@ export interface Answer {
   label: string | null;
 }
 
-/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, which area the mail from ``one`` is for (MTR-034), or whether ``amount`` is interest on the account ``one`` at the bank ``other`` (LED-041); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same" | "area";
+  kind: "belongs_with" | "same" | "area" | "interest";
   one: string;
   other: string;
+  amount: Money | null;
 }
 
 /** What the bank says, as imported (LED-011). */
@@ -153,6 +161,8 @@ export interface ChangeAccount {
   put?: number | null;
   /** By hand only. */
   payees?: PayeeRef[];
+  /** How interest comes in, for an account a bank connection reads; ``None`` leaves it. */
+  interest?: "payment" | "balance" | null;
 }
 
 /** A paper a payment may be linked to (LED-026). */
@@ -192,6 +202,14 @@ export interface Did {
   added: Money;
 }
 
+/** What the bank's balance has more, or less, than an account's payments explain (LED-040). */
+export interface Difference {
+  amount: Money;
+  since: string;
+  /** It has been there for a week, so the account asks what it is. */
+  asks: boolean;
+}
+
 /** The answer of a change that returns nothing else. */
 export interface Done {
   ok: true;
@@ -201,6 +219,23 @@ export interface Done {
 export interface GoesTo {
   place: "mail" | "papers" | "money";
   id: string;
+}
+
+/** A month's interest, opened: how it was worked out from the balance (LED-039.b). */
+export interface InterestDetail {
+  row: PaymentRow;
+  /** What the bank last reported in that time. */
+  balance: Money;
+  /** The same without this interest. */
+  without: Money;
+  /** The day interest was counted before, or the account started. */
+  start: string | null;
+  end: string;
+  account: string;
+  account_name: string | null;
+  bank: string;
+  /** The fetches it was worked out from, newest first. */
+  steps: Step[];
 }
 
 /** A monthly limit and what is left of it this month (BUD-002). */
@@ -313,6 +348,8 @@ export interface PaymentRow {
   every: "month" | "quarter" | "year" | null;
   /** ``None``: not sorted yet (CAT-003). */
   category: CategoryRef | null;
+  /** Interest worked out from the balance: one line for the month of ``day``, ``growing`` until that month is over (LED-039). Its ``id`` is ``interest:<account>:<YYYY-MM>``. */
+  interest: "growing" | "whole" | null;
 }
 
 /** Newest first, 50 at a time (LED-019). */
@@ -425,6 +462,11 @@ export interface Proposal {
   facts: Record<string, string>;
 }
 
+/** What a difference is (LED-040): interest, or nothing to explain: start again from the bank's balance. */
+export interface SayDifference {
+  what: "interest" | "balance";
+}
+
 export interface Sentence {
   /** ``comes_back``: what goes out every month on subscriptions; ``behind`` holds each one's monthly share, largest first, and its length is how many (SUB-008). */
   kind: "to_pay" | "comes_back" | "owed" | "vat" | "worth";
@@ -492,6 +534,27 @@ export interface SpentLine {
   left: Left | null;
   /** The areas it was spent in this month. */
   areas: number[];
+}
+
+/** One step of an item's story. The frontend writes the sentence from ``code`` and ``facts``. */
+export interface Step {
+  id: string;
+  at: string;
+  /** ``autodo``, or the name of the user who did it. */
+  who: string;
+  /** ``came``, ``from``, ``triaged``, ``made``, ``action`` or the audit code of a user's press. */
+  code: string;
+  /** What the sentence names: for ``action`` the kind's name code as ``name``. */
+  facts: Record<string, string>;
+  /** autodo's reason, in its own words. */
+  reason: string;
+  /** How many of a user's corrections taught autodo this step; 0 when none (ACT-016). */
+  learned: number;
+  how: "own" | "asked" | null;
+  /** ``can``: Put it back; ``done``: put back, with an undo; ``never``: nothing to put back. */
+  undo: "can" | "done" | "never";
+  /** The action Put it back and its undo act on. */
+  action: number | null;
 }
 
 export interface SubjectRef {
@@ -624,6 +687,18 @@ export interface Endpoints {
     body: SetValue;
     answer: Pressed;
   };
+  "money.difference": {
+    params: { account: string | number };
+    query: undefined;
+    body: SayDifference;
+    answer: Pressed;
+  };
+  "money.interest": {
+    params: { account: string | number; month: string | number };
+    query: undefined;
+    body: undefined;
+    answer: InterestDetail;
+  };
   "money.remove_account": {
     params: { account: string | number };
     query: undefined;
@@ -659,6 +734,8 @@ export const endpoints = {
   "money.add_account": { method: "POST", path: "/money/accounts" },
   "money.change_account": { method: "POST", path: "/money/accounts/{account}" },
   "money.set_value": { method: "POST", path: "/money/accounts/{account}/value" },
+  "money.difference": { method: "POST", path: "/money/accounts/{account}/difference" },
+  "money.interest": { method: "GET", path: "/money/interest/{account}/{month}" },
   "money.remove_account": { method: "POST", path: "/money/accounts/{account}/remove" },
   "money.undo": { method: "POST", path: "/money/undo" },
 } as const;

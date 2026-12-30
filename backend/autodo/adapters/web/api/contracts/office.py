@@ -340,9 +340,7 @@ class BankConnectionRow(Model):
     until: datetime | None
     """When the permission at the bank ends; ``None`` for a key."""
     state: Literal["fine", "needs_you", "ended"]
-    reason: Literal["off", "currency", "refused", "unreachable", "failed", "ends", "ended"] | None
-    off: Money | None
-    """How far a fetch was off the bank's balance, for ``off``."""
+    reason: Literal["currency", "refused", "unreachable", "failed", "ends", "ended"] | None
     other: OtherCurrency | None = None
     """What a fetch held in another currency, for ``currency``."""
 

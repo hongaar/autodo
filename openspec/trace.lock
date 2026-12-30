@@ -1428,7 +1428,7 @@
     },
     "BRF-011.d": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::this isn't for me is on a todo that asks for a choice": "ee732c177a7cdf2f",
+        "frontend/src/screens/today/today.test.tsx::this isn't for me is on a todo that asks for a choice": "faf0ccf43485ae40",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "1264dd79960cdb20"
@@ -3560,16 +3560,16 @@
     },
     "CON-024.a": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::a fetch that did not add up says Needs you with the reason": "5d48a244b19a11ba",
-        "tests/integration/web_api/test_bank_api.py::test_a_refused_fetch_needs_you": "bb92a1872f7211c8"
+        "frontend/src/screens/office/Bank.test.tsx::a fetch the bank refused says Needs you with the reason, the other bank doesn't": "3e79676dc35080f4",
+        "tests/integration/web_api/test_bank_api.py::test_a_refused_fetch_needs_you": "9969a19d98dc1a76"
       },
-      "text": "f06fbc4877975735"
+      "text": "dcc9ce9b14117a42"
     },
     "CON-025.a": {
       "tests": {
         "frontend/src/screens/office/Bank.test.tsx::Connect a bank opens one list of banks, the service behind them unsaid": "370c762a597d0575",
         "tests/e2e/whole/test_office.py::test_connecting_a_bank_starts_from_one_list": "97284baadb4dcb7e",
-        "tests/integration/web_api/test_bank_api.py::test_one_list_of_banks": "db7fc5bcd3d71543"
+        "tests/integration/web_api/test_bank_api.py::test_one_list_of_banks": "7f2ddf0ff6eda4bc"
       },
       "text": "c8683143a24f850c"
     },
@@ -5499,38 +5499,38 @@
     "LED-017.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
-        "tests/integration/test_money.py::test_an_account_and_its_payments": "0d521797dd6e4b1e"
+        "tests/integration/test_money.py::test_an_account_and_its_payments": "2335a073ca70d565"
       },
       "text": "82f6d2c1adeb0cdf"
     },
     "LED-018.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "f6559ee750329692",
-        "tests/integration/test_money.py::test_four_states": "4d4df42f1bc8feaf"
+        "tests/integration/test_money.py::test_four_states": "7d4b7a49924e090d"
       },
       "text": "0c99ecb743b30b11"
     },
     "LED-018.b": {
       "tests": {
-        "tests/integration/test_savings_accounts.py::test_savings_in_a_business_need_no_paper": "15fedca3545b01ae"
+        "tests/integration/test_savings_accounts.py::test_savings_in_a_business_need_no_paper": "b55c66187bb5b436"
       },
       "text": "868c89c39607a0d5"
     },
     "LED-019.a": {
       "tests": {
-        "tests/integration/test_money.py::test_the_newest_first": "23fa7503e54cdfb8"
+        "tests/integration/test_money.py::test_the_newest_first": "958e1cdf14f1929a"
       },
       "text": "4d5facb6c00ee124"
     },
     "LED-019.b": {
       "tests": {
-        "tests/integration/test_money.py::test_a_proposed_paper_comes_with_the_row": "e4093d062b7988c6"
+        "tests/integration/test_money.py::test_a_proposed_paper_comes_with_the_row": "c93ff217451f6738"
       },
       "text": "441b85a11e86e5d0"
     },
     "LED-019.c": {
       "tests": {
-        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "99e15f2038dbc500"
+        "tests/integration/test_budgeting.py::test_narrowed_to_a_category": "8c1db1a60e93015b"
       },
       "text": "bb2801749f581084"
     },
@@ -5572,7 +5572,7 @@
     "LED-022.e": {
       "tests": {
         "frontend/src/screens/money/money.test.tsx::The filter is there while nothing is sorted, and shows what is not sorted": "2f31462a8bba7a65",
-        "tests/integration/test_money.py::test_only_the_payments_not_sorted_yet": "e997a4de8bfc5506"
+        "tests/integration/test_money.py::test_only_the_payments_not_sorted_yet": "ab43e9362c05cf46"
       },
       "text": "b68c2a0efdd992b1"
     },
@@ -5605,7 +5605,7 @@
       "tests": {
         "frontend/src/screens/money/money.test.tsx::Money says it can only look": "ca54e5fcd1becefa",
         "tests/e2e/whole/test_daily.py::test_household_money": "e6e13dd45b2fa08f",
-        "tests/integration/test_money.py::test_money_never_pays": "ae9c662bdbca756c"
+        "tests/integration/test_money.py::test_money_never_pays": "ffb2e2fea9756bf5"
       },
       "text": "9fc876c0c64dad23"
     },
@@ -5688,16 +5688,18 @@
     },
     "LED-029.a": {
       "tests": {
-        "tests/integration/test_banks.py::test_a_fetch_that_adds_up": "5d0096614ee56a70"
+        "tests/integration/test_banks.py::test_a_fetch_that_adds_up": "5d0096614ee56a70",
+        "tests/unit/test_interest_rules.py::test_start_payments_and_difference_make_the_balance": "02a024e217bdf5ff"
       },
       "text": "3d1bec9279a2b716"
     },
     "LED-029.b": {
       "tests": {
-        "frontend/src/screens/office/Bank.test.tsx::a fetch that did not add up says Needs you with the reason": "5d48a244b19a11ba",
-        "tests/integration/test_banks.py::test_a_fetch_that_does_not_add_up": "9bc0022e89efc3d6"
+        "tests/integration/test_banks.py::test_a_fetch_that_does_not_add_up": "648c4c5f38be5346",
+        "tests/integration/web_api/test_interest.py::test_payments_come_in_and_the_rest_is_a_difference": "45bdceed932864a9",
+        "tests/unit/test_interest_rules.py::test_start_payments_and_difference_make_the_balance": "02a024e217bdf5ff"
       },
-      "text": "c6b996f824ab8fca"
+      "text": "49e125bda8f4cb66"
     },
     "LED-030.a": {
       "tests": {
@@ -5713,13 +5715,13 @@
     },
     "LED-031.b": {
       "tests": {
-        "tests/integration/test_payees.py::test_through_a_payment_service": "72e8a6cfdee8392a"
+        "tests/integration/test_payees.py::test_through_a_payment_service": "36513c2d5f4a1d28"
       },
       "text": "065af268718eb2eb"
     },
     "LED-031.c": {
       "tests": {
-        "tests/integration/test_payees.py::test_a_service_that_does_not_say": "59fca7d6ffeb639e"
+        "tests/integration/test_payees.py::test_a_service_that_does_not_say": "c23a3c7ffd00630d"
       },
       "text": "2dc73f842ef5f65b"
     },
@@ -5731,7 +5733,7 @@
     },
     "LED-031.e": {
       "tests": {
-        "tests/integration/test_payees.py::test_card_payments_that_all_start_the_same": "ebcdc2d19a0b1d92"
+        "tests/integration/test_payees.py::test_card_payments_that_all_start_the_same": "6106ba45bf0c455f"
       },
       "text": "ac298577e71a83cf"
     },
@@ -5770,7 +5772,7 @@
     },
     "LED-035.b": {
       "tests": {
-        "tests/integration/test_savings_accounts.py::test_another_currency": "276612b9369f0a1d"
+        "tests/integration/test_savings_accounts.py::test_another_currency": "023ad7df223d334b"
       },
       "text": "658a007f1ffbe5b4"
     },
@@ -5801,9 +5803,88 @@
     },
     "LED-037.b": {
       "tests": {
-        "tests/integration/test_savings_accounts.py::test_a_move_is_listed_once": "643700f91be75ad8"
+        "tests/integration/test_savings_accounts.py::test_a_move_is_listed_once": "377e3d86f066e050"
       },
       "text": "c92faab0c726770a"
+    },
+    "LED-038.a": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_interest_after_a_holiday": "70b2ed65bf0dd640"
+      },
+      "text": "ee3308553bfa0d54"
+    },
+    "LED-038.b": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_too_much_for_interest": "8d6b24d93580b211"
+      },
+      "text": "7c99e3bb6ffc9085"
+    },
+    "LED-038.c": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_a_payment_that_was_pending": "af0764e1a4a48538"
+      },
+      "text": "c1e9f72c4cc4671c"
+    },
+    "LED-038.d": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::how interest comes in is changed on the account": "02f2b7b7a7ff80fe",
+        "tests/integration/web_api/test_interest.py::test_not_interest_after_all": "e2354f38dece6afa"
+      },
+      "text": "f2d8610f0ad8bbe1"
+    },
+    "LED-039.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::It's interest counts it as one line of the month": "9f611f1adcc9c22f",
+        "tests/integration/web_api/test_interest.py::test_three_days_one_line": "82dbd0294c2a0b5f"
+      },
+      "text": "8d88d68c70e82fc2"
+    },
+    "LED-039.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::a month's interest opens with how it was worked out": "02af94a61d8c39ed",
+        "tests/integration/web_api/test_interest.py::test_how_it_was_worked_out": "61cb60f10ff66d21"
+      },
+      "text": "bcc9e7f28f167ca5"
+    },
+    "LED-040.a": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::a difference is said at once, and asked about only later": "ab7b5c7d67efe556",
+        "tests/integration/web_api/test_interest.py::test_asked_after_a_week": "2498e0c6ae560e48"
+      },
+      "text": "25dd30e5b4cd1ecd"
+    },
+    "LED-040.b": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::It's interest counts it as one line of the month": "9f611f1adcc9c22f",
+        "tests/integration/web_api/test_interest.py::test_it_is_interest": "9b9186e8a0578cdf"
+      },
+      "text": "83ffa472efa404b8"
+    },
+    "LED-040.c": {
+      "tests": {
+        "frontend/src/screens/money/money.test.tsx::Use the bank's balance ends the difference without interest, and is undone": "74960c0635e3c069",
+        "tests/integration/web_api/test_interest.py::test_use_the_banks_balance": "c2e70a431373f3b5"
+      },
+      "text": "0591ed82ed1b9473"
+    },
+    "LED-041.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::asks once whether it is interest, and says what a yes does": "ad695ffb9f33aad0",
+        "tests/integration/web_api/test_interest.py::test_yes_and_never_again": "9b80825fbe00d3e0"
+      },
+      "text": "51f259330742f631"
+    },
+    "LED-041.b": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_no": "5a1eb4d63e086d62"
+      },
+      "text": "cf2064e6f50f478b"
+    },
+    "LED-041.c": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_not_answered_yet": "69dd2e4ff3401c55"
+      },
+      "text": "1f63f3ee59569c09"
     },
     "LLM-001.a": {
       "tests": {
@@ -7422,7 +7503,7 @@
     "MTR-034.a": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::which area a mail is for, each answer with its area's colour": "eae2e8a72e49649b",
-        "tests/integration/web_api/test_mail_area_question.py::test_asked_on_today": "61007e3b985de678"
+        "tests/integration/web_api/test_mail_area_question.py::test_asked_on_today": "ad82dc7f6d2309f7"
       },
       "text": "9a348b45c8ee063d"
     },
@@ -7994,7 +8075,7 @@
     },
     "NW-012.a": {
       "tests": {
-        "tests/integration/test_savings_accounts.py::test_moved_in_since": "2000838a4d013dbb"
+        "tests/integration/test_savings_accounts.py::test_moved_in_since": "0b1889e3dd75d0cc"
       },
       "text": "0a62d959ffa0042a"
     },
@@ -8017,7 +8098,7 @@
         "frontend/src/screens/money/money.test.tsx::an account by hand is removed, and brought back": "39d982ff04e584a6",
         "tests/e2e/test_money_browser.py::test_an_account_added_by_hand_and_undone": "3a57fa67ebb586a6",
         "tests/integration/test_money.py::test_an_account_by_hand_through_the_api": "96e5fac0731d1a57",
-        "tests/integration/test_savings_accounts.py::test_changed_and_undone": "fc17d0bb734c6c09",
+        "tests/integration/test_savings_accounts.py::test_changed_and_undone": "237490553a1605a3",
         "tests/integration/test_savings_accounts.py::test_removed_and_brought_back": "52f7e16eff5c2fe3"
       },
       "text": "e6e79fb586b8bd1b"
@@ -9349,6 +9430,12 @@
         "tests/integration/test_banks.py::test_renewing_without_accounts_changes_nothing": "a9177c860a6af36e"
       },
       "text": "6a0b60fc0a5478df"
+    },
+    "SEB-011.a": {
+      "tests": {
+        "tests/integration/web_api/test_interest.py::test_wise_and_another_bank": "834900f8bc246b10"
+      },
+      "text": "0908f158f459672f"
     },
     "SET-001.a": {
       "tests": {
@@ -10802,7 +10889,7 @@
     },
     "SUB-010.a": {
       "tests": {
-        "tests/integration/test_money.py::test_money_never_pays": "ae9c662bdbca756c",
+        "tests/integration/test_money.py::test_money_never_pays": "ffb2e2fea9756bf5",
         "tests/integration/test_subscriptions.py::test_only_internal_effects": "108fa37c90d4e08b"
       },
       "text": "76b58bcb9a7dce46"

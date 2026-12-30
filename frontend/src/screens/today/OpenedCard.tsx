@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
-import { answerText } from "../../app/sentence";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { CopyRow, GoLink } from "../../ui/Copy";
@@ -24,7 +23,7 @@ import type { OnPress } from "../../ui/usePress";
 import { Waiting } from "../../ui/Waiting";
 import { WhatHappened } from "../history/History";
 import { api } from "./api";
-import { type Presses, useTitle } from "./CardView";
+import { answerLabel, type Presses, useTitle } from "./CardView";
 import { ChangeHow } from "./ChangeHow";
 import type { Card, CardDetail, Draft, FromMail, Link } from "./contract";
 import { Later } from "./Later";
@@ -129,7 +128,7 @@ export function OpenedCard({
             className={styles.barButton}
             onClick={() => presses.answer(card, a.id)}
           >
-            {a.label ?? answerText(t, card.proposal, a.id)}
+            {answerLabel(t, card, a)}
           </button>
         ))
       ) : (

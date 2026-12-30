@@ -31,6 +31,14 @@ function cards(): WorldCard[] {
   return state.cards ?? world.cards;
 }
 
+/** What a question is about: whose mail an area is for, or what came into an account (LED-041). */
+function asksOf(c: WorldCard): Card["asks"] {
+  if (c.asksArea) return { kind: "area", one: c.asksArea, other: "", amount: null };
+  if (!c.asksInterest) return null;
+  const { account, bank, amount } = c.asksInterest;
+  return { kind: "interest", one: account, other: bank, amount: { minor: amount, currency: "EUR" } };
+}
+
 function card(c: WorldCard): Card {
   const problem = c.kind === "failure";
   return {
@@ -48,7 +56,7 @@ function card(c: WorldCard): Card {
       id: c.asksArea
         ? String(world.areas.find((a) => a.name === label)?.id)
         : label.toLowerCase().replaceAll(" ", "_"),
-      label,
+      label: c.asksInterest ? null : label,
     })),
     stamp: c.stamp,
     can_later: !problem,
@@ -58,7 +66,7 @@ function card(c: WorldCard): Card {
     fix: problem ? "connections" : null,
     cause: null,
     proposal: null,
-    asks: c.asksArea ? { kind: "area", one: c.asksArea, other: "" } : null,
+    asks: asksOf(c),
     later: c.later ?? null,
   };
 }

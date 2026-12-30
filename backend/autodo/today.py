@@ -23,6 +23,7 @@ from autodo.core.assistant.today import Answer, Card, Place, Proposal, Until, We
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
+from autodo.core.ledger.interest import PAYMENT
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.mail.offers import named_site, same_site, step_actions
 from autodo.core.mail.reading import site
@@ -34,6 +35,7 @@ from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_NEEDED, NOT_WANTED, TodoRejected, check_details, comes_up
 from autodo.core.tuning import address
 from autodo.find import sender_name
+from autodo.interest import INTEREST, standings
 from autodo.mail import SWEEP_JOB, AreaAnswer
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.events import Event, EventState
@@ -248,6 +250,7 @@ class TodayService:
         found += self._subject_cards(view)
         found += self._mail_cards(view)
         found += self._area_cards(view)
+        found += self._interest_cards(view)
         kept = [
             card
             for scope_id, card in found
@@ -503,6 +506,50 @@ class TodayService:
                         stamp="noted",
                         asks=rules.Ask("area", sender_name(mail.sender), ""),
                         about=frozenset({mail.item_id}),
+                    ),
+                )
+            )
+        return found
+
+    def _interest_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        """Whether what a balance has too much is interest, for an account nobody spoke about yet
+        at a bank that can add it without a payment (LED-041)."""
+        instance = self.instance
+        found: list[tuple[int | None, Card]] = []
+        with instance.store.session() as session:
+            asked = [a for a in session.bank_accounts() if a.interest_in is None]
+            stands = standings(session, asked) if asked else {}
+        for a in asked:
+            if a.id not in stands:
+                continue
+            connection, now = stands[a.id]
+            if (
+                now.difference is None
+                or not now.fits
+                or not instance.banks.adds_interest(connection)
+            ):
+                continue
+            name = a.called or a.last4
+            found.append(
+                (
+                    a.scope_id,
+                    Card(
+                        f"interest:{a.id}",
+                        "question",
+                        view.area_of(a.scope_id),
+                        name,
+                        None,
+                        None,
+                        connection.last_fetch_at or instance.clock(),
+                        answers=(Answer(YES), Answer(NO)),
+                        can_drop=False,
+                        stamp="noted",
+                        asks=rules.Ask(
+                            "interest",
+                            name,
+                            connection.bank,
+                            (now.difference.minor, a.currency),
+                        ),
                     ),
                 )
             )
@@ -1000,6 +1047,12 @@ class TodayService:
         elif kind == "mailarea":
             was = instance.mail.answer_area(user, int(key), int(answer))
             self._remember(user, card_id, ANSWER, answer=answer, **_was(was))
+        elif kind == "interest":
+            yes = answer == YES
+            action = instance.ledger.say_interest(
+                user, int(key), None if yes else PAYMENT, INTEREST if yes else None
+            )
+            self._remember(user, card_id, ANSWER, answer=answer, action=action)
         else:
             raise PressRefused("this card has no answers")
 
@@ -1130,6 +1183,8 @@ class TodayService:
                 session.set_link_state(int(key), PROPOSED)
         elif kind == "subject" and press.press != LATER:
             self._undo_subject(user, int(key), press.data)
+        elif kind == "interest" and press.press != LATER:
+            instance.ledger.undo_change(user, int(press.data["action"]))
         elif kind == "mailarea" and press.press != LATER:
             instance.mail.take_back_area(
                 user,

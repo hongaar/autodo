@@ -77,7 +77,7 @@ def test_asked_on_today(s: Site) -> None:
     card = s.asked(mail)
     assert card is not None
     assert (card["kind"], card["area"]) == ("question", s.t.household)
-    assert card["asks"] == {"kind": "area", "one": "Coworking De Werf", "other": ""}
+    assert card["asks"] == {"kind": "area", "one": "Coworking De Werf", "other": "", "amount": None}
     assert card["why"] == "The bill for a flex desk in December."
     assert [(a["id"], a["label"]) for a in card["answers"]] == [
         (str(s.t.bv), "Example BV"),

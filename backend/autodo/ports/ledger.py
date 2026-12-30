@@ -32,6 +32,8 @@ class Account:
     kind: str = EVERYDAY
     earlier_minor: int = 0
     """What a user says was put in before its first transaction (LED-036)."""
+    interest_in: str | None = None
+    """How interest comes in, as a user said: ``payment`` or ``balance`` (LED-040, LED-041)."""
 
     @property
     def key(self) -> str:
@@ -84,3 +86,20 @@ class Trace:
     source_item: int | None
     also: tuple[str, ...] = ()
     """Other statement files and bank fetches that held the same transaction (LED-028)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Interest:
+    """Interest worked out from the balance of one fetch (LED-038)."""
+
+    id: int
+    account_id: int
+    link_id: int
+    statement_row: int
+    bank: str
+    fetched_at: datetime
+    """The fetch it was worked out from."""
+    day: date
+    minor: int
+    balance_minor: int
+    """The balance that fetch reported."""

@@ -5,10 +5,10 @@ A bank connection reads one bank's accounts through its adapter: Enable Banking 
 list (with the person's own application, SEB-001), Revolut Business (SRB-001) and
 Trading 212 (ST2-001) with a read-only key.
 Each account picks its area or is left out (SEB-007). A fetch asks each connected account for its
-booked balance and booked entries since the last fetch, checks it adds up (LED-029) and imports it
-through the ledger's own tool as one fetch document per area (LED-027). Nothing here moves money:
-the adapters only read, and refuse anything else before sending (SEB-004, SRB-003,
-ST2-003).
+booked balance and booked entries since the last fetch and imports them, whether they add up
+(LED-029) or not, through the ledger's own tool as one fetch document per area (LED-027).
+Nothing here moves money: the adapters only read, and refuse anything else before sending (SEB-004,
+SRB-003, ST2-003).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
+from autodo import interest
 from autodo.core import reasons as rs
 from autodo.core import redaction as secrets
 from autodo.core.ledger import fetches
@@ -41,7 +42,9 @@ from autodo.ports.banks import (
     BankRefused,
     BankSource,
     BankUnreachable,
+    Fetched,
 )
+from autodo.ports.ledger import Account
 from autodo.ports.statements import INVESTMENTS
 from autodo.ports.todos import TodoState
 from autodo.settings.region import time_zone
@@ -135,18 +138,15 @@ class Status:
     state: str
     """``fine``, ``needs_you`` or ``ended``."""
     reason: str | None
-    """``off`` (the fetch did not add up), ``currency`` (a payment in another currency than the
-    account's), ``refused``, ``unreachable``, ``failed``, ``ends``, ``ended``."""
-    off_minor: int | None = None
-    off_currency: str | None = None
+    """``currency`` (a payment in another currency than the account's), ``refused``,
+    ``unreachable``, ``failed``, ``ends``, ``ended``."""
+    currency: str | None = None
     account: str | None = None
-    """For ``currency``: the account whose fetch held a payment in ``off_currency``."""
+    """For ``currency``: the account whose fetch held a payment in it."""
 
 
 def error_code(exc: Exception) -> str:
-    """How a failed fetch is kept on its connection: a code, with the difference for ``off``."""
-    if isinstance(exc, fetches.FetchOff):
-        return f"off {exc.minor} {exc.currency}"
+    """How a failed fetch is kept on its connection: a code, with its facts."""
     if isinstance(exc, fetches.FetchCurrency):
         return f"currency {exc.currency} {exc.account}"
     if isinstance(exc, BankRefused):
@@ -459,6 +459,16 @@ class BankService:
         return self.connection(connection_id)
 
     # ── reading ─────────────────────────────────────────────────────────────
+    @staticmethod
+    def adds_interest(connection: BankConnection) -> bool:
+        """Whether the bank can add interest to the balance without a payment (SEB-011)."""
+        from autodo.adapters.banks import enable_banking
+
+        return (
+            connection.adapter == ENABLE_BANKING
+            and connection.bank in enable_banking.INTEREST_IN_BALANCE
+        )
+
     def connections(self) -> list[BankConnection]:
         with self._session() as session:
             return session.bank_connections()
@@ -480,12 +490,9 @@ class BankService:
         error = connection.last_error
         if error:
             code, _, rest = error.partition(" ")
-            if code == "off" and rest:
-                minor, _, currency = rest.partition(" ")
-                return Status("needs_you", "off", int(minor), currency)
             if code == "currency" and rest:
                 currency, _, account = rest.partition(" ")
-                return Status("needs_you", code, None, currency, account)
+                return Status("needs_you", code, currency, account)
             return Status("needs_you", code)
         until = connection.valid_until
         if until is not None and until - self._now() <= RENEW_LEAD:
@@ -546,23 +553,22 @@ class BankService:
         source = self._source(connection)
         today = now.date()
         by_scope: dict[int, list[tuple[BankLink, date | None, Any]]] = {}
-        kinds = {(a.key, a.currency): a.kind for a in self.instance.ledger.accounts()}
+        accounts = {(a.key, a.currency): a for a in self.instance.ledger.accounts()}
         for link in connection.links:
             if link.scope_id is None:
                 continue
+            account = accounts.get((link.key, link.currency))
             since = link.base_day
+            if account is not None:
+                with self._session() as session:
+                    since = interest.ask_from(session, account, link)
             if since is None and link.kind != INVESTMENTS:
                 since = today - timedelta(days=FIRST_FETCH_DAYS)
             got = source.fetch(link.account(), since)
-            kind = kinds.get((link.key, link.currency), link.kind)
-            fetches.check_fetch(
-                f"the account ending in {link.last4}" if link.iban else link.name or link.last4,
-                link.base_minor,
-                link.base_day,
-                got.balance,
-                got.entries,
-                INVESTMENTS if INVESTMENTS in (kind, link.kind) else kind,
-            )
+            if _invests(link, account):
+                shown = link.name or link.last4
+                shown = f"the account ending in {link.last4}" if link.iban else shown
+                fetches.check_currency(shown, got.balance, got.entries)
             by_scope.setdefault(link.scope_id, []).append((link, since, got))
         objects = ObjectStore(self.instance.backend, self.instance.keys)
         for scope_id, fetched in sorted(by_scope.items()):
@@ -589,8 +595,21 @@ class BankService:
                 continue
             with self._session() as session:
                 for link, _since, got in fetched:
-                    base = fetches.base_after(got.balance, got.entries)
-                    session.set_bank_link_fetched(link.id, base, got.balance.on, now)
+                    account = accounts.get((link.key, link.currency))
+                    if link.base_day is None or _invests(link, account):
+                        self._start(session, link, account, got)
+                    session.set_bank_link_fetched(link.id, now)
+
+    @staticmethod
+    def _start(
+        session: SqliteSession, link: BankLink, account: Account | None, got: Fetched
+    ) -> None:
+        """Count from this fetch on: an account's first, or each one of investments, whose value
+        follows the market. Interest counted before stays counted (LED-029)."""
+        counted = [] if account is None else session.bank_interest([account.id])
+        before = sum(i.minor for i in counted if i.link_id == link.id)
+        start = fetches.start_after(got.balance, got.entries) - before
+        session.set_bank_link_start(link.id, start, got.balance.on)
 
     # ── renewing (SEB-005) ──────────────────────────────────────────────────
     def check(self) -> str:
@@ -669,13 +688,6 @@ class BankService:
             )
 
 
-def links_by_account(
-    connections: Sequence[BankConnection],
-) -> dict[tuple[str, str], BankConnection]:
-    """Which connection reads each account, by what tells it apart and its currency (LED-030)."""
-    found: dict[tuple[str, str], BankConnection] = {}
-    for c in connections:
-        for link in c.links:
-            if link.scope_id is not None:
-                found[(link.key, link.currency)] = c
-    return found
+def _invests(link: BankLink, account: Account | None) -> bool:
+    """Whether the bank or a user says an account holds investments (LED-033, LED-034)."""
+    return INVESTMENTS in (link.kind, account.kind if account else None)

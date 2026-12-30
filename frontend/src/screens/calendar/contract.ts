@@ -7,11 +7,12 @@ export interface Answer {
   label: string | null;
 }
 
-/** What a question card asks about two things, or which area the mail from ``one`` is for (MTR-034); the frontend writes the question in the page's language (``today.ask.<kind>``). */
+/** What a question card asks about two things, which area the mail from ``one`` is for (MTR-034), or whether ``amount`` is interest on the account ``one`` at the bank ``other`` (LED-041); the frontend writes the question in the page's language (``today.ask.<kind>``). */
 export interface Ask {
-  kind: "belongs_with" | "same" | "area";
+  kind: "belongs_with" | "same" | "area" | "interest";
   one: string;
   other: string;
+  amount: Money | null;
 }
 
 /** What to have at hand for an event (EVT-014). */

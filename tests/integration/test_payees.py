@@ -15,6 +15,7 @@ from autodo.money import MoneyView
 from autodo.ports.categories import Placed
 from autodo.ports.subscriptions import Subscription
 from tests.fixtures.categories import Cats, categorised, entry
+from tests.fixtures.payment_rows import booked
 from tests.fixtures.subscriptions import Subs, subscribed
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 
@@ -57,7 +58,7 @@ def test_a_card_payment(cats: Cats) -> None:
 def test_through_a_payment_service(cats: Cats) -> None:
     says = f"{MANDATE} Huurhulp regio Oost: HO-000001 Kosten voor inschrijving"
     (made,) = cats.statement(entry("-7.00", "2026-12-06", SERVICE, fake_iban(), says))
-    (row,) = MoneyView(cats.instance).payments(None).rows
+    (row,) = booked(MoneyView(cats.instance).payments(None))
     assert (row.transaction.item_id, row.transaction.payee) == (made, "Huurhulp regio Oost")
     assert row.transaction.counterparty == SERVICE
     assert row.transaction.description == says
@@ -68,7 +69,7 @@ def test_a_service_that_does_not_say(cats: Cats) -> None:
     cats.statement(
         entry("-7.00", "2026-12-06", "Stichting Mollie Payments", fake_iban(), "Order 1234")
     )
-    (row,) = MoneyView(cats.instance).payments(None).rows
+    (row,) = booked(MoneyView(cats.instance).payments(None))
     assert row.transaction.payee == "Stichting Mollie Payments"
 
 
@@ -90,7 +91,7 @@ def test_card_payments_that_all_start_the_same(cats: Cats) -> None:
         Entry("-12.00", "2026-12-06", None, description=says(2, "12.00", "Example Bakery")),
     )
     view = MoneyView(cats.instance)
-    rows = view.payments(None).rows
+    rows = booked(view.payments(None))
     assert {r.transaction.payee for r in rows} == {"Example Market", "Example Bakery"}
     opened = view.opened(market)
     assert opened is not None and opened.before is not None

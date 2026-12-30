@@ -19,9 +19,17 @@ import { Label, Prose, Title } from "../../ui/Type";
 import type { OnPress } from "../../ui/usePress";
 import { useWide } from "../../ui/useWide";
 import { Waiting } from "../../ui/Waiting";
-import { WhatHappened } from "../history/History";
+import { Story, WhatHappened } from "../history/History";
 import { SheetCards, SheetQuestions, useSheetCards } from "../today/SheetCards";
-import { AccountPicker, AccountSheet, AccountView, type Asked, accountName, type Said } from "./Accounts";
+import {
+  AccountPicker,
+  AccountSheet,
+  AccountView,
+  type Asked,
+  accountName,
+  type Off,
+  type Said,
+} from "./Accounts";
 import type {
   Account,
   Money as Amount,
@@ -502,9 +510,16 @@ function useMatches() {
 
 type Matches = ReturnType<typeof useMatches>;
 
+/** Who a payment was with; a month's interest from the balance has its own name (LED-039). */
+function rowName(row: PaymentRow, t: T, f: Format): string {
+  if (row.interest) return t("money.interest", { month: f.date(row.day, "month") });
+  return row.who ?? t("money.unknown");
+}
+
 /** What a row says after its date: the paper it pays, the paper it could be, or its state when that asks for
  * a paper. */
 function rowWhat(row: PaymentRow, t: ReturnType<typeof useT>): string | null {
+  if (row.interest) return row.interest === "growing" ? t("money.interest.growing") : null;
   if (row.matched) return row.matched;
   const [first] = row.maybe;
   if (first && row.maybe.length === 1) return t("money.maybe.one", { title: first.paper.title });
@@ -556,7 +571,7 @@ function Row({
     <li>
       <Card area={row.area} current={current} className={styles.row}>
         <button type="button" className={styles.press} onClick={onOpen} data-payment={row.id}>
-          <span className={styles.who}>{row.who ?? t("money.unknown")}</span>
+          <span className={styles.who}>{rowName(row, t, f)}</span>
           <span className={`${styles.amount} ${row.amount.minor > 0 ? styles.in : ""}`}>
             {f.amount(row.amount, true)}
           </span>
@@ -607,6 +622,7 @@ function InAndOut({
   said,
   onUndo,
   onAsk,
+  onSay,
 }: {
   first: Payments;
   area: number | null;
@@ -625,6 +641,7 @@ function InAndOut({
   said: Said | undefined;
   onUndo: () => unknown;
   onAsk: (what: Asked) => void;
+  onSay: OnPress<[Off]>;
 }) {
   const t = useT();
   const [pages, setPages] = useState<Payments[]>([]);
@@ -668,7 +685,7 @@ function InAndOut({
         <AccountPicker accounts={accounts} chosen={account} onChoose={onChoose} onAdd={() => onAsk("add")} />
       </div>
       {said && <DoneLine stamp={said.stamp} text={said.text} onUndo={() => onUndo()} />}
-      {chosen && <AccountView account={chosen} onAsk={onAsk} />}
+      {chosen && <AccountView account={chosen} onAsk={onAsk} onSay={onSay} />}
       {line && (
         <>
           <button
@@ -1480,6 +1497,73 @@ function Payment({
   );
 }
 
+/** A month's interest, opened (LED-039): how it was worked out from the balance, and from which fetches. It is
+ * no payment, so it has no paper to match and no other category. */
+function InterestSheet({ of, onClose }: { of: RegExpExecArray; onClose: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const shell = useShell();
+  const [, account = "", month = ""] = of;
+  const found = useAnswer(() => api.call("money.interest", { params: { account, month } }), [account, month]);
+  const d = found.data;
+  if (!d) {
+    return (
+      <Opened title={found.error ? t("money.not_found") : t("money.loading")} onClose={onClose}>
+        {found.error ? null : <Waiting />}
+      </Opened>
+    );
+  }
+  const { row } = d;
+  const area = shell.areaById(row.area)?.name;
+  const facts: [string, string][] = [
+    [
+      t("money.interest.balance"),
+      t("money.interest.balance.on", { amount: f.amount(d.balance), day: f.date(d.end) }),
+    ],
+    [t("money.interest.payments"), t("money.interest.without", { amount: f.amount(d.without) })],
+    [
+      t("money.interest.interest"),
+      t("money.interest.from", {
+        amount: f.amount(row.amount),
+        start: f.date(d.start ?? d.end),
+        end: f.date(d.end),
+      }),
+    ],
+    [t("money.bank.account"), d.account_name ?? t("money.account", { number: d.account })],
+  ];
+  return (
+    <Opened title={rowName(row, t, f)} onClose={onClose}>
+      <p className={styles.big}>{f.amount(row.amount, true)}</p>
+      <InShort>{t(`money.interest.why.${row.interest ?? "whole"}`, { bank: d.bank })}</InShort>
+      <Section icon="eye" label={t("money.interest.how")} data-interest-how>
+        <dl className={styles.facts}>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+      <Section icon="tag" label={t("money.category")} data-payment-category>
+        {row.category && (
+          <p className={styles.category}>
+            <Tag>{categoryName(row.category, t)}</Tag>
+          </p>
+        )}
+        <Prose>{t("money.interest.category")}</Prose>
+      </Section>
+      <SheetFoot>
+        <Story
+          steps={d.steps}
+          where={area ? t("money.where.area", { area }) : t("money.where.nowhere")}
+          onPress={() => undefined}
+        />
+      </SheetFoot>
+    </Opened>
+  );
+}
+
 /** Why a payment is in its category (CAT-002 to CAT-004). */
 function placedWhy(by: string | null, who: string | null, plan: string | null, t: T): string {
   if (by === "rule") return t("money.category.why.rule", { who: who ?? t("money.unknown") });
@@ -1658,6 +1742,7 @@ function Money() {
   const { payment: opened } = useParams();
   const plan = opened?.startsWith(PLAN) ? opened.slice(PLAN.length) : undefined;
   const payment = plan ? undefined : opened;
+  const interestOf = payment ? /^interest:(.+):(\d{4}-\d{2})$/.exec(payment) : null;
   const [account, setAccount] = useState<string | null>(null);
   const [category, setCategory] = useState<number | null>(null);
   const [seen, setSeen] = useState(shell.area);
@@ -1665,6 +1750,8 @@ function Money() {
   const [scroll, setScroll] = useState(0);
   const [asked, setAsked] = useState<Asked>();
   const [said, setSaid] = useState<Said>();
+  /** Counts what was said about an account, so its payments are read again: interest is among them. */
+  const [round, setRound] = useState(0);
   if (seen !== shell.area) {
     setSeen(shell.area);
     setAccount(null);
@@ -1684,11 +1771,19 @@ function Money() {
     if (opened) navigate("/money");
     setAsked(what);
   };
+  const say = async (what: Off) => {
+    if (!chosen) return;
+    const { undo } = await api.call("money.difference", { params: { account: chosen.id }, body: { what } });
+    setSaid({ stamp: "saved", text: t(`money.acc.off.${what}.done`), undo });
+    setRound((n) => n + 1);
+    await home.reload();
+  };
   const undoAccount = async () => {
     if (!said) return;
     await api.call("money.undo", { body: { undo: said.undo } });
     if (said.back !== undefined) setAccount(said.back);
     setSaid(undefined);
+    setRound((n) => n + 1);
     await home.reload();
   };
   return (
@@ -1739,7 +1834,7 @@ function Money() {
             </Sheet>
             <ComesBack plans={data.plans} open={plan} onOpen={(id) => navigate(`/money/${PLAN}${id}`)} />
             <InAndOut
-              key={`${shell.area}-${account}-${category}`}
+              key={`${shell.area}-${account}-${category}-${round}`}
               first={data.payments}
               area={shell.area}
               account={account}
@@ -1759,6 +1854,7 @@ function Money() {
               said={said}
               onUndo={undoAccount}
               onAsk={ask}
+              onSay={say}
             />
           </>
         )}
@@ -1775,11 +1871,13 @@ function Money() {
             await home.reload();
             setSaid(done);
             setAccount(next);
+            setRound((n) => n + 1);
             setAsked(undefined);
           }}
         />
       )}
-      {payment && (
+      {payment && interestOf && <InterestSheet key={payment} of={interestOf} onClose={close} />}
+      {payment && !interestOf && (
         <Payment key={payment} id={payment} onClose={close} matches={matches} onChanged={home.reload} />
       )}
       {plan && <PlanSheet key={plan} id={plan} onClose={close} onChanged={home.reload} />}

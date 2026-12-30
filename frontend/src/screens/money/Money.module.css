@@ -315,6 +315,17 @@
   line-height: 1.45;
 }
 
+/* A difference that asks what it is. */
+.difference {
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.missing {
+  margin: 0;
+  font-size: 15px;
+}
+
 /* Adding or changing an account: each question over the whole width, its field under it. */
 .accountForm {
   display: flex;

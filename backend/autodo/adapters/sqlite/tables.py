@@ -911,6 +911,7 @@ bank_account = Table(
     Column("given_name", Text),
     Column("kind", Text, nullable=False, server_default=text("'everyday'")),
     Column("earlier_minor", Integer, nullable=False, server_default=text("0")),
+    Column("interest_in", Text),
     sqlite_strict=True,
 )
 Index(
@@ -1307,6 +1308,22 @@ bank_link = Table(
     sqlite_strict=True,
 )
 Index("ix_bank_link_connection", bank_link.c.connection_id)
+
+bank_interest = Table(
+    "bank_interest",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("account_id", Integer, ForeignKey("bank_account.id"), nullable=False),
+    Column("link_id", Integer, ForeignKey("bank_link.id"), nullable=False),
+    Column("statement_row", Integer, ForeignKey("bank_statement.id"), nullable=False),
+    Column("day", Text, nullable=False),
+    Column("amount_minor", Integer, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("deleted_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_bank_interest_account", bank_interest.c.account_id)
 
 bank_auth = Table(
     "bank_auth",

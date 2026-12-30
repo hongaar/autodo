@@ -22,6 +22,7 @@ from autodo.money import UNSORTED, MoneyView, due_day
 from autodo.reconciliation import Status
 from tests.fixtures.folders import make_folders
 from tests.fixtures.instance import PASSWORD
+from tests.fixtures.payment_rows import booked
 from tests.fixtures.reconcile import Rec
 from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
@@ -134,7 +135,7 @@ def test_an_account_and_its_payments(vat: Vat) -> None:
     assert accounts[current[-4:]].minor == 98900
     assert accounts[business[-4:]].minor == 100100
     assert all(a.name is None for a in accounts.values())
-    rows = view.payments(None, accounts[business[-4:]].id).rows
+    rows = booked(view.payments(None, accounts[business[-4:]].id))
     assert sorted(r.transaction.item_id for r in rows) == sorted(mine)
 
 
@@ -159,7 +160,7 @@ def test_four_states(vat: Vat) -> None:
         rec.instance.reconciliation.link("alex", matched, bill)
     rec.instance.chat.raise_question(rec.household, "Home or business?", asked)
 
-    rows = {r.transaction.item_id: r for r in MoneyView(rec.instance).payments(None).rows}
+    rows = {r.transaction.item_id: r for r in booked(MoneyView(rec.instance).payments(None))}
 
     assert rows[matched].state == "matched"
     document = rows[matched].matched
@@ -187,10 +188,11 @@ def test_the_newest_first(vat: Vat) -> None:
 
     page = view.payments([rec.household])
 
-    assert len(page.rows) == 50
-    assert page.rows[0].transaction.item_id == newest
-    assert page.rows[0].matched is not None and page.rows[0].matched.item_id == bill
-    days = [r.transaction.booked for r in page.rows]
+    assert len(booked(page)) == 50
+    assert booked(page)[0].transaction.item_id == newest
+    paper = booked(page)[0].matched
+    assert paper is not None and paper.item_id == bill
+    days = [r.transaction.booked for r in booked(page)]
     assert days == sorted(days, reverse=True)
     assert page.more == 10 and page.next == 50
     rest = view.payments([rec.household], offset=page.next)
@@ -283,7 +285,7 @@ def test_only_the_payments_not_sorted_yet(vat: Vat) -> None:
 
     page = MoneyView(rec.instance).payments(None, category=UNSORTED)
 
-    assert [r.transaction.item_id for r in page.rows] == [shop]
+    assert [r.transaction.item_id for r in booked(page)] == [shop]
 
 
 # ── the API on the synthetic world (LED-016 to LED-024) ──────────────────────────
@@ -364,6 +366,7 @@ def test_money_never_pays(client: TestClient) -> None:
         "money.limit",
         "money.add_account",
         "money.change_account",
+        "money.difference",
         "money.set_value",
         "money.remove_account",
     }
@@ -542,7 +545,7 @@ def test_a_proposed_paper_comes_with_the_row(vat: Vat) -> None:
         n="p",
     )
 
-    rows = {r.transaction.item_id: r for r in MoneyView(rec.instance).payments(None).rows}
+    rows = {r.transaction.item_id: r for r in booked(MoneyView(rec.instance).payments(None))}
 
     assert [m.document.item_id for m in rows[one].maybe] == [linde]
     assert rows[one].maybe[0].link_id in [link.id for link in rec.links(one)]

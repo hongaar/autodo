@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select
 
 from autodo.adapters.sqlite import tables as t
+from autodo.core.ledger.interest import Reported
 from autodo.core.memory.update import ADD_RULE
 from autodo.core.net_worth import ASSET, HOLDING_KIND
 from autodo.core.objects import ObjectStore
@@ -129,6 +130,9 @@ class _Seed:
         s.set_bank_link_scope(link, scope)
         row = int(_first(s, t.bank_statement.c.id))
         s.add_entry_source(transaction, row, 1)
+        account = int(_first(s, t.bank_account.c.id))
+        s.set_interest_in(account, "balance")
+        s.add_bank_interest(account, link, Reported(row, date(2026, 11, 30), 100035), 35, self.by)
 
     def mail(self, s: SqliteSession) -> None:
         connection = int(_first(s, t.mail_connection.c.id))

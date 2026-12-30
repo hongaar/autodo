@@ -142,9 +142,7 @@ export interface BankConnectionRow {
   /** When the permission at the bank ends; ``None`` for a key. */
   until: string | null;
   state: "fine" | "needs_you" | "ended";
-  reason: "off" | "currency" | "refused" | "unreachable" | "failed" | "ends" | "ended" | null;
-  /** How far a fetch was off the bank's balance, for ``off``. */
-  off: Money | null;
+  reason: "currency" | "refused" | "unreachable" | "failed" | "ends" | "ended" | null;
   /** What a fetch held in another currency, for ``currency``. */
   other: OtherCurrency | null;
 }

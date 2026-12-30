@@ -171,12 +171,13 @@ from autodo.adapters.web.phone import phone_code as phone_code_of_settings
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.adapters.web.returns import without_session
 from autodo.assistant import LOCKED, NEVER, KindRow
-from autodo.banks import KEYED, links_by_account
+from autodo.banks import KEYED
 from autodo.banks import ActionRefused as BankActionRefused
 from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
+from autodo.core.ledger.fetches import links_by_account
 from autodo.core.llm.costs import MICRO
 from autodo.core.llm.gateway import CUT_OFF, INVALID, UNREACHABLE, split_key
 from autodo.core.llm.recorder import RecordedCall
@@ -1072,11 +1073,6 @@ def bank_row(
     instance: Instance, c: BankConnection, area_of: Callable[[int], int | None] = lambda s: s
 ) -> BankConnectionRow:
     status = instance.banks.status(c)
-    off = (
-        Money(minor=status.off_minor, currency=status.off_currency)
-        if status.off_minor is not None and status.off_currency
-        else None
-    )
     return BankConnectionRow(
         id=c.id,
         bank=c.bank,
@@ -1096,10 +1092,9 @@ def bank_row(
         until=c.valid_until,
         state=status.state,  # pyright: ignore[reportArgumentType]
         reason=status.reason,  # pyright: ignore[reportArgumentType]
-        off=off,
         other=None
-        if status.account is None or status.off_currency is None
-        else OtherCurrency(account=status.account, currency=status.off_currency),
+        if status.account is None or status.currency is None
+        else OtherCurrency(account=status.account, currency=status.currency),
     )
 
 

@@ -381,12 +381,12 @@ Connections SHALL have a Bank group listing each bank connection (SEB-002, SRB-0
 - **THEN** they SHALL name `api.enablebanking.com`, `b2b.revolut.com` and `live.trading212.com`, and a request from any of them to another host SHALL be refused (CON-002)
 
 ### Requirement: CON-024 A bank connection that needs you
-A bank connection SHALL say `Needs you` with the reason when its last fetch failed or was refused (LED-029), or its permission ends within 14 days or has ended (SEB-005).
+A bank connection SHALL say `Needs you` with the reason when its last fetch failed or was refused (LED-035), or its permission ends within 14 days or has ended (SEB-005). A difference (LED-040) SHALL NOT make it say so.
 
 #### Scenario: CON-024.a A fetch that was refused
-- **GIVEN** a connection whose last fetch was refused because the balance did not add up
+- **GIVEN** a connection whose last fetch was refused because the bank did not accept the permission, and one whose last fetch left a difference on an account
 - **WHEN** a user opens Connections
-- **THEN** its row SHALL say `Needs you` with that reason
+- **THEN** the row of the first SHALL say `Needs you` with that reason, and the row of the second SHALL NOT say `Needs you`
 
 ### Requirement: CON-025 Choosing a bank
 `Connect a bank` SHALL open one list of banks and brokers with a find field: Enable Banking's banks (SEB-002), Revolut Business (SRB-001) and Trading 212 (ST2-001) alike, without naming the service behind them, and for a bank not listed, how to give statement files. Choosing a bank SHALL go straight to signing in there, or to its key, with the Enable Banking setup (SEB-001) only the first time.

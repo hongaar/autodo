@@ -20,6 +20,7 @@ from autodo.ports.net_worth import Payee
 from autodo.scopes import ActionRefused
 from tests.fixtures.broker import FakeBroker, Held, Move
 from tests.fixtures.categories import Cats, categorised, entry
+from tests.fixtures.payment_rows import booked
 from tests.fixtures.reconcile import Rec, reconciled
 from tests.fixtures.subscriptions import monthly, subscribed
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
@@ -190,7 +191,7 @@ def test_another_currency(own: Own) -> None:
     banks = own.cats.instance.banks
     assert own.broker.connection is not None
     status = banks.status(banks.connection(own.broker.connection.id))
-    assert (status.state, status.reason, status.account, status.off_currency) == (
+    assert (status.state, status.reason, status.account, status.currency) == (
         "needs_you",
         "currency",
         "Stocks",
@@ -258,9 +259,9 @@ def test_a_move_is_listed_once(own: Own) -> None:
     assert own.broker.run() is None
     own.cats.statement(entry("-300.00", "2026-12-01", "Savings"))
     everything = own.view.payments(None)
-    assert [r.transaction.amount_minor for r in everything.rows] == [-30000]
+    assert [r.transaction.amount_minor for r in booked(everything)] == [-30000]
     one = own.view.payments(None, account=f"bank:{own.broker.ledger(saver).id}")
-    assert [r.transaction.amount_minor for r in one.rows] == [30000]
+    assert [r.transaction.amount_minor for r in booked(one)] == [30000]
 
 
 # ── LED-018 ─────────────────────────────────────────────────────────────────────
@@ -272,7 +273,7 @@ def test_savings_in_a_business_need_no_paper(tmp_path: Path) -> None:
         broker.add("Tax savings", SAVINGS, "900.00", Move("9.12", "2027-01-04"))
         broker.connect(vat.bv)
         assert broker.run() is None
-        (row,) = MoneyView(vat.instance).payments([vat.bv]).rows
+        (row,) = booked(MoneyView(vat.instance).payments([vat.bv]))
         assert row.state == NO_PAPER_NEEDED
 
 
@@ -407,7 +408,7 @@ def test_moved_in_since(own: Own) -> None:
     assert (did.given, did.added, did.put_in) == (1400000, 20000, 1200000)
     assert own.up("Investments") == 220000
     assert own.worth() == 1420000 + 480000  # the current account the payment left
-    (listed,) = own.view.payments(None, account=own.shown("Investments").id).rows
+    (listed,) = booked(own.view.payments(None, account=own.shown("Investments").id))
     assert listed.transaction.payee == "Example Broker"
 
 
@@ -452,7 +453,7 @@ def test_removed_and_brought_back(own: Own) -> None:
 def test_changed_and_undone(own: Own) -> None:
     held = _investments(own)
     hand = own.cats.instance.net_worth.by_hand
-    (paid,) = [r.transaction.item_id for r in own.view.payments(None).rows]
+    (paid,) = [r.transaction.item_id for r in booked(own.view.payments(None))]
     action = hand.change("alex", held, "Pot", SAVINGS, 500000, ())
     shown = own.shown("Pot")
     assert (shown.account_kind, shown.minor, own.did("Pot").put_in) == (SAVINGS, 1400000, 500000)

@@ -25,6 +25,8 @@ class Component extends DCLogic {
         meta: 'Vote · Household', body: 'Three decisions: the budget for 2027, the fee and the new roof. Your vote counts only if you confirm it.', facts: 'Closes  8 Jan 2027', done: "I've voted", stamp: 'Done', said: 'Voted on the members\' decisions.' },
       werf: { id: 'werf', area: 'Household', kind: 'question', due: 4, title: 'Which area is the mail from Coworking De Werf for?', why: 'A bill of € 145,00 for a desk. I put it in Household for now.',
         areaQ: true, answers: ['Business', 'Household'], said: { Business: 'Moved to Business, with its paper and its todo.', Household: 'Kept in Household. Mail like it stays there next time.' } },
+      interest: { id: 'interest', area: 'Household', kind: 'question', due: 3, title: 'Is this interest on your Wise account?', why: '€ 0,35 came in on Euro balance without a payment, and that fits what interest would bring. If you say yes, I count it as income from now on and don’t ask again.', answers: ['Yes, it’s interest', 'No'],
+        said: { 'Yes, it’s interest': 'I count the interest on Euro balance as income from now on, one line a month in Money.', No: 'Not interest. I won’t ask that again for Euro balance.' } },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
@@ -100,7 +102,7 @@ class Component extends DCLogic {
   }
   live(s) {
     const all = this.now(s);
-    const list = this.initial(s.sit).filter((id) => !s.gone[id]).map((id) => all[id]).filter((c) => s.area === 'Everything' || !c.area || c.area === s.area);
+    const list = [...(s.asks || []), ...this.initial(s.sit)].filter((id) => !s.gone[id]).map((id) => all[id]).filter((c) => s.area === 'Everything' || !c.area || c.area === s.area);
     return s.news && !s.gone.update ? [...list, this.update(s)] : list;
   }
   word(every) { const list = every.filter((c) => c.id !== 'update'); return list.some((c) => c.due <= 0) ? 'Rain today.' : (list.length >= 3 || list.some((c) => c.due <= 1)) ? 'Clouding over.' : list.length ? 'Mostly clear.' : 'All clear.'; }

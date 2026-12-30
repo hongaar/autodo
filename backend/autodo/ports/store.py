@@ -147,6 +147,7 @@ CHANGE_CODES = frozenset(
         "inbox.added",
         "inbox.added_double",
         "inbox.area",
+        "interest.counted",
         "item.moved",
         "lan.off",
         "lan.on",

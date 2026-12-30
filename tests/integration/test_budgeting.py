@@ -12,6 +12,7 @@ import pytest
 
 from autodo.money import MoneyView
 from tests.fixtures.categories import Cats, categorised, entry
+from tests.fixtures.payment_rows import booked
 from tests.fixtures.synthetic.camt import fake_iban
 
 
@@ -130,9 +131,9 @@ def test_narrowed_to_a_category(cats: Cats) -> None:
         entry("-48.50", "2026-12-06", "Example Pizzeria"),
     )
     view = MoneyView(cats.instance)
-    rows = {r.transaction.item_id: r for r in view.payments(None).rows}
+    rows = {r.transaction.item_id: r for r in booked(view.payments(None))}
     named = {item: row.category.name if row.category else None for item, row in rows.items()}
     assert named[groen] == "Groceries"
     assert named[pizza] == "Eating out"
-    only = view.payments(None, category=cats.named("Groceries").id).rows
+    only = booked(view.payments(None, category=cats.named("Groceries").id))
     assert [r.transaction.item_id for r in only] == [groen]

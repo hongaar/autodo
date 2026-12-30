@@ -83,7 +83,8 @@ type State = "normal" | Forced;
 type Size = "normal" | "large";
 
 /** The account picker of Money's In and out (LED-022, LED-037): a pill with a menu of accounts by kind and their
- * balances; then the category filter beside its heading (LED-022.c), what an account by hand did (LED-036), and the
+ * balances; then the category filter beside its heading (LED-022.c), what an account by hand did (LED-036),
+ * a difference before and after it asks what it is, interest from the balance (LED-039, LED-040), and the
  * outlined choices of its sheet, an area with its colour. */
 function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -102,6 +103,10 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
     account_kind: saving ? ("savings" as const) : ("everyday" as const),
     did: null,
     payees: [],
+    difference: null,
+    interest_in: null,
+    interest: null,
+    can_ask: false,
   });
   const eur = (minor: number) => ({ minor, currency: "EUR" });
   const investments: Account = {
@@ -122,6 +127,15 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
       given: eur(1400000),
       added: eur(20000),
     },
+  };
+  const off = (asks: boolean): Account => ({
+    ...bank("bank:1", "Household", "4821", 98030),
+    difference: { amount: eur(35), since: "2026-12-02", asks },
+  });
+  const grows: Account = {
+    ...bank("bank:1", "Household", "4821", 98030),
+    interest_in: "balance",
+    interest: eur(30),
   };
   return (
     <div className={styles.line}>
@@ -160,7 +174,9 @@ function GalleryPicker({ areaId }: { areaId: (name: string) => number | null }) 
         chosen={category}
         onChoose={setCategory}
       />
-      <AccountView account={investments} onAsk={() => undefined} />
+      {[investments, off(false), off(true), grows].map((account, i) => (
+        <AccountView key={i} account={account} onAsk={() => undefined} onSay={() => undefined} />
+      ))}
       <Choices
         one
         label="Area"
@@ -311,6 +327,16 @@ function Pieces({ theme }: { theme: string }) {
       <Label>A rule autodo learned: yes, or Not now, which teaches nothing</Label>
       <CardView
         card={LEARNED}
+        today="2026-12-09"
+        current={false}
+        leaving={undefined}
+        stillFails={false}
+        presses={NO_PRESSES}
+      />
+
+      <Label>What came into an account without a payment: is it interest?</Label>
+      <CardView
+        card={INTEREST}
         today="2026-12-09"
         current={false}
         leaving={undefined}
@@ -788,6 +814,20 @@ const LEARNED: TodayCard = {
       area: "Household",
       text: "I put newsletters from Example Shop away.",
     },
+  },
+};
+/** Whether what came into an account without a payment is interest, asked once (LED-041). */
+const INTEREST: TodayCard = {
+  ...SHEET_QUESTION,
+  id: "gallery-interest",
+  why: null,
+  can_drop: false,
+  proposal: null,
+  asks: {
+    kind: "interest",
+    one: "Euro balance",
+    other: "Example Bank",
+    amount: { minor: 35, currency: "EUR" },
   },
 };
 /** A todo with one thing to do: its done words, and Not needed once it is opened (BRF-030). */

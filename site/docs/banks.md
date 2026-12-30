@@ -87,8 +87,23 @@ fetching until you renew it.
 
 ## When a fetch does not add up {#off}
 
-After each fetch I check that the payments add up to the balance your bank gives. When they don't, I add
-nothing, the bank's row says how much it was off, and I try again the next night.
+After each fetch I check that the payments add up to the balance your bank gives. When they don't, I still add
+the payments. The account in Money then says how much the balance is off, and since when. That often settles by
+itself, when a late payment comes in. After a week I ask what it is:
+
+- **It's interest**: I count it as income, and do the same with what fits interest from then on.
+- **Use the bank's balance**: I start again from your bank's balance, and the difference is gone.
+
+Missing a payment? Give me a bank statement, and I add what isn't there yet.
+
+## Interest without a payment {#interest}
+
+Some banks, such as Wise, can add interest to your balance without a payment. I work that interest out from the
+balance: what is left once the payments are taken off, as long as it is small enough to be interest. The first
+time, I ask you once on Today whether it is interest. After a yes I count it by myself, as one line a month under
+Income. Open that line to see how I worked it out. After a no I don't ask again for that account.
+
+Changed your mind? Pick the account in Money, press **Change this account**, and choose how interest comes in.
 
 ## Remove a bank {#remove}
 
