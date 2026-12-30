@@ -723,6 +723,31 @@ def test_a_long_bank_reference_stays_inside_the_payment_sheet(world: World, widt
     assert said.evaluate(over + " return e.scrollWidth - e.clientWidth }") <= 0
 
 
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_long_name_keeps_the_payments_inside_the_page(world: World, width: int) -> None:
+    long = "WWW.EXAMPLEWEBSHOPINTERNATIONAL*0123456789ABCDEF"
+
+    def with_a_long_name(route: Route) -> None:
+        answer = route.fetch()
+        said = re.sub(r'"(who|name)":\s*"Eneco"', rf'"\1": "{long}"', answer.text())
+        route.fulfill(response=answer, body=said)
+
+    page = world.open("/", viewport={"width": width, "height": 844})
+    page.route(re.compile(r"/api/money"), with_a_long_name)
+    page.goto(f"{world.url}/money")
+    if width == 360:
+        page.get_by_role("button", name=re.compile("^Show what comes back")).click()
+    for part in ("[data-moves]", "[data-comes-back]"):
+        named = page.locator(part).get_by_role("button", name=re.compile(re.escape(long)))
+        expect(named.first).to_be_visible()
+        page.wait_for_function("document.getAnimations().every((a) => a.playState !== 'running')")
+        ends = page.locator(part).evaluate(
+            "e => [e.parentElement, ...e.querySelectorAll('article')]"
+            ".map((x) => x.getBoundingClientRect().right)"
+        )
+        assert max(ends[1:]) <= ends[0] + 0.5, part
+
+
 @pytest.mark.spec("LED-022.d")
 def test_what_comes_back_folded_on_a_phone(world: World) -> None:
     page = world.open("/money", viewport=PHONE)
