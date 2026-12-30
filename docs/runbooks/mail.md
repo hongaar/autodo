@@ -56,6 +56,10 @@ With tidying on, only noise leaves `INBOX` when mail is sorted: it goes to the c
 `Noise`. Other mail gets its labels and stays, until it is put away in autodo or its last todo is closed. Mail put
 away while the server can't be reached moves at the next check.
 
+Each check also lists which known messages are still in `INBOX`, with tidying on or off. Mail that left it in another
+mail app counts as put away, and mail put away that is back in `INBOX` is for reading again. A run that finds `INBOX`
+renumbered puts nothing away.
+
 When backfilling, tick **Also tidy these** to sort and file the older mail too; otherwise it is only sorted.
 
 ## Failures

@@ -57,6 +57,8 @@
   "history.code.mail.category.action": "zei dat er iets te doen is met deze mail.",
   "history.code.mail.category.document": "zei dat deze mail een papier is om te bewaren.",
   "history.code.mail.category.review": "nam dat antwoord terug.",
+  "history.code.mail.back_in_inbox": "zag hem terug in je inbox, dus hij telt weer als niet afgehandeld.",
+  "history.code.mail.left_inbox": "zag dat hij in je mailapp uit je inbox is gehaald, dus hij telt als opgeborgen.",
   "history.code.mail.put_away": "borg hem op in autodo. Hij staat niet meer bij Om te lezen.",
   "history.code.mail.taken_back": "zette hem terug bij Om te lezen.",
   "history.code.mail.wait_taken_back": "wachtte niet langer op antwoord.",

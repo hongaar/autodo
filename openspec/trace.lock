@@ -1272,7 +1272,7 @@
     },
     "BRF-006.a": {
       "tests": {
-        "tests/e2e/test_today_browser.py::test_today_is_where_the_app_opens": "f7bd06c50312abf8",
+        "tests/e2e/test_today_browser.py::test_today_is_where_the_app_opens": "4961081addf5b07a",
         "tests/e2e/whole/test_today.py::test_the_headline_and_the_cards_follow_the_area": "2af95ae4bdc5f0b2"
       },
       "text": "a105c18054957d2a"
@@ -7324,7 +7324,7 @@
     },
     "MTR-028.a": {
       "tests": {
-        "tests/integration/test_move_area.py::test_mailbox_proposals_follow_the_area": "618b9fb13a0c06e5"
+        "tests/integration/test_move_area.py::test_mailbox_proposals_follow_the_area": "63bb49bc89f6a77f"
       },
       "text": "3424d9aa4d04aaa4"
     },
@@ -7826,6 +7826,48 @@
         "tests/integration/test_mail_followups.py::test_taken_back_while_the_server_is_down": "7bfac74151208432"
       },
       "text": "2fc4e798fb840ede"
+    },
+    "MTR-065.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_archived_and_deleted_in_another_mail_app": "bb512138ef4cb521"
+      },
+      "text": "2a9774f388b95da9"
+    },
+    "MTR-065.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_the_todo_of_an_archived_mail_stays": "175ebbb3511a9258"
+      },
+      "text": "e5a3986f5280709e"
+    },
+    "MTR-065.c": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_archived_with_tidying_off": "edcf135a35f5a377"
+      },
+      "text": "7826124f505d9493"
+    },
+    "MTR-065.d": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_a_renumbered_inbox_that_is_still_filling": "a92c013fd9d8a414"
+      },
+      "text": "f2afe8710b1011e7"
+    },
+    "MTR-065.e": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_archived_before_it_was_sorted": "f8b80449791545b2"
+      },
+      "text": "c054e33156e0e645"
+    },
+    "MTR-066.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_put_away_in_autodo_and_moved_back": "e8bca3a612f77c05"
+      },
+      "text": "3ef03f2b92247285"
+    },
+    "MTR-066.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_archived_and_moved_back_by_hand": "65eb53f741fe58e2"
+      },
+      "text": "d837d49ea19288f6"
     },
     "NW-001.a": {
       "tests": {

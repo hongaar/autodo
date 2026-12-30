@@ -57,6 +57,8 @@
   "history.code.mail.category.action": "said this mail has something to do.",
   "history.code.mail.category.document": "said this mail is a paper to keep.",
   "history.code.mail.category.review": "took that answer back.",
+  "history.code.mail.back_in_inbox": "saw it back in your inbox, so it counts as not dealt with again.",
+  "history.code.mail.left_inbox": "noticed it left your inbox in your mail app, so it counts as put away.",
   "history.code.mail.put_away": "put it away in autodo. It is no longer under For reading.",
   "history.code.mail.taken_back": "put it back under For reading.",
   "history.code.mail.wait_taken_back": "stopped waiting for an answer.",

@@ -736,11 +736,15 @@ class MailService:
                 state, uidvalidity=status.uidvalidity, last_uid=max(status.uidnext - 1, 0)
             )
             with self._session() as session:
-                session.drop_locations(c.id, name, status.uidvalidity)
+                # Mail missing from a renumbered inbox may still turn up; the next check says.
+                keep_lost = name.upper() == INBOX
+                session.drop_locations(c.id, name, status.uidvalidity, keep_lost=keep_lost)
                 session.save_mailbox(state)
         else:
             new = conn.uids_from(state.last_uid + 1)
             self._import(run, conn, name, state.uidvalidity, new, backfill=False, advance=True)
+            if name.upper() == INBOX:
+                self._left_elsewhere(conn, c.id, name, state.uidvalidity)
         if state.backfill_since is not None and not state.backfill_done:
             with self._session() as session:
                 state = session.mailbox_state(c.id, name) or state
@@ -821,6 +825,7 @@ class MailService:
                     if found is not None:
                         if mailbox.upper() == INBOX:
                             self._moved_back(session, found)
+                            self._back_in_inbox(session, found)
                         session.add_location(c.id, mailbox, uidvalidity, meta.uid, found)
                         if advance:
                             session.set_last_uid(c.id, mailbox, meta.uid)
@@ -1453,6 +1458,9 @@ class MailService:
         """Request the mailbox tools for a category under the scope's autonomy (MTR-006)."""
         c = run.connection
         assert found.category is not None  # noqa: S101 - only categorised mail is tidied
+        with self._session() as session:
+            if all(loc.mailbox.upper() != INBOX for loc in session.locations(item_id)):
+                return  # it left the inbox in another mail app before it was sorted (MTR-065)
         scope = self.instance.scopes.scope(scope_id)
         why = self._why(found)
         calls = (found.call_id,) if found.call_id else ()
@@ -2193,6 +2201,56 @@ class MailService:
         )
         session.save_triage(dataclasses.replace(found, corrected=True))
         session.delete_waiting_for_item(item_id)
+
+    # ── archived or moved back in another mail app (MTR-065, MTR-066) ───────
+    def _left_elsewhere(
+        self, conn: MailConnection, connection_id: int, mailbox: str, uidvalidity: int
+    ) -> None:
+        """Known mail whose message is gone from the inbox is put away (MTR-065)."""
+        with self._session() as session:
+            known = session.locations_in(connection_id, mailbox)
+        if not known:
+            return
+        first = min((loc.uid for _, loc in known if loc.uidvalidity == uidvalidity), default=None)
+        present = set(conn.uids_from(first)) if first is not None else set[int]()
+        gone = [k for k in known if k[1].uidvalidity != uidvalidity or k[1].uid not in present]
+        still = {k[0] for k in set(known) - set(gone)}
+        for item_id in dict.fromkeys(i for i, _ in gone):
+            if item_id not in still:
+                self._away_elsewhere(item_id)
+            with self._session() as session:
+                for i, loc in gone:
+                    if i == item_id:
+                        session.remove_uid(connection_id, loc)
+
+    def _away_elsewhere(self, item_id: int) -> None:
+        mail = self.shelved(item_id)
+        with self._session() as session:
+            found = session.triage(item_id)
+            if found is None or not found.categorise:
+                return
+            at = self.instance.attribution(ACTOR)
+            for action in (session.get_action(i) for i in session.mail_action_ids(item_id)):
+                if action is not None and action.tool in (tr.MARK_READ, tr.LABEL, tr.MOVE):
+                    session.transition(action.id, State.PROPOSED, State.DISMISSED, at)
+            session.delete_waiting_for_item(item_id)
+            if mail.folder in (None, sh.PUT_AWAY):
+                return
+            session.put_mail_away(item_id, self._now(), ACTOR)
+            facts: Facts = {"title": mail.mail.subject}
+            session.add_event(at, "mail-put-away", "mail.left_inbox", facts, str(item_id))
+
+    def _back_in_inbox(self, session: SqliteSession, item_id: int) -> None:
+        """A mail put away that is found in the inbox again is for reading again (MTR-066)."""
+        if any(loc.mailbox.upper() == INBOX for loc in session.locations(item_id)):
+            return
+        mail, found = session.get_mail(item_id), session.triage(item_id)
+        if mail is None or found is None or not session.take_mail_back(item_id):
+            return
+        session.save_triage(dataclasses.replace(found, completed=False))
+        at = self.instance.attribution(ACTOR)
+        facts: Facts = {"title": mail.subject}
+        session.add_event(at, "mail-taken-back", "mail.back_in_inbox", facts, str(item_id))
 
     # ── correcting the category (MTR-008) ───────────────────────────────────
     def set_category(self, by: str, item_id: int, category: str) -> None:

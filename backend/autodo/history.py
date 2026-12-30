@@ -41,7 +41,9 @@ ITEM_CODES = frozenset(
     {
         "document.fields",
         "document.moved",
+        "mail.back_in_inbox",
         "mail.category",
+        "mail.left_inbox",
         "mail.put_away",
         "mail.taken_back",
         "mail.wait_taken_back",

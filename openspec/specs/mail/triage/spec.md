@@ -882,3 +882,44 @@ Putting a mail away (MTR-023) SHALL never fail because of its mailbox. When the 
 - **GIVEN** an `fyi` mail that is in the completed folder and not in `INBOX`, and another that a user moved out of `INBOX` in another mail app after the last sweep
 - **WHEN** `alex` puts both away
 - **THEN** both SHALL be in `put_away`, neither SHALL have a failed action, and the server SHALL have received no `STORE` or `MOVE`
+
+### Requirement: MTR-065 Mail that left the inbox by hand is put away
+When a `mail-sweep` finds that a categorised or waiting mail it knew in `INBOX` is no longer there, the mail SHALL count as put away (MTR-023), with tidying on or off, and its history SHALL say why. No writing command SHALL be sent, and its pending mailbox proposals SHALL be `dismissed`. An open todo SHALL stay open and keep its mail in `needs_you`. In a run that finds `INBOX` renumbered (MIN-004), no mail SHALL be put away for this reason.
+
+#### Scenario: MTR-065.a Archived and deleted in another mail app
+- **GIVEN** three `fyi` mails in `INBOX`, tidying on, and every mailbox tool at `suggest`
+- **WHEN** a user archives the first and deletes the second in another mail app, and `mail-sweep` runs
+- **THEN** the first two SHALL be in `put_away` with no pending proposal, the third SHALL be in `for_reading`, and the server SHALL have received no writing command
+
+#### Scenario: MTR-065.b Its todo stays
+- **GIVEN** an `action` mail in `INBOX` with an open todo
+- **WHEN** a user archives it in another mail app, `mail-sweep` runs, and `alex` then turns the todo down
+- **THEN** the todo SHALL have stayed open and the mail in `needs_you` until then, and the mail SHALL be in `put_away` after it
+
+#### Scenario: MTR-065.c Tidying is off
+- **GIVEN** an `fyi` mail in `INBOX` of a connection with tidying off
+- **WHEN** a user archives it in another mail app, and `mail-sweep` runs
+- **THEN** it SHALL be in `put_away`
+
+#### Scenario: MTR-065.d A renumbered inbox that is still filling
+- **GIVEN** two `fyi` mails in `INBOX`, which the server renumbers with a new UIDVALIDITY while it holds only the first
+- **WHEN** `mail-sweep` runs, the second mail appears in `INBOX`, and `mail-sweep` runs again
+- **THEN** both mails SHALL be in `for_reading` after each run
+
+#### Scenario: MTR-065.e Archived before it was sorted
+- **GIVEN** a mail in `INBOX` waiting for a model, tidying on, and every mailbox tool at `act_with_undo`
+- **WHEN** a user archives it in another mail app, a model becomes reachable that triages it `fyi`, and `mail-sweep` runs
+- **THEN** it SHALL be in `put_away`, no mailbox action SHALL be requested for it, and the run SHALL succeed
+
+### Requirement: MTR-066 Mail back in the inbox is for reading again
+When a `mail-sweep` finds in `INBOX` a mail that had left it and was put away (MTR-023, MTR-065), the mail SHALL no longer count as put away, and its history SHALL say why. Putting it away again SHALL move it again (MTR-063). A move of the assistant that is moved back SHALL stay a correction (MTR-013).
+
+#### Scenario: MTR-066.a Put away in autodo, moved back by hand
+- **GIVEN** an `fyi` mail that `alex` put away, which moved it to the completed folder
+- **WHEN** a user moves it back to `INBOX` in another mail app, `mail-sweep` runs, and `alex` puts it away again
+- **THEN** it SHALL be in `for_reading` and stay in `INBOX` after the run, and be in `put_away` and the completed folder after that
+
+#### Scenario: MTR-066.b Archived by hand, moved back by hand
+- **GIVEN** an `fyi` mail that was put away because a user archived it in another mail app
+- **WHEN** a user moves it back to `INBOX`, and `mail-sweep` runs
+- **THEN** it SHALL be in `for_reading`, and its history SHALL list that it left the inbox and that it came back
