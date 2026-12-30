@@ -478,12 +478,40 @@ class MailStoreMixin:
         except IntegrityError:
             return
 
-    def drop_locations(self, connection_id: int, mailbox: str, keep_uidvalidity: int) -> None:
+    def drop_locations(
+        self, connection_id: int, mailbox: str, keep_uidvalidity: int, *, keep_lost: bool = False
+    ) -> None:
+        """Drop the old numbers of a renumbered mailbox; with ``keep_lost`` those of mail that
+        has no new number stay."""
+        k = t.mail_location.c
+        here = (k.connection_id == connection_id, k.mailbox == mailbox)
+        old = [*here, k.uidvalidity != keep_uidvalidity]
+        if keep_lost:
+            old.append(
+                k.item_id.in_(select(k.item_id).where(*here, k.uidvalidity == keep_uidvalidity))
+            )
+        self.c.execute(delete(t.mail_location).where(*old))
+
+    def locations_in(self, connection_id: int, mailbox: str) -> list[tuple[int, Location]]:
+        """Every mail known to be in a mailbox, with where."""
+        k = t.mail_location.c
+        query = (
+            select(k.item_id, k.mailbox, k.uidvalidity, k.uid)
+            .where(k.connection_id == connection_id, k.mailbox == mailbox)
+            .order_by(k.item_id)
+        )
+        return [
+            (int(r[0]), Location(str(r[1]), int(r[2]), int(r[3]))) for r in self.c.execute(query)
+        ]
+
+    def remove_uid(self, connection_id: int, location: Location) -> None:
+        k = t.mail_location.c
         self.c.execute(
             delete(t.mail_location).where(
-                t.mail_location.c.connection_id == connection_id,
-                t.mail_location.c.mailbox == mailbox,
-                t.mail_location.c.uidvalidity != keep_uidvalidity,
+                k.connection_id == connection_id,
+                k.mailbox == location.mailbox,
+                k.uidvalidity == location.uidvalidity,
+                k.uid == location.uid,
             )
         )
 

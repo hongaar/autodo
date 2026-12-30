@@ -45,6 +45,8 @@ const ANSWERS: Record<string, string> = {
 const CODES = new Set([
   "document.fields",
   "document.moved",
+  "mail.back_in_inbox",
+  "mail.left_inbox",
   "mail.put_away",
   "mail.taken_back",
   "mail.wait_taken_back",

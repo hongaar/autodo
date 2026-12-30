@@ -12,6 +12,7 @@ import pytest
 
 from autodo.core.archive.fields import FILE, FILED_FROM
 from autodo.core.jobs import JobStatus
+from autodo.history import History
 from autodo.ports.assistant import State
 from autodo.ports.mail import Unreachable
 from autodo.ports.scopes import Outcome
@@ -322,6 +323,132 @@ def test_moved_back_after_the_user_put_it_away(t: Triaged) -> None:
     assert t.server.message("INBOX", "Letter") is not None
     t.instance.mail.take_back("alex", mail.item_id)
     assert t.instance.mail.shelved(mail.item_id).folder == "for_reading"
+
+
+# ── archived or moved back in another mail app (MTR-065, MTR-066) ───────────
+def _folder(t: Triaged, subject: str) -> str | None:
+    return t.instance.mail.shelved(t.mail(subject).item_id).folder
+
+
+def _codes(t: Triaged, subject: str) -> list[str]:
+    return [s.code for s in History(t.instance).steps(t.mail(subject).item_id)]
+
+
+@pytest.mark.spec("MTR-065.a")
+def test_archived_and_deleted_in_another_mail_app(t: Triaged) -> None:
+    t.add()
+    for subject in ("First", "Second", "Third"):
+        t.deliver(subject)
+    t.sweep()
+    assert any(a.state is State.PROPOSED for a in t.actions("First"))
+    _move(t, "First", "INBOX", "Archive")
+    gone = t.server.message("INBOX", "Second")
+    assert gone is not None
+    t.server.folders["INBOX"].messages.remove(gone)
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    assert [_folder(t, s) for s in ("First", "Second", "Third")] == [
+        "put_away",
+        "put_away",
+        "for_reading",
+    ]
+    for subject in ("First", "Second"):
+        assert all(a.state is not State.PROPOSED for a in t.actions(subject))
+        assert _codes(t, subject)[0] == "mail.left_inbox"
+    assert any(a.state is State.PROPOSED for a in t.actions("Third"))
+    assert t.writes() == []
+    t.sweep()
+    assert _codes(t, "First").count("mail.left_inbox") == 1
+
+
+@pytest.mark.spec("MTR-065.b")
+def test_the_todo_of_an_archived_mail_stays(t: Triaged) -> None:
+    t.add()
+    _roof(t)
+    t.sweep()
+    [todo] = t.instance.todos.following(t.mail(ROOF).item_id)
+    _move(t, ROOF, "INBOX", "Archive")
+    t.sweep()
+    [still] = t.instance.todos.following(t.mail(ROOF).item_id)
+    assert still.state is TodoState.OPEN
+    assert _folder(t, ROOF) == "needs_you"
+    t.instance.todos.set_state("alex", todo.item_id, TodoState.DISMISSED)
+    assert _folder(t, ROOF) == "put_away"
+
+
+@pytest.mark.spec("MTR-065.c")
+def test_archived_with_tidying_off(t: Triaged) -> None:
+    t.add(tidy=False)
+    t.deliver("Letter")
+    t.sweep()
+    _move(t, "Letter", "INBOX", "Archive")
+    t.sweep()
+    assert _folder(t, "Letter") == "put_away"
+
+
+@pytest.mark.spec("MTR-065.d")
+def test_a_renumbered_inbox_that_is_still_filling(t: Triaged) -> None:
+    t.add()
+    for subject in ("First", "Second"):
+        t.deliver(subject)
+    t.sweep()
+    late = t.server.message("INBOX", "Second")
+    assert late is not None
+    t.server.folders["INBOX"].messages.remove(late)
+    t.server.renumber("INBOX")
+    for _ in range(2):
+        status, text = t.sweep()
+        assert status is JobStatus.SUCCEEDED, text
+        assert [_folder(t, s) for s in ("First", "Second")] == ["for_reading"] * 2
+        if t.server.message("INBOX", "Second") is None:
+            t.server.deliver(late.raw, "INBOX", email_id=late.email_id)
+    assert "mail.left_inbox" not in _codes(t, "Second")
+
+
+@pytest.mark.spec("MTR-065.e")
+def test_archived_before_it_was_sorted(t: Triaged) -> None:
+    t.add()
+    t.levels("act_with_undo")
+    chosen = t.rig.pause()
+    t.deliver("Letter")
+    t.sweep()
+    _move(t, "Letter", "INBOX", "Archive")
+    t.rig.resume(chosen)
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    assert len(t.triage_requests) == 1
+    assert _folder(t, "Letter") == "put_away"
+    assert t.actions("Letter") == []
+
+
+@pytest.mark.spec("MTR-066.a")
+def test_put_away_in_autodo_and_moved_back(t: Triaged) -> None:
+    t.add()
+    t.deliver("Letter")
+    t.sweep()
+    t.put_away("Letter")
+    _move(t, "Letter", "Archive", "INBOX")
+    for _ in range(2):
+        t.sweep()
+        assert _folder(t, "Letter") == "for_reading"
+        assert t.server.message("INBOX", "Letter") is not None
+    t.put_away("Letter")
+    assert _folder(t, "Letter") == "put_away"
+    assert t.server.message("INBOX", "Letter") is None
+    assert t.server.message("Archive", "Letter") is not None
+
+
+@pytest.mark.spec("MTR-066.b")
+def test_archived_and_moved_back_by_hand(t: Triaged) -> None:
+    t.add()
+    t.deliver("Letter")
+    t.sweep()
+    _move(t, "Letter", "INBOX", "Archive")
+    t.sweep()
+    _move(t, "Letter", "Archive", "INBOX")
+    t.sweep()
+    assert _folder(t, "Letter") == "for_reading"
+    assert _codes(t, "Letter")[:2] == ["mail.back_in_inbox", "mail.left_inbox"]
 
 
 # ── moved back in another mail app (MTR-013) ────────────────────────────────

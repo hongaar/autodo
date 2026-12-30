@@ -71,6 +71,12 @@ label and stays in your inbox until you put it away in autodo, or finish its las
 it to the archive. Everything I do there can be put back under **Put away**. It stays off until you
 turn it on, and needs a folder for that mail on the server: the archive, unless you name another one in the mailbox's settings.
 
+## Archive in your own mail app {#own-app}
+
+When you archive, move or delete a mail in your own mail app, I put it away here too, at my next check. Move it back
+to your inbox, and it is under **For reading** again. A todo I made from it stays until you close it. This works with
+**Tidy this mailbox** on or off.
+
 ## When it doesn't work {#problems}
 
 | I say | What to do |
