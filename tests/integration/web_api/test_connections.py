@@ -1057,7 +1057,7 @@ def test_tidying_a_mailbox(mail_site: MailSite) -> None:
 @pytest.mark.spec("CFG-034.c")
 def test_bringing_in_older_mail(mail_site: MailSite) -> None:
     m = mail_site
-    now = datetime.now(UTC)
+    now = m.site.clock.now  # the app counts back from its own clock
     for i in range(12):
         m.server.deliver(numbered(12)[i], internal_date=now - timedelta(days=1 + 2 * i))
     for i in range(8):
