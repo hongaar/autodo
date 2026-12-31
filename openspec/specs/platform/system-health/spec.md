@@ -131,3 +131,15 @@ problem cards for the checks.
 - **WHEN** the user opens Today
 - **THEN** Today SHALL answer at once without a problem card for `disk-space`, the checks SHALL run once, and the
   next answer after they are in SHALL show the `disk-space` card
+
+### Requirement: HLT-015 A failed job in plain words
+This installation SHALL say which work failed in the user's language, in the same words as its card on Today (BRF-016), with the day and time. It SHALL NOT show the job's name or its own message, which may be technical, until the user asks for that message. A bank fetch that failed SHALL give the bank's reason as its message, without calling it an internal error.
+
+#### Scenario: HLT-015.a A failed bank fetch in Dutch
+- **GIVEN** the language `nl` and a latest `bank-fetch` run that failed at `03:10`
+- **WHEN** a user opens This installation
+- **THEN** the line SHALL say in Dutch that the payments could not be fetched and when, without `bank-fetch` or the error, and a button SHALL show and hide the error
+
+#### Scenario: HLT-015.b The bank's reason
+- **WHEN** the nightly `bank-fetch` runs and the bank `Fakebank` can't be reached
+- **THEN** the run SHALL be `failed` with a message that starts with `Fakebank:`

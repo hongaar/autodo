@@ -460,7 +460,7 @@ def test_a_fetch_that_does_not_add_up(rig: Rig) -> None:
     assert rig.banks.status(rig.banks.connection(made.id)).state == "fine"
 
 
-@pytest.mark.spec("JOB-004.d")
+@pytest.mark.spec("JOB-004.d", "HLT-015.b")
 def test_a_failed_bank_fetch_is_a_problem_on_today(rig: Rig) -> None:
     _two_accounts(rig)
     rig.set_up()
@@ -468,6 +468,7 @@ def test_a_failed_bank_fetch_is_a_problem_on_today(rig: Rig) -> None:
     rig.eb.down = True
     status, message = rig.run()
     assert status is JobStatus.FAILED and "could not be reached" in message
+    assert message.startswith("Fakebank:")
     cards = rig.instance.today._problem_cards(None)  # pyright: ignore[reportPrivateUsage]
     assert [c.id for c in cards] == [f"problem:job:{JOB}"]
 

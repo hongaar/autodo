@@ -421,6 +421,8 @@ sections are a plain menu on the left.
   computer autodo runs on (then "Waiting for the window…", with "Try again" and "Stop waiting"), "Update tonight" on a
   NAS whose task looks every night (then "Tonight", with "Don't update"), or "Show me how" with the steps. A version that
   didn't start says "Not updated", and that autodo went back.
+- Work that failed says what in the same words as on Today, and when. "Show the technical message" opens the raw
+  error under it.
 
 **Logbook** ![](screens/backoffice-logbook-wide.png)
 - What changed in autodo itself and who did it, by day: settings, connections, logins, backups, and what people did

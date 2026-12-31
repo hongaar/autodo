@@ -11,6 +11,7 @@ import type {
   BankConnectionRow,
   Editable,
   Endpoints,
+  Health,
   HiddenValue,
   Kind,
   KnownItem,
@@ -125,6 +126,7 @@ const remembered: KnownItem[] = [];
 const forgotten = new Set<string>();
 
 const state = {
+  failedJob: false,
   trust: "when_sure" as May["trust"],
   byHand: new Map<string, "ask" | "do">(),
   hideNames: true,
@@ -519,6 +521,7 @@ export function resetOfficeMock(): void {
   bank.ready = true;
   bank.connections = bankStart();
   bank.next = 3;
+  state.failedJob = false;
   state.trust = "when_sure";
   state.byHand.clear();
   state.hideNames = true;
@@ -558,6 +561,24 @@ export function resetOfficeMock(): void {
 /** Alex has no passkey yet, for the offer of CFG-031.a. */
 export function noPasskeys(): void {
   state.passkeys = [];
+}
+
+const FAILED_JOB: Health = {
+  check: "jobs",
+  state: "needs_you",
+  says: [
+    {
+      code: "jobs.failed",
+      facts: { name: "bank-fetch", message: "Example Bank: the bank could not be reached" },
+      at: at(today, "03:10"),
+    },
+  ],
+  fixes: ["jobs.fix"],
+};
+
+/** The bank fetch failed the last time (HLT-015). */
+export function bankFetchFailed(): void {
+  state.failedJob = true;
 }
 
 /** The release check is off, for CFG-013.b. */
@@ -1484,6 +1505,7 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.health": () => ({
     health: [
+      ...(state.failedJob ? [FAILED_JOB] : []),
       {
         check: "storage",
         state: "fine",

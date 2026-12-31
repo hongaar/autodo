@@ -22,14 +22,25 @@ export function said(t: T, f: Format, s: Said): string {
     const word = t(key);
     vars.state = word === key ? s.facts.state : word;
   }
+  if (s.code === "jobs.failed") {
+    // The same words as its card on Today (BRF-016), never the raw error.
+    const job = `today.problem.job.${s.facts.name}`;
+    const what = t(job);
+    vars.what = what === job ? t("today.problem.job", { name: String(s.facts.name) }) : what;
+  }
   const key = `health.said.${s.code}`;
   return typeof s.facts.count === "number" ? t(key, { ...vars, count: s.facts.count }) : t(key, vars);
 }
 
-/** A check's title and the line under it: what it found, then what to do. */
-export function healthLines(t: T, f: Format, h: Health): { title: string; line: string } {
+/** A check's title and the line under it: what it found, then what to do. `error` is what the failed jobs
+ * said themselves, which may be technical and in English (HLT-015). */
+export function healthLines(t: T, f: Format, h: Health): { title: string; line: string; error: string } {
   return {
     title: h.says.map((s) => said(t, f, s)).join(" "),
     line: h.fixes.map((code) => t(`health.fix.${code}`)).join(" "),
+    error: h.says
+      .filter((s) => s.code === "jobs.failed")
+      .map((s) => s.facts.message)
+      .join(" "),
   };
 }
