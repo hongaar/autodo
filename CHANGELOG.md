@@ -2,6 +2,15 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.7.2 (2026-12-31)
+
+### Better
+- When you archive or delete a mail in your own mail app, autodo now puts it away too, and moving it back to your inbox puts it back under For reading. A todo made from the mail stays until you close it.
+
+### Fixed
+- Payments from your bank now come in even when they don't add up to its balance; the account in Money says how much it is off. If your bank adds interest to the balance without a payment, I ask you once on Today and then count it as income, one line a month.
+- On a phone, payments with a long name no longer run past the right margin in Money.
+
 ## 1.7.1 (2026-12-29)
 
 ### Better
