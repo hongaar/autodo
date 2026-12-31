@@ -287,7 +287,11 @@ MAIL_EXTRACT_ACTIONS = Workload(
     ),
     instructions=(
         "This mail may need someone to do something. List what must be done as zero to three "
-        "todos. Each todo has a short title that starts with a verb, and a due date "
+        "todos. Make one todo of everything the mail asks for one purpose, such as a list of "
+        "checks for one account or the papers for one claim: its title names the whole, and what "
+        "is asked are its steps, small ones joined in one step. Make another todo only for "
+        "something with its own due date, or that has nothing to do with the first. "
+        "Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
         "Use the mail's date to resolve dates like 'within two weeks'. Every todo carries "
         "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
