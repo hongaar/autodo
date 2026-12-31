@@ -1,6 +1,6 @@
 """Todos from mail: when none is made, the tuning that decides, and what a dismissal teaches.
 
-MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, TDO-009.a (mail/triage, tasks/todos).
+MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, MTR-067.a/b, TDO-009.a (mail/triage, tasks/todos).
 Synthetic only: example.org senders, a fake model.
 """
 
@@ -63,6 +63,28 @@ def test_no_todo_needed(t: Triaged) -> None:
     assert no_todo(t, item_id) == "the payment is collected automatically"
     cases = packaged_eval_set(EXTRACT)
     assert cases is not None and len([c for c in cases if c.expect["todos"] == []]) >= 3
+
+
+@pytest.mark.spec("MTR-067.a")
+def test_what_belongs_together_is_asked_for_as_one_todo() -> None:
+    assert "Make one todo of everything" in tr.MAIL_EXTRACT_ACTIONS.instructions
+    assert "its own due date" in tr.MAIL_EXTRACT_ACTIONS.instructions
+
+
+@pytest.mark.spec("MTR-067.b")
+def test_the_eval_set_covers_one_todo_and_separate_ones() -> None:
+    cases = packaged_eval_set(EXTRACT) or []
+    checks = [
+        c
+        for c in cases
+        if "security checks" in c.input["mail"]["subject"].lower()
+        or "beveiligingschecks" in c.input["mail"]["subject"].lower()
+    ]
+    assert {c.language for c in checks} == {"en", "nl"}
+    assert all(len(c.expect["todos"]) == 1 for c in checks)
+    several = [c.expect["todos"] for c in cases if len(c.expect["todos"]) > 1]
+    assert several
+    assert all(len({t["due"] for t in todos}) == len(todos) for todos in several)
 
 
 @pytest.mark.spec("MTR-015.a")

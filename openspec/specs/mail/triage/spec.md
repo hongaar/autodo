@@ -923,3 +923,14 @@ When a `mail-sweep` finds in `INBOX` a mail that had left it and was put away (M
 - **GIVEN** an `fyi` mail that was put away because a user archived it in another mail app
 - **WHEN** a user moves it back to `INBOX`, and `mail-sweep` runs
 - **THEN** it SHALL be in `for_reading`, and its history SHALL list that it left the inbox and that it came back
+
+### Requirement: MTR-067 One todo for one purpose
+`mail.extract_actions` SHALL be asked for one todo for everything a mail asks for one purpose, such as a list of checks for one account, with what is asked as its steps. It SHALL be asked for another todo only for something with its own due date or that has nothing to do with the first.
+
+#### Scenario: MTR-067.a It is asked for
+- **WHEN** the instructions of `mail.extract_actions` are read
+- **THEN** they SHALL ask for one todo for one purpose, and for another only for something with its own due date or that is unrelated
+
+#### Scenario: MTR-067.b The eval set covers it
+- **WHEN** a developer runs the harness for `mail.extract_actions`
+- **THEN** its eval set SHALL hold, in Dutch and in English, a synthetic mail with a list of security checks that needs one todo, and a mail that asks two things by different dates, which needs two

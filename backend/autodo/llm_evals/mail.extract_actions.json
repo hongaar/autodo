@@ -1,6 +1,6 @@
 {
   "workload": "mail.extract_actions",
-  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates, and the events' named fields, are compared. Some cases need no todo. The last three mails carry card details to extract (MTR-019): an amount and reference, a portal link, steps. The event cases (MTR-032) cover no event, a relative date, another time zone, a move and a cancellation, in English and Dutch.",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates, and the events' named fields, are compared. Some cases need no todo. The last three mails carry card details to extract (MTR-019): an amount and reference, a portal link, steps. The event cases (MTR-032) cover no event, a relative date, another time zone, a move and a cancellation, in English and Dutch. The security checks (MTR-067) are one todo each, however many things they list.",
   "cases": [
     {
       "input": {
@@ -86,9 +86,6 @@
       },
       "expect": {
         "todos": [
-          {
-            "due": "2027-04-20"
-          },
           {
             "due": "2027-04-20"
           }
@@ -1090,6 +1087,51 @@
             "change": "new"
           }
         ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Hosting <security@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Five-minute security checks for your account",
+          "date": "2027-05-04T08:00:00+00:00",
+          "attachments": [],
+          "text": "Please go through these checks. Your account: turn on two-step sign-in, require it for every member, and remove members who no longer need access. Your projects: turn on access rules for every table, turn on leaked-password protection, check the sign-in limits, and replace old API keys."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": ""
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Webwinkel <beveiliging@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Beveiligingschecks voor je webwinkel",
+          "date": "2027-05-04T08:00:00+00:00",
+          "attachments": [],
+          "text": "Loop deze punten even na. Je account: zet inloggen in twee stappen aan en verwijder medewerkers die geen toegang meer nodig hebben. Je winkel: werk de betaalmodule bij, zet de controle op gelekte wachtwoorden aan en vervang oude API-sleutels."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": ""
+          }
+        ],
+        "events": []
       },
       "language": "nl"
     }
