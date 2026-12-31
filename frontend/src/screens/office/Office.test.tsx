@@ -10,7 +10,15 @@ import { resetCalendarMock } from "../calendar/mock";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import { resetSettingsMock } from "../settings/mock";
 import { type Endpoints, endpoints } from "./contract";
-import { findsByPath, nothingConnected, recording, releaseCheckOff, resetOfficeMock, shared } from "./mock";
+import {
+  bankFetchFailed,
+  findsByPath,
+  nothingConnected,
+  recording,
+  releaseCheckOff,
+  resetOfficeMock,
+  shared,
+} from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -1207,4 +1215,23 @@ spec(["WEB-006.a", "WEB-006.b"], "open from anywhere asks for the Tailscale key 
   expect(row("tailscale-key")).toHaveTextContent("Key added");
   await user.click(within(row("tailnet")).getByRole("button", { name: "Turn off" }));
   await waitFor(() => expect(row("tailnet")).toHaveTextContent("Off."));
+});
+
+spec(["HLT-015.a"], "a failed job is said in plain words, its own message only after a press", async () => {
+  setWide(true);
+  bankFetchFailed();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/region" />);
+  await user.click(await screen.findByRole("radio", { name: "Nederlands" }));
+  await waitFor(() => expect(document.documentElement.lang).toBe("nl"));
+  await user.click(document.querySelector('[data-section="installation"]') as HTMLElement);
+  const jobs = await findRow("health-jobs");
+  expect(jobs).toHaveTextContent(/Ik kon de betalingen niet ophalen bij je bank\. Dat was op .* om 03:10\./);
+  expect(jobs).not.toHaveTextContent("bank-fetch");
+  expect(jobs).not.toHaveTextContent("could not be reached");
+  await user.click(within(jobs).getByRole("button", { name: "Toon de technische melding" }));
+  expect(jobs).toHaveTextContent("Example Bank: the bank could not be reached");
+  await user.click(within(jobs).getByRole("button", { name: "Verberg de technische melding" }));
+  expect(jobs).not.toHaveTextContent("could not be reached");
+  setWide(false);
 });

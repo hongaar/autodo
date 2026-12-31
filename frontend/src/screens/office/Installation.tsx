@@ -7,7 +7,7 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
 import { Waiting } from "../../ui/Waiting";
-import type { Login, Version } from "./contract";
+import type { Health, Login, Version } from "./contract";
 import { healthLines } from "./health";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -108,19 +108,7 @@ export function Installation({ onChange }: { onChange: () => void }) {
           </Group>
           <Group name={t("installation.health")}>
             {checks.data ? (
-              checks.data.health.map((h) => {
-                const { title, line } = healthLines(t, f, h);
-                return (
-                  <Row
-                    key={h.check}
-                    testId={`health-${h.check}`}
-                    title={title}
-                    line={line || undefined}
-                    state={h.state}
-                    stateText={t(`connections.${h.state}`)}
-                  />
-                );
-              })
+              checks.data.health.map((h) => <Check key={h.check} health={h} />)
             ) : checks.error ? (
               <Row
                 testId="health-failed"
@@ -135,6 +123,36 @@ export function Installation({ onChange }: { onChange: () => void }) {
         </>
       )}
     </>
+  );
+}
+
+/** One check; what a failed job said itself opens on a press (HLT-015). */
+function Check({ health }: { health: Health }) {
+  const t = useT();
+  const f = useFormat();
+  const [open, setOpen] = useState(false);
+  const { title, line, error } = healthLines(t, f, health);
+  return (
+    <Row
+      testId={`health-${health.check}`}
+      title={title}
+      line={line || undefined}
+      state={health.state}
+      stateText={t(`connections.${health.state}`)}
+      links={
+        error && (
+          <TextButton aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t(open ? "health.error.hide" : "health.error.show")}
+          </TextButton>
+        )
+      }
+    >
+      {open && (
+        <span className={styles.rowLine} data-error>
+          {error}
+        </span>
+      )}
+    </Row>
   );
 }
 

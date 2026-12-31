@@ -2178,7 +2178,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "457e4d3d56af8f12",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "23347c69109f3368",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "4e17d871d5b2c9f2"
       },
       "text": "4e91e5a32f19464e"
@@ -2329,7 +2329,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "2ab8d7104b079e1c",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "89b5755311525deb",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -2712,7 +2712,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until its folder is named": "58bcb2fcb635c232",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until its folder is named": "9f07438996252894",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -2720,7 +2720,7 @@
     "CFG-034.c": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::counting older mail before bringing it in": "e2d3ee527c5b8cb8",
-        "tests/integration/web_api/test_connections.py::test_bringing_in_older_mail": "c79c7e0025033d8d"
+        "tests/integration/web_api/test_connections.py::test_bringing_in_older_mail": "9ae4d4d69658bdf6"
       },
       "text": "d23515cd24bce7fb"
     },
@@ -4624,6 +4624,18 @@
       },
       "text": "e6d17e8b9d9d0c2a"
     },
+    "HLT-015.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a failed job is said in plain words, its own message only after a press": "66aa64df7ac85c98"
+      },
+      "text": "72832bd55e2b8a99"
+    },
+    "HLT-015.b": {
+      "tests": {
+        "tests/integration/test_banks.py::test_a_failed_bank_fetch_is_a_problem_on_today": "020f46f0e0780a19"
+      },
+      "text": "dd19326ca58caae1"
+    },
     "IDD-001.a": {
       "tests": {
         "tests/integration/test_id_papers.py::test_the_keys_are_listed": "eafefd743d8a9b5d"
@@ -4886,7 +4898,7 @@
     },
     "JOB-004.d": {
       "tests": {
-        "tests/integration/test_banks.py::test_a_failed_bank_fetch_is_a_problem_on_today": "8ea7f9102582e2ba"
+        "tests/integration/test_banks.py::test_a_failed_bank_fetch_is_a_problem_on_today": "020f46f0e0780a19"
       },
       "text": "bd039ff279699861"
     },

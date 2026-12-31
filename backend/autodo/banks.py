@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 from autodo import interest
 from autodo.core import reasons as rs
 from autodo.core import redaction as secrets
+from autodo.core.jobs import JobFailed
 from autodo.core.ledger import fetches
 from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
@@ -522,7 +523,7 @@ class BankService:
                 failed += 1
                 messages.append(f"{connection.bank}: {message}")
         if failed:
-            raise BankError("; ".join(messages))
+            raise JobFailed("; ".join(messages))
         return f"{done} bank connections fetched"
 
     def fetch(self, connection_id: int, by: str | None = None) -> str | None:
