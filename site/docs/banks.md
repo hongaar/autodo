@@ -98,7 +98,7 @@ Missing a payment? Give me a bank statement, and I add what isn't there yet.
 
 ## Interest without a payment {#interest}
 
-Some banks, such as Wise, can add interest to your balance without a payment. I work that interest out from the
+Some banks can add interest to your balance without a payment. I work that interest out from the
 balance: what is left once the payments are taken off, as long as it is small enough to be interest. The first
 time, I ask you once on Today whether it is interest. After a yes I count it by myself, as one line a month under
 Income. Open that line to see how I worked it out. After a no I don't ask again for that account.
