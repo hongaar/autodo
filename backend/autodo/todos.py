@@ -10,7 +10,7 @@ reopened, without this module knowing them (mail-followups design 4).
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
@@ -40,6 +40,7 @@ from autodo.core.todos.rules import (
     nth_due,
     parse_due,
 )
+from autodo.core.todos.titles import without_due
 from autodo.ports.scopes import Item, Outcome
 from autodo.ports.todos import (
     DEFAULT_LEAD_DAYS,
@@ -661,8 +662,8 @@ class TodoService:
         session: SqliteSession = call.session
         inputs = call.inputs
         try:
-            title = check_title(str(inputs["title"]))
             due = parse_due(str(inputs.get("due") or ""))
+            title = without_due(check_title(str(inputs["title"])), due)
             notes = check_notes(str(inputs.get("notes") or ""))
             lead = check_lead(inputs.get("lead_days"), due) if due else DEFAULT_LEAD_DAYS
             details = check_details(inputs.get("details") or {})
@@ -767,7 +768,11 @@ class TodoService:
     def _describe(call: Call) -> dict[str, str | None]:
         due = call.inputs.get("due")
         title = str(call.inputs.get("title", ""))
-        return {"case": "due", "title": title, "due": str(due)} if due else {"title": title}
+        if not due:
+            return {"title": title}
+        with suppress(TodoRejected):  # the call itself is refused for its due date
+            title = without_due(" ".join(title.split()), parse_due(str(due)))
+        return {"case": "due", "title": title, "due": str(due)}
 
     def _tool(self) -> Tool:
         return Tool(

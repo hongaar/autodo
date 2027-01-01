@@ -1,6 +1,6 @@
 """Todos: the service, the tool, a todo's view and corrections (tasks/todos).
 
-TDO-001.a/b, TDO-002.a/b, TDO-003.a, TDO-004.a, TDO-005.a/b.
+TDO-001.a/b, TDO-002.a/b, TDO-003.a, TDO-004.a, TDO-005.a/b, TDO-018.a/b/c.
 """
 
 from __future__ import annotations
@@ -131,6 +131,38 @@ def test_create_and_undo(s: TodoSite) -> None:
     assistant.undo("alex", done.action_id)
     assert t.instance.todos.following(mail_id) == []
     assert "Pay the plumber" not in [t.title for t, _s, _o in t.instance.todos.listing().open]
+
+
+# ── the due date stays out of the title (TDO-018) ───────────────────────────
+def _asked(s: TodoSite, title: str) -> tuple[str, str | None]:
+    """The title of a todo the assistant asks for, due 2027-01-11, and the action log's name."""
+    assistant = s.t.instance.assistant
+    inputs = {"title": title, "due": "2027-01-11"}
+    done = assistant.request("todo.create", s.t.household, inputs, "the bank asks for it")
+    assert done.state == "applied" and done.result is not None and done.action_id is not None
+    todo = s.t.instance.todos.todo(int(done.result["todo_id"]))
+    assert str(todo.due) == "2027-01-11"
+    return todo.title, assistant.describe(assistant.action(done.action_id)).get("title")
+
+
+@pytest.mark.spec("TDO-018.a")
+def test_the_due_date_is_dropped_from_the_title(s: TodoSite) -> None:
+    en, nl = "Renew the bank connection", "Vernieuw de bankkoppeling"
+    assert _asked(s, f"{en} before January 11, 2027") == (en, en)
+    assert _asked(s, f"{nl} voor 11-01-2027") == (nl, nl)
+
+
+@pytest.mark.spec("TDO-018.b")
+def test_another_date_stays_in_the_title(s: TodoSite) -> None:
+    for title in ("Prepare the meeting on 14 January", "Pay the invoice of 11 January"):
+        assert _asked(s, title) == (title, title)
+
+
+@pytest.mark.spec("TDO-018.c")
+def test_a_users_own_title_stays(s: TodoSite) -> None:
+    title = "Call the bank before 11 January"
+    item_id = s.t.instance.todos.add("alex", s.t.household, title, "2027-01-11")
+    assert s.t.instance.todos.todo(item_id).title == title
 
 
 # ── a todo's view (TDO-004) ─────────────────────────────────────────────────

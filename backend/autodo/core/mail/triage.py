@@ -293,6 +293,8 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "something with its own due date, or that has nothing to do with the first. "
         "Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
+        "The title never holds that due date, which is shown beside it: Renew the bank "
+        "connection, not Renew the bank connection before 11 January. "
         "Use the mail's date to resolve dates like 'within two weeks'. Every todo carries "
         "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
         "using what the mail says (where to go, what to fill in, by when) and the area's facts "
