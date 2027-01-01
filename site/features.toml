@@ -48,8 +48,13 @@ text = "Payments fetched every night from many banks, sorted into categories wit
 since = "1.1.0"
 
 [[feature]]
-title = "The VAT return"
-text = "The Dutch VAT return of a business area, every box explained, ready for your accountant."
+title = "Tax time"
+text = "Income tax at home, VAT in your business: I gather the papers and the figures, explain every box, and get it ready for you to file."
+since = "planned"
+
+[[feature]]
+title = "A home of your own"
+text = "I read the yearly letters about your home's value and your local taxes, show what changed, and remind you when to object and when to pay."
 since = "planned"
 
 [[feature]]
@@ -57,7 +62,6 @@ title = "Two computers"
 text = "Run me on two computers over one encrypted folder, one writing at a time."
 since = "1.0.0"
 
-# The one changelog line the install chapter picks for a release. Without one, it takes the first "New" line.
 [[feature]]
 title = "A server at home"
 text = "Run me on a NAS that's always on, and reach me from your laptop and phone, wherever you are."
@@ -66,13 +70,14 @@ since = "1.2.1"
 [[feature]]
 title = "On your phone"
 text = "An Android app that pairs with me at home: unlock with your fingerprint, and scan a letter with the camera."
-since = "planned"
+since = "1.5.2"
 
 [[feature]]
 title = "On a Mac"
 text = "The same one-command install on macOS as on Linux and Windows."
 since = "planned"
 
+# The one changelog line the install chapter picks for a release. Without one, it takes the first "New" line.
 [highlights]
 "1.0.0-rc.8" = "Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type."
 "1.1.0" = "Connect your bank, and I fetch your payments every night. Many banks work already, and I can only look."
