@@ -3,6 +3,7 @@
 From the first setup code to opening me on your phone: the steps after the install, in the order you meet them.
 
 Not installed yet? The [install chapter](/#install) has the one command for Linux and the one for Windows.
+On a NAS, follow [On a Synology NAS](/docs/nas/) instead.
 
 ## Set me up {#setup}
 

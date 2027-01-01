@@ -202,9 +202,11 @@ def test_the_install_commands(tmp_path: Path) -> None:
         "irm https://autodo.now/install.ps1 | iex"
     )
     radios = select(install, "input[type=radio]")
-    assert len(radios) == 2 and len({attr(r, "name") for r in radios}) == 1
-    for radio in radios:
-        assert text(one(install, f"label[for={attr(radio, 'id')}]")) in {"Linux", "Windows"}
+    assert len(radios) == 3 and len({attr(r, "name") for r in radios}) == 1
+    labels = [text(one(install, f"label[for={attr(radio, 'id')}]")) for radio in radios]
+    assert labels == ["Linux", "Windows", "NAS"]
+    for system in ("linux", "windows"):
+        assert attr(one(install, f"[data-os={system}] a"), "href") == "/docs/getting-started/"
     assert maybe(chapter, "[data-prerelease]") is None
 
 
@@ -565,8 +567,10 @@ def _docs(tmp: Path, articles: dict[str, str], order: list[str] | None = None) -
     shutil.copytree(SOURCES, sources)
     shutil.rmtree(sources / "docs")
     (sources / "docs").mkdir()
-    base = sources / "templates" / "base.html"  # its footer links to an article left out here
-    base.write_text(base.read_text(encoding="utf-8").replace("/docs/privacy/", "/docs/"), "utf-8")
+    for name in ("base.html", "_macros.html"):  # these link to articles left out here
+        template = sources / "templates" / name
+        linked = re.sub(r'href="/docs/[a-z-]+/"', 'href="/docs/"', template.read_text("utf-8"))
+        template.write_text(linked, "utf-8")
     listed = ", ".join(f'"{s}"' for s in (order if order is not None else list(articles)))
     (sources / "docs" / "docs.toml").write_text(f"articles = [{listed}]\n", encoding="utf-8")
     for slug, body in articles.items():

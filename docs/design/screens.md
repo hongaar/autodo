@@ -486,15 +486,16 @@ The look and the wording of the public site (`site/`). What the site says about 
 follow the site's spec (WWW).
 
 - The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, the highlighter for what matters and
-  solid ink for the one thing to do now. Night theme follows the visitor's system. No scripts: the Linux/Windows
-  switch is two radio buttons, and one click on a command selects all of it.
+  solid ink for the one thing to do now. Night theme follows the visitor's system. No scripts: the Linux/Windows/NAS
+  switch is three radio buttons, and one click on a command selects all of it.
 - The same voice: autodo speaks as "I", and tells itself as a short story, friendly and a little quirky, about one
   made-up person, Alex.
 - **Home** is one page in chapters, top to bottom: "Once upon a pile of envelopes." with a contents page beside it;
   chapters for Today, Mail, Papers, Money and Find or ask, each a short text beside a tilted screen (synthetic,
   with area edges), alternating sides; an ink band "Four things I will never do" with a Never stamp per line;
   "Who I talk to", every connector built today beside a Connections screen; "Moving in", the install command
-  with the Linux/Windows switch, the newest version and one line from its changelog, beside a terminal;
+  with the Linux/Windows/NAS switch (a NAS gets no command but a link to its guide; every choice links to its
+  steps in the docs), the newest version and one line from its changelog, beside a terminal;
   "To be continued", the planned features in dashed outlines; the appendix, every `autodo` command and how to
   check the download; "Write the next chapter", a link to GitHub and how to contribute; the footer.
 - "To be continued" comes from `site/features.toml`: a feature leaves it once the newest release on either

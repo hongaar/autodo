@@ -184,7 +184,7 @@ mark, .tale em {
 .chip { align-self: flex-start; background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 6px 12px; font-weight: 600; margin-top: 4px; }
 .report .small { font-size: 15px; padding-top: 4px; }
 
-/* The install command: a Linux/Windows switch made of radio buttons, no script */
+/* The install command: a Linux/Windows/NAS switch made of radio buttons, no script */
 .install { display: flex; flex-wrap: wrap; gap: 10px 6px; align-items: center; }
 .os-pick { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pill {
@@ -206,10 +206,6 @@ mark, .tale em {
 .cmd pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; padding: 18px 20px; border-radius: 18px; user-select: all; cursor: text; }
 .cmd p { font-size: 16px; line-height: 1.4; }
 .install .small { flex-basis: 100%; }
-#os-top-linux:checked ~ [data-os="windows"],
-#os-top-windows:checked ~ [data-os="linux"],
-#os-end-linux:checked ~ [data-os="windows"],
-#os-end-windows:checked ~ [data-os="linux"] { display: none; }
 
 .block { padding-top: 96px; display: flex; flex-direction: column; gap: 24px; }
 .block > h3.kicker { padding-top: 16px; }
@@ -356,8 +352,9 @@ mark, .tale em {
 .newest { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .newest blockquote { margin: 0; border-left: 6px solid var(--highlighter); padding: 4px 0 4px 16px; font-size: 19px; font-style: italic; }
 .tale .install, .tale .note { margin-top: 4px; }
-#os-story-linux:checked ~ [data-os="windows"],
-#os-story-windows:checked ~ [data-os="linux"] { display: none; }
+#os-story-linux:checked ~ [data-os]:not([data-os="linux"]),
+#os-story-windows:checked ~ [data-os]:not([data-os="windows"]),
+#os-story-nas:checked ~ [data-os]:not([data-os="nas"]) { display: none; }
 
 .appendix .sheet { display: flex; flex-direction: column; gap: 14px; }
 .appendix h3 { font-size: 24px; }

@@ -12,6 +12,7 @@ import pytest
 import yaml
 from playwright.sync_api import BrowserContext, Page, expect
 
+from tests.fixtures.synthetic.site import record, write_launcher, write_records
 from tools.site import Inputs, build
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +26,13 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
 @pytest.fixture
 def site(tmp_path: Path) -> Iterator[str]:
     out = tmp_path / "site"
-    build(out, Inputs(sources=ROOT / "site", changelog=None, launcher=tmp_path / "none"))
+    inputs = Inputs(
+        sources=ROOT / "site",
+        changelog=None,
+        releases=write_records(tmp_path / "records", record("1.0.0", "stable")),
+        launcher=write_launcher(tmp_path / "launcher"),
+    )
+    build(out, inputs)
     handler = functools.partial(_Quiet, directory=str(out))
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -84,3 +91,26 @@ def test_the_nightly_script_opens_and_is_selected_whole(site: str, context: Brow
     selected = page.evaluate("getSelection().toString()")
     assert selected.strip() == (script.text_content() or "").strip()
     assert selected.startswith("#!/bin/sh")
+
+
+@pytest.mark.spec("WWW-010.g")
+def test_moving_in_on_a_nas(site: str, context: BrowserContext) -> None:
+    page = context.new_page()
+    page.goto(f"{site}/#install")
+    chapter = page.locator("[data-chapter=install]")
+    command = chapter.locator("[data-command]")
+    guide = chapter.locator("a[href='/docs/nas/']")
+    expect(command.filter(visible=True)).to_have_count(1)
+    expect(guide).to_be_hidden()
+
+    chapter.get_by_text("NAS", exact=True).click()
+    expect(chapter.get_by_role("radio", name="NAS")).to_be_checked()
+    expect(command.filter(visible=True)).to_have_count(0)
+    expect(chapter.get_by_text('Needs a Synology "+" model with Container Manager')).to_be_visible()
+    guide.click()
+    expect(page.get_by_role("heading", level=1, name="On a Synology NAS")).to_be_visible()
+
+    page.goto(f"{site}/#install")
+    chapter.get_by_text("Windows", exact=True).click()
+    expect(command.filter(visible=True)).to_contain_text("install.ps1")
+    expect(guide).to_be_hidden()
