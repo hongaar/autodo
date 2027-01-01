@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
 import type { Step } from "./contract";
@@ -24,6 +24,10 @@ spec(["ACT-018.a"], "an opened mail ends with what happened, closed until you op
   await waitFor(() => expect(within(story).getByRole("button", { name: "Put it back" })).toBeInTheDocument());
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const step = (id: string, at: string, code: string, facts: Record<string, string>): Step => ({
   id,
   at,
@@ -45,6 +49,7 @@ const opened = async (steps: Step[]) => {
 };
 
 spec(["ACT-018.b"], "steps stand under their day, a time they share shown once", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-16T13:00:00Z") }); // a day of this year has no year
   const story = await opened([
     step("a2", "2026-12-16T12:05:40Z", "action", { name: "mail_move", folder: "Archive" }),
     step("a1", "2026-12-16T12:05:10Z", "action", { name: "mail_label", label: "Household" }),
