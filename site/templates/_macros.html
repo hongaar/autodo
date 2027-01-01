@@ -6,13 +6,21 @@
           <label class="pill" for="os-{{ n }}-linux">Linux</label>
           <input class="os-pick" type="radio" name="os-{{ n }}" id="os-{{ n }}-windows">
           <label class="pill" for="os-{{ n }}-windows">Windows</label>
+          <input class="os-pick" type="radio" name="os-{{ n }}" id="os-{{ n }}-nas">
+          <label class="pill" for="os-{{ n }}-nas">NAS</label>
           <div class="cmd" data-os="linux">
             <pre data-command><code>{{ linux }}</code></pre>
             <p>Needs Docker or Podman. Click the command to select it. Already have Docker or Podman in WSL2 on Windows? This one works there too.</p>
+            <p><a href="/docs/getting-started/">What happens next, step by step&nbsp;→</a></p>
           </div>
           <div class="cmd" data-os="windows" id="windows">
             <pre data-command><code>{{ windows }}</code></pre>
             <p>Needs WSL 3.0.5 or later (<code>wsl --update</code>): no Docker Desktop, no administrator rights. Run it in PowerShell. Mail bridges and local AI on this computer, such as Proton Bridge or Ollama, are found by themselves.</p>
+            <p><a href="/docs/getting-started/">What happens next, step by step&nbsp;→</a></p>
+          </div>
+          <div class="cmd" data-os="nas">
+            <p>Needs a Synology "+" model with Container Manager. No command this time: you paste one project file, and I move in. I'm always on there, and everyone at home can open me.</p>
+            <p><a href="/docs/nas/">The whole move to a NAS, step by step&nbsp;→</a></p>
           </div>
         </div>
 {% endmacro %}

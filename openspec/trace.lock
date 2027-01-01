@@ -12656,9 +12656,9 @@
     },
     "WWW-010.d": {
       "tests": {
-        "tests/devtools/test_site.py::test_the_install_commands": "a8082b47b2a9776b"
+        "tests/devtools/test_site.py::test_the_install_commands": "f31db0889d35df91"
       },
-      "text": "c492f4a74817220f"
+      "text": "e0ae1b64c34004a0"
     },
     "WWW-010.e": {
       "tests": {
@@ -12672,6 +12672,12 @@
         "tests/devtools/test_site.py::test_the_newest_release_and_its_highlight": "d547a0a1618b7358"
       },
       "text": "ddba051bdbfd3ce4"
+    },
+    "WWW-010.g": {
+      "tests": {
+        "tests/e2e/test_site_browser.py::test_moving_in_on_a_nas": "5094c8947a8034d3"
+      },
+      "text": "7930ce021fe16200"
     },
     "WWW-011.a": {
       "tests": {

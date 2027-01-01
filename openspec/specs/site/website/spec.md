@@ -97,7 +97,7 @@ The workflow `.github/workflows/site.yml` SHALL run on manual dispatch, on a cal
 - **THEN** the contract test SHALL fail and name the trigger, the filter, the permission, the launcher step or the checkout step
 
 ### Requirement: WWW-010 The story page
-The home page SHALL tell autodo as a short story in chapters, each with a mockup of a screen made of markup and synthetic data, ending with an appendix and a link to contribute. Planned features SHALL be listed under "To be continued" only when their `since` version is above the newest release on either channel, or `planned`. The install commands SHALL switch between Linux and Windows without scripts.
+The home page SHALL tell autodo as a short story in chapters, each with a mockup of a screen made of markup and synthetic data, ending with an appendix and a link to contribute. Planned features SHALL be listed under "To be continued" only when their `since` version is above the newest release on either channel, or `planned`. The install chapter SHALL switch between Linux, Windows and a NAS without scripts, and each SHALL link to its steps in the docs.
 
 #### Scenario: WWW-010.a Chapters with screens
 - **WHEN** the site is built
@@ -114,7 +114,8 @@ The home page SHALL tell autodo as a short story in chapters, each with a mockup
 #### Scenario: WWW-010.d The install commands
 - **GIVEN** the launcher sources exist and a stable release is recorded
 - **WHEN** the site is built
-- **THEN** the install chapter, with the id `install`, SHALL show `curl -fsSL https://autodo.now/install.sh | sh` for Linux and `irm https://autodo.now/install.ps1 | iex` for Windows behind a switch made of radio buttons with labels, and SHALL show no preview label
+- **THEN** the install chapter, with the id `install`, SHALL show `curl -fsSL https://autodo.now/install.sh | sh` for Linux and `irm https://autodo.now/install.ps1 | iex` for Windows behind a switch made of radio buttons with the labels "Linux", "Windows" and "NAS", and SHALL show no preview label
+- **AND** the Linux and the Windows choice SHALL each link to `/docs/getting-started/`
 
 #### Scenario: WWW-010.e Before the first stable release
 - **GIVEN** the launcher sources exist and only a next release `1.0.0-rc.3` is recorded
@@ -127,6 +128,11 @@ The home page SHALL tell autodo as a short story in chapters, each with a mockup
 - **WHEN** the site is built without a highlight for that version
 - **THEN** the install chapter SHALL show `1.1.0-rc.2`, a "preview" label, the first entry under "New" and no other entry, and a link to `/changelog/#v1.1.0-rc.2`
 - **AND** with a highlight for `1.1.0-rc.2` in `site/features.toml`, it SHALL show that text instead
+
+#### Scenario: WWW-010.g Moving in on a NAS
+- **GIVEN** the launcher sources exist and a stable release is recorded
+- **WHEN** someone opens the install chapter and chooses "NAS"
+- **THEN** it SHALL hide the Linux and Windows commands, say that it needs a Synology "+" model with Container Manager, and link to the install guide at `/docs/nas/`
 
 ### Requirement: WWW-011 Commands and verification
 The story page SHALL list every command of the `autodo` launcher with what it does, show how to verify the downloaded script against `SHA256SUMS` on Linux and on Windows, and how to verify the image signature with cosign against the release workflow's identity and the digest in `releases.json`. Before the launcher exists, it SHALL give the container runtime commands to run the image instead.

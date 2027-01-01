@@ -59,14 +59,21 @@ def nav(wide, here):
 def installbox(wide):
     return f'''<div style="display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; gap: 6px; align-items: center">
-        <sc-for list="{{{{oses}}}}" as="o" hint-placeholder-count="2">
+        <sc-for list="{{{{oses}}}}" as="o" hint-placeholder-count="3">
           <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="{M}; background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 14px; min-height: 36px">{{{{o.label}}}}</button>
         </sc-for>
       </div>
+      <sc-if value="{{{{hasCmd}}}}"><div style="display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; {"align-items: center" if wide else "flex-direction: column; align-items: stretch"}; gap: 12px; background: {{{{band}}}}; color: {{{{bandText}}}}; border-radius: 18px; padding: {"18px 20px" if wide else "16px 14px"}">
         <code title="One click selects the whole command" style="flex: 1; font-family: 'DM Mono', monospace; font-size: {16 if wide else 13}px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; cursor: text">{{{{cmd}}}}</code>
       </div>
       <div style="font-size: 16px; line-height: 1.4">{{{{needs}}}} Click the command to select it. Already have Docker or Podman in WSL2 on Windows? This one works there too.</div>
+      <a href="#" style="font-size: 16px">What happens next, step by step&nbsp;→</a>
+      </div></sc-if>
+      <sc-if value="{{{{isNas}}}}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.4">
+        <span>Needs a Synology "+" model with Container Manager. No command this time: you paste one project file, and I move in. I'm always on there, and everyone at home can open me.</span>
+        <a href="#">The whole move to a NAS, step by step&nbsp;→</a>
+      </div></sc-if>
     </div>'''
 
 
@@ -185,7 +192,7 @@ and follow the wizard.</pre>''', "Terminal", term=True)
           <a href="SiteChangelog.dc.html" style="font-size: 17px">Everything else that changed, in the changelog&nbsp;→</a>
         </div>'''
     install_ch = chapter(wide, True, "Chapter eight", "Moving in.", [
-        "Moving in takes one command. I bring my own container and need very little furniture: Docker or Podman on Linux, or just WSL on Windows. No account, no administrator rights, no cloud service behind me.",
+        "Moving in takes one command. I bring my own container and need very little furniture: Docker or Podman on Linux, or just WSL on Windows. A Synology NAS will do nicely too. No account, no administrator rights, no cloud service behind me.",
         "Then open me in your browser, and I'll walk you through the rest. Four questions, and the first morning report is on its way.",
     ], term).replace("</div>\n      \n", "</div>\n", 1)
     # put the install box and the newest release under the chapter's text
