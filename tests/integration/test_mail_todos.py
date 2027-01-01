@@ -1,6 +1,7 @@
 """Todos from mail: when none is made, the tuning that decides, and what a dismissal teaches.
 
-MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, MTR-067.a/b, TDO-009.a (mail/triage, tasks/todos).
+MTR-010.d, MTR-015.a, MTR-016.a/b, MTR-025.a/b, MTR-067.a/b, MTR-068.a, TDO-009.a (mail/triage,
+tasks/todos).
 Synthetic only: example.org senders, a fake model.
 """
 
@@ -85,6 +86,11 @@ def test_the_eval_set_covers_one_todo_and_separate_ones() -> None:
     several = [c.expect["todos"] for c in cases if len(c.expect["todos"]) > 1]
     assert several
     assert all(len({t["due"] for t in todos}) == len(todos) for todos in several)
+
+
+@pytest.mark.spec("MTR-068.a")
+def test_a_title_without_the_due_date_is_asked_for() -> None:
+    assert "The title never holds that due date" in tr.MAIL_EXTRACT_ACTIONS.instructions
 
 
 @pytest.mark.spec("MTR-015.a")

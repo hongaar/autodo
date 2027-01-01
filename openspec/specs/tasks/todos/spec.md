@@ -247,3 +247,18 @@ A todo autodo made by rule with one thing to do SHALL have open and done words o
 - **GIVEN** a todo from the deadline `contract.fixed_until`
 - **WHEN** its card is read
 - **THEN** it SHALL have the open words `How to compare` and the done words `I've compared them`
+
+### Requirement: TDO-018 The due date stays out of the title
+When `todo.create` is given a due date, it SHALL drop that same date from the end of the title, with the word or punctuation that leads to it (such as `before`, `by`, `voor`, `uiterlijk` or brackets), written in numbers or with the month's name in English or Dutch, with or without its weekday or year. The action log SHALL name the todo by the same title. A date that is not the due date, a date that no such word or punctuation leads to, and a title a user types SHALL stay as they are.
+
+#### Scenario: TDO-018.a The due date is dropped
+- **WHEN** the assistant requests `todo.create` with due date `2027-01-11` and the title `Renew the bank connection before January 11, 2027`, and another with the title `Vernieuw de bankkoppeling voor 11-01-2027`
+- **THEN** the todos SHALL be titled `Renew the bank connection` and `Vernieuw de bankkoppeling`, both due on `2027-01-11`, and the action log SHALL name them by those titles
+
+#### Scenario: TDO-018.b Another date stays
+- **WHEN** the assistant requests `todo.create` with due date `2027-01-11` and the title `Prepare the meeting on 14 January`, or with the title `Pay the invoice of 11 January`
+- **THEN** the title SHALL be kept as it is
+
+#### Scenario: TDO-018.c A user's own title stays
+- **WHEN** `alex` adds the todo `Call the bank before 11 January` with due date `2027-01-11`
+- **THEN** its title SHALL be `Call the bank before 11 January`

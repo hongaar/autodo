@@ -934,3 +934,10 @@ When a `mail-sweep` finds in `INBOX` a mail that had left it and was put away (M
 #### Scenario: MTR-067.b The eval set covers it
 - **WHEN** a developer runs the harness for `mail.extract_actions`
 - **THEN** its eval set SHALL hold, in Dutch and in English, a synthetic mail with a list of security checks that needs one todo, and a mail that asks two things by different dates, which needs two
+
+### Requirement: MTR-068 Titles without the due date
+`mail.extract_actions` SHALL be asked to leave a todo's due date out of its title, since the due date is shown beside it.
+
+#### Scenario: MTR-068.a It is asked for
+- **WHEN** the instructions of `mail.extract_actions` are read
+- **THEN** they SHALL say that a title never holds the todo's due date
