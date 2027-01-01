@@ -61,7 +61,7 @@ since = "1.0.0"
 [[feature]]
 title = "A server at home"
 text = "Run me on a NAS that's always on, and reach me from your laptop and phone, wherever you are."
-since = "planned"
+since = "1.2.1"
 
 [[feature]]
 title = "On your phone"
