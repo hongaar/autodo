@@ -240,7 +240,7 @@ an ISO date.
 - **THEN** `a newsletter` SHALL be shown once, on the triage step, and the todo's step SHALL say December 17, 2026, not `2026-12-17`
 
 ### Requirement: ACT-020 Counted since yesterday
-The receipt SHALL also count, per place, what the assistant applied since the start of yesterday and has not been put back. Under Mail each mail SHALL count once, and a todo SHALL NOT count. The summary of the receipt screen SHALL say those counts, while its tabs count every line listed.
+The receipt SHALL also count, per place, what the assistant applied since the start of yesterday and has not been put back. Under Mail each mail SHALL count once, and a todo SHALL NOT count. Under Money only payments matched for sure SHALL count. The summary of the receipt screen SHALL say those counts, while its tabs count every line listed.
 
 #### Scenario: ACT-020.a An older paper
 - **GIVEN** the assistant filed one paper three days ago, one yesterday and one today

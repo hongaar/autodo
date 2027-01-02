@@ -187,12 +187,17 @@ The Today API SHALL return the outlook: the open todos with a due date that have
 - **THEN** the outlook SHALL list `Museum trip` on `2026-12-17`, and SHALL NOT list the other two
 
 ### Requirement: BRF-014 Put away
-The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. Under Mail each mail SHALL count once, and a todo SHALL NOT count. A user's own actions SHALL NOT be counted.
+The Today API SHALL return what autodo applied since the start of yesterday and has not been put back, counted per place (Mail, Papers, Money, from the tool's place, AUT-008), each count linking to the receipt filtered on that place (ACT-009), and the number of mails triaged `noise` in that time. Under Mail each mail SHALL count once, and a todo SHALL NOT count. Under Money only payments matched for sure SHALL count. A user's own actions SHALL NOT be counted.
 
 #### Scenario: BRF-014.a Counts per place
 - **GIVEN** today is `2026-12-09`, and since `2026-12-08 00:00` the assistant filed 3 mails, filed 2 papers and matched 1 payment, and put back one of the filed papers
 - **WHEN** a user opens Today
 - **THEN** `Put away` SHALL count 3 for Mail, 1 for Papers and 1 for Money, each linking to the receipt filtered on its place
+
+#### Scenario: BRF-014.e Only matched payments count under Money
+- **GIVEN** since yesterday the assistant fetched new payments from a bank, matched 2 payments for sure and proposed a match for a third
+- **WHEN** a user opens Today, and then the receipt
+- **THEN** both SHALL count 2 for Money since yesterday
 
 #### Scenario: BRF-014.b Mail that did not need you
 - **GIVEN** 14 mails triaged `noise` since the start of yesterday

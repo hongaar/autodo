@@ -16,6 +16,7 @@ from autodo.core.ledger import fetches
 from autodo.core.mail import triage
 from autodo.ledger import IMPORT
 from autodo.ports.assistant import ASSISTANT, Action, State
+from autodo.reconciliation import MATCH
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
@@ -38,12 +39,15 @@ def start_of_yesterday(now: datetime) -> datetime:
 
 def per_place(applied: Iterable[tuple[Action, str]]) -> dict[str, int]:
     """How much the actions did in each place: under Mail the mails they touched, each once and
-    without the todos made from them, and elsewhere every action (ACT-020, BRF-014)."""
+    without the todos made from them, under Money the payments matched for sure, and under Papers
+    every action (ACT-020, BRF-014)."""
     counts: dict[str, int] = dict.fromkeys(PLACES, 0)
     mails: set[int | None] = set()
     for action, place in applied:
-        if place != "mail":
+        if place == "papers":
             counts[place] += 1
+        elif action.tool == MATCH:
+            counts[place] += int((action.result or {}).get("confirmed", 0))
         elif action.tool in ON_A_MAIL:
             mails.add(action.item_id)
     return {**counts, "mail": len(mails)}

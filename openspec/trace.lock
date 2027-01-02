@@ -1500,7 +1500,7 @@
     "BRF-014.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "c3522ea86711d542",
-        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
+        "tests/integration/test_today.py::test_counts_per_place": "5b7e1ed995abcffa"
       },
       "text": "15931e49036c3100"
     },
@@ -1512,7 +1512,7 @@
     },
     "BRF-014.c": {
       "tests": {
-        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
+        "tests/integration/test_today.py::test_counts_per_place": "5b7e1ed995abcffa"
       },
       "text": "1759de64d6e8e2ca"
     },
@@ -1521,6 +1521,12 @@
         "tests/integration/test_today.py::test_a_mail_counts_once": "51d58aaea02ed7ef"
       },
       "text": "0019c64dba1a2553"
+    },
+    "BRF-014.e": {
+      "tests": {
+        "tests/integration/test_today.py::test_only_matched_payments_count_under_money": "c85b416578ec9b17"
+      },
+      "text": "2c9358b866537efa"
     },
     "BRF-015.a": {
       "tests": {
