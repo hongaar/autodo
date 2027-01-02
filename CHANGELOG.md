@@ -2,6 +2,16 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.7.3 (2027-01-02)
+
+### Better
+- When something I do on my own fails, This installation now says what in plain words and in your language. The technical message is behind a button.
+
+### Fixed
+- Put away now says which bank new payments came from and how many there were, or which bank statement was read in, instead of "Read in the bank statement something". Its count of matched payments no longer includes bank fetches.
+- A new todo's title no longer repeats its due date, so Today says each date once.
+- A mail with a list of things to do for one purpose, such as security checks for one account, now becomes one todo with steps instead of several todos.
+
 ## 1.7.2 (2026-12-31)
 
 ### Better
