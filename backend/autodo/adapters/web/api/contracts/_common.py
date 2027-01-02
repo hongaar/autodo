@@ -98,12 +98,14 @@ class Line(Model):
     how: Literal["own", "asked"]
     """``own``: autodo did it on its own; ``asked``: after the person said yes."""
     code: str
-    """What kind of thing it was: a kind's name code, or ``stepped_down``."""
+    """What kind of thing it was: a kind's name code, ``bank_fetch`` or ``stepped_down``."""
     titles: list[str]
     """What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's
     name code."""
     count: int = 1
     """More than one for a grouped line; "Show them" lists them."""
+    payments: int | None = None
+    """For ``bank_fetch``: how many new payments it brought in."""
     reason: str
     """autodo's reason, in its own words, for Why?."""
     stamp: StampCode | None

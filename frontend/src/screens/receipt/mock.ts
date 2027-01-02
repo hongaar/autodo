@@ -19,6 +19,7 @@ function line(l: WorldLine): Line {
     code: l.code,
     titles: l.titles,
     count: l.count,
+    payments: null,
     reason: l.reason,
     stamp: putBack ? "put_back" : l.stamp,
     undo: l.undo === "never" ? "never" : putBack ? "done" : "can",

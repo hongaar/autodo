@@ -256,6 +256,19 @@
       },
       "text": "3f7a5cdb5f7fd74a"
     },
+    "ACT-021.d": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::a bank fetch names the bank and how many payments came in": "d39245b340808bb2",
+        "tests/integration/test_banks.py::test_the_receipt_says_what_a_fetch_brought": "4061c81e71ba9306"
+      },
+      "text": "462d2ef8b5f257e3"
+    },
+    "ACT-021.e": {
+      "tests": {
+        "tests/integration/test_ledger_mail.py::test_the_receipt_names_a_statement_by_its_file": "8b5fad67fd82b81a"
+      },
+      "text": "5efdc3eadc0a494d"
+    },
     "ACT-022.a": {
       "tests": {
         "tests/integration/web_api/test_bank_api.py::test_autodo_fetched_the_payment_you_asked_for": "8aa215daa9458772"

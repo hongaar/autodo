@@ -25,6 +25,10 @@ SOURCE_PREFIX = "bank:"
 """Import batches of fetches name their source ``bank:<adapter>``, files their format."""
 
 
+FETCHED = ", fetched "
+"""Between the bank's name and the moment in a fetch's label."""
+
+
 @dataclass(frozen=True, slots=True)
 class Fetch:
     connection_id: int
@@ -37,7 +41,12 @@ class Fetch:
     @property
     def label(self) -> str:
         """How the fetch is named in traces and the import result (LED-027.b)."""
-        return f"{self.connection}, fetched {self.fetched_at.strftime('%Y-%m-%d %H:%M')}"
+        return f"{self.connection}{FETCHED}{self.fetched_at.strftime('%Y-%m-%d %H:%M')}"
+
+
+def bank_of(label: str) -> str:
+    """The bank a fetch's label names."""
+    return label.rpartition(FETCHED)[0] or label
 
 
 def _entry(e: Entry) -> dict[str, Any]:

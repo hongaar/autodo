@@ -25,6 +25,7 @@ from autodo.ports.jobs import JobStatus
 from autodo.ports.ledger import Account as LedgerAccount
 from autodo.ports.statements import INVESTMENTS
 from autodo.ports.todos import TodoState
+from autodo.receipt import Receipt
 from tests.fixtures.banks import Account, FakeEnableBanking, FakeRevolut, FakeTrading212, Tx
 from tests.fixtures.instance import Claimed, Clock, claim
 from tests.fixtures.scopes import line
@@ -407,6 +408,33 @@ def test_the_same_transactions_fetched_again(rig: Rig) -> None:
     assert len(rig.transactions(current.iban)) == 5
     last = next(e for e in rig.events() if e.startswith("statement.imported"))  # newest first
     assert "known=4" in last and "new=1" in last
+
+
+@pytest.mark.spec("ACT-021.d")
+def test_the_receipt_says_what_a_fetch_brought(rig: Rig) -> None:
+    _two_accounts(rig)
+    rig.set_up()
+    rig.connect("Fakebank")
+    rig.run()
+    rig.clock.advance(days=1)
+    rig.run()
+    lines = [line for line in Receipt(rig.instance).lines() if line.place == "money"]
+    assert [(x.code, x.titles, x.payments) for x in lines] == [
+        ("bank_fetch", ("Fakebank",), 0),
+        ("bank_fetch", ("Fakebank",), 2),
+    ]
+
+
+def test_two_banks_in_one_run_are_one_line(rig: Rig) -> None:
+    _two_accounts(rig)
+    rig.eb.with_bank("Testbank", Account("Joint account", transactions=[Tx("-5.00", "2026-12-11")]))
+    rig.set_up()
+    rig.connect("Fakebank")
+    rig.connect("Testbank")
+    rig.run()
+    [found] = [line for line in Receipt(rig.instance).lines() if line.place == "money"]
+    assert (found.count, found.payments) == (2, 3)
+    assert [m.title for m in found.members] == ["Fakebank", "Testbank"]
 
 
 @pytest.mark.spec("LED-027.b")

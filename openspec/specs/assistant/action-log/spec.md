@@ -258,7 +258,7 @@ The receipt SHALL also count, per place, what the assistant applied since the st
 - **THEN** Mail SHALL count 1 since yesterday
 
 ### Requirement: ACT-021 Finding a line on the receipt
-The receipt SHALL have a filter for how beside its tabs: everything, without asking, or after asking. A link that names a place SHALL open the receipt on that tab. Each line SHALL say in a sentence of its own what was done, for every kind of action.
+The receipt SHALL have a filter for how beside its tabs: everything, without asking, or after asking. A link that names a place SHALL open the receipt on that tab. Each line SHALL say in a sentence of its own what was done, for every kind of action, naming what it was about where that is known. A line for payments fetched from a bank SHALL name the bank and how many new payments came in, also when there were none.
 
 #### Scenario: ACT-021.a Opened on a place
 - **GIVEN** the synthetic world with lines for Mail and Papers
@@ -273,6 +273,16 @@ The receipt SHALL have a filter for how beside its tabs: everything, without ask
 #### Scenario: ACT-021.c A sentence for every kind
 - **WHEN** the name codes of the acting tools are compared with the receipt's sentences in English and Dutch
 - **THEN** every tool the assistant can apply SHALL have a sentence for one and for several, in both languages
+
+#### Scenario: ACT-021.d Payments fetched from a bank
+- **GIVEN** a nightly fetch from `Fakebank` that brought in 2 new payments, and one the night after that brought in none
+- **WHEN** a user opens the receipt
+- **THEN** the line of the first night SHALL say that 2 new payments were fetched from `Fakebank`, and the line of the second that there were no new payments at `Fakebank`
+
+#### Scenario: ACT-021.e A statement is named by its file
+- **GIVEN** a bank statement `december.xml` that came in as a mail attachment
+- **WHEN** a user opens the receipt
+- **THEN** its line SHALL name `december.xml`
 
 ### Requirement: ACT-022 autodo brings the payments in
 A payment's history SHALL begin with autodo's step, fetched from the bank or read from a statement, whoever asked
