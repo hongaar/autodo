@@ -1,8 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
+import { translate } from "../../app/i18n";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
+import { sentence } from "./route";
 
 function papersTab() {
   return screen.findByRole("radio", { name: /Papers/ });
@@ -71,4 +73,19 @@ spec(["ACT-020.b"], "the summary counts since yesterday and the tab counts every
   render(<TestApp at="/receipt" />);
   expect(await screen.findByText(/^Since yesterday I put away 20 mails and 2 papers/)).toBeInTheDocument();
   expect(await papersTab()).toHaveTextContent("3");
+});
+
+spec(["ACT-021.d"], "a bank fetch names the bank and how many payments came in", () => {
+  const says = (language: "en" | "nl", payments: number, count = 1) =>
+    sentence((key, vars) => translate(language, key, vars), {
+      code: "bank_fetch",
+      titles: ["Fakebank"],
+      count,
+      payments,
+    });
+  expect(says("en", 2)).toBe("Fetched 2 new payments from Fakebank.");
+  expect(says("en", 0)).toBe("Looked at Fakebank: no new payments.");
+  expect(says("en", 3, 2)).toBe("Fetched 3 new payments from 2 banks.");
+  expect(says("nl", 1)).toBe("1 nieuwe betaling opgehaald bij Fakebank.");
+  expect(says("nl", 0)).toBe("Bij Fakebank gekeken: geen nieuwe betalingen.");
 });

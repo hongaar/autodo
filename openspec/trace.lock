@@ -256,6 +256,19 @@
       },
       "text": "3f7a5cdb5f7fd74a"
     },
+    "ACT-021.d": {
+      "tests": {
+        "frontend/src/screens/receipt/Receipt.test.tsx::a bank fetch names the bank and how many payments came in": "d39245b340808bb2",
+        "tests/integration/test_banks.py::test_the_receipt_says_what_a_fetch_brought": "4061c81e71ba9306"
+      },
+      "text": "462d2ef8b5f257e3"
+    },
+    "ACT-021.e": {
+      "tests": {
+        "tests/integration/test_ledger_mail.py::test_the_receipt_names_a_statement_by_its_file": "8b5fad67fd82b81a"
+      },
+      "text": "5efdc3eadc0a494d"
+    },
     "ACT-022.a": {
       "tests": {
         "tests/integration/web_api/test_bank_api.py::test_autodo_fetched_the_payment_you_asked_for": "8aa215daa9458772"
@@ -1487,7 +1500,7 @@
     "BRF-014.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "c3522ea86711d542",
-        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
+        "tests/integration/test_today.py::test_counts_per_place": "5b7e1ed995abcffa"
       },
       "text": "15931e49036c3100"
     },
@@ -1499,7 +1512,7 @@
     },
     "BRF-014.c": {
       "tests": {
-        "tests/integration/test_today.py::test_counts_per_place": "874609b65ac47103"
+        "tests/integration/test_today.py::test_counts_per_place": "5b7e1ed995abcffa"
       },
       "text": "1759de64d6e8e2ca"
     },
@@ -1508,6 +1521,12 @@
         "tests/integration/test_today.py::test_a_mail_counts_once": "51d58aaea02ed7ef"
       },
       "text": "0019c64dba1a2553"
+    },
+    "BRF-014.e": {
+      "tests": {
+        "tests/integration/test_today.py::test_only_matched_payments_count_under_money": "c85b416578ec9b17"
+      },
+      "text": "2c9358b866537efa"
     },
     "BRF-015.a": {
       "tests": {

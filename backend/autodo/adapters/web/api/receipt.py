@@ -31,6 +31,7 @@ def _line(found: ReceiptLine, areas: _deps.Areas) -> dict[str, object]:
         "code": found.code,
         "titles": list(found.titles),
         "count": found.count,
+        "payments": found.payments,
         "reason": found.reason,
         "stamp": "put_back" if found.undo == DONE else STAMPS.get(found.code, "put_away"),
         "undo": found.undo,
@@ -74,6 +75,7 @@ def members(line: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilte
             "id": f"{found.id}-{m.action.id}",
             "titles": [m.title] if m.title else [],
             "count": 1,
+            "payments": None,
         }
         for m in found.members
     ]

@@ -14,7 +14,7 @@ from datetime import date, datetime
 REASONS: dict[str, dict[str, str]] = {
     "en": {
         "area.folders": "This area has no folders for papers yet.",
-        "bank.fetched": "New payments from {bank}, fetched in the night.",
+        "bank.fetched": "I look for new payments at {bank} every night.",
         "bank.ends": "Your permission for me to read {bank} ends on {date}.",
         "bank.renew": "Renew your bank connection: {bank}",
         "bank.renewed": "The connection to {bank} was renewed.",
@@ -80,7 +80,7 @@ REASONS: dict[str, dict[str, str]] = {
     },
     "nl": {
         "area.folders": "Dit gebied heeft nog geen mappen voor papieren.",
-        "bank.fetched": "Nieuwe betalingen van {bank}, vannacht opgehaald.",
+        "bank.fetched": "Ik kijk elke nacht of er nieuwe betalingen zijn bij {bank}.",
         "bank.ends": "Je toestemming om {bank} te lezen loopt af op {date}.",
         "bank.renew": "Vernieuw de verbinding met je bank: {bank}",
         "bank.renewed": "De koppeling met {bank} is vernieuwd.",

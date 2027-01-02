@@ -340,7 +340,12 @@ def test_the_vat_return_in_the_outlook(tmp_path: Path) -> None:
 
 # ── BRF-014 put away ────────────────────────────────────────────────────────
 def applied(
-    rig: Rig, tool: str, at: datetime, state: State = State.APPLIED, mail: int | None = None
+    rig: Rig,
+    tool: str,
+    at: datetime,
+    state: State = State.APPLIED,
+    mail: int | None = None,
+    result: dict[str, Any] | None = None,
 ) -> None:
     with rig.instance.store.session() as session:
         action_id = session.add_action(
@@ -349,6 +354,8 @@ def applied(
         )
         if mail is not None:
             session.finish_action(action_id, state, {"item_id": mail}, None, mail)
+        if result is not None:
+            session.finish_action(action_id, state, result, None, None)
         session.c.execute(_at(action_id, at))
 
 
@@ -367,10 +374,21 @@ def test_counts_per_place(rig: Rig) -> None:
         applied(rig, "mail.move", since.replace(hour=10), mail=item(rig, area(rig), f"Mail {n}"))
     applied(rig, "archive.file", since.replace(hour=11))
     applied(rig, "archive.file", since.replace(hour=12), State.UNDONE)
-    applied(rig, "reconciliation.match", since.replace(hour=13))
+    applied(rig, "reconciliation.match", since.replace(hour=13), result={"confirmed": 1})
     applied(rig, "mail.move", datetime(2026, 12, 7, 23, 50, tzinfo=UTC))
     put = rig.instance.today.put_away(Everywhere())
     assert (put.mail, put.papers, put.money) == (3, 1, 1)
+
+
+@pytest.mark.spec("BRF-014.e")
+def test_only_matched_payments_count_under_money(rig: Rig) -> None:
+    at = datetime(2026, 12, 8, 10, 0, tzinfo=UTC)
+    applied(rig, "ledger.import_statement", at, result={"accounts": [{"new": 5}]})
+    applied(rig, "reconciliation.match", at, result={"confirmed": 2, "proposed": 1})
+    applied(rig, "reconciliation.match", at, result={"confirmed": 0, "proposed": 1})
+    assert rig.instance.today.put_away(Everywhere()).money == 2
+    _, recent, _ = Receipt(rig.instance).view(lambda _scope: True, place=None, how=None)
+    assert recent["money"] == 2
 
 
 @pytest.mark.spec("BRF-014.d", "ACT-020.c")

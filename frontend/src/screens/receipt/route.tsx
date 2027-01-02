@@ -20,8 +20,21 @@ type How = "either" | "own" | "asked";
 const TABS: Tab[] = ["all", "mail", "papers", "money"];
 
 /** autodo's sentence for a line, from its name code, count and titles (ADR 0018). */
-export function sentence(t: ReturnType<typeof useT>, line: Pick<Line, "code" | "titles" | "count">): string {
+export function sentence(
+  t: ReturnType<typeof useT>,
+  line: Pick<Line, "code" | "titles" | "count" | "payments">,
+): string {
   const first = line.titles[0];
+  if (line.code === "bank_fetch") {
+    const bank =
+      line.count > 1
+        ? t("receipt.line.bank_fetch.banks", { count: line.count })
+        : (first ?? t("receipt.untitled"));
+    const count = line.payments ?? 0;
+    return count
+      ? t("receipt.line.bank_fetch", { count, bank })
+      : t("receipt.line.bank_fetch.none", { bank });
+  }
   const title = line.code === "stepped_down" && first ? t(`kind.${first}`) : (first ?? t("receipt.untitled"));
   const vars = { count: line.count, title };
   const key = `receipt.line.${line.code}`;

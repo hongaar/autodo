@@ -26,12 +26,14 @@ export interface Line {
   at: string;
   /** ``own``: autodo did it on its own; ``asked``: after the person said yes. */
   how: "own" | "asked";
-  /** What kind of thing it was: a kind's name code, or ``stepped_down``. */
+  /** What kind of thing it was: a kind's name code, ``bank_fetch`` or ``stepped_down``. */
   code: string;
   /** What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's name code. */
   titles: string[];
   /** More than one for a grouped line; "Show them" lists them. */
   count: number;
+  /** For ``bank_fetch``: how many new payments it brought in. */
+  payments: number | null;
   /** autodo's reason, in its own words, for Why?. */
   reason: string;
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved" | null;

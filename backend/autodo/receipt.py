@@ -12,8 +12,11 @@ from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import GONE, STEPPED_DOWN, UNDO_FAILED
+from autodo.core.ledger import fetches
 from autodo.core.mail import triage
+from autodo.ledger import IMPORT
 from autodo.ports.assistant import ASSISTANT, Action, State
+from autodo.reconciliation import MATCH
 from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
@@ -23,6 +26,10 @@ OWN, ASKED = "own", "asked"
 CAN, DONE, NEVER = "can", "done", "never"
 LIMIT = 5000
 PLACES = ("mail", "papers", "money")
+BANK_FETCH = "bank_fetch"
+"""The code of a line for payments fetched from a bank, which no statement file brought."""
+NAMES = ("title", "name", "fact")
+"""The facts of an action that name what it is about."""
 ON_A_MAIL = (triage.MARK_READ, triage.LABEL, triage.MOVE)
 
 
@@ -32,15 +39,27 @@ def start_of_yesterday(now: datetime) -> datetime:
 
 def per_place(applied: Iterable[tuple[Action, str]]) -> dict[str, int]:
     """How much the actions did in each place: under Mail the mails they touched, each once and
-    without the todos made from them, and elsewhere every action (ACT-020, BRF-014)."""
+    without the todos made from them, under Money the payments matched for sure, and under Papers
+    every action (ACT-020, BRF-014)."""
     counts: dict[str, int] = dict.fromkeys(PLACES, 0)
     mails: set[int | None] = set()
     for action, place in applied:
-        if place != "mail":
+        if place == "papers":
             counts[place] += 1
+        elif action.tool == MATCH:
+            counts[place] += int((action.result or {}).get("confirmed", 0))
         elif action.tool in ON_A_MAIL:
             mails.add(action.item_id)
     return {**counts, "mail": len(mails)}
+
+
+def _fetched(action: Action) -> bool:
+    return action.tool == IMPORT and isinstance(action.inputs.get("connection_id"), int)
+
+
+def _payments(action: Action) -> int:
+    """How many payments an import brought in that were not known yet."""
+    return sum(int(a["new"]) for a in (action.result or {}).get("accounts", ()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +94,8 @@ class ReceiptLine:
     error: str | None
     """``put_back_failed`` or ``gone`` when the last press on the line did not work."""
     members: tuple[Member, ...] = ()
+    payments: int | None = None
+    """For a bank fetch: how many new payments it brought in."""
 
 
 def _error(members: Sequence[Member]) -> str | None:
@@ -137,6 +158,10 @@ class Receipt:
                 for a in actions
                 if a.item_id is not None
             }
+        titles_of = {
+            a.id: (titles[a.item_id] if a.item_id is not None else "") or self._named(a)
+            for a in actions
+        }
         again = {a.restores: a for a in actions if a.restores is not None}
 
         def current(action: Action) -> Action:
@@ -144,7 +169,7 @@ class Receipt:
                 action = again[action.id]
             return action
 
-        groups: dict[tuple[str, int, int] | int, list[Action]] = {}
+        groups: dict[tuple[str, int, int, bool] | int, list[Action]] = {}
         for action in sorted(actions, key=lambda a: a.id):
             tool = self.assistant.tools.get(action.tool)
             if action.actor.startswith("user:") or action.restores is not None:
@@ -152,7 +177,7 @@ class Receipt:
             if tool is None:
                 continue
             key = (
-                (action.tool, action.scope_id, action.job_run_id)
+                (action.tool, action.scope_id, action.job_run_id, _fetched(action))
                 if action.job_run_id is not None
                 else action.id
             )
@@ -161,9 +186,8 @@ class Receipt:
         for group in groups.values():
             first = group[0]
             tool = self.assistant.tool(first.tool)
-            members = tuple(
-                Member(a, current(a), titles.get(a.item_id, "") if a.item_id else "") for a in group
-            )
+            members = tuple(Member(a, current(a), titles_of[a.id]) for a in group)
+            fetched = _fetched(first)
             if not tool.undoable:
                 undo = NEVER
             elif any(m.current.state is State.APPLIED for m in members):
@@ -177,16 +201,24 @@ class Receipt:
                     tool.place.value if tool.place else None,
                     first.scope_id,
                     ASKED if first.decided_by is not None else OWN,
-                    tool.name_code,
+                    BANK_FETCH if fetched else tool.name_code,
                     tuple(m.title for m in members[:1] if m.title),
                     len(group),
                     first.reason,
                     undo,
                     _error(members),
                     members,
+                    sum(_payments(a) for a in group) if fetched else None,
                 )
             )
         return lines
+
+    def _named(self, action: Action) -> str:
+        """What an action without an item is about: its bank, its file, or what its tool names."""
+        if _fetched(action):
+            return fetches.bank_of(str(action.inputs["filename"]))
+        facts = self.assistant.describe(action)
+        return next((facts[name] for name in NAMES if facts.get(name)), "")
 
     def _step_lines(self) -> list[ReceiptLine]:
         """A step down after put backs is a line (AUT-007)."""

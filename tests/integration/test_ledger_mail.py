@@ -13,6 +13,7 @@ import pytest
 from autodo.core.jobs import JobStatus
 from autodo.ledger import IMPORT
 from autodo.ports.assistant import ASSISTANT, State
+from autodo.receipt import Receipt
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.synthetic.mt940 import mt940
 from tests.fixtures.triage import Triaged, triaged
@@ -59,6 +60,15 @@ def test_a_statement_attached_to_mail_is_imported(t: Triaged) -> None:
     # A second sweep imports nothing again.
     assert t.sweep()[0] is JobStatus.SUCCEEDED
     assert len(t.by_tool("Your statement", IMPORT)) == 1
+
+
+@pytest.mark.spec("ACT-021.e")
+def test_the_receipt_names_a_statement_by_its_file(t: Triaged) -> None:
+    t.decisions["Your statement"] = ("fyi", 0.9, "a monthly bank statement")
+    t.deliver("Your statement", attachments=(("december.xml", XML, two_entries(fake_iban())),))
+    assert t.sweep()[0] is JobStatus.SUCCEEDED
+    [line] = [x for x in Receipt(t.instance).lines() if x.place == "money"]
+    assert (line.code, line.titles, line.payments) == ("import_statement", ("december.xml",), None)
 
 
 @pytest.mark.spec("MTR-014.b")
